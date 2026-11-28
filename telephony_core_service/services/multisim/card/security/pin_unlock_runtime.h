@@ -21,6 +21,8 @@ public:
     // Reply evidence (including wait expiration) is delivered to the original ticket.
     // False proves the command did not enter transport.
     virtual bool SubmitUnlockPin(const CardCommandTicket &ticket, const std::u16string &pin) = 0;
+    virtual bool SubmitUnlockPuk(
+        const CardCommandTicket &ticket, const std::u16string &puk, const std::u16string &newPin) = 0;
 };
 
 class PinUnlockRuntime final {
@@ -28,7 +30,10 @@ public:
     PinUnlockRuntime(CardObservationRuntime &card, CardCommandTransport &transport,
         PinIoPort &io, PinCompletionPort &completion);
     void Unlock(SlotId slot, const std::u16string &pin, CompletionId callback);
+    void UnlockPuk(SlotId slot, const std::u16string &newPin, const std::u16string &puk, CompletionId callback);
 private:
+    void UnlockCard(SlotId slot, CompletionId callback, CardCommandKind kind,
+        const CardCommandTransport::Handoff &handoff);
     CardObservationRuntime &card_;
     CardCommandTransport &transport_;
     PinIoPort &io_;

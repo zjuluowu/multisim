@@ -1,4 +1,5 @@
 #include "sim_protocol_test.h"
+#include "shared/unlock_puk_scenario.h"
 #include <future>
 namespace SimGuard {
 class SessionLifecycle : public SimTest {
@@ -79,10 +80,9 @@ TEST_F(SessionLifecycle, PUK_002_WrongThenSuccessfulUnlock)
 {
     protocol.Start(1); protocol.Change(0, {State::Locked, CardKind::Usim, "puk-A", Lock::Puk});
     protocol.SetPukRemaining(7);
-    auto wrong = protocol.UnlockPuk(0, "1234", "00000000");
-    EXPECT_EQ(wrong.error, 0); EXPECT_EQ(wrong.result, Unlock::Incorrect); EXPECT_EQ(wrong.remaining, 7);
-    auto ok = protocol.UnlockPuk(0, "1234", "12345678");
-    EXPECT_EQ(ok.error, 0); EXPECT_EQ(ok.result, Unlock::Ok); EXPECT_EQ(ok.remaining, 7);
+    ExerciseWrongThenSuccessfulPuk([&](const char *newPin, const char *puk) {
+        return protocol.UnlockPuk(0, newPin, puk);
+    }, [&] { ExpectCard(protocol.Observe().cards.at(0), 0, State::Locked, CardKind::Usim); });
     protocol.Change(0, {State::Ready, CardKind::Usim, "puk-A"});
     ExpectCard(protocol.Observe().cards.at(0), 0, State::Ready, CardKind::Usim);
 }

@@ -81,6 +81,8 @@ public:
     std::optional<std::string> ReadGid1Records(const SessionRef &session);
     bool AcceptGid1IoEvidence(const CardCommandEvidence &evidence);
     int32_t UnlockPin(int32_t slot, const std::u16string &pin, LegacyCallerRef caller, LegacyCallbackRef callback);
+    int32_t UnlockPuk(int32_t slot, const std::u16string &newPin, const std::u16string &puk,
+        LegacyCallerRef caller, LegacyCallbackRef callback);
     bool ObservePinLocked(const SessionRef &session);
     std::optional<CardLockState> ReadLockState(const SessionRef &session);
     bool AcceptPinIoEvidence(const CardCommandEvidence &evidence);
@@ -141,6 +143,8 @@ private:
     bool QueueModuleTask(const std::function<bool(std::function<void()>)> &post, std::function<void()> task);
     int32_t QueueNumberEntry(SlotId slot, LegacyCallerRef caller, LegacyCallbackRef callback,
         const std::optional<std::u16string> &number);
+    int32_t QueuePinEntry(SlotId slot, const std::u16string &pin, const std::u16string *puk,
+        LegacyCallerRef caller, LegacyCallbackRef callback);
     bool SeedAccount(const ConfirmedSlotAccount &confirmed);
     DrainResult ReadCloseStatus(PrimaryHostLifecycle::DrainResult primary) const;
     bool HasPendingBusinessEffects() const;

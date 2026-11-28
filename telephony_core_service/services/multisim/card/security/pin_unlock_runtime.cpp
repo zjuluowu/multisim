@@ -13,6 +13,22 @@ PinUnlockRuntime::PinUnlockRuntime(CardObservationRuntime &card, CardCommandTran
 
 void PinUnlockRuntime::Unlock(SlotId slot, const std::u16string &pin, CompletionId callback)
 {
+    UnlockCard(slot, callback, CardCommandKind::UnlockPin, [&](const CardCommandTicket &ticket) {
+        return io_.SubmitUnlockPin(ticket, pin);
+    });
+}
+
+void PinUnlockRuntime::UnlockPuk(
+    SlotId slot, const std::u16string &newPin, const std::u16string &puk, CompletionId callback)
+{
+    UnlockCard(slot, callback, CardCommandKind::UnlockPuk, [&](const CardCommandTicket &ticket) {
+        return io_.SubmitUnlockPuk(ticket, puk, newPin);
+    });
+}
+
+void PinUnlockRuntime::UnlockCard(SlotId slot, CompletionId callback, CardCommandKind kind,
+    const CardCommandTransport::Handoff &handoff)
+{
     std::optional<PinIoRoute> route;
     try {
         route = io_.ResolvePinRoute(slot);
@@ -31,9 +47,7 @@ void PinUnlockRuntime::Unlock(SlotId slot, const std::u16string &pin, Completion
         return;
     }
     transport_.Submit({*step, *session, std::move(route->resources), EffectRequirement::VerifyWriteEffect,
-        {}, CardCommandKind::UnlockPin}, [&](const CardCommandTicket &ticket) {
-            return io_.SubmitUnlockPin(ticket, pin);
-        }, {{}, [this, step = *step, session = *session, callback](const CardCommandEvidence &reply,
+        {}, kind}, handoff, {{}, [this, step = *step, session = *session, callback](const CardCommandEvidence &reply,
             EffectKnowledge effect, bool first, bool ended) {
             transport_.CloseLocalRequest(step, effect, ended);
             if (!first) { return; }
