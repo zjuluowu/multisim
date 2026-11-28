@@ -86,6 +86,7 @@ struct RadioSwitchResult {
     EffectKnowledge effect;
     int32_t legacyResult;
     bool recoveryVerified {false}; // Set by R after accepting the original transport's state evidence.
+    std::optional<StepRef> completedC1Check {}; // R sets this on the last accepted COMPLETE.
 };
 struct RadioDeviceResult {
     uint64_t transportToken;
@@ -134,6 +135,7 @@ public:
     virtual RadioSubmitDisposition SwitchPrimaryRadio(const RadioSwitchRequest &request,
         const RadioSendQualification &qualify) = 0;
     virtual void EndLegacySenseSwitch(const StepRef &owner, const RadioDomainId &domain) = 0;
+    virtual void AcknowledgeCompletedC1Round(const StepRef &, uint32_t) {}
 };
 // Narrow platform seam below R. The platform reports an opaque transport token and
 // does not make A/R business decisions. Real RIL serial can be retained by an adapter.

@@ -393,6 +393,13 @@ T 发现及元数据、卡传输和 R 设备与 Owner 回执，从各责任方�
 独立扩展和最终收口尚待，全局保持 `AF2_M9_IN_PROGRESS`。
 [逐项收据、原始验证及反例](../services/multisim/test/docs/evidence/af2_m9_d04_close_receipts_20261128/README.md)
 
+**D04 COMPLETE 与 Owner 超时交错检查点（2026-11-28）。** 正式 Host 在物理租约归还后仍保留原 C1
+收据，直至 A 接纳正常完成或结清后到的原轮证明。R 完成、Owner 回执和原业务核对分别观察，原证明不会触碰已归还
+的租约。基线反例修复，Target 全量 266/266，专项 ASan/TSan 各 133/133，冻结双端 24/24、Oracle 差分 0，
+四项运行时负控及独立正例 5/5 通过。下一批从同一已验证基线开始独立业务扩展。最终候选回归与产品门禁分别保留。
+状态仍为 `AF2_M9_IN_PROGRESS`。
+[交错修复、独立证据及验证范围](../services/multisim/test/docs/evidence/af2_m9_d04_c1_completion_receipt_20261128/README.md)
+
 <a id="af1-signoff-validation"></a>
 
 ### 签收同步检查（2026-11-24）

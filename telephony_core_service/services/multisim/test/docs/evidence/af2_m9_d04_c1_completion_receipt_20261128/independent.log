@@ -1,0 +1,79 @@
+Independent D04 completed C1 receipt verification
+ELF /tmp/af2-m9-foundation/dev/debug/build/sim_test_target_host 44409432 2026-11-28 15:26:15.336230468 +0800
+b907cc6d4ffbdaa4c3de91528c70ea3d703f26c4ef89e2cca8d5d7708d4163e0  /tmp/af2-m9-foundation/dev/debug/build/sim_test_target_host
+enumeration exit=0
+Found AF2Primary.FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof
+Found AF2Primary.FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery
+Found AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait
+Found AF2CardComposition.MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild
+Found TargetPrimaryB.C1FinalUnknownDataRetainsOriginalStoreResponsibility
+
+$ LLVM_PROFILE_FILE=/tmp/multisim-d04-ended-review-AF2Primary.FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof-%p.profraw /tmp/af2-m9-foundation/dev/debug/build/sim_test_target_host --gtest_filter=AF2Primary.FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof
+Note: Google Test filter = AF2Primary.FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from AF2Primary
+[ RUN      ] AF2Primary.FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof
+[       OK ] AF2Primary.FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof (2 ms)
+[----------] 1 test from AF2Primary (2 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (2 ms total)
+[  PASSED  ] 1 test.
+exit=0
+
+$ LLVM_PROFILE_FILE=/tmp/multisim-d04-ended-review-AF2Primary.FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery-%p.profraw /tmp/af2-m9-foundation/dev/debug/build/sim_test_target_host --gtest_filter=AF2Primary.FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery
+Note: Google Test filter = AF2Primary.FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from AF2Primary
+[ RUN      ] AF2Primary.FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery
+[       OK ] AF2Primary.FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery (1 ms)
+[----------] 1 test from AF2Primary (1 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (2 ms total)
+[  PASSED  ] 1 test.
+exit=0
+
+$ LLVM_PROFILE_FILE=/tmp/multisim-d04-ended-review-AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait-%p.profraw /tmp/af2-m9-foundation/dev/debug/build/sim_test_target_host --gtest_filter=AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait
+Note: Google Test filter = AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from AF2Primary
+[ RUN      ] AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait
+[       OK ] AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait (2 ms)
+[----------] 1 test from AF2Primary (2 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (2 ms total)
+[  PASSED  ] 1 test.
+exit=0
+
+$ LLVM_PROFILE_FILE=/tmp/multisim-d04-ended-review-AF2CardComposition.MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild-%p.profraw /tmp/af2-m9-foundation/dev/debug/build/sim_test_target_host --gtest_filter=AF2CardComposition.MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild
+Note: Google Test filter = AF2CardComposition.MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from AF2CardComposition
+[ RUN      ] AF2CardComposition.MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild
+[       OK ] AF2CardComposition.MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild (9 ms)
+[----------] 1 test from AF2CardComposition (9 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (9 ms total)
+[  PASSED  ] 1 test.
+exit=0
+
+$ LLVM_PROFILE_FILE=/tmp/multisim-d04-ended-review-TargetPrimaryB.C1FinalUnknownDataRetainsOriginalStoreResponsibility-%p.profraw /tmp/af2-m9-foundation/dev/debug/build/sim_test_target_host --gtest_filter=TargetPrimaryB.C1FinalUnknownDataRetainsOriginalStoreResponsibility
+Note: Google Test filter = TargetPrimaryB.C1FinalUnknownDataRetainsOriginalStoreResponsibility
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from TargetPrimaryB
+[ RUN      ] TargetPrimaryB.C1FinalUnknownDataRetainsOriginalStoreResponsibility
+[       OK ] TargetPrimaryB.C1FinalUnknownDataRetainsOriginalStoreResponsibility (8 ms)
+[----------] 1 test from TargetPrimaryB (8 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (8 ms total)
+[  PASSED  ] 1 test.
+exit=0

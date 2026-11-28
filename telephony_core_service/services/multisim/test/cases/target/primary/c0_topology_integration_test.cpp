@@ -2684,6 +2684,54 @@ TEST(AF2Primary, FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery)
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
+
+TEST(AF2Primary, FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof)
+{
+    DedicatedPrimaryFixture fixture(true);
+    const auto &module = fixture.module;
+    const auto &input = fixture.input;
+    const auto oldSlot = input.parameters->values.at(kPrimary);
+    const auto oldIccid = input.parameters->values.at(kIccid);
+    const auto binding = module->FindBinding({1});
+    ASSERT_TRUE(binding);
+    const auto request = module->StartPrimarySwitch(Command(*binding));
+    ASSERT_TRUE(request);
+    for (size_t index = 0; index < 2; ++index) {
+        auto response = fixture.ReplyAt(index);
+        response.result.effect = EffectKnowledge::ConfirmedNotApplied;
+        response.result.legacyResult = OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
+        ASSERT_TRUE(module->AcceptRadioDeviceResult(response));
+    }
+    ASSERT_EQ(input.radio->history.size(), 4u);
+    input.dispatch->defer = true;
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(2)));
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(3)));
+    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
+    const auto check = input.radio->history.front().first.step;
+    const auto receipted = module->ReadCloseReceipt();
+    EXPECT_TRUE(receipted.radio.device.empty());
+    EXPECT_EQ(receipted.radio.endedRounds, std::vector<StepRef> {check});
+    ASSERT_EQ(input.dispatch->PendingOwnerTasks(), 2u);
+    ASSERT_TRUE(module->AcceptPrimarySwitchTimeout(*request, 60000));
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
+    input.dispatch->RunOwnerTasks();
+
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
+    const auto pending = module->ReadCloseReceipt();
+    ASSERT_EQ(pending.assignment.primary.size(), 1u);
+    EXPECT_TRUE(pending.assignment.primary.front().deviceEnded);
+    auto incomplete = fixture.VerifyAbortedRound();
+    incomplete.resourcesReusable = false;
+    EXPECT_FALSE(module->AcceptRadioC1RoundRecovery(incomplete));
+    ASSERT_TRUE(module->AcceptRadioC1RoundRecovery(fixture.VerifyAbortedRound()));
+    input.dispatch->RunOwnerTasks();
+    EXPECT_EQ(input.parameters->values.at(kPrimary), oldSlot);
+    EXPECT_EQ(input.parameters->values.at(kIccid), oldIccid);
+    EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_TRUE(module->ReadCloseReceipt().radio.endedRounds.empty());
+}
+
 TEST(AF2Primary, FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend)
 {
     for (const bool protocol : {true, false}) {

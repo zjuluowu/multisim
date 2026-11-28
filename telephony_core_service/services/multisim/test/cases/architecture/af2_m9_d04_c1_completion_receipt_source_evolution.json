@@ -1,0 +1,12 @@
+{
+  "baseline": "dd8ce9d1ec8e05fc683f480c22560beb600b6b59",
+  "files": {
+    "device/resource/resource_radio_runtime.cpp": "432ef5fd19804a182b3b32e0e4e02a7462edc005701d377d6c54cdfe643f9ffc",
+    "device/resource/resource_radio_runtime.h": "947ffdc18781414ee0bb12144ef262ff232c392d286807387a92610eb990e7b0",
+    "infrastructure/assembly/primary_host_lifecycle.cpp": "a222b5cd773184e0b26f7ac32a262d878f669c1da66420a77950def71b8cc505",
+    "infrastructure/assembly/sim_module_factory.cpp": "df894914867353f3ea17aff30f666063360c430ff25075c4cf8f797cd239285a",
+    "role_assignment/assignment_service.cpp": "27c196cd38881883b7ba63f81114c08bfb9433d21ca229b4a32b325b2ea62d6e",
+    "role_assignment/assignment_service.h": "68f9dd8043faae4988beaab6568df1b3bd4ec86627992ba54753ded9319ccc15",
+    "role_assignment/primary/radio_execution_port.h": "bc54da8e0fdffad73ff4d412bd9954655c18fb2460a57ed8a1901da555a2f383"
+  }
+}

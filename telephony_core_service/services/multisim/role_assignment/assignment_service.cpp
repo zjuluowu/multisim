@@ -257,14 +257,18 @@ bool AssignmentService::IsStoppingPrimaryRequests() const
 
 bool AssignmentService::HasPendingDeviceEffects() const
 {
-    std::lock_guard<std::recursive_mutex> guard(primaryCommitLock_);
-    return !pendingPrimary_.empty();
+    return ReadPrimaryCloseEffects().device;
 }
 
 AssignmentService::PrimaryCloseEffects AssignmentService::ReadPrimaryCloseEffects() const
 {
     std::lock_guard<std::recursive_mutex> guard(primaryCommitLock_);
-    return {!pendingPrimary_.empty(), c0Receipt_ && c0Receipt_->writeSet == kPrimaryRoleWriteSet};
+    PrimaryCloseEffects effects {false, c0Receipt_ && c0Receipt_->writeSet == kPrimaryRoleWriteSet, false};
+    for (const auto &entry : pendingPrimary_) {
+        effects.device |= !entry.second.c1DeviceEnded;
+        effects.completedDeviceNeedsReconciliation |= entry.second.c1DeviceEnded;
+    }
+    return effects;
 }
 
 AssignmentService::CloseReceipt AssignmentService::ReadCloseReceipt() const
@@ -275,7 +279,7 @@ AssignmentService::CloseReceipt AssignmentService::ReadCloseReceipt() const
     for (const auto &entry : pendingPrimary_) {
         const auto &pending = entry.second;
         receipt.primary.push_back({pending.step, pending.originalC1Check, pending.protocolSession,
-            pending.retrySchedulerTask, pending.protocolDeadlineTask});
+            pending.retrySchedulerTask, pending.protocolDeadlineTask, pending.c1DeviceEnded});
     }
     receipt.parameterWrites = c0Receipt_;
     for (const auto &provider : providerReceipts_) {
@@ -1237,6 +1241,9 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
         return;
     }
     if (pending->second.mode == PrimarySwitchMode::ThreePhaseProtocol) {
+        if (result.phase == 4 && result.completedC1Check && pending->second.originalC1Check == result.completedC1Check) {
+            pending->second.c1DeviceEnded = true;
+        }
         if (result.effect == EffectKnowledge::Unknown) {
             if (operations_.AcceptResult(result.step, result.effect) !=
                 RuntimeOperationStore::ResultAdmission::Accepted) { return; }
@@ -1279,6 +1286,10 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
     operations_.EndWait(result.step.request, WaitState::Delivered);
     const auto domain = pending->second.target.radioDomain.value();
     const bool c1 = pending->second.mode == PrimarySwitchMode::ThreePhaseProtocol;
+    const auto completedCheck = c1 && pending->second.c1DeviceEnded ? pending->second.originalC1Check : std::nullopt;
+    const auto acknowledgeC1 = [&] {
+        if (completedCheck) { radio_.AcknowledgeCompletedC1Round(*completedCheck, result.protocolSession); }
+    };
     if (c1) {
         CancelC1ProtocolDeadline(result.step, guard);
     } else {
@@ -1298,6 +1309,7 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
             if (c0Receipt_) {
                 const auto outstanding = c0Receipt_->outstanding;
                 c0Receipt_->outstanding = C0Stage::Completion;
+                acknowledgeC1();
                 FinishC1Phase(result.step, domain, guard);
                 CompleteOnce(result.step.request, pending->second.completion, 83886087,
                     TerminalState::NeedsReconciliation, &guard);
@@ -1307,6 +1319,7 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
             return;
         }
         AcceptRestoredPrimaryProjection(pending->second.oldParameters);
+        acknowledgeC1();
         FinishC1Phase(result.step, domain, guard);
         if (pending->second.attemptCount == 0) {
             CompleteOnce(result.step.request, pending->second.completion, 83886087, TerminalState::Open, &guard);
@@ -1337,6 +1350,7 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
     }
     const bool deviceSucceeded = result.effect == EffectKnowledge::ConfirmedApplied && result.legacyResult == 0;
     if (c1 && deviceSucceeded && store_.SupportsTrackedC0()) {
+        acknowledgeC1();
         const SwitchPrimaryCommand command {{pending->second.target.slot}, pending->second.userSet,
             pending->second.completion, std::nullopt, pending->second.facts.binding};
         RunTrackedPrimaryParameters(result.step, TransitionPhase::DevicePending, command, pending->second.target,
@@ -1351,6 +1365,7 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
         currentFacts->binding.bindingRevision == pending->second.facts.binding.bindingRevision &&
         currentFacts->iccid == pending->second.facts.iccid;
     if (deviceSucceeded && bindingCurrent) {
+        acknowledgeC1();
         if (store_.SupportsTrackedC0()) {
             const SwitchPrimaryCommand command {{pending->second.target.slot}, pending->second.userSet,
                 pending->second.completion, std::nullopt, pending->second.facts.binding};
@@ -1430,6 +1445,7 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
         guard.lock();
     } else if (c1) {
         operations_.MarkTerminal(result.step.request, terminal);
+        if (!needsReconciliation) { acknowledgeC1(); }
         FinishC1Phase(result.step, domain, guard);
     } else {
         output_.PublishPrimaryPhase(true, userSet);
@@ -1497,6 +1513,9 @@ void AssignmentService::AcceptLateRadioEvidenceLocked(const RadioSwitchResult &r
         if (member->nativeMember == round.targetMember ? (!binding || !(binding->subscription == expected.subscription) ||
             !(binding->slot == expected.slot) || binding->bindingRevision != expected.bindingRevision) : binding.has_value()) {
             return;
+        }
+        if (result.phase == 4 && result.completedC1Check && round.originalC1Check == result.completedC1Check) {
+            round.c1DeviceEnded = true;
         }
         const auto [saved, inserted] = round.lateC1Evidence.emplace(result.memberSlot, result);
         if (!inserted && result.recoveryVerified && !saved->second.recoveryVerified) {
@@ -1724,6 +1743,7 @@ bool AssignmentService::SubmitC1Check(const StepRef &step, std::unique_lock<std:
     if (pending == pendingPrimary_.end() || !(pending->second.step == step)) { return false; }
     pending->second.originalC1Check = step;
     pending->second.c1PhaseEndStarted = false;
+    pending->second.c1DeviceEnded = false;
     const bool armed = ArmC1ProtocolDeadline(step, guard);
     const auto original = pendingPrimary_.find(step.request.value);
     if (original == pendingPrimary_.end() || !(original->second.step == step)) { return false; }

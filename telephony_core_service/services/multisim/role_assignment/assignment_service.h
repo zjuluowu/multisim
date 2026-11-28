@@ -81,6 +81,8 @@ public:
     struct PrimaryCloseEffects {
         bool device;
         bool store;
+        bool completedDeviceNeedsReconciliation;
+        bool HasBusinessEffects() const { return store || completedDeviceNeedsReconciliation; }
     };
     PrimaryCloseEffects ReadPrimaryCloseEffects() const;
     struct PendingPrimaryWork {
@@ -89,6 +91,7 @@ public:
         uint32_t protocolSession;
         std::optional<uint64_t> retryTask;
         std::optional<uint64_t> protocolDeadline;
+        bool deviceEnded;
     };
     struct CloseReceipt {
         std::vector<PendingPrimaryWork> primary;
@@ -210,6 +213,7 @@ private:
         std::map<SlotId, RadioSwitchResult> lateC1Evidence {};
         std::optional<StepRef> originalC1Check {};
         bool c1PhaseEndStarted {false};
+        bool c1DeviceEnded {false};
     };
     bool AcceptC1RetryDue(RequestId request, std::unique_lock<std::recursive_mutex> &guard);
     RadioSubmitDisposition SubmitRadioOutsideCommit(const RadioSwitchRequest &device, const PrimaryTargetFacts &facts,

@@ -656,7 +656,8 @@ SimModule::CloseReceipt SimModule::ReadCloseReceipt() const
 void SimModule::UpdateCloseHold()
 {
     if (HasPendingBusinessEffects() || (ports_.primaryWait &&
-        (assignment_->HasPendingDeviceEffects() || !radio_.DeviceResourcesDrained()))) {
+        (assignment_->HasPendingDeviceEffects() || !radio_.DeviceResourcesDrained() ||
+            radio_.HasCompletedC1Receipts()))) {
         closeHold_ = shared_from_this();
     } else if (accepting_) {
         closeHold_.reset();
@@ -665,7 +666,7 @@ void SimModule::UpdateCloseHold()
 
 bool SimModule::HasPendingBusinessEffects() const
 {
-    return assignment_->ReadC0Receipt() || assignment_->ReadDataParameterReceipt() ||
+    return assignment_->ReadPrimaryCloseEffects().HasBusinessEffects() || assignment_->ReadDataParameterReceipt() ||
         assignment_->ReadRoleProviderReceipt(DefaultRole::Voice) || assignment_->ReadRoleProviderReceipt(DefaultRole::Sms) ||
         cardTransport_.HasPending() || topology_.PendingDiscoveryCount() || topology_.PendingMetadataCount() || assignment_->PendingDiscoveryRoles();
 }

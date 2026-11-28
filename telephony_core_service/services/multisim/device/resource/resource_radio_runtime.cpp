@@ -103,8 +103,9 @@ bool ResourceRadioRuntime::OwnerCallbacksDrained(uint64_t *observedActivity) con
 ResourceRadioRuntime::CloseReceipt ResourceRadioRuntime::ReadCloseReceipt() const
 {
     std::lock_guard<std::mutex> guard(lock_);
-    CloseReceipt receipt {ownerDeliveryRevision_, ownerDeliveryFrames_, {}, {}};
+    CloseReceipt receipt {ownerDeliveryRevision_, ownerDeliveryFrames_, {}, {}, {}};
     for (const auto &[fence, group] : groups_) {
+        if (group.deviceEnded) { receipt.endedRounds.push_back(group.lease.holder); continue; }
         PendingDeviceWork work {group.lease, group.first.step, group.first.protocolSession,
             group.first.roundMembers, {}, group.quarantined};
         for (const auto &[token, command] : transmissions_) {
@@ -220,7 +221,7 @@ RadioSubmitDisposition ResourceRadioRuntime::SwitchPrimaryRadio(const RadioSwitc
                 Group {*lease, request, request.memberCount == 0 ? 1u : request.memberCount,
                     {}, {}, {}, {}, {}, {}, false, false});
             group = &inserted.first->second;
-        } else if (!SameGroup(group->first, request) && !AdvanceC1Phase(*group, request)) {
+        } else if (group->deviceEnded || (!SameGroup(group->first, request) && !AdvanceC1Phase(*group, request))) {
             return RadioSubmitDisposition::HandoffUnknown;
         }
         if (group->endRequested || group->quarantined || group->admittedMembers.size() >= group->expected ||
@@ -357,10 +358,21 @@ void ResourceRadioRuntime::EndLegacySenseSwitch(const StepRef &owner, const Radi
             // still being classified, a lease with no issued member must remain
             // cancellable if all of its handoffs prove ConfirmedNotSent.
             group.endRequested = true;
-            if (group.sent && !group.quarantined) { Quarantine(group, EffectKnowledge::Unknown); }
+            if (!group.deviceEnded && group.sent && !group.quarantined) { Quarantine(group, EffectKnowledge::Unknown); }
         }
     }
     platform_.EndLegacySenseSwitch(owner, domain);
+}
+
+void ResourceRadioRuntime::AcknowledgeCompletedC1Round(const StepRef &original, uint32_t protocolSession)
+{
+    std::lock_guard<std::mutex> guard(lock_);
+    const auto found = std::find_if(groups_.begin(), groups_.end(), [&](const auto &entry) {
+        const auto &group = entry.second;
+        return group.deviceEnded && !group.endRequested && group.lease.holder == original &&
+            group.first.protocolSession == protocolSession;
+    });
+    if (found != groups_.end()) { groups_.erase(found); }
 }
 
 void ResourceRadioRuntime::Quarantine(Group &group, EffectKnowledge effect)
@@ -454,6 +466,7 @@ bool ResourceRadioRuntime::AcceptDeviceResultLocked(const RadioDeviceResult &dev
     }
     auto result = deviceResult.result;
     result.recoveryVerified = false;
+    result.completedC1Check.reset();
     if (!SameCommand(request, result)) { ++rejectedStaleResults_; return false; }
     auto &updateError = transmission->second.updateError;
     if (transmission->second.updateGroupEnded) {
@@ -574,6 +587,10 @@ bool ResourceRadioRuntime::AcceptDeviceResultLocked(const RadioDeviceResult &dev
                     transmissions_.at(token).updateGroupEnded = true;
                 }
                 if (request.mode == PrimarySwitchMode::ThreePhaseProtocol && request.phase == 4) {
+                    // The physical lease is available. Preserve the original round
+                    // identity until the Owner claims its COMPLETE or reconciles.
+                    group.deviceEnded = true;
+                    normal.back().completedC1Check = group.lease.holder;
                     const auto updateFailure = CloseUpdateAssociations(request.step);
                     if (updateFailure && normal.back().legacyResult == 0) {
                         normal.back().legacyResult = *updateFailure;
@@ -585,7 +602,7 @@ bool ResourceRadioRuntime::AcceptDeviceResultLocked(const RadioDeviceResult &dev
                         group.endRequested = true;
                         Quarantine(group, EffectKnowledge::Unknown);
                     }
-                } else {
+                } else if (!group.deviceEnded) {
                     groups_.erase(groupFound);
                 }
                 accepted = true;
@@ -708,7 +725,8 @@ bool ResourceRadioRuntime::Recover(const StepRef &original, const RecoveryEviden
 
 bool ResourceRadioRuntime::RecoverC1Round(const RadioC1RoundRecovery &evidence)
 {
-    if (evidence.effect != EffectKnowledge::ConfirmedNotApplied) { return false; }
+    if (evidence.effect != EffectKnowledge::ConfirmedNotApplied || !evidence.oldRoundEnded ||
+        !evidence.currentStateVerified || !evidence.resourcesReusable) { return false; }
     OwnerDeliveryFrame delivery(*this);
     std::shared_ptr<RadioResultSink> sink;
     std::shared_ptr<RadioOwnerDispatchPort> dispatch;
@@ -716,7 +734,8 @@ bool ResourceRadioRuntime::RecoverC1Round(const RadioC1RoundRecovery &evidence)
         std::lock_guard<std::mutex> guard(lock_);
         const auto found = std::find_if(groups_.begin(), groups_.end(), [&](const auto &entry) {
             const auto &group = entry.second;
-            return group.first.mode == PrimarySwitchMode::ThreePhaseProtocol && group.quarantined &&
+            return group.first.mode == PrimarySwitchMode::ThreePhaseProtocol &&
+                (group.quarantined || (group.deviceEnded && group.endRequested)) &&
                 group.lease.holder == evidence.originalCheck && group.first.protocolSession == evidence.protocolSession;
         });
         if (found == groups_.end()) { return false; }
@@ -724,8 +743,8 @@ bool ResourceRadioRuntime::RecoverC1Round(const RadioC1RoundRecovery &evidence)
         const auto &members = group.first.roundMembers;
         if (group.submitting || evidence.members.size() != members.size() ||
             !std::is_permutation(members.begin(), members.end(), evidence.members.begin()) ||
-            !barrier_.AcceptRecoveryEvidence(group.lease, {evidence.originalCheck, evidence.effect,
-                evidence.oldRoundEnded, evidence.currentStateVerified, evidence.resourcesReusable})) { return false; }
+            (!group.deviceEnded && !barrier_.AcceptRecoveryEvidence(group.lease, {evidence.originalCheck, evidence.effect,
+                evidence.oldRoundEnded, evidence.currentStateVerified, evidence.resourcesReusable}))) { return false; }
         delivery.Begin();
         sink = sink_.lock();
         dispatch = dispatch_.lock();
@@ -745,7 +764,7 @@ bool ResourceRadioRuntime::StopAccepting()
     stopping_ = true;
     for (auto &[fence, group] : groups_) {
         (void)fence;
-        if (group.awaitingC1Phase || group.admittedMembers.size() < group.expected) {
+        if (!group.deviceEnded && (group.awaitingC1Phase || group.admittedMembers.size() < group.expected)) {
             // No remaining member can cross the gate. Already admitted transmissions
             // keep their original responsibility, including calls still in Submit.
             group.hasNotSentMember = true;
@@ -769,7 +788,9 @@ bool ResourceRadioRuntime::DeviceResourcesDrained() const
         const auto state = barrier_.ReadState(resource);
         if (!state || *state != ResourceState::Available) { return false; }
     }
-    return groups_.empty() && submittingTransmissions_.empty() &&
+    const bool active = std::any_of(groups_.begin(), groups_.end(),
+        [](const auto &entry) { return !entry.second.deviceEnded; });
+    return !active && submittingTransmissions_.empty() &&
         std::all_of(transmissions_.begin(), transmissions_.end(),
             [](const auto &entry) { return entry.second.updateGroupEnded; }) &&
         pendingSubmissionResults_.empty();
@@ -779,6 +800,12 @@ size_t ResourceRadioRuntime::SubmittedCommands() const
 {
     std::lock_guard<std::mutex> guard(lock_);
     return submittedCommands_;
+}
+
+bool ResourceRadioRuntime::HasCompletedC1Receipts() const
+{
+    std::lock_guard<std::mutex> guard(lock_);
+    return std::any_of(groups_.begin(), groups_.end(), [](const auto &entry) { return entry.second.deviceEnded; });
 }
 
 size_t ResourceRadioRuntime::RejectedStaleResults() const

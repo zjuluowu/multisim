@@ -33,6 +33,7 @@ public:
     RadioSubmitDisposition SwitchPrimaryRadio(const RadioSwitchRequest &request,
         const RadioSendQualification &qualify) override;
     void EndLegacySenseSwitch(const StepRef &owner, const RadioDomainId &domain) override;
+    void AcknowledgeCompletedC1Round(const StepRef &original, uint32_t protocolSession) override;
     bool AcceptDeviceResult(const RadioDeviceResult &deviceResult);
     bool Recover(const StepRef &original, const RecoveryEvidence &evidence);
     bool RecoverC1Round(const RadioC1RoundRecovery &evidence);
@@ -40,6 +41,7 @@ public:
     bool OwnerCallbacksDrained(uint64_t *observedActivity = nullptr) const;
     bool FlushOwnerDeliveries();
     bool DeviceResourcesDrained() const;
+    bool HasCompletedC1Receipts() const;
     std::optional<ResourceState> ReadResourceState(const ResourceKey &key) const;
     size_t SubmittedCommands() const;
     size_t RejectedStaleResults() const;
@@ -62,6 +64,7 @@ public:
         uint64_t ownerActivity;
         size_t ownerFrames;
         std::vector<PendingDeviceWork> device;
+        std::vector<StepRef> endedRounds;
         std::vector<PendingOwnerWork> owner;
     };
     CloseReceipt ReadCloseReceipt() const;
@@ -96,6 +99,7 @@ private:
         bool endRequested {false};
         std::vector<uint64_t> closedUpdateTransmissions {};
         bool awaitingC1Phase {false};
+        bool deviceEnded {false};
     };
     struct Transmission {
         uint64_t fence;

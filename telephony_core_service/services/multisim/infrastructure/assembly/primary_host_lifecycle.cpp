@@ -114,7 +114,9 @@ PrimaryHostLifecycle::CloseObservation PrimaryHostLifecycle::ObserveClose()
     }
     const auto effects = assignment->ReadPrimaryCloseEffects();
     if (effects.device) { return {DrainResult::DeviceEffectsUnresolved, scheduler}; }
-    if (effects.store) { return {DrainResult::BusinessEffectsUnresolved, scheduler}; }
+    if (effects.HasBusinessEffects() || radio_.HasCompletedC1Receipts()) {
+        return {DrainResult::BusinessEffectsUnresolved, scheduler};
+    }
     return {DrainResult::Drained, scheduler, radioOwnerActivity};
 }
 
