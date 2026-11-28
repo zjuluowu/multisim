@@ -273,6 +273,35 @@ bool SimModule::AcceptGid1IoEvidence(const CardCommandEvidence &evidence)
     return AcceptEfIoEvidence(evidence, CardCommandKind::ReadGid1);
 }
 
+std::optional<RequestId> SimModule::LoadImsi(const SessionRef &session)
+{
+    if (!efRecords_) { return std::nullopt; }
+    const auto call = AdmitModuleCall();
+    if (!call) { return std::nullopt; }
+    return efRecords_->Load(session, EfField::Imsi);
+}
+
+bool SimModule::RefreshImsi(const SessionRef &session)
+{
+    if (!efRecords_) { return false; }
+    const auto call = AdmitModuleCall();
+    if (!call) { return false; }
+    return efRecords_->Refresh(session, EfField::Imsi);
+}
+
+std::optional<std::string> SimModule::ReadImsiRecords(const SessionRef &session)
+{
+    if (!efRecords_) { return std::nullopt; }
+    const auto call = AdmitModuleCall();
+    if (!call) { return std::nullopt; }
+    return efRecords_->ReadImsi(session);
+}
+
+bool SimModule::AcceptImsiIoEvidence(const CardCommandEvidence &evidence)
+{
+    return AcceptEfIoEvidence(evidence, CardCommandKind::ReadImsi);
+}
+
 bool SimModule::AcceptEfIoEvidence(const CardCommandEvidence &evidence, CardCommandKind kind)
 {
     if (!efRecords_ || evidence.ticket.step.request.owner != RequestOwner::LocalCard ||

@@ -16,7 +16,9 @@
 #include "infrastructure/request/runtime_operation_store.h"
 
 namespace OHOS::Telephony::MultiSim {
-enum class CardCommandKind { WriteMsisdn, ReadIccid, UnlockPin, ReadGid1, UnlockPuk };
+enum class CardCommandKind {
+    WriteMsisdn, ReadIccid, UnlockPin, ReadGid1, UnlockPuk, ReadImsi
+};
 
 struct CardCommandTicket {
     StepRef step;

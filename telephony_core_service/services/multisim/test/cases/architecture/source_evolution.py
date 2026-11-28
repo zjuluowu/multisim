@@ -21,12 +21,14 @@ def migration_inputs(source, repo):
     m2 = load_manifest('af2_m2')
     m3 = load_manifest('af2_m3')
     wp02 = load_manifest('af2_m9_wp02_puk')
-    wp02_shared = set(wp02['files']) | {'BUILD.gn'}
+    imsi = load_manifest('af2_m9_d05_imsi')
+    wp02_shared = set(wp02['files']) | set(imsi['files']) | {'BUILD.gn'}
     prefix = 'telephony_core_service/services/multisim'
     before_m9 = {}
     for manifest, stage in (
         ('af2_m9_ir_original_receipts', 'AF2 M9 Implementation Ready original receipts'),
         ('af2_m9_wp02_puk', 'AF2 M9 WP-02 PUK'),
+        ('af2_m9_d05_imsi', 'AF2 M9 D05 IMSI'),
         ('af2_m9_d04_c1_completion_receipt', 'AF2 M9 D04 C1 completion receipt'),
         ('af2_m9_d04_close_receipts', 'AF2 M9 D04 close receipts'),
         ('af2_m9_d04_c1_recovery', 'AF2 M9 D04 C1 recovery'),
