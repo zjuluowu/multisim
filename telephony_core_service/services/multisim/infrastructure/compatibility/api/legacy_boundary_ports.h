@@ -74,6 +74,7 @@ class LegacyOutputPort {
 public:
     virtual ~LegacyOutputPort() = default;
     virtual void NotifyOriginalAccountChanged() = 0;
+    virtual void NotifyOriginalImsiLoaded(const SessionRef &) {}
     virtual void TransferOriginalShowNumberResult(CompletionId completion, int32_t legacyResult) = 0;
     virtual void DeliverOriginalInt(const CompletionRoute &route, int32_t legacyResult) = 0;
 };

@@ -1,0 +1,5 @@
+AF2Imsi.ImsiRecordsValueContract: PASS (exit 0)
+AF2Imsi.RejectsMalformedLengthsDigitsTypeParityAndPadding: PASS (exit 0)
+AF2Imsi.RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource: PASS (exit 0)
+AF2Imsi.ReplacementAndStopKeepTransportEvidenceOnOriginalSession: PASS (exit 0)
+Report: /mnt/e/sim-m9-recovery-20261128/wp03-results/target-final/sim-wkrzx3_u/target/sim_test_target_host/gtest-e6hf1aax/result.json

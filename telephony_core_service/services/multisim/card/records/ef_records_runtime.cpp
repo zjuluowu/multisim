@@ -257,4 +257,20 @@ std::optional<std::string> EfRecordsRuntime::ReadImsi(const SessionRef &session)
     auto data = Read(session, EfField::Imsi);
     return data ? std::make_optional(std::get<std::string>(std::move(*data))) : std::nullopt;
 }
+
+std::optional<std::string> EfRecordsRuntime::ReadImsiMcc(const SessionRef &session)
+{
+    const auto imsi = ReadImsi(session);
+    if (!imsi || imsi->size() < 3) { return std::nullopt; }
+    return imsi->substr(0, 3);
+}
+
+std::optional<std::string> EfRecordsRuntime::ReadImsiMnc(const SessionRef &session)
+{
+    const auto imsi = ReadImsi(session);
+    // Two-digit MNC is the safe default; three-digit MNC length remains a
+    // separate MCC/MNC table compatibility input.
+    if (!imsi || imsi->size() < 5) { return std::nullopt; }
+    return imsi->substr(3, 2);
+}
 } // namespace OHOS::Telephony::MultiSim

@@ -1,0 +1,14 @@
+{
+  "baseline": "e4355e2d665286da41322cd305d7e3212efbfff4",
+  "files": {
+    "BUILD.gn": "e656005c182a2bbad3353ca89be43e66f995ae8b075fb87688323234cb563955",
+    "card/records/ef_records_runtime.cpp": "71a86e6a4e7245c25c2e495fe54d36d1be4d2a2684470c82cc29c02105c87c7b",
+    "card/records/ef_records_runtime.h": "650535df4848a7f65bb80db1aa5ed26ecf9be39579a0decb345c25356ef7e5f4",
+    "card/runtime/card_command_transport.h": "e358ccefb1ac90e6eada376def65a064ed89fdf5080def9b361fb0b81720d539",
+    "infrastructure/assembly/sim_module.h": "c3a15107aeb0b3328022f27bc5fa7b0f3d16bc5818f351fb4017d7de7f9d2b56",
+    "infrastructure/assembly/sim_module_factory.cpp": "4919eac2e450b80efe8f78740bac7f18fd84a2dd940e077eebc31ec8b5d2a711",
+    "infrastructure/compatibility/api/legacy_boundary_ports.h": "6b63c118176a4ddfc44415cf5ea07461b3be0cda288bbbed14056dfce9c447bb",
+    "infrastructure/compatibility/events/legacy_completion.cpp": "5bc75249ec587309c8d88bdb3dc4bdb5be3d0bae2085ca5b8b6ee8f37b7c131e",
+    "infrastructure/compatibility/events/legacy_completion.h": "3afc20f3172c19928d4c4e6ff781245c4ef5893150f3b45c567c670368d70d39"
+  }
+}

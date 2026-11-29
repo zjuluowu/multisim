@@ -49,6 +49,8 @@ public:
     std::optional<IccidRecords> ReadIccid(const SessionRef &session);
     std::optional<std::string> ReadGid1(const SessionRef &session);
     std::optional<std::string> ReadImsi(const SessionRef &session);
+    std::optional<std::string> ReadImsiMcc(const SessionRef &session);
+    std::optional<std::string> ReadImsiMnc(const SessionRef &session);
 private:
     using Record = std::variant<IccidRecords, std::string>;
     struct Scope {

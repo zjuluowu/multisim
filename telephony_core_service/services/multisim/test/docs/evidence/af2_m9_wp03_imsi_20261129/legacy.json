@@ -1,0 +1,289 @@
+{
+  "head": "fb23300743a997e631a47ad0a73f5911bc5e11aa",
+  "started_utc": "2026-11-29T07:45:21.136079+00:00",
+  "commands": [
+    {
+      "name": "host-build",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/mnt/e/af2-m9-wp03-imsi/telephony_core_service/services/multisim/test/scripts/build_replacement.py",
+        "--out",
+        "/mnt/e/sim-m9-recovery-20261128/wp03-host-legacy",
+        "--jobs",
+        "3",
+        "--gtest-root",
+        "/mnt/e/sim-guard-round2-artifacts/deps/source/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59",
+        "--openssl-root",
+        "/mnt/e/sim-guard-round2-artifacts/deps/openssl",
+        "--runtime-root",
+        "/mnt/e/sim-m9-recovery-20261128/native-runtime",
+        "--target",
+        "sim_test_host",
+        "sim_component_test",
+        "sim_primary_slot_entry_test",
+        "sim_g2a_query_test",
+        "sim_upstream_query_test",
+        "sim_primary_slot_real_test",
+        "sim_bootstrap_characterization",
+        "--result",
+        "/mnt/e/sim-m9-recovery-20261128/wp03-results/legacy-final/sim-nvow3mam/build.json",
+        "--incremental",
+        "--route",
+        "[{\"targets\": [\"sim_test_host\", \"sim_component_test\", \"sim_primary_slot_entry_test\", \"sim_g2a_query_test\", \"sim_upstream_query_test\", \"sim_primary_slot_real_test\", \"sim_bootstrap_characterization\"], \"filter\": \"RealSimPrimary.ImsiRecordsValueContract\"}]"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "host-build.log",
+      "seconds": 18.586302770996554
+    },
+    {
+      "name": "legacy-sim_primary_slot_real_test",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/mnt/e/af2-m9-wp03-imsi/telephony_core_service/services/multisim/test/scripts/run_gtest.py",
+        "--binary",
+        "/mnt/e/sim-m9-recovery-20261128/wp03-host-legacy/build/sim_primary_slot_real_test",
+        "--output",
+        "/mnt/e/sim-m9-recovery-20261128/wp03-results/legacy-final/sim-nvow3mam/legacy/sim_primary_slot_real_test",
+        "--filter",
+        "RealSimPrimary.ImsiRecordsValueContract",
+        "--env",
+        "SIM_HOST_BOOT_SLOT_COUNT=2",
+        "--env",
+        "SIM028_INIT_MODEL=single-active",
+        "--discovery-file",
+        "/mnt/e/sim-m9-recovery-20261128/wp03-results/legacy-final/sim-nvow3mam/sim_primary_slot_real_test-discovery.txt",
+        "--development-evidence"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "legacy-sim_primary_slot_real_test.log",
+      "seconds": 0.6273275590028788
+    }
+  ],
+  "cases": [
+    {
+      "unsafe_runtime": false,
+      "valid_xml": true,
+      "details": {
+        "gtest": "PASS",
+        "business": "PASS",
+        "lifecycle": "PASS",
+        "classification": "full_pass",
+        "properties": {
+          "imsi_before_load": "",
+          "imsi_odd": "001011234567890",
+          "imsi_even": "00101123456789",
+          "imsi_short": "001012",
+          "primary_observation": "{\"schema\":1,\"parameters\":{\"const.telephony.slotCount\":\"2\",\"const.vendor.ril.set_primary_slot_support\":\"false\",\"telephony.sim.countryCode0\":\"\"},\"public\":{},\"events\":[]}",
+          "workers_after_cleanup": "0",
+          "ril_references_after_cleanup": "1",
+          "account_observer_expired": "true",
+          "object_lifetime": "PASS",
+          "strict_ril_expectations_verified": "PASS",
+          "business_assertions_before_cleanup": "PASS"
+        },
+        "failures": [],
+        "post_destruction_callback_safety": "NOT_RUN"
+      },
+      "id": "RealSimPrimary.ImsiRecordsValueContract",
+      "status": "PASS",
+      "exit_code": 0,
+      "reason": "",
+      "command": [
+        "/mnt/e/sim-m9-recovery-20261128/wp03-host-legacy/build/sim_primary_slot_real_test",
+        "--gtest_filter=RealSimPrimary.ImsiRecordsValueContract",
+        "--gtest_output=xml:/mnt/e/sim-m9-recovery-20261128/wp03-results/legacy-final/sim-nvow3mam/legacy/sim_primary_slot_real_test/gtest-fmpqu687/0000.xml"
+      ],
+      "xml": "0000.xml",
+      "log": "0000.log",
+      "timings": {
+        "process_seconds": 0.174742316998163,
+        "timeout_kill_seconds": null,
+        "gtest_seconds": 0.03,
+        "outside_gtest_seconds": 0.144742316998163,
+        "classification_seconds": 0.017199720001372043
+      },
+      "target": "sim_primary_slot_real_test",
+      "backend": "legacy",
+      "report": "/mnt/e/sim-m9-recovery-20261128/wp03-results/legacy-final/sim-nvow3mam/legacy/sim_primary_slot_real_test/gtest-fmpqu687/result.json",
+      "scope": "host_component",
+      "scenario": null
+    }
+  ],
+  "status": "PASS",
+  "backend_config": {
+    "backend": "legacy",
+    "platform": "host",
+    "build_if_missing": true,
+    "compare_with_oracle": true,
+    "output_dir": ".host-out"
+  },
+  "init_model": "single-active",
+  "timings": {
+    "initial_resolution_seconds": 0.030153389001498,
+    "discovery": [
+      {
+        "target": "sim_primary_slot_real_test",
+        "seconds": 0.1597185470018303,
+        "processes": 1,
+        "cases": 1
+      }
+    ],
+    "report_seconds_before_write": 0.02649768399714958,
+    "execution_lock_wait_seconds": 0.002587447001133114
+  },
+  "capabilities": {
+    "legacy": []
+  },
+  "build": {
+    "requested_targets": [
+      "sim_test_host",
+      "sim_component_test",
+      "sim_primary_slot_entry_test",
+      "sim_g2a_query_test",
+      "sim_upstream_query_test",
+      "sim_primary_slot_real_test",
+      "sim_bootstrap_characterization"
+    ],
+    "dependencies": {
+      "googletest_inventory": 3.783190056998137,
+      "googletest": {
+        "seconds": 2.9057316789985634,
+        "reused": true,
+        "files": 247
+      },
+      "platform_headers": {
+        "seconds": 0.4303163549993769,
+        "reused": true,
+        "files": 21
+      },
+      "openssl": {
+        "seconds": 2.194952100999217,
+        "reused": true,
+        "files": 136
+      },
+      "native_runtime": {
+        "seconds": 0.013338775999727659,
+        "reused": true,
+        "files": 4
+      }
+    },
+    "lock_wait_seconds": 0.00047107600039453246,
+    "source_manifest": {
+      "seconds": 1.9687728250028158,
+      "changed": false,
+      "inventory_reused": false,
+      "case_sources": 37
+    },
+    "target_source_manifest": {
+      "seconds": 0.7263839699990058,
+      "changed": false,
+      "production_sources": 30
+    },
+    "gn": {
+      "seconds_including_compile_database": 8.289971447084099e-07,
+      "count": 0,
+      "reason": null
+    },
+    "compile_database_changed": false,
+    "compile_database_seconds": null,
+    "targets": [
+      "sim_primary_slot_real_test"
+    ],
+    "route_seconds": 0.38844309900014196,
+    "configuration_changed": false,
+    "ninja": {
+      "seconds": 5.015349648998381,
+      "count": 1,
+      "actions": {
+        "CXX": 0,
+        "LINK": 0,
+        "SOLINK": 0,
+        "AR": 0,
+        "Regenerating": 0
+      }
+    },
+    "binary_identities": {
+      "sim_primary_slot_real_test": [
+        73,
+        1125899907035403,
+        56033528,
+        1795937636943729500,
+        1795937637107344800
+      ]
+    },
+    "lock_hold_seconds": 17.773492393000197
+  },
+  "selected_targets": [
+    "sim_primary_slot_real_test"
+  ],
+  "selected_backends": [
+    "legacy"
+  ],
+  "discovery": {
+    "sim_primary_slot_real_test": [
+      "RealSimPrimary.ImsiRecordsValueContract"
+    ]
+  },
+  "backend_reports": {
+    "legacy": {
+      "cases": [
+        {
+          "unsafe_runtime": false,
+          "valid_xml": true,
+          "details": {
+            "gtest": "PASS",
+            "business": "PASS",
+            "lifecycle": "PASS",
+            "classification": "full_pass",
+            "properties": {
+              "imsi_before_load": "",
+              "imsi_odd": "001011234567890",
+              "imsi_even": "00101123456789",
+              "imsi_short": "001012",
+              "primary_observation": "{\"schema\":1,\"parameters\":{\"const.telephony.slotCount\":\"2\",\"const.vendor.ril.set_primary_slot_support\":\"false\",\"telephony.sim.countryCode0\":\"\"},\"public\":{},\"events\":[]}",
+              "workers_after_cleanup": "0",
+              "ril_references_after_cleanup": "1",
+              "account_observer_expired": "true",
+              "object_lifetime": "PASS",
+              "strict_ril_expectations_verified": "PASS",
+              "business_assertions_before_cleanup": "PASS"
+            },
+            "failures": [],
+            "post_destruction_callback_safety": "NOT_RUN"
+          },
+          "id": "RealSimPrimary.ImsiRecordsValueContract",
+          "status": "PASS",
+          "exit_code": 0,
+          "reason": "",
+          "command": [
+            "/mnt/e/sim-m9-recovery-20261128/wp03-host-legacy/build/sim_primary_slot_real_test",
+            "--gtest_filter=RealSimPrimary.ImsiRecordsValueContract",
+            "--gtest_output=xml:/mnt/e/sim-m9-recovery-20261128/wp03-results/legacy-final/sim-nvow3mam/legacy/sim_primary_slot_real_test/gtest-fmpqu687/0000.xml"
+          ],
+          "xml": "0000.xml",
+          "log": "0000.log",
+          "timings": {
+            "process_seconds": 0.174742316998163,
+            "timeout_kill_seconds": null,
+            "gtest_seconds": 0.03,
+            "outside_gtest_seconds": 0.144742316998163,
+            "classification_seconds": 0.017199720001372043
+          },
+          "target": "sim_primary_slot_real_test",
+          "backend": "legacy",
+          "report": "/mnt/e/sim-m9-recovery-20261128/wp03-results/legacy-final/sim-nvow3mam/legacy/sim_primary_slot_real_test/gtest-fmpqu687/result.json",
+          "scope": "host_component",
+          "scenario": null
+        }
+      ],
+      "status": "PASS"
+    }
+  },
+  "primary_contracts": [],
+  "protected_profile_unchanged": true,
+  "finished_utc": "2026-11-29T07:45:40.639315+00:00"
+}

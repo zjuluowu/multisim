@@ -83,6 +83,8 @@ public:
     std::optional<RequestId> LoadImsi(const SessionRef &session);
     bool RefreshImsi(const SessionRef &session);
     std::optional<std::string> ReadImsiRecords(const SessionRef &session);
+    std::optional<std::string> ReadImsiMcc(const SessionRef &session);
+    std::optional<std::string> ReadImsiMnc(const SessionRef &session);
     bool AcceptImsiIoEvidence(const CardCommandEvidence &evidence);
     int32_t UnlockPin(int32_t slot, const std::u16string &pin, LegacyCallerRef caller, LegacyCallbackRef callback);
     int32_t UnlockPuk(int32_t slot, const std::u16string &newPin, const std::u16string &puk,

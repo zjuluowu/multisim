@@ -68,6 +68,8 @@ TEST_F(AF2Imsi, ImsiRecordsValueContract)
     ExerciseImsiRecords([&](const ImsiRecordsInput &input) {
         LoadAndReply(*session, input.rawEf);
     }, [&] { return module->ReadImsiRecords(*session).value_or(""); });
+    EXPECT_EQ(module->ReadImsiMcc(*session), "001");
+    EXPECT_EQ(module->ReadImsiMnc(*session), "01");
     EXPECT_FALSE(module->ReadIccidRecords(*session));
     EXPECT_FALSE(module->FindBinding({1}));
     EXPECT_EQ(fixture.discoveryCalls(), (std::pair {0u, 0u}));

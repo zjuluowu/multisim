@@ -297,9 +297,30 @@ std::optional<std::string> SimModule::ReadImsiRecords(const SessionRef &session)
     return efRecords_->ReadImsi(session);
 }
 
+std::optional<std::string> SimModule::ReadImsiMcc(const SessionRef &session)
+{
+    if (!efRecords_) { return std::nullopt; }
+    const auto call = AdmitModuleCall();
+    if (!call) { return std::nullopt; }
+    return efRecords_->ReadImsiMcc(session);
+}
+
+std::optional<std::string> SimModule::ReadImsiMnc(const SessionRef &session)
+{
+    if (!efRecords_) { return std::nullopt; }
+    const auto call = AdmitModuleCall();
+    if (!call) { return std::nullopt; }
+    return efRecords_->ReadImsiMnc(session);
+}
+
 bool SimModule::AcceptImsiIoEvidence(const CardCommandEvidence &evidence)
 {
-    return AcceptEfIoEvidence(evidence, CardCommandKind::ReadImsi);
+    const bool accepted = AcceptEfIoEvidence(evidence, CardCommandKind::ReadImsi);
+    if (accepted && efRecords_ &&
+        efRecords_->ReadImsi(evidence.ticket.session)) {
+        completion_.NotifyImsiLoaded(evidence.ticket.session);
+    }
+    return accepted;
 }
 
 bool SimModule::AcceptEfIoEvidence(const CardCommandEvidence &evidence, CardCommandKind kind)

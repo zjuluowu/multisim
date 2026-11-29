@@ -484,6 +484,33 @@ WP-02 成果仍位独立分支，未经 WP-05 不合入 main；继续可开始 W
 PIN/PUK 接口冲突以本分支为当前候选。状态仍为 `AF2_M9_IN_PROGRESS`，
 不宣告 M9 Architecture Ready。
 
+<a id="af2-m9-wp03-imsi-mainline"></a>
+
+**WP-03 IMSI 独立主线移植（2026-11-29，独立分支）。** 基线为稳定
+`work/wp02-puk-mainline` @ `e4355e2d665286da41322cd305d7e3212efbfff4`，
+分支为 `work/wp03-imsi-mainline`，恢复 Worktree 为
+`/mnt/e/af2-m9-wp03-imsi`。原始 IMSI 提交
+`c2d3ab9897e53346b77e7667f556c361503961dc`、
+`b4cec01b1e384fc3de1dbc716d121ca0ad8da3e8`、
+`8a4af0e7be8de20544da3a2afafe47b4b702d8d7`
+已移植并适配 PUK 公共枚举。
+
+已完成透明 EF `0x6F07` 两步读取、严格 IMSI BCD 解码、前导零、
+奇偶和填充校验、单字段 Records 归属、显式 Refresh失效、
+换卡与会话代次隔离、迟到/重复回包拒绝，以及 MCC/MNC 的窄派生。
+Legacy `SimFile::ProcessReloadImsi`/`GetImsi`/成功字符串回包和已接纳
+后的原 IMSI Loaded 通知入口已在独立 Host graph 验证。
+
+验证基线：Target 4/4、Legacy 1/1、ASan 4/4、TSan 4/4、
+LLDB `EfRecordsRuntime::AcceptRead` PASS、完整性、架构迁移、
+GN、23 个边界和纯规则门禁 PASS。证据见
+[WP-03 IMSI 原始归档](../services/multisim/test/docs/evidence/af2_m9_wp03_imsi_20261129/README.md)。
+
+本检查点不声明三位 MNC MCC/MNC 全表、CountryCode RDB、
+真实 RIL/HDI、物理 EF、产品查询、SA/IPC、设备或 GUI 已完成。
+WP-03 成果继续保留独立分支，未合入 main，也未宣告
+Architecture Ready；下一步可从已稳定 PUK/IMSI 分支继续 WP-04。
+
 <a id="af1-signoff-validation"></a>
 
 ### 签收同步检查（2026-11-24）
