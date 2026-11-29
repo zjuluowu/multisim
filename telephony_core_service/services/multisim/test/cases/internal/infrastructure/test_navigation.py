@@ -84,12 +84,32 @@ class LiveNavigation(unittest.TestCase):
             for label in entry['runTask']['before']:
                 build = by_label[label]['args']
                 target = Path(entry['pattern']).name
-                self.assertEqual(build[build.index('--target') + 1:], [target])
+                self.assertEqual(build[build.index('--target') + 1:],
+                                 [target]
+                                 + (['--debug-build'] if '/debug/build/' in entry['pattern'] else []))
                 backend = 'target' if target == 'sim_test_target_host' else 'legacy'
                 self.assertEqual(build[build.index('--backend') + 1], backend)
                 if backend == 'target':
+                    self.assertEqual(entry['pattern'], '.host-out/debug/build/sim_test_target_host')
+                    self.assertEqual(entry['env']['LD_LIBRARY_PATH'],
+                                     '${workspaceFolder}/.host-out/debug/build')
+                    self.assertIn('--debug-build', build)
                     self.assertNotIn('SIM028_INIT_MODEL', entry['env'])
                     self.assertNotIn('SIM_HOST_BOOT_SLOT_COUNT', entry['env'])
+                    target_launch = next(config for config in launch['configurations']
+                                         if config['name'] == 'SIM Target (step-through)')
+                    self.assertEqual(target_launch['cwd'], entry['cwd'])
+                    self.assertEqual(target_launch['env'], entry['env'])
+        prepare = next(task for task in tasks if task['label'] == 'Prepare Testing Panel')
+        self.assertEqual(prepare['dependsOn'],
+                         ['Prepare Legacy Testing Panel',
+                          'Prepare Target Testing Panel (Developer)'])
+        target_prepare = next(task for task in tasks
+                              if task['label'] == 'Prepare Target Testing Panel (Developer)')
+        self.assertEqual(target_prepare['args'][-2:], ['target', '--debug-build'])
+        legacy_prepare = next(task for task in tasks
+                              if task['label'] == 'Prepare Legacy Testing Panel')
+        self.assertEqual(legacy_prepare['args'][-1], 'legacy')
 
     def test_duplicate_default_is_detectable(self):
         group = {'kind': 'build', 'isDefault': True}

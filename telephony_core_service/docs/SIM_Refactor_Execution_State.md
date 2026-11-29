@@ -565,6 +565,20 @@ G16 GitHub main publication PASS：集成候选已快进合入
 `4887472ffb16b8cd1de6adca3cbaa9886325d975`，并普通推送到 origin/main；
 本轮不使用 force push 或绕过分支保护。
 
+### SIM Host 开发效率 P1 · Target Developer VS Code 接线（2026-11-29）
+
+输入 `65a923d8bd056e49e2899ddb580df58898d55b58`，当前 main/origin 对齐。
+Target Testing 面板、Run/Debug 和源码 XML 准备统一使用
+`.host-out/debug/build/sim_test_target_host` 的 `-O0 -g`、无 LTO Developer ELF；
+`LD_LIBRARY_PATH`、cwd、profile 环境及 LLDB 启动配置保持一致。Prepare Testing
+Panel 先以 Verify 准备 Legacy，再以 Developer 准备 Target，不改变 Legacy
+Developer 链接边界或正式 Full-LTO Verify。`--debug-build` 对 Legacy 明确拒绝。
+
+配置 JSON、导航护栏、Target Developer `editor` XML 源码定位及
+`AF2Imsi.ImsiRecordsValueContract` 定点运行 PASS。实际 Windows VS Code Run、
+Debug、测试源码跳转和改名刷新仍为 `GUI_NOT_RUN`。P50/P90 复测及下一阶段
+增量构建优化另记录于 Host 效率报告。
+
 <a id="af1-signoff-validation"></a>
 
 ### 签收同步检查（2026-11-24）

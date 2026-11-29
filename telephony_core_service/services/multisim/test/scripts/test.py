@@ -115,8 +115,10 @@ def main():
         allowed = {target for backend in expanded_backends(config['backend']) for target in BACKEND_TARGETS[backend]}
         if set(args.target) - allowed:
             parser.error('Requested target does not belong to the selected backend')
-    if args.debug_build and (args.action in ('all', 'mutation', 'editor') or args.ci):
-        parser.error('--debug-build is for local build, run, list and debug; use the standard profile for verification')
+    if args.debug_build and (args.action in ('all', 'mutation') or args.ci):
+        parser.error('--debug-build is for local build, editor, run, list and debug; use the standard profile for verification')
+    if args.debug_build and config['backend'] != 'target':
+        parser.error('--debug-build is supported only for the Target backend')
     if args.init_model is None:
         args.init_model = ('dual-active-primary0' if config['backend'] == 'both'
                            or args.filter.endswith('-DUAL-PRIMARY0') else 'single-active')
