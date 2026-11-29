@@ -1,0 +1,10 @@
+AF2UnlockPin.WrongThenSuccessfulUsesOriginalApiContract: PASS (exit 0)
+AF2UnlockPin.PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady: PASS (exit 0)
+AF2UnlockPin.WrongPasswordPreservesSuccessfulApiAndRemainingAttemptsAcrossTwoCards: PASS (exit 0)
+AF2UnlockPin.TransportFailureAndWaitExpirationUseDistinctOriginalErrors: PASS (exit 0)
+AF2UnlockPin.ReplacedApplicationKeepsItsOwnLockedState: PASS (exit 0)
+AF2UnlockPin.PermissionsAndQueueRejectionPrecedeTransport: PASS (exit 0)
+AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract: PASS (exit 0)
+AF2UnlockPuk.ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd: PASS (exit 0)
+AF2UnlockPuk.CharacterizesUnobservedRemovedAndUnavailableDevice: PASS (exit 0)
+Report: /mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-ftxkoam5/target/sim_test_target_host/gtest-ysefk_t8/result.json

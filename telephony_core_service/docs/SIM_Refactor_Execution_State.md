@@ -457,6 +457,33 @@ C++ 单元（扣除测试既定 5 项后 106/104），详细设计登记值仍�
 不将 D05 标记完成，不宣告 Architecture Ready。完整分类、文件边界、恢复表、
 原始证据和下一阶段入口见[分支收敛报告](AF2_M9_Branch_Convergence_Report_20261129.md)。
 
+<a id="af2-m9-wp02-puk-mainline"></a>
+
+**WP-02 UnlockPuk 独立主线移植（2026-11-29，独立分支）。** 基线为收敛后
+`fec9db65b4f9175a63c660c4ed1435a500305a16`，分支为
+`work/wp02-puk-mainline`，恢复 Worktree 为
+`/mnt/e/af2-m9-wp02-puk`。原始实现提交
+`875c9be7a40f3fd38325c6fd683765117417b57e` 与证据提交
+`c1914548c654588498628edef19a4c2667430ab3` 已移植为独立提交
+`c0d1c8d9f5c773c6f427e28b2c979964dda4a218` 与
+`0f8ad23a7d3662aeeaa626a9cdb42959a7153eed`；新增兼容修正仍在该分支。
+
+已完成精确缺卡路由与超时、RIL/general error 分类、PIN/PUK 剩余次数、
+原会话固定、迟到证据隔离、PIN_ALTER/PIN_ENABLE 成功凭据首次 Hook、
+Stop/Drain 及公共 `CardCommandKind` 接线。`PinIoRoute` 明确区分
+`NoCard` 与 `Unavailable`；真实设备未交接、等待超时和通用失败不再合并。
+
+验证基线：Target PIN/PUK 9/9、Target PUK-only 3/3、Legacy PUK 1/1、
+ASan 9/9、TSan 9/9、控制负控 变异检出/恢复 PASS、LLDB PUK 入口 PASS、
+`check_test_integrity.py` PASS、结构/迁移/目录/GN/23 个边界与纯规则门禁 PASS。
+证据见[WP-02 UnlockPuk 原始归档](../services/multisim/test/docs/evidence/af2_m9_wp02_puk_20261129/README.md)。
+
+本检查点只证明独立 Host/Target、控制设备端口、Legacy 共用场景和工程护栏，
+不证明真实 RIL/HDI、物理设备、厂商凭据平台写入、SA/IPC、SO/ABI、GUI 或产品。
+WP-02 成果仍位独立分支，未经 WP-05 不合入 main；继续可开始 WP-03，但公共
+PIN/PUK 接口冲突以本分支为当前候选。状态仍为 `AF2_M9_IN_PROGRESS`，
+不宣告 M9 Architecture Ready。
+
 <a id="af1-signoff-validation"></a>
 
 ### 签收同步检查（2026-11-24）

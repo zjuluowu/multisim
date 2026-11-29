@@ -39,6 +39,8 @@ public:
     std::optional<int32_t> TakeRoleResult(SynchronousWaitRef waiter);
     void CompletePin(CompletionId callback, const PinReply &result) override;
     void PublishPinStateChange(const SessionRef &session) override;
+    void PublishSuccessfulPinCredential(
+        const SessionRef &session, PinCredentialKind kind, const std::u16string &credential) override;
     void CompleteShowNumber(const ShowNumberCompletion &completion) override;
     void CompleteLegacyInt(const CompletionPlan &plan, int32_t legacyResult) override;
     void NotifyRetriedPrimarySuccess() override;

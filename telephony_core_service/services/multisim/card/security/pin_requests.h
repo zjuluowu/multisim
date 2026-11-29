@@ -24,7 +24,8 @@
 
 namespace OHOS::Telephony::MultiSim {
 struct VerifyPinRequest { RequestContext context; CardApplicationTarget target; std::string pin; };
-enum class PinReplyStatus { Unlocked, Incorrect, Failed, TimedOut, Unavailable };
+enum class PinReplyStatus { Unlocked, Incorrect, Failed, TimedOut, Unavailable, NoCard };
+enum class PinCredentialKind { PinEnable, PinAlter };
 struct PinReply {
     PinReplyStatus status;
     int32_t remaining;
@@ -35,6 +36,8 @@ public:
     virtual ~PinCompletionPort() = default;
     virtual void CompletePin(CompletionId callback, const PinReply &result) = 0;
     virtual void PublishPinStateChange(const SessionRef &session) = 0;
+    virtual void PublishSuccessfulPinCredential(
+        const SessionRef &session, PinCredentialKind kind, const std::u16string &credential) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim
 

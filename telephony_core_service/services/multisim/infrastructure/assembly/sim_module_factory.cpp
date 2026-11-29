@@ -285,6 +285,18 @@ bool SimModule::AcceptEfIoEvidence(const CardCommandEvidence &evidence, CardComm
 int32_t SimModule::UnlockPin(int32_t slot, const std::u16string &pin, LegacyCallerRef caller,
     LegacyCallbackRef callback)
 {
+    return QueuePinEntry({slot}, pin, nullptr, caller, callback);
+}
+
+int32_t SimModule::UnlockPuk(int32_t slot, const std::u16string &newPin, const std::u16string &puk,
+    LegacyCallerRef caller, LegacyCallbackRef callback)
+{
+    return QueuePinEntry({slot}, newPin, &puk, caller, callback);
+}
+
+int32_t SimModule::QueuePinEntry(SlotId slot, const std::u16string &pin, const std::u16string *puk,
+    LegacyCallerRef caller, LegacyCallbackRef callback)
+{
     if (!ports_.primaryHost) { return -1; }
     auto &host = *ports_.primaryHost;
     const auto unavailable = host.PrimaryError(LegacyPrimaryError::Unavailable);
@@ -293,13 +305,19 @@ int32_t SimModule::UnlockPin(int32_t slot, const std::u16string &pin, LegacyCall
     if (!host.IsSystemCaller(caller)) { return host.PrimaryError(LegacyPrimaryError::NonSystemCaller); }
     if (!host.CanSetTelephonyState(caller)) { return host.PrimaryError(LegacyPrimaryError::PermissionDenied); }
     if (!pinUnlock_ || callback.token == 0) { return unavailable; }
-    if (!catalog_->Find({slot}) || !host.SupportsPrimarySlot({slot})) {
+    if (!catalog_->Find(slot) || !host.SupportsPrimarySlot(slot)) {
         return host.PrimaryError(LegacyPrimaryError::InvalidSlot);
     }
     const auto receiver = ports_.pinHost->RetainPinCallback(callback);
     if (!receiver) { return unavailable; }
     if (!QueueModuleTask([this](auto task) { return ports_.pinHost->PostPinTask(std::move(task)); },
-        [this, slot, pin, receiver = *receiver] { pinUnlock_->Unlock({slot}, pin, receiver); })) {
+        [this, slot, pin, puk = puk ? std::make_optional(*puk) : std::nullopt, receiver = *receiver] {
+            if (puk) {
+                pinUnlock_->UnlockPuk(slot, pin, *puk, receiver);
+            } else {
+                pinUnlock_->Unlock(slot, pin, receiver);
+            }
+        })) {
         ports_.pinHost->ReleasePinCallback(*receiver);
         return unavailable;
     }
@@ -323,7 +341,8 @@ std::optional<CardLockState> SimModule::ReadLockState(const SessionRef &session)
 bool SimModule::AcceptPinIoEvidence(const CardCommandEvidence &evidence)
 {
     if (!pinUnlock_ || evidence.ticket.step.request.owner != RequestOwner::LocalCard ||
-        evidence.ticket.kind != CardCommandKind::UnlockPin) { return false; }
+        (evidence.ticket.kind != CardCommandKind::UnlockPin &&
+            evidence.ticket.kind != CardCommandKind::UnlockPuk)) { return false; }
     const auto call = AdmitModuleCall(true);
     if (!call) { return false; }
     return cardTransport_.AcceptEvidence(evidence);

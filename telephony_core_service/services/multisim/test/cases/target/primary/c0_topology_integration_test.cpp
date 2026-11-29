@@ -9,6 +9,7 @@
 #include "../../shared/show_number_scenario.h"
 #include "../../shared/account_reload_scenario.h"
 #include "../../shared/unlock_pin_scenario.h"
+#include "../../shared/unlock_puk_scenario.h"
 #include "core_service_errors.h"
 
 #include <algorithm>
@@ -3225,12 +3226,16 @@ public:
             case LegacyPinError::Unavailable: return TELEPHONY_ERR_LOCAL_PTR_NULL;
             case LegacyPinError::RilFailure: return TELEPHONY_ERR_RIL_CMD_FAIL;
             case LegacyPinError::WaitExpired: return CORE_ERR_SIM_CARD_UPDATE_FAILED;
+            case LegacyPinError::NoCard: return TELEPHONY_ERR_NO_SIM_CARD;
         }
         return TELEPHONY_ERR_FAIL;
     }
     void TransferOriginalPinResult(CompletionId callback, int32_t status,
         std::optional<int32_t> unlockResult, int32_t remaining) override
     { results.push_back({callback.value, status, unlockResult, remaining}); }
+    void CacheSuccessfulPinCredential(
+        const SessionRef &session, PinCredentialKind kind, const std::u16string &credential) override
+    { credentials.push_back({session, kind, credential}); }
     void NotifyPinStateChanged(const SessionRef &session) override { changed.push_back(session); }
     void RunNext()
     {
@@ -3245,18 +3250,30 @@ public:
     std::vector<std::function<void()>> tasks;
     std::vector<Result> results;
     std::vector<SessionRef> changed;
+    struct Credential {
+        SessionRef session;
+        PinCredentialKind kind;
+        std::u16string credential;
+    };
+    std::vector<Credential> credentials;
 };
 
 class PinDevice final : public PinIoPort {
 public:
+    struct PukCommand {
+        CardCommandTicket ticket;
+        std::u16string puk;
+        std::u16string newPin;
+    };
     explicit PinDevice(std::optional<ResourceKey> resource = std::nullopt) : resource_(std::move(resource)) {}
     std::vector<ResourceKey> InitialResources() const override
     {
         if (resource_) { return {*resource_}; }
         return {{"primary-shared"}, {"other-card-ef"}};
     }
-    std::optional<PinIoRoute> ResolvePinRoute(SlotId slot) override
+    PinRouteResult ResolvePinRoute(SlotId slot) override
     {
+        if (routeFailure) { return *routeFailure; }
         const auto resource = resource_.value_or(ResourceKey {
             slot == SlotId {1} ? "primary-shared" : "other-card-ef"});
         return PinIoRoute {{slot, "USIM"}, {resource}};
@@ -3267,16 +3284,33 @@ public:
         if (onSubmit) { onSubmit(Reply(commands.size() - 1, PinReplyStatus::Unlocked, 3)); }
         return true;
     }
+    bool SubmitUnlockPuk(const CardCommandTicket &ticket, const std::u16string &puk,
+        const std::u16string &newPin) override
+    {
+        pukCommands.push_back({ticket, puk, newPin});
+        return acceptPukCommands;
+    }
     CardCommandEvidence Reply(size_t index, PinReplyStatus status, int32_t remaining) const
+    {
+        return ReplyFor(commands.at(index).first, status, remaining);
+    }
+    CardCommandEvidence PukReply(size_t index, PinReplyStatus status, int32_t remaining) const
+    {
+        return ReplyFor(pukCommands.at(index).ticket, status, remaining);
+    }
+    std::vector<std::pair<CardCommandTicket, std::u16string>> commands;
+    std::vector<PukCommand> pukCommands;
+    bool acceptPukCommands {true};
+    std::optional<PinRouteFailure> routeFailure;
+    std::function<void(const CardCommandEvidence &)> onSubmit;
+private:
+    static CardCommandEvidence ReplyFor(const CardCommandTicket &ticket, PinReplyStatus status, int32_t remaining)
     {
         auto effect = status == PinReplyStatus::Unlocked ? EffectKnowledge::ConfirmedApplied :
             status == PinReplyStatus::TimedOut ? EffectKnowledge::Unknown : EffectKnowledge::ConfirmedNotApplied;
         const bool ended = status != PinReplyStatus::TimedOut;
-        return {commands.at(index).first, effect, ended, ended, ended, false, PinReply {status, remaining}};
+        return {ticket, effect, ended, ended, ended, false, PinReply {status, remaining}};
     }
-    std::vector<std::pair<CardCommandTicket, std::u16string>> commands;
-    std::function<void(const CardCommandEvidence &)> onSubmit;
-private:
     const std::optional<ResourceKey> resource_;
 };
 
@@ -3318,7 +3352,149 @@ TEST(AF2UnlockPin, WrongThenSuccessfulUsesOriginalApiContract)
         return UnlockResult {result.status, legacy, result.remaining};
     }, [&] { EXPECT_EQ(module->ReadLockState(*session), CardLockState::Locked); });
     EXPECT_EQ(module->ReadLockState(*session), CardLockState::NotReady);
+    ASSERT_EQ(fixture.host->credentials.size(), 1u);
+    EXPECT_EQ(fixture.host->credentials.front().session, *session);
+    EXPECT_EQ(fixture.host->credentials.front().kind, PinCredentialKind::PinEnable);
+    EXPECT_EQ(fixture.host->credentials.front().credential, u"1234");
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+TEST(AF2UnlockPuk, WrongThenSuccessfulUsesOriginalApiContract)
+{
+    using namespace SimGuard;
+    PinFixture fixture;
+    const auto &module = fixture.live.module;
+    const auto session = fixture.ObserveLocked({0});
+    ASSERT_TRUE(session);
+    ASSERT_FALSE(module->FindBinding({0}));
+    size_t call = 0;
+
+    ExerciseWrongThenSuccessfulPuk([&](const char *newPin, const char *puk) {
+        const std::string pinValue(newPin);
+        const std::string pukValue(puk);
+        const std::u16string expectedPin(pinValue.begin(), pinValue.end());
+        const std::u16string expectedPuk(pukValue.begin(), pukValue.end());
+        EXPECT_EQ(module->UnlockPuk(0, expectedPin, expectedPuk, {7}, {40 + call}), 0);
+        EXPECT_EQ(fixture.io->pukCommands.size(), call);
+        fixture.host->RunNext();
+        const auto &sent = fixture.io->pukCommands.at(call);
+        EXPECT_EQ(sent.ticket.kind, CardCommandKind::UnlockPuk);
+        EXPECT_EQ(sent.ticket.session, *session);
+        EXPECT_EQ(sent.puk, expectedPuk);
+        EXPECT_EQ(sent.newPin, expectedPin);
+        const auto status = sent.puk == u"12345678" ? PinReplyStatus::Unlocked : PinReplyStatus::Incorrect;
+        EXPECT_TRUE(module->AcceptPinIoEvidence(fixture.io->PukReply(call, status, 7)));
+        const auto &result = fixture.host->results.at(call);
+        EXPECT_EQ(result.callback, 40u + call);
+        ++call;
+        const auto legacy = result.unlockResult == 0 ? Unlock::Ok :
+            result.unlockResult == -1 ? Unlock::Incorrect : Unlock::Failure;
+        return UnlockResult {result.status, legacy, result.remaining};
+    }, [&] {
+        EXPECT_EQ(module->ReadLockState(*session), CardLockState::Locked);
+        EXPECT_TRUE(fixture.host->changed.empty());
+    });
+    EXPECT_EQ(module->ReadLockState(*session), CardLockState::NotReady);
+    EXPECT_EQ(fixture.host->changed, std::vector<SessionRef> {*session});
+    EXPECT_EQ(fixture.host->results.size(), 2u);
+    ASSERT_EQ(fixture.host->credentials.size(), 1u);
+    EXPECT_EQ(fixture.host->credentials.front().session, *session);
+    EXPECT_EQ(fixture.host->credentials.front().kind, PinCredentialKind::PinAlter);
+    EXPECT_EQ(fixture.host->credentials.front().credential, u"2468");
+    EXPECT_TRUE(fixture.io->commands.empty());
+    EXPECT_FALSE(module->FindBinding({0}));
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+TEST(AF2UnlockPuk, ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd)
+{
+    using namespace OHOS::Telephony;
+    PinFixture fixture;
+    const auto &module = fixture.live.module;
+    const auto session = fixture.ObserveLocked({1});
+    ASSERT_TRUE(session);
+    ASSERT_EQ(module->UnlockPuk(1, u"2468", u"00000000", {7}, {31}), 0);
+    fixture.host->RunNext();
+    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.io->PukReply(0, PinReplyStatus::Failed, 7)));
+    ASSERT_EQ(fixture.host->results.size(), 1u);
+    EXPECT_EQ(fixture.host->results[0].callback, 31u);
+    EXPECT_EQ(fixture.host->results[0].status, TELEPHONY_ERR_RIL_CMD_FAIL);
+    EXPECT_FALSE(fixture.host->results[0].unlockResult);
+
+    ASSERT_EQ(module->UnlockPuk(1, u"2468", u"12345678", {7}, {32}), 0);
+    fixture.host->RunNext();
+    ASSERT_EQ(fixture.io->pukCommands.size(), 2u);
+    const auto timeout = fixture.io->PukReply(1, PinReplyStatus::TimedOut, 0);
+    auto wrongKind = timeout;
+    wrongKind.ticket.kind = CardCommandKind::UnlockPin;
+    EXPECT_FALSE(module->AcceptPinIoEvidence(wrongKind));
+    EXPECT_EQ(fixture.host->results.size(), 1u);
+    ASSERT_TRUE(module->AcceptPinIoEvidence(timeout));
+    ASSERT_EQ(fixture.host->results.size(), 2u);
+    EXPECT_EQ(fixture.host->results[1].callback, 32u);
+    EXPECT_EQ(fixture.host->results[1].status, CORE_ERR_SIM_CARD_UPDATE_FAILED);
+    EXPECT_FALSE(fixture.host->results[1].unlockResult);
+
+    ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {33}), 0);
+    fixture.host->RunNext();
+    EXPECT_TRUE(fixture.io->commands.empty());
+    ASSERT_EQ(fixture.host->results.size(), 3u);
+    EXPECT_EQ(fixture.host->results[2].callback, 33u);
+    EXPECT_EQ(fixture.host->results[2].status, TELEPHONY_ERR_RIL_CMD_FAIL);
+    EXPECT_EQ(module->ReadLockState(*session), CardLockState::Locked);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
+    const auto close = module->ReadCloseReceipt();
+    ASSERT_EQ(close.card.size(), 1u);
+    EXPECT_EQ(close.card[0].original, timeout.ticket);
+    EXPECT_TRUE(close.card[0].quarantined);
+
+    auto late = fixture.io->PukReply(1, PinReplyStatus::Unlocked, 7);
+    EXPECT_FALSE(module->AcceptPinIoEvidence(late));
+    late.currentStateVerified = true;
+    EXPECT_TRUE(module->AcceptPinIoEvidence(late));
+    EXPECT_FALSE(module->AcceptPinIoEvidence(late));
+    EXPECT_EQ(fixture.host->results.size(), 3u);
+    EXPECT_TRUE(fixture.host->changed.empty());
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+TEST(AF2UnlockPuk, CharacterizesUnobservedRemovedAndUnavailableDevice)
+{
+    using namespace OHOS::Telephony;
+    PinFixture fixture;
+    const auto &module = fixture.live.module;
+    const auto request = [&](uint64_t callback) {
+        EXPECT_EQ(module->UnlockPuk(1, u"2468", u"12345678", {7}, {callback}), 0);
+        fixture.host->RunNext();
+        const auto &result = fixture.host->results.at(callback - 41);
+        EXPECT_EQ(result.callback, callback);
+        EXPECT_FALSE(result.unlockResult);
+        return result.status;
+    };
+
+    fixture.io->routeFailure = PinRouteFailure::NoCard;
+    const auto unobserved = request(41);
+    EXPECT_EQ(unobserved, TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_TRUE(fixture.io->pukCommands.empty());
+    fixture.io->routeFailure.reset();
+    const auto application = fixture.ObserveLocked({1});
+    ASSERT_TRUE(application);
+
+    fixture.io->acceptPukCommands = false;
+    const auto unavailable = request(42);
+    EXPECT_EQ(unavailable, TELEPHONY_ERR_RIL_CMD_FAIL);
+    ASSERT_EQ(fixture.io->pukCommands.size(), 1u);
+    EXPECT_EQ(fixture.io->pukCommands.front().ticket.session, *application);
+
+    ASSERT_TRUE(module->InvalidateVerifiedCard(*application));
+    EXPECT_FALSE(module->ReadLockState(*application));
+    const auto removed = request(43);
+    EXPECT_EQ(removed, TELEPHONY_ERR_LOCAL_PTR_NULL);
+    EXPECT_EQ(fixture.io->pukCommands.size(), 1u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    RecordProperty("unobserved", unobserved);
+    RecordProperty("removed", removed);
+    RecordProperty("device_unavailable", unavailable);
 }
 
 TEST(AF2CardComposition, PinAndEfUseSharedResourceAndOriginalRequestNamespace)
