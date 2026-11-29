@@ -1,0 +1,157 @@
+{
+  "head": "fec9db65b4f9175a63c660c4ed1435a500305a16",
+  "started_utc": "2026-11-29T08:38:45.302245+00:00",
+  "commands": [
+    {
+      "name": "host-build",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/mnt/e/af2-m9-wp04-shared/telephony_core_service/services/multisim/test/scripts/build_replacement.py",
+        "--out",
+        "/mnt/e/sim-m9-recovery-20261128/wp04-host",
+        "--jobs",
+        "3",
+        "--gtest-root",
+        "/mnt/e/sim-guard-round2-artifacts/deps/source/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59",
+        "--openssl-root",
+        "/mnt/e/sim-guard-round2-artifacts/deps/openssl",
+        "--runtime-root",
+        "/mnt/e/sim-m9-recovery-20261128/native-runtime",
+        "--target",
+        "sim_test_target_host",
+        "--result",
+        "/mnt/e/sim-m9-recovery-20261128/wp04-results/lldb-pass/sim-xu1rr571/build.json",
+        "--incremental"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "host-build.log",
+      "seconds": 27.308697966996988
+    },
+    {
+      "name": "target-sim_test_target_host-debug",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/mnt/e/af2-m9-wp04-shared/telephony_core_service/services/multisim/test/scripts/debug.py",
+        "--binary",
+        "/mnt/e/sim-m9-recovery-20261128/wp04-host/build/sim_test_target_host",
+        "--output",
+        "/mnt/e/sim-m9-recovery-20261128/wp04-results/lldb-pass/sim-xu1rr571/target/sim_test_target_host",
+        "--filter",
+        "AF2SharedIccid.IccidFullDecimalContract",
+        "--discovery-file",
+        "/mnt/e/sim-m9-recovery-20261128/wp04-results/lldb-pass/sim-xu1rr571/sim_test_target_host-discovery.txt",
+        "--breakpoint",
+        "OHOS::Telephony::MultiSim::EfRecordsRuntime::AcceptRead"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "target-sim_test_target_host-debug.log",
+      "seconds": 4.988321802000428
+    }
+  ],
+  "cases": [],
+  "status": "PASS",
+  "backend_config": {
+    "backend": "target",
+    "platform": "host",
+    "build_if_missing": true,
+    "compare_with_oracle": true,
+    "output_dir": ".host-out"
+  },
+  "init_model": "single-active",
+  "timings": {
+    "initial_resolution_seconds": 0.07817107699884218,
+    "discovery": [
+      {
+        "target": "sim_test_target_host",
+        "seconds": 0.42162410000310047,
+        "processes": 1,
+        "cases": 1
+      }
+    ],
+    "report_seconds_before_write": 0.063517505001073,
+    "execution_lock_wait_seconds": 0.010297741002432304
+  },
+  "capabilities": {
+    "target": []
+  },
+  "build": {
+    "requested_targets": [
+      "sim_test_target_host"
+    ],
+    "dependencies": {
+      "googletest_inventory": 8.328360202998738,
+      "googletest": {
+        "seconds": 4.934427025000332,
+        "reused": true,
+        "files": 247
+      },
+      "platform_headers": {
+        "seconds": 0.33330698999998276,
+        "reused": true,
+        "files": 21
+      }
+    },
+    "lock_wait_seconds": 0.0015122600016184151,
+    "source_manifest": {
+      "seconds": 2.772424360002333,
+      "changed": false,
+      "inventory_reused": true,
+      "case_sources": 36
+    },
+    "target_source_manifest": {
+      "seconds": 2.9698422490000667,
+      "changed": false,
+      "production_sources": 30
+    },
+    "gn": {
+      "seconds_including_compile_database": 7.220005500130355e-07,
+      "count": 0,
+      "reason": null
+    },
+    "compile_database_changed": false,
+    "compile_database_seconds": null,
+    "targets": [
+      "sim_test_target_host"
+    ],
+    "route_seconds": 1.052200241247192e-05,
+    "configuration_changed": false,
+    "ninja": {
+      "seconds": 5.276350793999882,
+      "count": 1,
+      "actions": {
+        "CXX": 0,
+        "LINK": 0,
+        "SOLINK": 0,
+        "AR": 0,
+        "Regenerating": 0
+      }
+    },
+    "binary_identities": {
+      "sim_test_target_host": [
+        73,
+        281474976908019,
+        41543128,
+        1795940217797640100,
+        1795940217915070300
+      ]
+    },
+    "lock_hold_seconds": 25.5354648049979
+  },
+  "selected_targets": [
+    "sim_test_target_host"
+  ],
+  "selected_backends": [
+    "target"
+  ],
+  "discovery": {
+    "sim_test_target_host": [
+      "AF2SharedIccid.IccidFullDecimalContract"
+    ]
+  },
+  "protected_profile_unchanged": true,
+  "finished_utc": "2026-11-29T08:39:17.251530+00:00"
+}

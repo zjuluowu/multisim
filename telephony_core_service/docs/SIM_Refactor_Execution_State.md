@@ -457,6 +457,26 @@ C++ 单元（扣除测试既定 5 项后 106/104），详细设计登记值仍�
 不将 D05 标记完成，不宣告 Architecture Ready。完整分类、文件边界、恢复表、
 原始证据和下一阶段入口见[分支收敛报告](AF2_M9_Branch_Convergence_Report_20261129.md)。
 
+<a id="af2-m9-wp04-shared-mainline"></a>
+
+**WP-04 B/C1/ICCID 独立共用入口（2026-11-29，独立分支）。** 基线为
+`fec9db65b4f9175a63c660c4ed1435a500305a16`，分支为
+`work/wp04-b-c1-iccid-mainline`，恢复 Worktree 为
+`/mnt/e/af2-m9-wp04-shared`。新增共享 Scenario
+`test/cases/shared/primary_b_c1_iccid_scenario.h`，保留正式 B/C1/ICCID
+现有真实 Target 用例，并增加 ICCID full/decimal 共用断言。
+
+验证基线：Target 共享 B/C1/ICCID 3/3、Legacy 正式 B/C1 2/2、
+ICCID/C1 负控 2/2、ASan 3/3、TSan 3/3、
+LLDB `EfRecordsRuntime::AcceptRead` PASS、完整性、架构迁移、
+GN、23 个边界和纯规则门禁 PASS。证据见
+[WP-04 共用场景原始归档](../services/multisim/test/docs/evidence/af2_m9_wp04_shared_20261129/README.md)。
+
+本检查点不修改生产接口、Legacy/Target 生产实现或冻结 Oracle，
+不证明真实 RIL/HDI、物理设备、SA/IPC、SO/ABI、GUI 或产品。
+WP-04 成果继续保留独立分支，未合入 main；WP-02～04 尚未进入 WP-05
+组合合入，状态仍为 `AF2_M9_IN_PROGRESS`。
+
 <a id="af1-signoff-validation"></a>
 
 ### 签收同步检查（2026-11-24）

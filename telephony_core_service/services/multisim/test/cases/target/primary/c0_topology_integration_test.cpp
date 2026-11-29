@@ -8,6 +8,7 @@
 #include "../../shared/cellular_selection_scenario.h"
 #include "../../shared/show_number_scenario.h"
 #include "../../shared/account_reload_scenario.h"
+#include "../../shared/primary_b_c1_iccid_scenario.h"
 #include "../../shared/unlock_pin_scenario.h"
 #include "core_service_errors.h"
 
@@ -1566,6 +1567,24 @@ struct IccidFixture {
     LiveDiscoveryFixture live {{}, {}, {}, {}, {}, {}, io};
 };
 } // namespace
+
+TEST(AF2SharedIccid, IccidFullDecimalContract)
+{
+    SimGuard::ExerciseIccidEfContract([&](const char *raw, const char *full, const char *decimal) {
+        IccidFixture fixture;
+        const auto &module = fixture.live.module;
+        const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
+        ASSERT_TRUE(session);
+        ASSERT_TRUE(module->LoadIccid(*session));
+        ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(0, kIccidMetadata)));
+        ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(1, raw)));
+        const auto records = module->ReadIccidRecords(*session);
+        ASSERT_TRUE(records);
+        EXPECT_EQ(records->full, full);
+        EXPECT_EQ(records->decimal, decimal);
+        EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    });
+}
 
 TEST(AF2EfRecords, RefreshIccidLeavesSameCardGid1AndNeighbourInFlight)
 {

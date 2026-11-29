@@ -15,6 +15,7 @@
 #include <thread>
 #include <type_traits>
 #include <vector>
+#include "../../shared/primary_b_c1_iccid_scenario.h"
 #include "account/topology_service.h"
 #include "device/resource/resource_radio_runtime.h"
 #include "infrastructure/assembly/primary_host_lifecycle.h"
@@ -678,15 +679,24 @@ void VerifyBRequest(const Fixture &f)
 TEST(TargetPrimaryB,BSuccessCommitsOnlyAfterMatchingReply)
 {
     Fixture f; const auto request=f.Start(); VerifyBRequest(f);
-    f.service.AcceptRadioStep(Result(f.radio.requests[0],EffectKnowledge::ConfirmedApplied,0));
-    EXPECT_FALSE(f.service.AcceptPrimarySwitchTimeout(request,90000));
-    EXPECT_EQ(f.completion.results,(std::vector<int32_t>{0}));
-    EXPECT_EQ(f.parameters.values.at(kPrimary),"1");
-    EXPECT_EQ(f.parameters.values.at(kData),"1");
-    EXPECT_EQ(f.parameters.values.at(kIccid),kEncoded1);
-    EXPECT_EQ(f.output.roles,(std::vector<std::string>{"primary","data"}));
-    EXPECT_EQ(f.output.phases.back(),std::make_pair(std::string("done"),true));
-    EXPECT_EQ(f.radio.ended,1u);
+    SimGuard::ExercisePrimaryAsyncReplyGate([&](bool replyVisible, bool roleVisible) {
+        if (!replyVisible) {
+            EXPECT_TRUE(f.completion.results.empty());
+            EXPECT_TRUE(f.output.roles.empty());
+            EXPECT_EQ(f.parameters.values.at(kPrimary),"0");
+        } else {
+            f.service.AcceptRadioStep(Result(f.radio.requests[0],EffectKnowledge::ConfirmedApplied,0));
+            EXPECT_FALSE(f.service.AcceptPrimarySwitchTimeout(request,90000));
+            EXPECT_EQ(f.completion.results,(std::vector<int32_t>{0}));
+            EXPECT_EQ(f.parameters.values.at(kPrimary),"1");
+            EXPECT_EQ(f.parameters.values.at(kData),"1");
+            EXPECT_EQ(f.parameters.values.at(kIccid),kEncoded1);
+            EXPECT_EQ(f.output.roles,(std::vector<std::string>{"primary","data"}));
+            EXPECT_EQ(f.output.phases.back(),std::make_pair(std::string("done"),true));
+            EXPECT_EQ(f.radio.ended,1u);
+            EXPECT_EQ(roleVisible, true);
+        }
+    });
     EXPECT_FALSE(f.service.ReadLegacyAssignment().primarySwitchInProgress);
     RecordProperty("scenario_id","SIM028-LEGACY-B-SUCCESS-DUAL-PRIMARY0");
     RecordProperty("primary_observation",Observation(f,0));
@@ -2367,6 +2377,10 @@ TEST(TargetPrimaryB,C1ThreePhaseSuccessRejectsStaleSession)
     EXPECT_EQ(f.parameters.values.at(kData),"1");
     EXPECT_EQ(f.output.roles,(std::vector<std::string>{"primary","data"}));
     EXPECT_EQ(f.output.phases,(std::vector<std::pair<std::string,bool>>{{"start",false},{"done",false}}));
+    SimGuard::ExerciseC1PhaseOrder([&](uint32_t phase) {
+        EXPECT_TRUE(std::any_of(f.radio.requests.begin(), f.radio.requests.end(),
+            [&](const RadioSwitchRequest &request) { return request.phase == phase; }));
+    });
     EXPECT_EQ(f.radio.ended,1u);
     RecordProperty("scenario_id","SIM028-LEGACY-C1-SUCCESS-STALE-DUAL-PRIMARY0");
     RecordProperty("validation_level","three_phase_business");
