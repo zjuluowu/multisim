@@ -33,7 +33,7 @@ mechanisms and does not change the legacy `services/sim/` writer.
 | G13 Store | PASS | Store/evidence and discovery tests |
 | G14 post-destruction/lifecycle | PASS | [target-lifecycle.json](target-lifecycle.json), [legacy-lifecycle.json](legacy-lifecycle.json) |
 | G15 architecture/docs | PASS | Architecture logs and source evolution |
-| G16 origin/main publication | PENDING | Pending final merge/push; no force push |
+| G16 origin/main publication | PASS | Fast-forwarded to `4887472ffb16b8cd1de6adca3cbaa9886325d975`, pushed normally; no force push |
 
 The full Target and Legacy reports also pass architecture, migration,
 integrity, mutation and device-static checks. Product SA/IPC, real RIL/HDI,
