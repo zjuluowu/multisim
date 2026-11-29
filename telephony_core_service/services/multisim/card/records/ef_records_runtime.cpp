@@ -13,10 +13,26 @@
 namespace OHOS::Telephony::MultiSim {
 namespace {
 constexpr uint16_t GET_RESPONSE_BYTES = 15;
+constexpr uint16_t IMSI_FILE_BYTES = 9;
 
-const char *ScopeName(EfField field)
+struct FieldRegistration {
+    EfField field;
+    const char *scope;
+    CardCommandKind command;
+};
+
+constexpr FieldRegistration EF_FIELDS[] {
+    {EfField::Iccid, "ICCID", CardCommandKind::ReadIccid},
+    {EfField::Gid1, "GID1", CardCommandKind::ReadGid1},
+    {EfField::Imsi, "IMSI", CardCommandKind::ReadImsi},
+};
+
+const FieldRegistration *FindField(EfField field)
 {
-    return field == EfField::Iccid ? "ICCID" : "GID1";
+    for (const auto &registered : EF_FIELDS) {
+        if (registered.field == field) { return &registered; }
+    }
+    return nullptr;
 }
 
 int DecodeNibble(char value)
@@ -25,6 +41,37 @@ int DecodeNibble(char value)
     if (value >= 'A' && value <= 'F') { return value - 'A' + 10; }
     if (value >= 'a' && value <= 'f') { return value - 'a' + 10; }
     return -1;
+}
+
+std::optional<std::string> DecodeImsi(const std::string &hex)
+{
+    // TS 31.102 §4.2.2 and TS 24.008 §10.5.1.4: length, then Mobile Identity.
+    if (hex.size() != IMSI_FILE_BYTES * 2) { return std::nullopt; }
+    const auto at = [&](size_t nibble) { return DecodeNibble(hex[nibble]); };
+    const int significant = (at(0) << 4) | at(1);
+    constexpr int identityTypeMask = 0x07;
+    constexpr int imsiIdentityType = 0x01;
+    constexpr int oddDigitCountBit = 0x08;
+    const int header = at(3);
+    if (significant < 1 || significant >= IMSI_FILE_BYTES || (header & identityTypeMask) != imsiIdentityType) {
+        return std::nullopt;
+    }
+    const bool oddDigits = (header & oddDigitCountBit) != 0;
+    // Each available digit after the first is stored low nibble first.
+    const size_t digitCount = significant * 2 - (oddDigits ? 1 : 2);
+    if (digitCount == 0 || at(2) > 9) { return std::nullopt; }
+    std::string digits(1, hex[2]);
+    for (size_t i = 0; i < (IMSI_FILE_BYTES - 2) * 2; ++i) {
+        const size_t byte = i / 2 + 2;
+        const int digit = at(byte * 2 + (i % 2 == 0 ? 1 : 0));
+        if (i + 1 < digitCount) {
+            if (digit > 9) { return std::nullopt; }
+            digits += static_cast<char>('0' + digit);
+        } else if (digit != 0x0f) {
+            return std::nullopt;
+        }
+    }
+    return digits;
 }
 
 std::optional<uint16_t> FileSize(const std::string &hex)
@@ -64,6 +111,8 @@ bool EfRecordsRuntime::IsCurrentLoad(const Scope &scope, const LoadToken &token)
 
 std::optional<RequestId> EfRecordsRuntime::Load(const SessionRef &session, EfField field)
 {
+    const auto *registration = FindField(field);
+    if (!registration) { return std::nullopt; }
     std::optional<EfIoRoute> route;
     try {
         route = io_.ResolveEfRoute(session, field);
@@ -80,27 +129,27 @@ std::optional<RequestId> EfRecordsRuntime::Load(const SessionRef &session, EfFie
         if (scope.inFlight || scope.generation == std::numeric_limits<uint64_t>::max()) { return false; }
         step = transport_.BeginLocalRequest(session);
         if (!step) { return false; }
-        token.emplace(LoadToken {session, ScopeName(field), ++scope.generation, step->request.value});
-        scope.loading.emplace(session, ScopeName(field), scope.generation);
+        token.emplace(LoadToken {session, registration->scope, ++scope.generation, step->request.value});
+        scope.loading.emplace(session, registration->scope, scope.generation);
         scope.loading->AddMember({token->member, std::nullopt, true, LoadAccess::Read, LoadMemberState::Pending});
         scope.inFlight = token;
         return true;
     })) { return std::nullopt; }
 
-    Submit(*step, *token, field, *route, EfIoCommand::Code::GetResponse, GET_RESPONSE_BYTES);
+    Submit(*step, *token, field, registration->command, *route, EfIoCommand::Code::GetResponse, GET_RESPONSE_BYTES);
     return step->request;
 }
 
-void EfRecordsRuntime::Submit(const StepRef &step, const LoadToken &token, EfField field, const EfIoRoute &route,
-    EfIoCommand::Code code, uint16_t size)
+void EfRecordsRuntime::Submit(const StepRef &step, const LoadToken &token, EfField field, CardCommandKind kind,
+    const EfIoRoute &route, EfIoCommand::Code code, uint16_t size)
 {
     const EfIoCommand command {code, static_cast<uint16_t>(field), route.path, size};
     transport_.Submit({step, token.session, route.resources, EffectRequirement::NoBusinessWrite, [this, &token, field] {
         const auto found = scopes_.find(ApplicationKey(token.session, field));
         return found != scopes_.end() && IsCurrentLoad(found->second, token);
-    }, field == EfField::Iccid ? CardCommandKind::ReadIccid : CardCommandKind::ReadGid1},
+    }, kind},
     [&](const CardCommandTicket &ticket) { return io_.SubmitEfIo(ticket, route, command); },
-    {{}, [this, step, token, field, route, code, size](const CardCommandEvidence &evidence,
+    {{}, [this, step, token, field, kind, route, code, size](const CardCommandEvidence &evidence,
         EffectKnowledge effect, bool first, bool ended) {
         if (!first) {
             transport_.CloseLocalRequest(step, effect, ended);
@@ -110,9 +159,10 @@ void EfRecordsRuntime::Submit(const StepRef &step, const LoadToken &token, EfFie
         const bool validResponse = effect == EffectKnowledge::ConfirmedApplied && evidence.legacyWaitSucceeded && raw;
         if (validResponse && code == EfIoCommand::Code::GetResponse) {
             const auto length = FileSize(*raw);
-            const auto next = length ? transport_.AdvanceLocalRequest(step) : std::nullopt;
+            const bool validLength = length && (field != EfField::Imsi || *length == IMSI_FILE_BYTES);
+            const auto next = validLength ? transport_.AdvanceLocalRequest(step) : std::nullopt;
             if (next) {
-                Submit(*next, token, field, route, EfIoCommand::Code::ReadBinary, *length);
+                Submit(*next, token, field, kind, route, EfIoCommand::Code::ReadBinary, *length);
                 return;
             }
         }
@@ -137,7 +187,7 @@ void EfRecordsRuntime::AcceptRead(const LoadToken &token, EfField field, const s
         auto &scope = found->second;
         if (!scope.loading->TryConsumeRead(token, record.has_value())) { return false; }
         scope.inFlight.reset();
-        if (record || field == EfField::Gid1) { scope.accepted = record; }
+        if (record || field != EfField::Iccid) { scope.accepted = record; }
         if (sequence) { scope.identityObservation = sequence; }
         return true;
     };
@@ -150,9 +200,13 @@ void EfRecordsRuntime::AcceptRead(const LoadToken &token, EfField field, const s
             return;
         }
     }
-    card_.WithCurrentApplication(token.session, [&] {
-        return commit(field == EfField::Gid1 && raw ? std::make_optional(Record {*raw}) : std::nullopt, std::nullopt);
-    });
+    std::optional<Record> record;
+    if (raw && field == EfField::Gid1) {
+        record = *raw;
+    } else if (raw && field == EfField::Imsi) {
+        if (auto digits = DecodeImsi(*raw)) { record = std::move(*digits); }
+    }
+    card_.WithCurrentApplication(token.session, [&] { return commit(record, std::nullopt); });
 }
 
 bool EfRecordsRuntime::Refresh(const SessionRef &session, EfField field)
@@ -196,5 +250,27 @@ std::optional<std::string> EfRecordsRuntime::ReadGid1(const SessionRef &session)
 {
     auto data = Read(session, EfField::Gid1);
     return data ? std::make_optional(std::get<std::string>(std::move(*data))) : std::nullopt;
+}
+
+std::optional<std::string> EfRecordsRuntime::ReadImsi(const SessionRef &session)
+{
+    auto data = Read(session, EfField::Imsi);
+    return data ? std::make_optional(std::get<std::string>(std::move(*data))) : std::nullopt;
+}
+
+std::optional<std::string> EfRecordsRuntime::ReadImsiMcc(const SessionRef &session)
+{
+    const auto imsi = ReadImsi(session);
+    if (!imsi || imsi->size() < 3) { return std::nullopt; }
+    return imsi->substr(0, 3);
+}
+
+std::optional<std::string> EfRecordsRuntime::ReadImsiMnc(const SessionRef &session)
+{
+    const auto imsi = ReadImsi(session);
+    // Two-digit MNC is the safe default; three-digit MNC length remains a
+    // separate MCC/MNC table compatibility input.
+    if (!imsi || imsi->size() < 5) { return std::nullopt; }
+    return imsi->substr(3, 2);
 }
 } // namespace OHOS::Telephony::MultiSim

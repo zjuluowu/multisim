@@ -129,6 +129,16 @@ void LegacyCompletion::PublishSuccessfulPinCredential(
     if (pin_) { pin_->CacheSuccessfulPinCredential(session, kind, credential); }
 }
 
+void LegacyCompletion::NotifyImsiLoaded(const SessionRef &session)
+{
+    if (!output_) { return; }
+    try {
+        output_->NotifyOriginalImsiLoaded(session);
+    } catch (const std::exception &) {
+        // A notification failure must not consume or replay the original IMSI result.
+    }
+}
+
 void LegacyCompletion::PublishPinStateChange(const SessionRef &session)
 {
     if (!pin_) { return; }

@@ -1,0 +1,10 @@
+{
+  "baseline": "dbc15f72087ffbc3d9a84d09a4d7319215f8ae68",
+  "files": {
+    "card/records/ef_records_runtime.cpp": "906833a66c07a9ccd896a0c2825f8ddb8b1e44176ffc4e44a35adfba1b48ad39",
+    "card/records/ef_records_runtime.h": "1ebb3645457868359ae8f5196d7330edf769b9537f5bae152d7194a81abcb115",
+    "card/runtime/card_command_transport.h": "a1683c1214886269094737848c5a14df5ef6500f798d3802718822b535e6c818",
+    "infrastructure/assembly/sim_module.h": "419186314c7ec9366f35f5a13e18dd4207f7522079135bc30033f409c7dd0515",
+    "infrastructure/assembly/sim_module_factory.cpp": "d5b324186f5f1a9e599dad1f823b2759f0660e241bed039ce8b2ac86ee5badc6"
+  }
+}

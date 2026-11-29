@@ -6,6 +6,8 @@
 #include "../shared/cellular_selection_scenario.h"
 #include "../shared/show_number_scenario.h"
 #include "../shared/account_reload_scenario.h"
+#include "../shared/imsi_records_scenario.h"
+#include "sim_file.h"
 #include "sim_manager.h"
 #include "core_service_sim.h"
 #include "parameter_mock.h"
@@ -20,6 +22,30 @@ namespace {
 using namespace OHOS::Telephony;
 using RealSimPrimary=SimGuard::SimTest;
 using namespace std::chrono_literals;
+TEST_F(RealSimPrimary, ImsiRecordsValueContract)
+{
+    Sim028Host::PrimaryEnvironment rig;
+    auto ril = std::make_shared<testing::NiceMock<MockTelRilManager>>();
+    auto state = std::make_shared<SimStateManager>(ril);
+    state->Init(0);
+    ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+    auto file = std::make_shared<SimFile>(state);
+    file->SetRilAndFileController(ril, nullptr, nullptr);
+    SimGuard::ExerciseImsiRecords([&](const SimGuard::ImsiRecordsInput &input) {
+        std::optional<uint32_t> responseEvent;
+        EXPECT_CALL(*ril, GetImsi(0, testing::_)).WillOnce([&](int32_t, const auto &request) {
+            EXPECT_EQ(request->GetOwner(), file);
+            responseEvent = request->GetInnerEventId();
+            return TELEPHONY_ERR_SUCCESS;
+        });
+        file->ProcessEvent(OHOS::AppExecFwk::InnerEvent::Get(SimFile::RELOAD_IMSI_EVENT));
+        ASSERT_EQ(responseEvent, MSG_SIM_OBTAIN_IMSI_DONE);
+        file->ProcessEvent(OHOS::AppExecFwk::InnerEvent::Get(*responseEvent, std::make_shared<std::string>(input.digits)));
+    }, [&] { return file->ObtainIMSI(); });
+    EXPECT_TRUE(file->Shutdown());
+    EXPECT_TRUE(state->Shutdown());
+}
+
 TEST_F(RealSimPrimary, InitializesRealManagerAndControllerWithoutRil)
 {
     testing::StrictMock<SimHost::MockParameterService> parameters;

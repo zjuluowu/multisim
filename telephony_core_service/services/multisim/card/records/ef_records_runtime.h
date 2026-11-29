@@ -17,7 +17,7 @@
 #include "card/runtime/card_command_transport.h"
 
 namespace OHOS::Telephony::MultiSim {
-enum class EfField : uint16_t { Iccid = 0x2fe2, Gid1 = 0x6f3e };
+enum class EfField : uint16_t { Iccid = 0x2fe2, Gid1 = 0x6f3e, Imsi = 0x6f07 };
 
 struct EfIoRoute {
     std::vector<ResourceKey> resources;
@@ -48,6 +48,9 @@ public:
     bool Refresh(const SessionRef &session, EfField field);
     std::optional<IccidRecords> ReadIccid(const SessionRef &session);
     std::optional<std::string> ReadGid1(const SessionRef &session);
+    std::optional<std::string> ReadImsi(const SessionRef &session);
+    std::optional<std::string> ReadImsiMcc(const SessionRef &session);
+    std::optional<std::string> ReadImsiMnc(const SessionRef &session);
 private:
     using Record = std::variant<IccidRecords, std::string>;
     struct Scope {
@@ -61,8 +64,8 @@ private:
     using Key = std::tuple<SlotId, std::string, EfField>;
     static Key ApplicationKey(const SessionRef &session, EfField field);
     bool IsCurrentLoad(const Scope &scope, const LoadToken &token) const;
-    void Submit(const StepRef &step, const LoadToken &token, EfField field, const EfIoRoute &route,
-        EfIoCommand::Code code, uint16_t size);
+    void Submit(const StepRef &step, const LoadToken &token, EfField field, CardCommandKind kind,
+        const EfIoRoute &route, EfIoCommand::Code code, uint16_t size);
     void AcceptRead(const LoadToken &token, EfField field, const std::optional<std::string> &raw);
     std::optional<Record> Read(const SessionRef &session, EfField field);
 
