@@ -48,3 +48,6 @@ python3 -B "$TEST/scripts/test.py" debug --backend target --out "$SIM_BUILD" \
   --breakpoint 'OHOS::Telephony::MultiSim::EfRecordsRuntime::AcceptRead'
 python3 -B "$TEST/scripts/run_architecture.py" --with-gn --migration --output "$SIM_ARCH"
 ```
+
+恢复后 Target 正式专项 4/4。首次 Legacy 用例缺 Host identity 环境，安装现有 PrimaryEnvironment 后 1/1。
+[Legacy 基线](legacy-fixture-baseline.json.gz) · [Legacy](legacy.json.gz) · [Target](target.json.gz)

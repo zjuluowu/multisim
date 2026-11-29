@@ -24,6 +24,7 @@ using RealSimPrimary=SimGuard::SimTest;
 using namespace std::chrono_literals;
 TEST_F(RealSimPrimary, ImsiRecordsValueContract)
 {
+    Sim028Host::PrimaryEnvironment rig;
     auto ril = std::make_shared<testing::NiceMock<MockTelRilManager>>();
     auto state = std::make_shared<SimStateManager>(ril);
     state->Init(0);
