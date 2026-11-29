@@ -85,6 +85,8 @@
 
 当前物理组织遵循[五组目录设计方案](SIM重构代码目录结构设计方案.md)，替代历史B+六组布局。bcc1614fd 的 91 个模块文件包含 89 个 C++ 单元及 BUILD/README。M9.3 将 AcceptResult 的定义由 assignment_service.cpp 移至原 request_mechanism 逻辑目标，变为 90 个 C++ 单元（共 92 文件）。至 `82a76db12`，B/C1 在 device/resource 增加 ResourceRadioRuntime 的头和实现，计 92 个 C++ 单元，共 94 文件；`role_assignment/assignment_store_adapter.cpp` 是 C0 系统参数兼容实现的首个已授权新增业务源，不承担 SIM 账户数据库职责；test/tools另列，不计入该数字。25个逻辑source_set及依赖边、public/visibility和testonly状态保持。G2a业务查询源仅由testonly目标验证，Core/Binding参考实现在test/framework/internal/host/g2a_reference，不由产品源表接入。M3 基线共 99 文件，含 97 个 C++ 单元。M7B 共 103 文件，含 101 个 C++ 单元，新增 MSISDN 执行组件位于现有 runtime_core 目标。M6 共 101 文件，含 99 个 C++ 单元，新增 `account/topology_metadata.cpp` 与 `infrastructure/compatibility/api/legacy_account_entry.cpp`，分别沿用 T 用例和 C 兼容目标。`card/runtime` 的 CardObservationRuntime 独立接入实时观察，完整 CardRuntime 暂作为其他能力的过渡落点。
 
+WP-05 集成候选核对当前 `services/multisim` 工作树（test/tools除外）为共111文件，其中109个 C++ 单元；扣除 M9.3 已授权的 5 个实现增量后为106个模块文件、104个 C++ 单元。该统计随实际生产源演进刷新，不作为新增生产接入或产品验收声明。
+
 ```text
 services/multisim/
 ├── BUILD.gn

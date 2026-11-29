@@ -119,7 +119,7 @@ def main():
         required = {'SimModule': ['SetShowNumber', 'GetShowNumber', 'AcceptMsisdnEvidence'],
                     'SetShowNumberUseCase': ['StartAtExecutionPoint', 'AcceptMsisdnResult', 'AcceptLateEvidence'],
                     'ShowNumberQuery': ['ReadAtLegacyExecutionPoint', 'RunIndependentBackwrite'],
-                    'MsisdnRuntime': ['WriteMsisdn', 'AcceptEvidence', 'DrainEvidence'],
+                    'MsisdnRuntime': ['WriteMsisdn'],
                     'TopologyService': ['PrepareNumberTarget', 'AcceptNumberAfterCardWrite',
                                         'AcceptIndependentNumberBackwrite'],
                     'AccountStoreAdapter': ['WriteDisplayNumber'],

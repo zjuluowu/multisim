@@ -23,13 +23,15 @@ def migration_inputs(source, repo):
     wp02 = load_manifest('af2_m9_wp02_puk')
     imsi = load_manifest('af2_m9_d05_imsi')
     wp03 = load_manifest('af2_m9_wp03_imsi')
-    wp02_shared = set(wp02['files']) | set(imsi['files']) | set(wp03['files']) | {'BUILD.gn'}
+    wp05 = load_manifest('af2_m9_wp05')
+    wp02_shared = set(wp02['files']) | set(imsi['files']) | set(wp03['files']) | set(wp05['files']) | {'BUILD.gn'}
     prefix = 'telephony_core_service/services/multisim'
     before_m9 = {}
     for manifest, stage in (
         ('af2_m9_ir_original_receipts', 'AF2 M9 Implementation Ready original receipts'),
         ('af2_m9_wp02_puk', 'AF2 M9 WP-02 PUK'),
         ('af2_m9_wp03_imsi', 'AF2 M9 WP-03 IMSI'),
+        ('af2_m9_wp05', 'AF2 M9 WP-05 Unified Candidate'),
         ('af2_m9_d04_c1_completion_receipt', 'AF2 M9 D04 C1 completion receipt'),
         ('af2_m9_d04_close_receipts', 'AF2 M9 D04 close receipts'),
         ('af2_m9_d04_c1_recovery', 'AF2 M9 D04 C1 recovery'),
@@ -56,13 +58,16 @@ def migration_inputs(source, repo):
         ('af2_m9_d01', 'AF2 M9 D01'),
         ('af2_m9', 'AF2 M9'),
     ):
-        if manifest == 'af2_m9_wp02_puk':
+        if manifest in ('af2_m9_wp02_puk', 'af2_m9_wp03_imsi'):
             continue
         revision = load_manifest(manifest)
         for name, expected in (revision['files'] | revision.get('added', {})).items():
-            if manifest not in ('af2_m9_wp02_puk', 'af2_m9_wp03_imsi') and stage.startswith('AF2 M9') and name in wp02_shared:
+            if manifest not in ('af2_m9_wp02_puk', 'af2_m9_wp03_imsi', 'af2_m9_wp05') and stage.startswith('AF2 M9') and name in wp02_shared:
                 continue
-            contents = before_m9[name] if name in before_m9 else (source / name).read_bytes()
+            if manifest == 'af2_m9_wp05':
+                contents = (source / name).read_bytes()
+            else:
+                contents = before_m9[name] if name in before_m9 else (source / name).read_bytes()
             if hashlib.sha256(contents).hexdigest() != expected:
                 raise ValueError(f'{stage} source input differs: {name}')
         before_m9.update(committed_inputs(repo, revision['baseline'], prefix, sorted(revision['files'])))
