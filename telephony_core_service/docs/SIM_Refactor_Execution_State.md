@@ -531,6 +531,35 @@ GN、23 个边界和纯规则门禁 PASS。证据见
 WP-04 成果继续保留独立分支，未合入 main；WP-02～04 尚未进入 WP-05
 组合合入，状态仍为 `AF2_M9_IN_PROGRESS`。
 
+<a id="af2-m9-wp05-integration"></a>
+
+**M9 WP-05 unified integration checkpoint（2026-11-29）。** 集成分支为
+`integration/af2-m9-wp05`，输入 main 为
+`fec9db65b4f9175a63c660c4ed1435a500305a16`，完整合并
+WP-02 `e4355e2d665286da41322cd305d7e3212efbfff4`、
+WP-03 `86eac9a8095615dce3f4356afd3262a49666438a` 和
+WP-04 `927466b8c62875db58588b238f434d0def62c0a7`。
+最终候选提交为 `7cc9400fbcd07fa9171c2fabe1eef00ef5d74843`。
+
+Production PUK/IMSI/ICCID/B/C1 的公共 `CardCommandKind`、EF Records、
+SIM module assembly、compatibility completion 和测试共享 Scenario 已在
+同一候选合并。实际冲突只出现在组合测试和执行状态文档，已按两侧语义合并，
+没有整文件 ours/theirs、删除测试、放宽断言或修改冻结 Oracle。
+
+验证基线：Final Target 全量/执行审计 PASS，Final Legacy 全量主切片和执行审计
+PASS，Frozen 12/12 Both+Oracle PASS（差异0），exact-final ASan/TSan 16/16、
+架构/migration/GN/integrity/technical/negative/生命周期切片 PASS。
+Target Show Number 旧执行审计已修正为实际 `MsisdnRuntime::WriteMsisdn` 入口，
+不再要求不存在的 AcceptEvidence/DrainEvidence 方法。
+双卡 rich shutdown 试跑保留一个 init-model mismatch 为 BLOCKED；
+冻结 12 场景和单活主线不受该预置缺口影响。
+完整证据见
+[WP-05 integration report](../services/multisim/test/docs/evidence/af2_m9_wp05_20261129/README.md)。
+
+正式 main 合入前仍核对 origin/main 是否变化、逐文件 diff 和远端 SHA。
+真实 RIL/HDI、物理 card、Provider、SA/IPC、SO/ABI、GUI 和设备门禁仍为独立
+BLOCKED；本候选不宣告 Architecture Ready。
+
 <a id="af1-signoff-validation"></a>
 
 ### 签收同步检查（2026-11-24）
