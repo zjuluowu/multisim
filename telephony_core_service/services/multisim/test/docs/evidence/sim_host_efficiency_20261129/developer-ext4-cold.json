@@ -1,0 +1,199 @@
+{
+  "head": "8c86d0b42e5231b52adb69a9c8def773b8529268",
+  "started_utc": "2026-11-29T15:53:44.411832+00:00",
+  "commands": [
+    {
+      "name": "host-build",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/scripts/build_replacement.py",
+        "--out",
+        "/home/luowu/.cache/multisim/host-efficiency-benchmark",
+        "--jobs",
+        "3",
+        "--debug-build",
+        "--gtest-root",
+        "/tmp/sim-sync-deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59",
+        "--target",
+        "sim_test_target_host",
+        "--result",
+        "/tmp/multisim-efficiency-after/target-ext4-cold/results/sim-ryov23wt/build.json",
+        "--incremental"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "host-build.log",
+      "seconds": 60.06189804600581
+    }
+  ],
+  "cases": [],
+  "status": "PASS",
+  "backend_config": {
+    "backend": "target",
+    "platform": "host",
+    "build_if_missing": true,
+    "compare_with_oracle": true,
+    "output_dir": ".host-out"
+  },
+  "init_model": "single-active",
+  "timings": {
+    "initial_resolution_seconds": 0.0027914270031033084,
+    "discovery": [],
+    "report_seconds_before_write": 0.00040564999653724954
+  },
+  "capabilities": {
+    "target": [
+      {
+        "scenario": "SIM028-LEGACY-C0-DUAL-PRIMARY0",
+        "test": "TargetPrimary.C0AssignmentServiceAlreadyPrimary",
+        "status": "SUPPORTED",
+        "reason": "Host component closure is executable; production persistence, SA/IPC and device behavior remain unverified."
+      },
+      {
+        "scenario": "SIM028-LEGACY-B-SUCCESS-DUAL-PRIMARY0",
+        "test": "TargetPrimaryB.BSuccessCommitsOnlyAfterMatchingReply",
+        "status": "SUPPORTED",
+        "reason": "Host controlled Radio port only; HDI/device remain unverified."
+      },
+      {
+        "scenario": "SIM028-LEGACY-B-ERROR-DUAL-PRIMARY0",
+        "test": "TargetPrimaryB.BErrorKeepsPreviousRolesAndCompletesOriginalFailure",
+        "status": "SUPPORTED",
+        "reason": "Host controlled Radio port only; HDI/device remain unverified."
+      },
+      {
+        "scenario": "SIM028-LEGACY-B-TIMEOUT-DUAL-PRIMARY0",
+        "test": "TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply",
+        "status": "SUPPORTED",
+        "reason": "Host controlled clock drives the production 45000ms deadline; HDI/device remain unverified."
+      },
+      {
+        "scenario": "SIM028-LEGACY-C1-SUCCESS-STALE-DUAL-PRIMARY0",
+        "test": "TargetPrimaryB.C1ThreePhaseSuccessRejectsStaleSession",
+        "status": "SUPPORTED",
+        "reason": "Host controlled Radio protocol port; HDI/device remain unverified."
+      },
+      {
+        "scenario": "SIM028-LEGACY-C1-CHECK-ERROR-RETRY-DUAL-PRIMARY0",
+        "test": "TargetPrimaryB.C1CheckFailureRestoresAndExhaustsFiveRetries",
+        "status": "SUPPORTED",
+        "reason": "Host controlled Radio protocol; five retries are advanced by production A retry method."
+      },
+      {
+        "scenario": "SIM027-LEGACY-DATA-INDEPENDENT-DUAL-PRIMARY0",
+        "test": "AF2Data.LiveDualSimSetDefaultDataThroughLegacyEntry",
+        "status": "SUPPORTED",
+        "reason": "Formal live Target Host graph with controlled parameter and notification platforms."
+      },
+      {
+        "scenario": "SIM025-LEGACY-DEFAULT-VOICE-DUAL",
+        "test": "AF2VoiceSms.DefaultVoiceProviderAndNotificationContract",
+        "status": "SUPPORTED",
+        "reason": "Formal Host role entry with original Provider effects."
+      },
+      {
+        "scenario": "SIM026-LEGACY-DEFAULT-SMS-DUAL",
+        "test": "AF2VoiceSms.DefaultSmsProviderAndNotificationContract",
+        "status": "SUPPORTED",
+        "reason": "Formal Host role entry with original Provider effects."
+      },
+      {
+        "scenario": "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
+        "test": "AF2AccountMetadata.LegacyFieldContract",
+        "status": "SUPPORTED",
+        "reason": "Live Target Account and Binding with original Provider operation evidence."
+      },
+      {
+        "scenario": "SIM024-LEGACY-IMS-PREFERENCE-BOUND",
+        "test": "AF2ImsPreference.LegacyProviderContract",
+        "status": "SUPPORTED",
+        "reason": "Formal Target account and Provider read path with a verified Binding."
+      },
+      {
+        "scenario": "SIM023-LEGACY-SHOW-NUMBER-AFTER-CARD-FAILURE",
+        "test": "AF2ShowNumber.ProviderAccountFallbackAfterOriginalCardFailure",
+        "status": "SUPPORTED",
+        "reason": "Formal Target queued number path with controlled MSISDN and Provider."
+      },
+      {
+        "scenario": "TARGET-C0-PLAN-NO-DEVICE",
+        "test": "TargetArchitecture.C0PrimaryPlanUsesNoDeviceSwitch",
+        "status": "SUPPORTED",
+        "reason": "Pure Host business-decision rule; it is not a device integration test."
+      }
+    ]
+  },
+  "build": {
+    "requested_targets": [
+      "sim_test_target_host"
+    ],
+    "dependencies": {
+      "googletest_inventory": 0.003760138002689928,
+      "googletest": {
+        "seconds": 0.029423605003103148,
+        "reused": false,
+        "files": 247
+      },
+      "platform_headers": {
+        "seconds": 0.22979064300307073,
+        "reused": false,
+        "files": 21
+      }
+    },
+    "lock_wait_seconds": 5.814996256958693e-06,
+    "source_manifest": {
+      "seconds": 0.34572608799498994,
+      "changed": false,
+      "inventory_reused": false,
+      "case_sources": 3
+    },
+    "target_source_manifest": {
+      "seconds": 0.09056082200550009,
+      "changed": false,
+      "production_sources": 30
+    },
+    "gn": {
+      "seconds_including_compile_database": 0.06241444899933413,
+      "count": 1,
+      "reason": "missing_graph_input_or_output"
+    },
+    "compile_database_changed": true,
+    "compile_database_seconds": 0.001,
+    "targets": [
+      "sim_test_target_host"
+    ],
+    "route_seconds": 5.113004590384662e-06,
+    "configuration_changed": true,
+    "ninja": {
+      "seconds": 58.952144046001195,
+      "count": 1,
+      "actions": {
+        "CXX": 41,
+        "LINK": 1,
+        "SOLINK": 0,
+        "AR": 0,
+        "Regenerating": 0
+      }
+    },
+    "archive_ownership": "PASS",
+    "binary_identities": {
+      "sim_test_target_host": [
+        2096,
+        185960,
+        45337200,
+        1795967684241830777,
+        1795967684337866447
+      ]
+    },
+    "lock_hold_seconds": 59.85769847200572
+  },
+  "selected_targets": [
+    "sim_test_target_host"
+  ],
+  "selected_backends": [
+    "target"
+  ],
+  "protected_profile_unchanged": true,
+  "finished_utc": "2026-11-29T15:54:44.484503+00:00"
+}

@@ -1,5 +1,123 @@
 # SIM Host 开发效率专项报告
 
+## 2026-11-29 最新 main 复核
+
+输入为 `65a923d8bd056e49e2899ddb580df58898d55b58`。P1 发布
+`8c86d0b42e5231b52adb69a9c8def773b8529268`，P2 发布
+`a2376b869e2746632ec1f94bc6b984d1db6067da`。本轮只修改测试入口、GN
+生成准备和 VS Code 配置，不修改 SIM 业务代码、Legacy 生产路径或 Verify
+Full-LTO。
+
+### 最新环境
+
+源码与 Verify 输出仍为 `/mnt/e` 的 WSL 9p/DrvFS；Target Developer 输出迁到
+`${HOME}/.cache/multisim/host` 的 ext4。主机为 8 个逻辑 CPU、7.7 GiB
+内存，Python 3.12.3、Clang 18.1.3、GNU gold 1.16、GN 1000、Ninja
+1.11.1。Remote-WSL 使用 VS Code 1.147.0、TestMate 4.27.1、CodeLLDB
+1.12.3、clangd 0.6.0。GoogleTest 固定为 v1.15.2
+`b514bdc898e2951020cbdca1304b75f5950d1f59`。
+
+### 根因与已消除成本
+
+1. Target TestMate Run 原来执行 `.host-out/build/sim_test_target_host`
+   Verify ELF，只有手工 Debug 配置指向 `.host-out/debug/build`。
+   Run/Debug 因此不是同一个产物，Run 仍承担 Full-LTO Verify 产物和相应
+   DrvFS 链接成本。P1 将 Target Testing、Prepare、Run 和 Debug 统一到
+   `${HOME}/.cache/multisim/host/debug/build/sim_test_target_host`。
+2. 每次构建都重新 `stat` 全部 37 个测试 CPP 并遍历 Target 30 个生产
+   CPP；Legacy-only 也执行 Target 生产清单扫描。P2 改为只枚举 CPP 成员
+   路径，普通测试分类器仍按文件身份失效；Target 生产扫描只在选中
+   Target 时执行。
+3. TestMate Run 的前置任务经过完整 `test.py` 报告层。Target P2 直接调用
+   原有 `build_replacement.py`，保留构建锁、固定依赖校验、GN、Ninja、
+   ELF 身份及失败阻断，不为性能关闭检查。
+4. Ninja 文件状态检查位于 9p/DrvFS 时波动。Target Developer ext4 输出
+   的首建 60.50 秒，低于 DrvFS 97.63 秒；无修改直构热 P50/P90 为
+   1.27/1.74 秒。
+
+当前 317 ms 量级的单用例只覆盖 GTest 用例内部。工具链入口还需完成
+TestMate/VS Code 前置任务、Python 构建检查、Ninja 状态检查、进程启动和
+profile/XML 写入。本轮 Legacy 最新 GTest P50 为 0.051 秒、进程 P50 为
+0.118 秒，但 TestMate 等价总链路 P50 为 3.00 秒，P90 为 4.02 秒。
+因此业务用例执行不是主要等待来源。Target Developer ELF 的 GTest P50 已为
+1 ms 量级，完整 CLI 等价链路 P50 为 1.01 秒。
+
+### 2026-11-29 性能
+
+下表单位为秒；P90 使用排序后第 18/20 个样本（下取整 ceil 约定与原始
+JSON 一致）。`TestMate 等价` 为真实前置构建命令加直接 ELF 执行，不含
+Windows VS Code 点击、扩展 UI 调度和结果渲染。
+
+| 场景 | 优化前 P50 | 优化后 P50 | 优化前 P90 | 优化后 P90 |
+| --- | ---: | ---: | ---: | ---: |
+| Target Verify CLI 热 Run | 2.97 | N/A，默认面板已不走 Verify | 3.28 | N/A |
+| Target Developer DrvFS 热 Run | 2.87 | N/A，输出已迁 ext4 | 3.53 | N/A |
+| Target TestMate 等价热 Run | 同上，Developer DrvFS 2.87 | 1.01 | 3.53 | 1.24 |
+| Target 无修改直构 | NOT_RUN | 1.27 | NOT_RUN | 1.74 |
+| Legacy TestMate 等价热 Run | NOT_RUN | 3.00 | NOT_RUN | 4.02 |
+| 修改单个 Target 测试 CPP | NOT_RUN | 26.16 | NOT_RUN | NOT_RUN |
+| 修改单个 Target 生产 CPP | NOT_RUN | 21.11 | NOT_RUN | NOT_RUN |
+| 修改公共头文件 | NOT_RUN | 62.74 | NOT_RUN | NOT_RUN |
+| Target LLDB 到首个生产断点 | NOT_RUN | 1.00 | NOT_RUN | 1.36 |
+| Debug CLI 从启动到测试完整退出 | NOT_RUN | 4.84 | NOT_RUN | 5.67 |
+
+Target 新建 Developer ext4 首建为 41 个 CXX、1 次 LINK。单测试 CPP 与单生产
+CPP 均为 1 CXX+1 LINK；公共头扩散到 8 CXX+1 LINK。由于当前源码仍位于
+DrvFS，修改后的编译及无 LTO Gold 链接仍是 21–27 秒，公共头约 63 秒。
+无修改热路径已达到目标，源码改动目标尚未达到，不拆分聚合 ELF。
+
+### 文件系统、链接器与 Target ELF 规模
+
+ext4 只用于 Developer 构建产物，源码、测试与工作区未复制。正式 Verify 仍
+使用 `.host-out` 和 Full-LTO Gold；Developer/Verify 的 ELF、GN 参数和 `build`
+结果不会混用。Target 聚合测试仍共用一个
+`sim_target_production_host`，没有重复编译生产代码。
+
+LLVM LLD 对照为 `LLD_BLOCKED`：Clang 18 要求的 `ld.lld` 在本机不存在，
+`-fuse-ld=lld` 返回 `invalid linker name`。实验开关及失败构建未进入源码，
+没有为此安装新依赖、改 Verify 或退化静态链接闭包。现有 Gold 下热运行已达
+标，数据不足以证明拆分聚合 ELF 能进一步显著降低常用热反馈；未实施拆分。
+
+### VS Code、XML、Debug 与负控
+
+- Target Run/Debug 使用同一 ext4 Developer ELF、cwd、LD_LIBRARY_PATH 和
+  LLVM_PROFILE_FILE；LLDB 关闭外部符号查询。
+- Prepare Testing Panel 顺序执行 Legacy Verify 与 Target Developer XML
+  准备，不把 `--debug-build` 应用于 Legacy。
+- Developer `editor` 实测发现 Target XML 源文件和行号；`AF2Imsi` 与正式
+  C0 单例运行 PASS。
+- 新增、改名、删除测试 CPP 实测更新 `sources.gni`、GN、Ninja 和列表。
+  删除后旧名称返回 UNSUPPORTED，不复用旧 ELF。
+- 未登记逻辑 GN Owner 的临时生产 CPP 被 Host 闭包校验拒绝；删除后清单
+  恢复且 Git 字节无变化。
+- 编译或链接失败继续不运行旧 ELF；固定依赖 seed 缺失明确退出 2。
+- GMock 日志未出现 `Times(0)` 与 `WillRepeatedly()` 冲突警告。
+
+### 当前正确性结果
+
+| 验证 | 状态 |
+| --- | --- |
+| Target Host / execution audit / architecture / technical / integrity | PASS，281 项 |
+| Legacy 原始 Host | PASS，152 项 |
+| Legacy CI admission | FAIL，4 个 WP-05 Primary 用例缺 `primary_evidence` |
+| Frozen Both + Oracle | PASS，24 项（12 scenarios × 2），差异 0 |
+| Target ASan / TSan | PASS，各 16/16 |
+| GN/Ninja 与增量负控 | PASS |
+| TestMate XML 与 LLDB 生产断点 | PASS，CLI 自动化 |
+| VS Code GUI Run / Debug / 刷新 / 断点 | GUI_NOT_RUN |
+
+CI admission 的 4 项为 `RealSimPrimary.ImsiRecordsValueContract`、
+`FreshAccountReloadKeepsViewsIndependent`、
+`SparseAccountReloadPreservesLegacyObservation`、
+`SparseAccountsKeepTheirIdentityAfterProviderSlotRebind`；原始 GTest、
+子命令、Profile Safety、Mutation、architecture、technical、device-static 和
+migration 均 PASS。该缺口不因性能优化关闭。产品、SA/IPC、RIL/HDI、设备、
+SO/ABI 与 GUI 验收仍分别保持既有边界。
+
+原始样本、环境、full/Oracle/sanitizer 报告见
+[2026-11-29 效率证据](evidence/sim_host_efficiency_20261129/README.md)。
+以下 2026-11-24/25 内容保留为历史证据与设计演进，不冒充本轮基线。
+
 ## 基线与耗时定位
 
 输入为本地与远端 main 的 `a3f94033cb66202f22ae2393b9611b58de51e1f1`，含 M3 实现 `e86d2fcf8`。工作区有两个用户未跟踪文件 `default.profraw`、`opencode.json`。AF-2 M3 验收证据单独保留在原目录。

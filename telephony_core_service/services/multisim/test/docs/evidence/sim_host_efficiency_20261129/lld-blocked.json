@@ -1,0 +1,55 @@
+{
+  "requested_targets": [
+    "sim_test_target_host"
+  ],
+  "dependencies": {
+    "googletest_inventory": 0.00813538900547428,
+    "googletest": {
+      "seconds": 0.07017164200078696,
+      "reused": false,
+      "files": 247
+    },
+    "platform_headers": {
+      "seconds": 0.5714912030016421,
+      "reused": false,
+      "files": 21
+    }
+  },
+  "lock_wait_seconds": 1.4700002793688327e-05,
+  "source_manifest": {
+    "seconds": 0.8403517350016045,
+    "changed": false,
+    "inventory_reused": false,
+    "case_sources": 3
+  },
+  "target_source_manifest": {
+    "seconds": 0.27493474899529247,
+    "changed": false,
+    "production_sources": 30
+  },
+  "gn": {
+    "seconds_including_compile_database": 0.0890091859982931,
+    "count": 1,
+    "reason": "missing_graph_input_or_output"
+  },
+  "compile_database_changed": true,
+  "compile_database_seconds": 0.002,
+  "targets": [
+    "sim_test_target_host"
+  ],
+  "route_seconds": 8.700000762473792e-06,
+  "configuration_changed": true,
+  "ninja": {
+    "seconds": 74.37860913500481,
+    "count": 1,
+    "actions": {
+      "CXX": 41,
+      "LINK": 1,
+      "SOLINK": 0,
+      "AR": 0,
+      "Regenerating": 0
+    }
+  },
+  "error": "Ninja exited with status 1",
+  "lock_hold_seconds": 76.2656736889985
+}

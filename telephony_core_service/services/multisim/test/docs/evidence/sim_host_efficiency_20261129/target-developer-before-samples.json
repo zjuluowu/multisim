@@ -1,0 +1,1679 @@
+{
+  "command": [
+    "python3",
+    "-B",
+    "telephony_core_service/services/multisim/test/scripts/test.py",
+    "run",
+    "--backend",
+    "target",
+    "--target",
+    "sim_test_target_host",
+    "--debug-build",
+    "--filter",
+    "AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry",
+    "--output",
+    "/tmp/multisim-efficiency-before/target-developer-hot/results"
+  ],
+  "samples": [
+    {
+      "index": 1,
+      "wall_seconds": 4.280664300000353,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-_cgkj17_/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.011290882001048885,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.09674587900371989,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0019605310080805793,
+        "execution_lock_wait_seconds": 0.0039001359982648864
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.006973417999688536,
+          "googletest": {
+            "seconds": 0.002355860997340642,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.05472999099583831,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.0005388510035118088,
+        "source_manifest": {
+          "seconds": 0.3701624710010947,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.36460620999423554,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 5.940019036643207e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 9.912997484207153e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 1.7833620560049894,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 2.778840917002526
+      }
+    },
+    {
+      "index": 2,
+      "wall_seconds": 4.310294053000689,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-tz1519a4/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.010830264996911865,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.09752423300233204,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.002386798005318269,
+        "execution_lock_wait_seconds": 0.004570791999867652
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.008964166998339351,
+          "googletest": {
+            "seconds": 0.0026612060028128326,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.05562559900135966,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.000501527996675577,
+        "source_manifest": {
+          "seconds": 0.3356975679998868,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.36561517299560364,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 8.95997800398618e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 1.2149997928645462e-05,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 1.765941446996294,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 2.747922769005527
+      }
+    },
+    {
+      "index": 3,
+      "wall_seconds": 3.2972353359946283,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-qf4tfvfo/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.009253752003132831,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.12798321599984774,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0019505160016706213,
+        "execution_lock_wait_seconds": 0.0066285189968766645
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.0049054140035877936,
+          "googletest": {
+            "seconds": 0.0017275779973715544,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.08147501200437546,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.00021417699463199824,
+        "source_manifest": {
+          "seconds": 0.18476332299906062,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.21299643300153548,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 4.989997250959277e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 8.379000064451247e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 1.1012020780035527,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.6742661630050861
+      }
+    },
+    {
+      "index": 4,
+      "wall_seconds": 3.4613661160037736,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-2kt811s3/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.013303122002980672,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.05324351099989144,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.002196580004238058,
+        "execution_lock_wait_seconds": 0.0034409879954182543
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.0067947979987366125,
+          "googletest": {
+            "seconds": 0.0026529730021138676,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.1125669269968057,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.0005906120059080422,
+        "source_manifest": {
+          "seconds": 0.4297889369991026,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.3920208939962322,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 7.990020094439387e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 7.693997758906335e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.6592918360038311,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.739199635994737
+      }
+    },
+    {
+      "index": 5,
+      "wall_seconds": 2.951403285995184,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-bno1cjnc/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.005112065002322197,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.049282856001809705,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0019410409950069152,
+        "execution_lock_wait_seconds": 0.0027438069955678657
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.0037849869986530393,
+          "googletest": {
+            "seconds": 0.00122704900422832,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.10312108999642078,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 9.662999946158379e-05,
+        "source_manifest": {
+          "seconds": 0.19817804400372552,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.2042486030040891,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 5.010006134398282e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 7.009999535512179e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.5820832590034115,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.166657829999167
+      }
+    },
+    {
+      "index": 6,
+      "wall_seconds": 2.3596312049994594,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-34vis3yr/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.005877684001461603,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.036862612003460526,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0012556740039144643,
+        "execution_lock_wait_seconds": 0.0025392019961145706
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.003461079999397043,
+          "googletest": {
+            "seconds": 0.0012769530003424734,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.08508593300211942,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.00015245900431182235,
+        "source_manifest": {
+          "seconds": 0.252941851002106,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.19484414299950004,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 4.0099985199049115e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 6.21099752606824e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.5600721430018893,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.17755001399928
+      }
+    },
+    {
+      "index": 7,
+      "wall_seconds": 3.5344094999964,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-2p0_wdhn/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.0074052070049219765,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.05285559999902034,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0018804850042215548,
+        "execution_lock_wait_seconds": 0.0030359910015249625
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.0035107439980492927,
+          "googletest": {
+            "seconds": 0.001472306001232937,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.07934005699644331,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.00020903500262647867,
+        "source_manifest": {
+          "seconds": 0.22015175900014583,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.18607746999623487,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 5.010006134398282e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 7.717004336882383e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.5846940219998942,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.1511795789992902
+      }
+    },
+    {
+      "index": 8,
+      "wall_seconds": 2.5045825540000806,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-0b1g94ri/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.01828403300169157,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.048724479995144065,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0024077950074570253,
+        "execution_lock_wait_seconds": 0.0032020500002545305
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.00348704399948474,
+          "googletest": {
+            "seconds": 0.0011793020021286793,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.07636998499947367,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.00017630100046517327,
+        "source_manifest": {
+          "seconds": 0.24788664899824653,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.18177812999783782,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 5.029942258261144e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 7.237998943310231e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.5334350810007891,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.1294818129972555
+      }
+    },
+    {
+      "index": 9,
+      "wall_seconds": 2.9076487139973324,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-dkbsb1dw/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.013410009996732697,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.049127234997285996,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.002637025994772557,
+        "execution_lock_wait_seconds": 0.003111665995675139
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.0036243380018277094,
+          "googletest": {
+            "seconds": 0.0012334130005910993,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.08427963199937949,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.00010465300147188827,
+        "source_manifest": {
+          "seconds": 0.2226592340011848,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.18336424000153784,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 5.029942258261144e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 6.7350047174841166e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.8487128790002316,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.414226561995747
+      }
+    },
+    {
+      "index": 10,
+      "wall_seconds": 2.4260452720045578,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-5iwokqq0/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.005780090003099758,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.0430974420014536,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0021815829968545586,
+        "execution_lock_wait_seconds": 0.0034443559998180717
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.003504045002046041,
+          "googletest": {
+            "seconds": 0.0013363920006668195,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.08090129399352008,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.00012577899906318635,
+        "source_manifest": {
+          "seconds": 0.21531028900062665,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.18393931199534563,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 5.00993337482214e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 5.71300188312307e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.5839260830034618,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.1476012720013387
+      }
+    },
+    {
+      "index": 11,
+      "wall_seconds": 3.0132454730046447,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-6nclw2lu/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.013557222999224905,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.04106963700178312,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0025027370065799914,
+        "execution_lock_wait_seconds": 0.0034388679996482097
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.004096558004675899,
+          "googletest": {
+            "seconds": 0.001312203996349126,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.08393764699576423,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 8.589500066591427e-05,
+        "source_manifest": {
+          "seconds": 0.21024529399437597,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.19617741699767066,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 4.0099985199049115e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 6.321999535430223e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.5940156200013007,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.1597504610035685
+      }
+    },
+    {
+      "index": 12,
+      "wall_seconds": 3.202537712000776,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-_jsjuwdg/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.004443210003955755,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.05650253900239477,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0020350350096123293,
+        "execution_lock_wait_seconds": 0.002709472995775286
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.003325382996990811,
+          "googletest": {
+            "seconds": 0.001186131004942581,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.07613317699724576,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 9.252199379261583e-05,
+        "source_manifest": {
+          "seconds": 0.24885879100474995,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.2086607780001941,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 5.020046955905855e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 6.622998625971377e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.5120385709960829,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.1238127290052944
+      }
+    },
+    {
+      "index": 13,
+      "wall_seconds": 2.5975622550031403,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-otf8rjb8/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.004577355000947136,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.04570270099793561,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0022097810069681145,
+        "execution_lock_wait_seconds": 0.0031530560008832254
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.005583673999353778,
+          "googletest": {
+            "seconds": 0.0022241659971768968,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.0737308160023531,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 9.633800073061138e-05,
+        "source_manifest": {
+          "seconds": 0.2210691010041046,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.19944147700152826,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 4.00003045797348e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 5.802001396659762e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.5164238029974513,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.1022773839940783
+      }
+    },
+    {
+      "index": 14,
+      "wall_seconds": 2.531689538998762,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-qmp83cog/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.005389387995819561,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.04277685299894074,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.002256040992506314,
+        "execution_lock_wait_seconds": 0.0035431619980954565
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.0036005860019940883,
+          "googletest": {
+            "seconds": 0.0013461559938150458,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.09183319700241555,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.00016756800323491916,
+        "source_manifest": {
+          "seconds": 0.2000807229997008,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.21835524099878967,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 4.00003045797348e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 6.9020024966448545e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.5021738360010204,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.0979161119976197
+      }
+    },
+    {
+      "index": 15,
+      "wall_seconds": 2.8415260609981488,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-d1gcr6gt/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.010588432000076864,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.04888513300102204,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0016471400012960657,
+        "execution_lock_wait_seconds": 0.0032293830008711666
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.004307725001126528,
+          "googletest": {
+            "seconds": 0.0018957029969897121,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.0963131090029492,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.00013425699580693617,
+        "source_manifest": {
+          "seconds": 0.20358496200060472,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.2429356349966838,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 7.010021363385022e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 7.6029973570257425e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.6321391229939763,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.2838758770012646
+      }
+    },
+    {
+      "index": 16,
+      "wall_seconds": 2.8269188680060324,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-emo0ml_v/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.00943275499594165,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.06006734799302649,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0013886909946450032,
+        "execution_lock_wait_seconds": 0.0029112240008544177
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.004252922997693531,
+          "googletest": {
+            "seconds": 0.0013877310047973879,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.07846113899722695,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.00019684799917740747,
+        "source_manifest": {
+          "seconds": 0.33750791999773355,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.2065072670011432,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 3.989989636465907e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 6.994996510911733e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.5750900899947737,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.280063505997532
+      }
+    },
+    {
+      "index": 17,
+      "wall_seconds": 3.212195456995687,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-xg16w22i/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.008017437998205423,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.07455800299794646,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0029855780085199513,
+        "execution_lock_wait_seconds": 0.034501312002248596
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.0035475080003379844,
+          "googletest": {
+            "seconds": 0.001437048995285295,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.07303992100059986,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 9.051099914358929e-05,
+        "source_manifest": {
+          "seconds": 0.18706935399677604,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.22122150599898305,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 4.949979484081268e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 5.942005373071879e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.7432252730068285,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.3028277959965635
+      }
+    },
+    {
+      "index": 18,
+      "wall_seconds": 2.77903265599889,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-5defpy64/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.008895642000425141,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.05023356799938483,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0021796769942739047,
+        "execution_lock_wait_seconds": 0.002519727000617422
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.0046032129976083525,
+          "googletest": {
+            "seconds": 0.001494274998549372,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.09686340299958829,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.0001684220042079687,
+        "source_manifest": {
+          "seconds": 0.26123966799787013,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.2638062660043943,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 4.980029189027846e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 7.275004463735968e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.6023603590001585,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.338195001000713
+      }
+    },
+    {
+      "index": 19,
+      "wall_seconds": 2.5707237479946343,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-fllvz9mc/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.009456690000661183,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.04816313899937086,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0015752050021546893,
+        "execution_lock_wait_seconds": 0.0029903720060246997
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.004283243993995711,
+          "googletest": {
+            "seconds": 0.0014637929998571053,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.09745469999324996,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.00015358199743786827,
+        "source_manifest": {
+          "seconds": 0.2522853050031699,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.23207318099593977,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 5.999972927384079e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 8.38700361782685e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.5667498020047788,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.249941457004752
+      }
+    },
+    {
+      "index": 20,
+      "wall_seconds": 2.653093437998905,
+      "exit_code": 0,
+      "report": "/tmp/multisim-efficiency-before/target-developer-hot/results/sim-jxkwl8vo/result.json",
+      "result_status": "PASS",
+      "timings": {
+        "initial_resolution_seconds": 0.007158549997257069,
+        "discovery": [
+          {
+            "target": "sim_test_target_host",
+            "seconds": 0.04507801900035702,
+            "processes": 1,
+            "cases": 1
+          }
+        ],
+        "report_seconds_before_write": 0.0013210730030550621,
+        "execution_lock_wait_seconds": 0.003236347998608835
+      },
+      "build": {
+        "requested_targets": [
+          "sim_test_target_host"
+        ],
+        "dependencies": {
+          "googletest_inventory": 0.0037548229956883006,
+          "googletest": {
+            "seconds": 0.0012149519970989786,
+            "reused": true,
+            "files": 247
+          },
+          "platform_headers": {
+            "seconds": 0.09429160400031833,
+            "reused": true,
+            "files": 21
+          }
+        },
+        "lock_wait_seconds": 0.00010094099707202986,
+        "source_manifest": {
+          "seconds": 0.21490560899837874,
+          "changed": false,
+          "inventory_reused": true,
+          "case_sources": 37
+        },
+        "target_source_manifest": {
+          "seconds": 0.20335800400061999,
+          "changed": false,
+          "production_sources": 30
+        },
+        "gn": {
+          "seconds_including_compile_database": 5.00003807246685e-07,
+          "count": 0,
+          "reason": null
+        },
+        "compile_database_changed": false,
+        "compile_database_seconds": null,
+        "targets": [
+          "sim_test_target_host"
+        ],
+        "route_seconds": 6.396003300324082e-06,
+        "configuration_changed": false,
+        "ninja": {
+          "seconds": 0.5675543600009405,
+          "count": 1,
+          "actions": {
+            "CXX": 0,
+            "LINK": 0,
+            "SOLINK": 0,
+            "AR": 0,
+            "Regenerating": 0
+          }
+        },
+        "binary_identities": {
+          "sim_test_target_host": [
+            73,
+            281474976921843,
+            45338928,
+            1795966906643698400,
+            1795966906719162400
+          ]
+        },
+        "lock_hold_seconds": 1.1662528029992245
+      }
+    }
+  ]
+}

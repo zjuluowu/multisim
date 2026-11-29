@@ -3,13 +3,20 @@
 ## Testing 面板、源码定位和断点
 
 1. 在 VS Code 用 **WSL: Reopen Folder in WSL** 打开仓库根目录。在 WSL 扩展端安装 TestMate C++、CodeLLDB 和 clangd。
-2. 首次准备固定依赖，执行 **Tasks: Run Task → Prepare Testing Panel**。该任务对 Legacy 和 Target 做完整依赖校验，并检查各可执行程序的 XML 源码位置。初始化参数见 [测试入口](../README.md)。
+2. 首次执行 **Tasks: Run Task → Prepare Testing Panel**。它先以 Verify
+   输出准备 Legacy，再以 Developer 输出准备 Target，并分别检查 XML
+   源码位置。Legacy 的固定依赖记录在 `.host-out/replacement.json`；
+   Target Developer 只显式继承该已校验记录。
 3. 打开测试 CPP，选中 Testing 面板中的用例。点击 **Run**，或设置源码断点后点击 **Debug Test**。即使同一文件显示在多个程序下，用例也使用所在行的可执行程序及后端。
 
 日常 Target 开发优先把输出放在 WSL ext4，使用 `--debug-build`；它独立编译
-`-O0`、无 LTO 的产物，修改生产 CPP 后只重建该 Target ELF。正式回归和验收继续
-使用默认 Verify 配置，不能用 Developer 产物代替。热运行预热后约 2.2 秒，
-普通生产 CPP 修改的构建受 `/mnt/e` 读源速度影响；详细分解见
+`-O0 -g`、无 LTO 的产物，修改生产 CPP 后只重建该 Target ELF。VS Code
+Target 目录固定为 `${HOME}/.cache/multisim/host/debug/build`；Run 与
+**SIM Target (step-through)** 的 Debug 共用同一个 ELF、cwd、运行库路径及
+profile 环境。正式回归和验收继续使用 `.host-out` Verify 配置，不能用
+Developer 产物代替。未修改热路径的 TestMate 等价链路约 P50 1.01 秒、
+P90 1.24 秒；普通生产 CPP 修改仍受 `/mnt/e` 读源及 Gold 链接影响。
+详细分解见
 [专项报告收尾章节](SIM_Host_Development_Efficiency_Optimization_Report.md#收尾异步屏障与-developer-构建)。
 
 TestMate 在 Run 和 Debug 前执行该程序的任务。任务退出非零时操作中止，构建日志位于任务输出所指向的报告目录。每例使用单独进程及 `%p` profile。Legacy 的真实 Primary 和 Bootstrap 日常使用双槽、single-active 模型。需要双激活 C0 时选择 **SIM Legacy C0 (dual active)** 启动配置。调试启动默认使用本机 DWARF，关闭 LLDB 外部符号查询以避开网络等待。Target 常规 Debug 使用 DWARF，遇到优化后不可见的变量或内联函数时选择 **SIM Target (step-through)**，使用独立的 `.host-out/debug/build` 目录。
@@ -20,7 +27,11 @@ Legacy 全业务需要普通 Verify 构建。该配置的 ELF 保留 DWARF，可
 [基础阶段证据](evidence/af2_m9_foundation_20261126/legacy-developer-link-failure.log.gz)。
 
 
-首次枚举及 ELF 变更后，TestMate 用 GoogleTest XML 获取源码位置。已验证的 ELF 未更新时，TestMate 按 ELF 修改时间与发现配置复用 XML。新增、删除或改名 TEST 后先运行对应的 **Build Legacy Host** 或 **Build Target Host** 任务。Testing 面板仍显示旧条目时点刷新。新建普通 `cases/*.cpp` 自动更新源码清单；新增显式链接切片的 CPP 须加入对应 GN 源表。XML 检查记录在 Prepare 报告的 `editor/locations.json`。
+首次枚举及 ELF 变更后，TestMate 用 GoogleTest XML 获取源码位置。已验证的 ELF 未更新时，TestMate 按 ELF 修改时间与发现配置复用 XML。新增、删除或改名 TEST 后先运行对应的前置构建或
+**Build Target Host (Developer)**，再刷新 Testing。新建 Target
+测试 `cases/target/**/*.cpp` 自动更新源码清单；新建 production CPP 必须先登记
+所属逻辑 GN Owner，Host 闭包会拒绝只有自动源清单、没有逻辑 Owner 的 CPP。
+XML 检查记录在 Prepare 报告的 `editor/locations.json`。
 
 ## 随当前 CPP 文件筛选用例
 

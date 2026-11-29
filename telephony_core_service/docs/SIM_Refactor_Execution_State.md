@@ -603,6 +603,31 @@ Target 单测试/生产 CPP 增量分别为 26.16/21.11 秒（各 1 CXX+1 LINK�
 公共头为 62.74 秒（8 CXX+1 LINK）；剩余主要成本转为链接，下一批只比较
 Developer LLD，正式 Verify 继续 Gold/Full-LTO。
 
+### SIM Host 开发效率 P3–P4 · 2026-11-29 最终复核
+
+Target Host 281/281、8 组真实生产执行审计、integrity、architecture 和
+technical 全 PASS。Frozen Both 24/24（12 scenarios × 2）且
+Oracle differences=0；WP-05 固定 16 项 fresh ASan/TSan 分别 PASS。
+Legacy 原始 Host 152/152、Profile Safety、Mutation、architecture、technical、
+device-static 和 migration-equivalence PASS，但 `--ci` exit 1：CI admission
+缺少 IMSI Value Contract、Fresh/Sparse Reload 及 Provider Slot Rebind 四项
+`primary_evidence`。本轮不删除断言、弱化 CI 或把 raw PASS 冒充 admission。
+
+20 次 CLI 等价热测：Target P50/P90 1.01/1.24 秒；Target 无修改直构
+1.27/1.74 秒；Legacy 3.00/4.02 秒。20 次 LLDB 的首生产断点 P50/P90
+1.00/1.36 秒，CLI debug 命令完整退出为 4.84/5.67 秒。当前 LLD 为
+`LLD_BLOCKED`，实验返回 `invalid linker name`；控制开关已撤回，Gold
+保持不变。Target 单测试 CPP、生产 CPP、公共头增量分别 26.16、21.11、
+62.74 秒，尚未达到源码改动的软目标，源码仍在 DrvFS；未为性能拆聚合
+ELF 或改业务门禁。
+
+VS Code Target Run/Debug、XML、依赖失败、ELF 旧产物、测试 CPP 增删改名及
+批处理 LLDB 已自动化 PASS。Windows GUI 点击 Run/Debug、视觉结果、源码跳转
+和测试名刷新仍为 `GUI_NOT_RUN`。原始最新样本及完整报告已保存到
+[2026-11-29 Host 效率证据](../services/multisim/test/docs/evidence/sim_host_efficiency_20261129/README.md)。
+产品 SA/IPC、真实 RIL/HDI、Provider、设备和 SO/ABI 门禁不因本次工具链优化
+改变；AF-2 仍为 `AF2_M9_IN_PROGRESS`。
+
 <a id="af1-signoff-validation"></a>
 
 ### 签收同步检查（2026-11-24）

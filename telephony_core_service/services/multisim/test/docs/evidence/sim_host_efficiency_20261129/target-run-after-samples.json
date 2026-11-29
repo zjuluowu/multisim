@@ -1,0 +1,200 @@
+{
+  "build_command": [
+    "python3",
+    "-B",
+    "telephony_core_service/services/multisim/test/scripts/build_replacement.py",
+    "--out",
+    "/home/luowu/.cache/multisim/host",
+    "--target",
+    "sim_test_target_host",
+    "--debug-build",
+    "--incremental",
+    "--dependency-config",
+    "/mnt/e/github/multisim/.host-out/replacement.json",
+    "--result",
+    "/tmp/multisim-efficiency-after/target-testmate-equivalent-hot/build.json"
+  ],
+  "binary": "/home/luowu/.cache/multisim/host/debug/build/sim_test_target_host",
+  "samples": [
+    {
+      "index": 1,
+      "wall_seconds": 0.9662914010041277,
+      "build_seconds": 0.9619629970038659,
+      "process_seconds": 0.0043284040002617985,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 2,
+      "wall_seconds": 1.152752727000916,
+      "build_seconds": 1.1484161099942867,
+      "process_seconds": 0.00433661700662924,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 3,
+      "wall_seconds": 0.9239853450053488,
+      "build_seconds": 0.918735324004956,
+      "process_seconds": 0.005250021000392735,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 4,
+      "wall_seconds": 0.9067057220017887,
+      "build_seconds": 0.9019839410029817,
+      "process_seconds": 0.004721780998806935,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 5,
+      "wall_seconds": 0.8766540869983146,
+      "build_seconds": 0.8720028840034502,
+      "process_seconds": 0.004651202994864434,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 6,
+      "wall_seconds": 0.9197568019953906,
+      "build_seconds": 0.9148518779984443,
+      "process_seconds": 0.004904923996946309,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 7,
+      "wall_seconds": 1.3968284179936745,
+      "build_seconds": 1.3919612999961828,
+      "process_seconds": 0.004867117997491732,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 8,
+      "wall_seconds": 0.966568586001813,
+      "build_seconds": 0.9617851599978167,
+      "process_seconds": 0.004783426003996283,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 9,
+      "wall_seconds": 0.9719830460089725,
+      "build_seconds": 0.9674919290046091,
+      "process_seconds": 0.004491117004363332,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 10,
+      "wall_seconds": 0.9585913330010953,
+      "build_seconds": 0.9530461260001175,
+      "process_seconds": 0.005545207000977825,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 11,
+      "wall_seconds": 1.240469281001424,
+      "build_seconds": 1.2303629140005796,
+      "process_seconds": 0.01010636700084433,
+      "gtest_seconds": 0.001,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 12,
+      "wall_seconds": 1.1790872979981941,
+      "build_seconds": 1.1743948019939126,
+      "process_seconds": 0.0046924960042815655,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 13,
+      "wall_seconds": 1.1537690129916882,
+      "build_seconds": 1.148152821995609,
+      "process_seconds": 0.00561619099607924,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 14,
+      "wall_seconds": 1.238483459004783,
+      "build_seconds": 1.229685727004835,
+      "process_seconds": 0.008797731999948155,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 15,
+      "wall_seconds": 0.9405710599967279,
+      "build_seconds": 0.9360021140018944,
+      "process_seconds": 0.004568945994833484,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 16,
+      "wall_seconds": 1.0150396859971806,
+      "build_seconds": 1.0048837630019989,
+      "process_seconds": 0.010155922995181754,
+      "gtest_seconds": 0.001,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 17,
+      "wall_seconds": 1.2984003019955708,
+      "build_seconds": 1.2932293609992485,
+      "process_seconds": 0.005170940996322315,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 18,
+      "wall_seconds": 1.1012323320028372,
+      "build_seconds": 1.0967875290007214,
+      "process_seconds": 0.004444803002115805,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 19,
+      "wall_seconds": 0.9952758549916325,
+      "build_seconds": 0.9905595229938626,
+      "process_seconds": 0.004716331997769885,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    },
+    {
+      "index": 20,
+      "wall_seconds": 1.0431202539984952,
+      "build_seconds": 1.0377791020000586,
+      "process_seconds": 0.005341151998436544,
+      "gtest_seconds": 0.0,
+      "build_exit": 0,
+      "process_exit": 0
+    }
+  ]
+}

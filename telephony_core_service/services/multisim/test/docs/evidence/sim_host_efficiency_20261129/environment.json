@@ -1,0 +1,25 @@
+{
+  "repository": "/mnt/e/github/multisim",
+  "source_filesystem": "9p/DrvFS /mnt/e",
+  "verify_output": "/mnt/e/github/multisim/.host-out",
+  "developer_output": "${HOME}/.cache/multisim/host (ext4)",
+  "kernel": "Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 GNU/Linux",
+  "cpu": "Intel(R) Core(TM) i7-8565U CPU @ 1.80GHz",
+  "logical_cpus": 8,
+  "memory": "7.7 GiB",
+  "python": "Python 3.12.3",
+  "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+  "gold": "GNU gold (GNU Binutils for Ubuntu 2.42) 1.16",
+  "ninja": "1.11.1",
+  "gn": "1000 (03d10f1)",
+  "gtest": "v1.15.2 / b514bdc898e2951020cbdca1304b75f5950d1f59",
+  "vscode": "1.147.0",
+  "testmate": "matepek.vscode-catch2-test-adapter@4.27.1",
+  "lldb": "vadimcn.vscode-lldb@1.12.3",
+  "clangd": "llvm-vs-code-extensions.vscode-clangd@0.6.0",
+  "clangd_process_snapshot": [
+    " 454578 /usr/bin/clangd --compile-commands-dir=/mnt/e/github/multisim/.host-out/build --background-index",
+    " 492897 /bin/bash --norc --noprofile -c cp /tmp/multisim-p3-lld-cold.json telephony_core_service/services/multisim/test/docs/evidence/sim_host_efficiency_20261129/lld-blocked.json cp /tmp/multisim-p3-lld-cold.log telephony_core_service/services/multisim/test/docs/evidence/sim_host_efficiency_20261129/lld-blocked.log python3 - <<'PY' import json, statistics, subprocess from pathlib import Path E=Path('telephony_core_service/services/multisim/test/docs/evidence/sim_host_efficiency_20261129') def summarize(values):  vals=sorted(values)  p=lambda q: vals[min(len(vals)-1,int(q*len(vals))-1)] if vals else None  return {'valid':len(vals),'min':vals[0] if vals else None,'p50':statistics.median(vals) if vals else None,'p90':p(.9),'p95':p(.95),'max':vals[-1] if vals else None} for src,dst,field,valid in [  ('target-verify-before-samples.json','target-verify-before-summary.json','wall_seconds',lambda x:x['exit_code']==0),  ('target-developer-before-samples.json','target-developer-before-summary.json','wall_seconds',lambda x:x['exit_code']==0),  ('target-ext4-build-samples.json','target-ext4-build-summary.json','wall_seconds',lambda x:x['exit_code']==0)]:  data=json.loads((E/src).read_text());(E/dst).write_text(json.dumps(summarize([x[field] for x in data['samples'] if valid(x)]),indent=2)+'\\n') env=json.loads((E/'environment.json').read_text()) clangd=subprocess.run(['sh','-c',\"ps -eo pid=,args= | grep '[c]langd' | head -n 5\"],capture_output=True,text=True).stdout.splitlines() env['clangd_process_snapshot']=clangd or ['not observed at capture time'] env['lld']='not installed; clang -print-prog-name=ld.lld returned an unresolved name' (E/'environment.json').write_text(json.dumps(env,indent=2)+'\\n') PY python3 -m json.tool telephony_core_service/services/multisim/test/docs/evidence/sim_host_efficiency_20261129/environment.json >/dev/null find telephony_core_service/services/multisim/test/docs/evidence/sim_host_efficiency_20261129 -maxdepth 1 -type f -printf '%f %s\\n' | sort"
+  ],
+  "lld": "not installed; clang -print-prog-name=ld.lld returned an unresolved name"
+}
