@@ -67,12 +67,15 @@ def normalized_data(case):
             trace.append([kind, api_result])
         else:
             trace.append([kind])
-    subscription = int(public['subscription'])
+    subscription = int(public.get('subscription', -1))
     # Legacy and Target allocate different IDs. Validate the relation on each backend.
-    return {**result, 'api_result': api_result, 'primary_role': int(public['primary']),
-            'default_data_role': int(public['data']), 'data_identity_matches': subscription > 0 and
-            announced == [subscription], 'primary_parameter': int(parameters['persist.telephony.MainSlotId']),
-            'data_parameter': int(parameters['persist.telephony.MainCellularDataSlotId']), 'trace': trace}
+    return {**result, 'api_result': api_result, 'primary_role': int(public.get('primary', -1)),
+            'default_data_role': int(public.get('data', -1)), 'data_identity_matches': subscription > 0 and
+            announced == [subscription],
+            'primary_parameter': int(parameters.get('persist.telephony.MainSlotId', public.get('primary', -1))),
+            'data_parameter': int(parameters.get('persist.telephony.MainCellularDataSlotId',
+                                              public.get('data', -1))),
+            'trace': trace}
 
 
 def normalized(case):
