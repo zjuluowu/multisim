@@ -1,0 +1,390 @@
+{
+  "head": "0f8ad23a7d3662aefaa626a9cdb42959a7153eed",
+  "started_utc": "2026-11-29T06:17:35.873294+00:00",
+  "commands": [
+    {
+      "name": "host-build",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/mnt/e/af2-m9-wp02-puk/telephony_core_service/services/multisim/test/scripts/build_replacement.py",
+        "--out",
+        "/mnt/e/sim-m9-recovery-20261128/wp02-host",
+        "--jobs",
+        "3",
+        "--gtest-root",
+        "/mnt/e/sim-guard-round2-artifacts/deps/source/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59",
+        "--openssl-root",
+        "/mnt/e/sim-guard-round2-artifacts/deps/openssl",
+        "--runtime-root",
+        "/mnt/e/sim-m9-recovery-20261128/native-runtime",
+        "--target",
+        "sim_test_target_host",
+        "--result",
+        "/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/build.json",
+        "--incremental"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "host-build.log",
+      "seconds": 8.078263965000588
+    },
+    {
+      "name": "target-sim_test_target_host",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/mnt/e/af2-m9-wp02-puk/telephony_core_service/services/multisim/test/scripts/run_gtest.py",
+        "--binary",
+        "/mnt/e/sim-m9-recovery-20261128/wp02-host/build/sim_test_target_host",
+        "--output",
+        "/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/target/sim_test_target_host",
+        "--filter",
+        "AF2UnlockPuk.*",
+        "--discovery-file",
+        "/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/sim_test_target_host-discovery.txt"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "target-sim_test_target_host.log",
+      "seconds": 31.482542142000966
+    }
+  ],
+  "cases": [
+    {
+      "unsafe_runtime": false,
+      "valid_xml": true,
+      "details": {
+        "gtest": "PASS",
+        "business": "PASS",
+        "lifecycle": "PASS",
+        "classification": "full_pass",
+        "properties": {},
+        "failures": [],
+        "post_destruction_callback_safety": "NOT_RUN"
+      },
+      "id": "AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract",
+      "status": "PASS",
+      "exit_code": 0,
+      "reason": "",
+      "command": [
+        "/mnt/e/sim-m9-recovery-20261128/wp02-host/build/sim_test_target_host",
+        "--gtest_filter=AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract",
+        "--gtest_output=xml:/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/target/sim_test_target_host/gtest-ekz4so38/0000.xml"
+      ],
+      "xml": "0000.xml",
+      "log": "0000.log",
+      "timings": {
+        "process_seconds": 0.17270715099948575,
+        "timeout_kill_seconds": null,
+        "gtest_seconds": 0.023,
+        "outside_gtest_seconds": 0.14970715099948576,
+        "classification_seconds": 0.02526759299871628
+      },
+      "target": "sim_test_target_host",
+      "backend": "target",
+      "report": "/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/target/sim_test_target_host/gtest-ekz4so38/result.json",
+      "scope": "host_component",
+      "scenario": null
+    },
+    {
+      "unsafe_runtime": false,
+      "valid_xml": true,
+      "details": {
+        "gtest": "PASS",
+        "business": "PASS",
+        "lifecycle": "PASS",
+        "classification": "full_pass",
+        "properties": {},
+        "failures": [],
+        "post_destruction_callback_safety": "NOT_RUN"
+      },
+      "id": "AF2UnlockPuk.ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd",
+      "status": "PASS",
+      "exit_code": 0,
+      "reason": "",
+      "command": [
+        "/mnt/e/sim-m9-recovery-20261128/wp02-host/build/sim_test_target_host",
+        "--gtest_filter=AF2UnlockPuk.ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd",
+        "--gtest_output=xml:/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/target/sim_test_target_host/gtest-ekz4so38/0001.xml"
+      ],
+      "xml": "0001.xml",
+      "log": "0001.log",
+      "timings": {
+        "process_seconds": 0.17157173000123294,
+        "timeout_kill_seconds": null,
+        "gtest_seconds": 0.021,
+        "outside_gtest_seconds": 0.15057173000123295,
+        "classification_seconds": 0.023573693000798812
+      },
+      "target": "sim_test_target_host",
+      "backend": "target",
+      "report": "/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/target/sim_test_target_host/gtest-ekz4so38/result.json",
+      "scope": "host_component",
+      "scenario": null
+    },
+    {
+      "unsafe_runtime": false,
+      "valid_xml": true,
+      "details": {
+        "gtest": "PASS",
+        "business": "PASS",
+        "lifecycle": "PASS",
+        "classification": "full_pass",
+        "properties": {
+          "unobserved": "83886104",
+          "removed": "83886087",
+          "device_unavailable": "83886107"
+        },
+        "failures": [],
+        "post_destruction_callback_safety": "NOT_RUN"
+      },
+      "id": "AF2UnlockPuk.CharacterizesUnobservedRemovedAndUnavailableDevice",
+      "status": "PASS",
+      "exit_code": 0,
+      "reason": "",
+      "command": [
+        "/mnt/e/sim-m9-recovery-20261128/wp02-host/build/sim_test_target_host",
+        "--gtest_filter=AF2UnlockPuk.CharacterizesUnobservedRemovedAndUnavailableDevice",
+        "--gtest_output=xml:/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/target/sim_test_target_host/gtest-ekz4so38/0002.xml"
+      ],
+      "xml": "0002.xml",
+      "log": "0002.log",
+      "timings": {
+        "process_seconds": 0.1720013240010303,
+        "timeout_kill_seconds": null,
+        "gtest_seconds": 0.018,
+        "outside_gtest_seconds": 0.1540013240010303,
+        "classification_seconds": 0.02072249399861903
+      },
+      "target": "sim_test_target_host",
+      "backend": "target",
+      "report": "/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/target/sim_test_target_host/gtest-ekz4so38/result.json",
+      "scope": "host_component",
+      "scenario": null
+    }
+  ],
+  "status": "PASS",
+  "backend_config": {
+    "backend": "target",
+    "platform": "host",
+    "build_if_missing": true,
+    "compare_with_oracle": true,
+    "output_dir": ".host-out"
+  },
+  "init_model": "single-active",
+  "timings": {
+    "initial_resolution_seconds": 0.03582110699971963,
+    "discovery": [
+      {
+        "target": "sim_test_target_host",
+        "seconds": 0.2951171599997906,
+        "processes": 1,
+        "cases": 3
+      }
+    ],
+    "report_seconds_before_write": 0.04072719200121355,
+    "execution_lock_wait_seconds": 0.004972825001459569
+  },
+  "capabilities": {
+    "target": []
+  },
+  "build": {
+    "requested_targets": [
+      "sim_test_target_host"
+    ],
+    "dependencies": {
+      "googletest_inventory": 1.9157144480013812,
+      "googletest": {
+        "seconds": 0.5783433090000472,
+        "reused": true,
+        "files": 247
+      },
+      "platform_headers": {
+        "seconds": 0.3380605229995126,
+        "reused": true,
+        "files": 21
+      }
+    },
+    "lock_wait_seconds": 0.0006564029990840936,
+    "source_manifest": {
+      "seconds": 0.48304809300134366,
+      "changed": false,
+      "inventory_reused": true,
+      "case_sources": 36
+    },
+    "target_source_manifest": {
+      "seconds": 0.6389701730004163,
+      "changed": false,
+      "production_sources": 30
+    },
+    "gn": {
+      "seconds_including_compile_database": 7.259986887220293e-07,
+      "count": 0,
+      "reason": null
+    },
+    "compile_database_changed": false,
+    "compile_database_seconds": null,
+    "targets": [
+      "sim_test_target_host"
+    ],
+    "route_seconds": 1.0895000741584226e-05,
+    "configuration_changed": false,
+    "ninja": {
+      "seconds": 3.1485265440005605,
+      "count": 1,
+      "actions": {
+        "CXX": 0,
+        "LINK": 0,
+        "SOLINK": 0,
+        "AR": 0,
+        "Regenerating": 0
+      }
+    },
+    "binary_identities": {
+      "sim_test_target_host": [
+        73,
+        1407374883740479,
+        41867984,
+        1795933046021830600,
+        1795933046142695500
+      ]
+    },
+    "lock_hold_seconds": 7.474695718001385
+  },
+  "selected_targets": [
+    "sim_test_target_host"
+  ],
+  "selected_backends": [
+    "target"
+  ],
+  "discovery": {
+    "sim_test_target_host": [
+      "AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract",
+      "AF2UnlockPuk.ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd",
+      "AF2UnlockPuk.CharacterizesUnobservedRemovedAndUnavailableDevice"
+    ]
+  },
+  "backend_reports": {
+    "target": {
+      "cases": [
+        {
+          "unsafe_runtime": false,
+          "valid_xml": true,
+          "details": {
+            "gtest": "PASS",
+            "business": "PASS",
+            "lifecycle": "PASS",
+            "classification": "full_pass",
+            "properties": {},
+            "failures": [],
+            "post_destruction_callback_safety": "NOT_RUN"
+          },
+          "id": "AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract",
+          "status": "PASS",
+          "exit_code": 0,
+          "reason": "",
+          "command": [
+            "/mnt/e/sim-m9-recovery-20261128/wp02-host/build/sim_test_target_host",
+            "--gtest_filter=AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract",
+            "--gtest_output=xml:/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/target/sim_test_target_host/gtest-ekz4so38/0000.xml"
+          ],
+          "xml": "0000.xml",
+          "log": "0000.log",
+          "timings": {
+            "process_seconds": 0.17270715099948575,
+            "timeout_kill_seconds": null,
+            "gtest_seconds": 0.023,
+            "outside_gtest_seconds": 0.14970715099948576,
+            "classification_seconds": 0.02526759299871628
+          },
+          "target": "sim_test_target_host",
+          "backend": "target",
+          "report": "/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/target/sim_test_target_host/gtest-ekz4so38/result.json",
+          "scope": "host_component",
+          "scenario": null
+        },
+        {
+          "unsafe_runtime": false,
+          "valid_xml": true,
+          "details": {
+            "gtest": "PASS",
+            "business": "PASS",
+            "lifecycle": "PASS",
+            "classification": "full_pass",
+            "properties": {},
+            "failures": [],
+            "post_destruction_callback_safety": "NOT_RUN"
+          },
+          "id": "AF2UnlockPuk.ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd",
+          "status": "PASS",
+          "exit_code": 0,
+          "reason": "",
+          "command": [
+            "/mnt/e/sim-m9-recovery-20261128/wp02-host/build/sim_test_target_host",
+            "--gtest_filter=AF2UnlockPuk.ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd",
+            "--gtest_output=xml:/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/target/sim_test_target_host/gtest-ekz4so38/0001.xml"
+          ],
+          "xml": "0001.xml",
+          "log": "0001.log",
+          "timings": {
+            "process_seconds": 0.17157173000123294,
+            "timeout_kill_seconds": null,
+            "gtest_seconds": 0.021,
+            "outside_gtest_seconds": 0.15057173000123295,
+            "classification_seconds": 0.023573693000798812
+          },
+          "target": "sim_test_target_host",
+          "backend": "target",
+          "report": "/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/target/sim_test_target_host/gtest-ekz4so38/result.json",
+          "scope": "host_component",
+          "scenario": null
+        },
+        {
+          "unsafe_runtime": false,
+          "valid_xml": true,
+          "details": {
+            "gtest": "PASS",
+            "business": "PASS",
+            "lifecycle": "PASS",
+            "classification": "full_pass",
+            "properties": {
+              "unobserved": "83886104",
+              "removed": "83886087",
+              "device_unavailable": "83886107"
+            },
+            "failures": [],
+            "post_destruction_callback_safety": "NOT_RUN"
+          },
+          "id": "AF2UnlockPuk.CharacterizesUnobservedRemovedAndUnavailableDevice",
+          "status": "PASS",
+          "exit_code": 0,
+          "reason": "",
+          "command": [
+            "/mnt/e/sim-m9-recovery-20261128/wp02-host/build/sim_test_target_host",
+            "--gtest_filter=AF2UnlockPuk.CharacterizesUnobservedRemovedAndUnavailableDevice",
+            "--gtest_output=xml:/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/target/sim_test_target_host/gtest-ekz4so38/0002.xml"
+          ],
+          "xml": "0002.xml",
+          "log": "0002.log",
+          "timings": {
+            "process_seconds": 0.1720013240010303,
+            "timeout_kill_seconds": null,
+            "gtest_seconds": 0.018,
+            "outside_gtest_seconds": 0.1540013240010303,
+            "classification_seconds": 0.02072249399861903
+          },
+          "target": "sim_test_target_host",
+          "backend": "target",
+          "report": "/mnt/e/sim-m9-recovery-20261128/wp02-results/target/sim-snbmdodc/target/sim_test_target_host/gtest-ekz4so38/result.json",
+          "scope": "host_component",
+          "scenario": null
+        }
+      ],
+      "status": "PASS"
+    }
+  },
+  "primary_contracts": [],
+  "protected_profile_unchanged": true,
+  "finished_utc": "2026-11-29T06:18:15.942348+00:00"
+}

@@ -3226,12 +3226,16 @@ public:
             case LegacyPinError::Unavailable: return TELEPHONY_ERR_LOCAL_PTR_NULL;
             case LegacyPinError::RilFailure: return TELEPHONY_ERR_RIL_CMD_FAIL;
             case LegacyPinError::WaitExpired: return CORE_ERR_SIM_CARD_UPDATE_FAILED;
+            case LegacyPinError::NoCard: return TELEPHONY_ERR_NO_SIM_CARD;
         }
         return TELEPHONY_ERR_FAIL;
     }
     void TransferOriginalPinResult(CompletionId callback, int32_t status,
         std::optional<int32_t> unlockResult, int32_t remaining) override
     { results.push_back({callback.value, status, unlockResult, remaining}); }
+    void CacheSuccessfulPinCredential(
+        const SessionRef &session, PinCredentialKind kind, const std::u16string &credential) override
+    { credentials.push_back({session, kind, credential}); }
     void NotifyPinStateChanged(const SessionRef &session) override { changed.push_back(session); }
     void RunNext()
     {
@@ -3246,6 +3250,12 @@ public:
     std::vector<std::function<void()>> tasks;
     std::vector<Result> results;
     std::vector<SessionRef> changed;
+    struct Credential {
+        SessionRef session;
+        PinCredentialKind kind;
+        std::u16string credential;
+    };
+    std::vector<Credential> credentials;
 };
 
 class PinDevice final : public PinIoPort {
@@ -3261,8 +3271,9 @@ public:
         if (resource_) { return {*resource_}; }
         return {{"primary-shared"}, {"other-card-ef"}};
     }
-    std::optional<PinIoRoute> ResolvePinRoute(SlotId slot) override
+    PinRouteResult ResolvePinRoute(SlotId slot) override
     {
+        if (routeFailure) { return *routeFailure; }
         const auto resource = resource_.value_or(ResourceKey {
             slot == SlotId {1} ? "primary-shared" : "other-card-ef"});
         return PinIoRoute {{slot, "USIM"}, {resource}};
@@ -3290,6 +3301,7 @@ public:
     std::vector<std::pair<CardCommandTicket, std::u16string>> commands;
     std::vector<PukCommand> pukCommands;
     bool acceptPukCommands {true};
+    std::optional<PinRouteFailure> routeFailure;
     std::function<void(const CardCommandEvidence &)> onSubmit;
 private:
     static CardCommandEvidence ReplyFor(const CardCommandTicket &ticket, PinReplyStatus status, int32_t remaining)
@@ -3340,6 +3352,10 @@ TEST(AF2UnlockPin, WrongThenSuccessfulUsesOriginalApiContract)
         return UnlockResult {result.status, legacy, result.remaining};
     }, [&] { EXPECT_EQ(module->ReadLockState(*session), CardLockState::Locked); });
     EXPECT_EQ(module->ReadLockState(*session), CardLockState::NotReady);
+    ASSERT_EQ(fixture.host->credentials.size(), 1u);
+    EXPECT_EQ(fixture.host->credentials.front().session, *session);
+    EXPECT_EQ(fixture.host->credentials.front().kind, PinCredentialKind::PinEnable);
+    EXPECT_EQ(fixture.host->credentials.front().credential, u"1234");
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -3381,6 +3397,10 @@ TEST(AF2UnlockPuk, WrongThenSuccessfulUsesOriginalApiContract)
     EXPECT_EQ(module->ReadLockState(*session), CardLockState::NotReady);
     EXPECT_EQ(fixture.host->changed, std::vector<SessionRef> {*session});
     EXPECT_EQ(fixture.host->results.size(), 2u);
+    ASSERT_EQ(fixture.host->credentials.size(), 1u);
+    EXPECT_EQ(fixture.host->credentials.front().session, *session);
+    EXPECT_EQ(fixture.host->credentials.front().kind, PinCredentialKind::PinAlter);
+    EXPECT_EQ(fixture.host->credentials.front().credential, u"2468");
     EXPECT_TRUE(fixture.io->commands.empty());
     EXPECT_FALSE(module->FindBinding({0}));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
@@ -3452,9 +3472,11 @@ TEST(AF2UnlockPuk, CharacterizesUnobservedRemovedAndUnavailableDevice)
         return result.status;
     };
 
+    fixture.io->routeFailure = PinRouteFailure::NoCard;
     const auto unobserved = request(41);
-    EXPECT_EQ(unobserved, TELEPHONY_ERR_LOCAL_PTR_NULL);
+    EXPECT_EQ(unobserved, TELEPHONY_ERR_NO_SIM_CARD);
     EXPECT_TRUE(fixture.io->pukCommands.empty());
+    fixture.io->routeFailure.reset();
     const auto application = fixture.ObserveLocked({1});
     ASSERT_TRUE(application);
 

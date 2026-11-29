@@ -20,6 +20,7 @@
 #define OHOS_TELEPHONY_MULTISIM_COMPATIBILITY_API_LEGACY_BOUNDARY_PORTS_H
 
 #include "account/number/number_query_host_port.h"
+#include "card/security/pin_requests.h"
 #include <functional>
 
 namespace OHOS::Telephony::MultiSim {
@@ -76,7 +77,7 @@ public:
     virtual void TransferOriginalShowNumberResult(CompletionId completion, int32_t legacyResult) = 0;
     virtual void DeliverOriginalInt(const CompletionRoute &route, int32_t legacyResult) = 0;
 };
-enum class LegacyPinError { Unavailable, RilFailure, WaitExpired };
+enum class LegacyPinError { Unavailable, RilFailure, WaitExpired, NoCard };
 class LegacyPinHostPort {
 public:
     virtual ~LegacyPinHostPort() = default;
@@ -86,6 +87,8 @@ public:
     virtual int32_t PinError(LegacyPinError error) const = 0;
     virtual void TransferOriginalPinResult(CompletionId callback, int32_t status,
         std::optional<int32_t> unlockResult, int32_t remaining) = 0;
+    virtual void CacheSuccessfulPinCredential(
+        const SessionRef &session, PinCredentialKind kind, const std::u16string &credential) = 0;
     virtual void NotifyPinStateChanged(const SessionRef &session) = 0;
 };
 class LegacyNumberHostPort : public NumberQueryHostPort, public LegacyOutputPort {

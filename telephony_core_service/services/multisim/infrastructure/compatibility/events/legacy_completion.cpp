@@ -119,7 +119,14 @@ void LegacyCompletion::CompletePin(CompletionId callback, const PinReply &result
     auto error = LegacyPinError::RilFailure;
     if (result.status == PinReplyStatus::TimedOut) { error = LegacyPinError::WaitExpired; }
     if (result.status == PinReplyStatus::Unavailable) { error = LegacyPinError::Unavailable; }
+    if (result.status == PinReplyStatus::NoCard) { error = LegacyPinError::NoCard; }
     pin_->TransferOriginalPinResult(callback, pin_->PinError(error), std::nullopt, 0);
+}
+
+void LegacyCompletion::PublishSuccessfulPinCredential(
+    const SessionRef &session, PinCredentialKind kind, const std::u16string &credential)
+{
+    if (pin_) { pin_->CacheSuccessfulPinCredential(session, kind, credential); }
 }
 
 void LegacyCompletion::PublishPinStateChange(const SessionRef &session)

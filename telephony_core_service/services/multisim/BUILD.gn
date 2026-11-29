@@ -205,7 +205,10 @@ source_set("compatibility_contracts") {
   public_configs = [ ":skeleton_includes" ]
   sources = [ "infrastructure/compatibility/api/legacy_boundary_ports.h" ]
   public = [ "infrastructure/compatibility/api/legacy_boundary_ports.h" ]
-  public_deps = [ ":topology_contracts" ]
+  public_deps = [
+    ":runtime_contracts",
+    ":topology_contracts",
+  ]
 }
 
 source_set("compatibility_core") {
