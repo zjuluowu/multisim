@@ -561,6 +561,8 @@ Target Show Number 旧执行审计已修正为实际 `MsisdnRuntime::WriteMsisdn
 正式 main 合入前仍核对 origin/main 是否变化、逐文件 diff 和远端 SHA。
 真实 RIL/HDI、物理 card、Provider、SA/IPC、SO/ABI、GUI 和设备门禁仍为独立
 BLOCKED；本候选不宣告 Architecture Ready。
+G16 GitHub main publication 当前待最终合并预检和普通推送，不使用
+force push 或绕过分支保护。
 
 <a id="af1-signoff-validation"></a>
 
