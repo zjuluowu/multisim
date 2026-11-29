@@ -146,7 +146,9 @@ struct RadioSubmitResult {
 class RadioOwnerDispatchPort {
 public:
     virtual ~RadioOwnerDispatchPort() = default;
+    // False proves rejection. An exception can leave the original task queued or running.
     virtual bool PostRadioOwnerTask(std::function<void()> task) = 0;
+    // True guarantees no previously offered task can still start or be executing.
     virtual bool RadioOwnerCallbacksDrained() const = 0;
 };
 class RadioPlatformPort {

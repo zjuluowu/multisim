@@ -1,0 +1,10 @@
+{
+  "baseline": "1dabd6f1eb2346021cf489ff27b57f03ca411938",
+  "files": {
+    "account/topology_service.cpp": "af8cdc98b94a5e0a683594979814a8f8fd6a0e0c4376b9ee823a7521148f0eca",
+    "device/resource/resource_radio_runtime.cpp": "d8fa20d7c9b0a93a6ad589b8d42f910b6ebea28875834ba495b582a4831eb4fe",
+    "infrastructure/assembly/primary_host_lifecycle.cpp": "a260c072ed4ab6ec7155fdb1a639fdabead5d8a3ea2056e87b2916c934594c2b",
+    "infrastructure/assembly/primary_host_lifecycle.h": "78f3a953b5161dd6fe265f2a7879f7be86f451b301c9e9c1ed31fef4f5f2f199",
+    "role_assignment/primary/radio_execution_port.h": "51f85978cf9de4284d031324e69612b38d03fb36b56e16daa0cb5664cfb18372"
+  }
+}

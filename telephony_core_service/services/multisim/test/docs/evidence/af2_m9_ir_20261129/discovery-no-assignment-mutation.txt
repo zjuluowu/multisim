@@ -1,0 +1,5 @@
+account/topology_service.cpp
+pending.applied == pending.plan->Columns() && pending.assigned &&
+                    pending.assigned->legacySimId >= 0
+→
+pending.applied == pending.plan->Columns()

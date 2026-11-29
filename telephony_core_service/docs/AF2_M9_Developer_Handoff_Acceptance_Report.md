@@ -93,10 +93,11 @@ LoadSession 资格逻辑仍待实际 EF 路径消费。遗漏源码负控另复�
 
 执行 [AD-01～AD-04](SIM_Target_Architecture_Design_v1.2.md#architecture-ready-decisions)。
 下表记录当前 Host 技术检查。早期基础工程验证保留在本节末，后续变更见唯一执行状态。
+现行剩余实现和验证顺序见 [M9 实施与测试执行计划](SIM_AF2_M9_Implementation_and_Test_Execution_Plan.md)。
 
 | 检查 | Host 完成条件 | 当前证据 |
 |---|---|---|
-| H01 | 正式 SimModule 对象图、核心职责和唯一写权，包括 B/C1、真实成员及锁外交接 | PARTIAL，正式 Host B/C1 已执行，C1 已实测两个期限、两成员原恢复和后台重试。协议整轮物理资源和全图组合仍待 |
+| H01 | 正式 SimModule 对象图、核心职责和唯一写权，包括 B/C1、真实成员及锁外交接 | PARTIAL，正式 B/C1 两期限、原整轮物理资源、后台重试和混合图已实测；同一最终候选待复验 |
 | H02 | 卡应用会话、公共请求与资源、Refresh、关闭收据和跨实例重建 | PARTIAL，正式 PIN、MSISDN、透明 EF 共用传输。字段 Refresh、整轮未应用恢复、两遍逐项收据、跨实例重建及 COMPLETE 先于超时的 Owner 交错已实测。独立扩展合入后复核最终候选 |
 | H03 | 九类样板通过正式生产入口执行 | PARTIAL，正式 B/C1、UnlockPin、透明 ICCID EF 已实测。同一最终候选的组合及共用业务回归仍待 |
 | H04 | 独立 Legacy/Target Host 生产库，源码归属、逻辑 GN 与真实链接核对 | PASS，已有独立归档和 ELF 证据，完整候选仍需复验 |
@@ -105,7 +106,7 @@ LoadSession 资格逻辑仍待实际 EF 路径消费。遗漏源码负控另复�
 | H07 | GN、静态护栏及全图场景的确定性反例和运行时负控 | PARTIAL，已验证卡会话、ICCID Refresh、Owner 重投、Radio 发令与超时锁序的负控 |
 | H08 | 剩余功能、源码及依赖、验收、代码与测试预算实质对账 | PARTIAL，已有候选台账及实测数据 |
 | H09 | 记载独立产品门禁及禁止提前切换条件 | PASS。原生 Provider、设备、Feature 矩阵及生产切换独立验证 |
-| H10 | 两项独立 Agent 扩展及同候选组合回归 | NOT_RUN，待全对象图稳定 |
+| H10 | 两项独立 Agent 扩展及同候选组合回归 | PARTIAL，两项已从同一基线独立实施。PIN/PUK 兼容和 IMSI 字段策略的剩余验证及合入后组合回归待完成 |
 
 基础工程阶段达到 `M9_FOUNDATION_READY_FOR_DEEP_REVIEW`。全局保持 `AF2_M9_IN_PROGRESS`。
 普通 Verify 已验证 Legacy 调试，Target 另有 Developer；Legacy 无 LTO 的产品专属符号、

@@ -1,0 +1,47 @@
+Note: Google Test filter = AF2Module.StopRetriesFailedCancellationFromDeferredOwnerSeal
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from AF2Module
+[ RUN      ] AF2Module.StopRetriesFailedCancellationFromDeferredOwnerSeal
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:1144: Failure
+Expected: input.dispatch->RunOwnerTasks() doesn't throw an exception.
+  Actual: it throws std::runtime_error with description "Owner retry cancellation not completed".
+
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:1148: Failure
+Expected equality of these values:
+  input.dispatch->PendingOwnerTasks()
+    Which is: 0
+  1u
+    Which is: 1
+
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:1150: Failure
+Expected equality of these values:
+  module->StopAcceptingAndDrain()
+    Which is: 4-byte object <01-00 00-00>
+  Drain::Drained
+    Which is: 4-byte object <00-00 00-00>
+
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:1151: Failure
+Expected equality of these values:
+  module->StopAcceptingAndDrain()
+    Which is: 4-byte object <01-00 00-00>
+  Drain::Drained
+    Which is: 4-byte object <00-00 00-00>
+
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:1153: Failure
+Expected equality of these values:
+  input.dispatch->cancels
+    Which is: 0
+  1u
+    Which is: 1
+
+[  FAILED  ] AF2Module.StopRetriesFailedCancellationFromDeferredOwnerSeal (12 ms)
+[----------] 1 test from AF2Module (13 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (15 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] AF2Module.StopRetriesFailedCancellationFromDeferredOwnerSeal
+
+ 1 FAILED TEST

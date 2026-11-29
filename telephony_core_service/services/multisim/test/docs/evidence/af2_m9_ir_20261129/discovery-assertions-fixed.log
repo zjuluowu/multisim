@@ -1,0 +1,11 @@
+Note: Google Test filter = AF2Discovery.ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from AF2Discovery
+[ RUN      ] AF2Discovery.ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral
+[       OK ] AF2Discovery.ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral (20 ms)
+[----------] 1 test from AF2Discovery (21 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (28 ms total)
+[  PASSED  ] 1 test.

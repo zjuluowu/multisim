@@ -870,6 +870,9 @@ public:
     bool defer {false};
     bool rejectOwnerPost {false};
     bool rejectRetryRegistration {false};
+    bool failNextOwnerCancel {false};
+    bool failNextOwnerPost {false};
+    bool failNextOwnerPostAfterEnqueue {false};
     bool failNextSeal {false};
     mutable bool failNextOwnerAudit {false};
     std::function<void()> afterAudit;
@@ -901,6 +904,9 @@ public:
     size_t CancelAllForOwner(RuntimeEpoch epoch, RequestOwner owner) override
     {
         std::lock_guard<std::mutex> guard(lock_);
+        if (std::exchange(failNextOwnerCancel, false)) {
+            throw std::runtime_error("Owner retry cancellation not completed");
+        }
         ++cancels;
         const auto old = scheduled_.size();
         scheduled_.erase(std::remove_if(scheduled_.begin(), scheduled_.end(), [&](const auto &task) {
@@ -951,8 +957,14 @@ public:
     }
     bool PostRadioOwnerTask(std::function<void()> task) override
     {
+        if (std::exchange(failNextOwnerPost, false)) {
+            throw std::runtime_error("Owner queue unavailable before enqueue");
+        }
         if (rejectOwnerPost) { return false; }
         if (defer) { ownerTasks_.push_back(std::move(task)); } else { task(); }
+        if (std::exchange(failNextOwnerPostAfterEnqueue, false)) {
+            throw std::runtime_error("Owner queue accepted original work without acknowledgment");
+        }
         return true;
     }
     bool RadioOwnerCallbacksDrained() const override
@@ -1101,6 +1113,63 @@ TEST(AF2Module, StopRetainsAcknowledgedSchedulerSealWhenRadioAuditFails)
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
     EXPECT_EQ(input.dispatch->seals, 1u);
     EXPECT_EQ(input.dispatch->cancels, 0u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
+    EXPECT_EQ(input.dispatch->seals, 1u);
+    EXPECT_EQ(input.dispatch->cancels, 1u);
+}
+
+TEST(AF2Module, StopRetriesUnpostedOwnerSealAfterDispatchException)
+{
+    ModuleInputs input;
+    auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
+    input.dispatch->failNextOwnerPost = true;
+    using Drain = SimModule::DrainResult;
+
+    EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
+    EXPECT_EQ(input.dispatch->seals, 1u);
+    EXPECT_EQ(input.dispatch->cancels, 0u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
+    EXPECT_EQ(input.dispatch->seals, 1u);
+    EXPECT_EQ(input.dispatch->cancels, 1u);
+}
+
+TEST(AF2Module, StopRetriesFailedCancellationFromDeferredOwnerSeal)
+{
+    ModuleInputs input;
+    auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
+    input.dispatch->defer = true;
+    input.dispatch->failNextOwnerCancel = true;
+    using Drain = SimModule::DrainResult;
+
+    ASSERT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
+    ASSERT_EQ(input.dispatch->PendingOwnerTasks(), 1u);
+    EXPECT_NO_THROW(input.dispatch->RunOwnerTasks());
+    EXPECT_EQ(input.dispatch->seals, 1u);
+    EXPECT_EQ(input.dispatch->cancels, 0u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
+    EXPECT_EQ(input.dispatch->PendingOwnerTasks(), 1u);
+    input.dispatch->RunOwnerTasks();
+    EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
+    EXPECT_EQ(input.dispatch->seals, 1u);
+    EXPECT_EQ(input.dispatch->cancels, 1u);
+}
+
+TEST(AF2Module, StopClaimsOwnerSealOnceWhenAcceptedPostThrows)
+{
+    ModuleInputs input;
+    auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
+    input.dispatch->defer = true;
+    input.dispatch->failNextOwnerPostAfterEnqueue = true;
+    using Drain = SimModule::DrainResult;
+
+    ASSERT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
+    ASSERT_EQ(input.dispatch->PendingOwnerTasks(), 1u);
+    ASSERT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
+    ASSERT_EQ(input.dispatch->PendingOwnerTasks(), 2u);
+    input.dispatch->RunOwnerTasks();
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
     EXPECT_EQ(input.dispatch->seals, 1u);
@@ -1374,6 +1443,8 @@ struct LiveDiscoveryFixture {
 class LostRoleReceipt final : public AccountRolePlanningPort {
 public:
     explicit LostRoleReceipt(AssignmentService &owner) : owner_(owner) {}
+    bool refuseFirstProjection {false};
+    unsigned projectionAttempts {0};
     unsigned finalizations {0};
 
     std::optional<AccountRoleFragment> PrepareAccountRoleFragment(const AccountRolePlanningInput &input) override
@@ -1381,7 +1452,11 @@ public:
     bool StillOwnsInitialRoleReservation(const AccountRoleFragment &plan) const override
     { return owner_.StillOwnsInitialRoleReservation(plan); }
     bool AcceptDiscoveredRoleProjection(const AccountRoleFragment &plan, SubscriptionId assigned) override
-    { return owner_.AcceptDiscoveredRoleProjection(plan, assigned); }
+    {
+        ++projectionAttempts;
+        if (std::exchange(refuseFirstProjection, false)) { return false; }
+        return owner_.AcceptDiscoveredRoleProjection(plan, assigned);
+    }
     bool FinalizeInitialRoleReservation(const AccountRoleFragment &plan,
         const InitialRoleFinalizationEvidence &evidence) override
     {
@@ -1947,6 +2022,29 @@ TEST(AF2Discovery, LiveCardDiscoveryCreatesAccountAndBinding)
     EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
+TEST(AF2Discovery, CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop)
+{
+    LiveDiscoveryFixture f;
+    f.store->stored = {0, {}, true, true, EffectKnowledge::ConfirmedApplied};
+    ASSERT_TRUE(f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
+    ASSERT_TRUE(f.store->lastPlan);
+    const auto original = *f.store->lastPlan;
+    const auto receipt = f.module->ReadDiscoveryReceipt(original.call);
+    ASSERT_TRUE(receipt);
+    EXPECT_EQ(receipt->applied, original.Columns());
+    EXPECT_FALSE(f.module->FindBinding({1}));
+    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
+
+    f.store->originalEvidence[original.call.admission] = {0, SubscriptionId {41}, true, true,
+        EffectKnowledge::ConfirmedApplied, DiscoveryWriteEvidence {original.call, original.Columns(), 0}};
+    EXPECT_TRUE(f.module->ReconcileDiscovery(original.call));
+    ASSERT_TRUE(f.module->FindBinding({1}));
+    EXPECT_EQ(f.module->FindBinding({1})->subscription, SubscriptionId {41});
+    EXPECT_EQ(f.store->writes, 1u);
+    EXPECT_FALSE(f.module->ReconcileDiscovery(original.call));
+    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
 TEST(AF2Discovery, KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource)
 {
     LiveDiscoveryFixture f;
@@ -2132,6 +2230,34 @@ TEST(AF2Discovery, LostRoleReceiptIsReReadWithoutReplayingPublishOrWrite)
     EXPECT_EQ(f.topology.FindBinding({1})->bindingRevision, receipt.published->bindingRevision);
     EXPECT_FALSE(f.topology.ReconcileDiscovery(ticket));
     EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u);
+}
+
+TEST(AF2Discovery, ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral)
+{
+    DiscoveryFixture f;
+    LostRoleReceipt port(f.service);
+    port.refuseFirstProjection = true;
+    f.topology.BindRolePlanner(port);
+
+    EXPECT_FALSE(f.topology.DiscoverAccount(Discovery(1, 1, kRaw1)).bindingAccepted);
+    ASSERT_TRUE(f.accountStore.lastPlan);
+    const auto original = f.accountStore.lastPlan->call;
+    const auto receipt = f.topology.ReadDiscoveryReceipt(original);
+    ASSERT_TRUE(receipt);
+    EXPECT_EQ(receipt->phase, TopologyService::DiscoveryPhase::WaitingEvidence);
+    EXPECT_EQ(receipt->applied, f.accountStore.lastPlan->Columns());
+    EXPECT_EQ(port.projectionAttempts, 1u);
+    EXPECT_EQ(f.service.PendingDiscoveryRoles(), 1u);
+    EXPECT_FALSE(f.topology.FindBinding({1}));
+
+    EXPECT_FALSE(f.topology.ReconcileDiscovery(original)); // The first role finalization receipt is dropped.
+    EXPECT_EQ(port.projectionAttempts, 2u);
+    ASSERT_TRUE(f.topology.FindBinding({1}));
+    EXPECT_TRUE(f.topology.ReconcileDiscovery(original));
+    EXPECT_EQ(port.projectionAttempts, 2u);
+    EXPECT_EQ(f.accountStore.writes, 1u);
+    EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u);
+    EXPECT_FALSE(f.topology.ReadDiscoveryReceipt(original));
 }
 
 TEST(AF2Discovery, LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance)
@@ -3039,6 +3165,37 @@ TEST(AF2Primary, FormalDedicatedTimeoutClosesOnlyAfterOriginalDeviceRecovery)
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     EXPECT_EQ(fixture.host->accountsChanged, 0u);
     EXPECT_EQ(fixture.input.parameters->writes.size(), 1u);
+}
+
+TEST(AF2Primary, OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost)
+{
+    for (const bool accepted : {false, true}) {
+        SCOPED_TRACE(accepted);
+        DedicatedPrimaryFixture fixture;
+        const auto &module = fixture.module;
+        const auto binding = module->FindBinding({1});
+        ASSERT_TRUE(binding);
+        ASSERT_TRUE(module->StartPrimarySwitch(Command(*binding)));
+        auto &dispatch = *fixture.input.dispatch;
+        dispatch.defer = true;
+        dispatch.failNextOwnerPost = !accepted;
+        dispatch.failNextOwnerPostAfterEnqueue = accepted;
+        const auto original = fixture.Reply(EffectKnowledge::ConfirmedApplied, 0);
+
+        EXPECT_FALSE(module->AcceptRadioDeviceResult(original)); // Owner post was not acknowledged.
+        EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
+        EXPECT_TRUE(fixture.input.completion->results.empty());
+        EXPECT_EQ(module->FlushRadioOwnerDeliveries(), !accepted);
+        EXPECT_EQ(dispatch.PendingOwnerTasks(), 1u);
+        dispatch.RunOwnerTasks();
+        EXPECT_TRUE(module->FlushRadioOwnerDeliveries());
+        EXPECT_EQ(dispatch.PendingOwnerTasks(), 0u);
+        EXPECT_EQ(fixture.input.completion->results, std::vector<int32_t> {0});
+        EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {1});
+        EXPECT_FALSE(module->AcceptRadioDeviceResult(original));
+        dispatch.defer = false;
+        EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    }
 }
 
 namespace {

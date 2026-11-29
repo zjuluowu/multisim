@@ -1,0 +1,25 @@
+Note: Google Test filter = AF2Discovery.CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from AF2Discovery
+[ RUN      ] AF2Discovery.CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:2040: Failure
+Value of: f.module->ReconcileDiscovery(original.call)
+  Actual: false
+Expected: true
+
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:2041: Failure
+Value of: f.module->FindBinding({1})
+  Actual: false
+Expected: true
+
+[  FAILED  ] AF2Discovery.CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop (18 ms)
+[----------] 1 test from AF2Discovery (19 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (23 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] AF2Discovery.CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop
+
+ 1 FAILED TEST

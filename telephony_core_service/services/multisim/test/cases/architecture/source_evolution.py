@@ -23,6 +23,7 @@ def migration_inputs(source, repo):
     prefix = 'telephony_core_service/services/multisim'
     before_m9 = {}
     for manifest, stage in (
+        ('af2_m9_ir_original_receipts', 'AF2 M9 Implementation Ready original receipts'),
         ('af2_m9_d04_c1_completion_receipt', 'AF2 M9 D04 C1 completion receipt'),
         ('af2_m9_d04_close_receipts', 'AF2 M9 D04 close receipts'),
         ('af2_m9_d04_c1_recovery', 'AF2 M9 D04 C1 recovery'),

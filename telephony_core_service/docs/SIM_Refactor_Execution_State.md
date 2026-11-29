@@ -182,7 +182,7 @@ CD-01～03 继续作为独立批准行为回归。产品因果证据、Provider�
 
 <a id="af2-m9-status"></a>
 
-### AF-2 M9 开发工程交接准备
+### AF-2 M9 架构基础交付与技术验收
 
 **`AF2_M9_IN_PROGRESS`。** 输入 `bf7d0c689f7e12320c864a6866a2c8d92d0bd660`。
 独立探针复现 Radio 成员重复交接、提前归还共享资源和原完成重复投递。首批实施修复错配，
@@ -406,6 +406,20 @@ Legacy 真控制器与正式 Target 在双卡交换槽位并反序读取 Provide
 选择器 21/21、共用源码边界 7/7、冻结及归档资产通过。最终候选验证仍待完成。
 [定点证据](../services/multisim/test/docs/evidence/af2_m9_d00_sparse_rebind_20261128/README.md)
 
+<a id="af2-m9-implementation-ready"></a>
+
+**`M9_IMPLEMENTATION_READY` 工程检查点（2026-11-29）。** 工程范围按用户调整为核心机制收敛及确定性施工准备，
+AF-2 整体维持 `AF2_M9_IN_PROGRESS`。输入为 `1dabd6f1eb2346021cf489ff27b57f03ca411938`。
+R 的未知 Owner 投递保留原收据及未投批次，待平台确认静止后才重投。H 的同一 Owner 封口允许恢复，
+已成功的实际取消只执行一次。T 的原 Store 证据已完整时用已有证据续行，列已写但分配身份未证实时继续核对原票。
+正式 Target 专项 24/24，覆盖真实 Owner/取消异常、发现及混合对象图。
+[原始反例和实测范围](../services/multisim/test/docs/evidence/af2_m9_ir_20261129/README.md)
+
+两项 D05 已从同一 `dbc15f720` 独立实现并保留独立分支。PUK 已有错误码差异证据，IMSI 已有 Legacy 1/1、Target 4/4；
+业务兼容映射、缓存与刷新策略均已收敛到具体实现和测试条件。按[剩余施工与 Copilot 入口](SIM_AF2_M9_Implementation_and_Test_Execution_Plan.md)
+执行 WP-02～04，随后合入、重跑双端 CD、全量、sanitizer、负控与独立反审。上一候选的 sanitizer 仍按其原范围记录。
+产品门禁、GUI_NOT_RUN 和 WU 切换条件继续各自验收。
+
 <a id="af1-signoff-validation"></a>
 
 ### 签收同步检查（2026-11-24）
@@ -449,10 +463,9 @@ Legacy 真控制器与正式 Target 在双卡交换槽位并反序读取 Provide
 
 ### 下一批任务与依赖
 
-1. **D01 正式 Radio。** 继承 B08-01、02 的反例。正式模块从设备边界读取真实协议与路由事实，冻结成员及原责任，再于 A 锁外交接。
-2. **D02～D04 卡命令及全图。** 按 B08-03～06 建共享卡命令机制、UnlockPin、ICCID EF，随后组合验证 Refresh、Stop/Drain 与跨实例责任。
-3. **D05～D06 技术收口。** 从稳定基线开展 UnlockPuk、IMSI 独立 Agent 扩展，合入组合回归，执行 B08-07 独立反审、负控、修复及最终候选全量验证。
-4. **独立产品门禁。** 按[设计批准时记录的外部门禁](AF1_Architecture_Final_Signoff_Package_20261124.md#16-外部产品门禁)、[原功能与 WU](migration/SIM_Architecture_Refactor_Design.md#writer-cutover)及[主设计 §22](SIM_Target_Architecture_Design_v1.2.md#22-分阶段实施门禁)取证。真实 Provider、设备、产品构建与生产切换分别记录。
+1. **M9 工程实施。** 按[工程检查点](#af2-m9-implementation-ready)及[工作包](SIM_AF2_M9_Implementation_and_Test_Execution_Plan.md#工作包与依赖)补齐两项扩展的业务兼容、正式双端共用场景和合入组合。
+2. **M9 最终技术验证。** 固定同一候选，执行剩余 D06 独立反审、负控及全量门禁，按 H01～H10 形成结论。
+3. **独立产品门禁。** 按[设计批准时记录的外部门禁](AF1_Architecture_Final_Signoff_Package_20261124.md#16-外部产品门禁)、[原功能与 WU](migration/SIM_Architecture_Refactor_Design.md#writer-cutover)及[主设计 §22](SIM_Target_Architecture_Design_v1.2.md#22-分阶段实施门禁)取证。真实 Provider、设备、产品构建与生产切换分别记录。
 
 
 2026-11-19 独立设计审查以 `0e4004bef` 为源码输入，形成[历史评审](history/reviews/SIM_Architecture_Independent_Review_20261119.md)。评审先独立发布于 `d8fcbba40`，随后将分责、共享输出和异步资格同步至主设计与源码详细设计。产品装配、设备与业务执行仍按原批次记录；当前设计验收见[第二轮复审](history/reviews/SIM_Architecture_Independent_Review_20261119.md#第二轮复审--对修改后的设计提出反例)。

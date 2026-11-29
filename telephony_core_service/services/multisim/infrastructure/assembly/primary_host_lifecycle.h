@@ -38,6 +38,7 @@ private:
         std::mutex mutex;
         bool sealsComplete {false};
         bool closePosted {false};
+        bool ownerSealRunning {false};
         bool gateSealStarted {false};
         bool schedulerSealed {false};
         bool gatesSealed {false};

@@ -1,0 +1,36 @@
+Note: Google Test filter = AF2Module.StopRetriesUnpostedOwnerSealAfterDispatchException
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from AF2Module
+[ RUN      ] AF2Module.StopRetriesUnpostedOwnerSealAfterDispatchException
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:1128: Failure
+Expected equality of these values:
+  module->StopAcceptingAndDrain()
+    Which is: 4-byte object <01-00 00-00>
+  Drain::Drained
+    Which is: 4-byte object <00-00 00-00>
+
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:1129: Failure
+Expected equality of these values:
+  module->StopAcceptingAndDrain()
+    Which is: 4-byte object <01-00 00-00>
+  Drain::Drained
+    Which is: 4-byte object <00-00 00-00>
+
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:1131: Failure
+Expected equality of these values:
+  input.dispatch->cancels
+    Which is: 0
+  1u
+    Which is: 1
+
+[  FAILED  ] AF2Module.StopRetriesUnpostedOwnerSealAfterDispatchException (13 ms)
+[----------] 1 test from AF2Module (14 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (16 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] AF2Module.StopRetriesUnpostedOwnerSealAfterDispatchException
+
+ 1 FAILED TEST

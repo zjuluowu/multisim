@@ -1,0 +1,51 @@
+Note: Google Test filter = AF2Primary.OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from AF2Primary
+[ RUN      ] AF2Primary.OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:3189: Failure
+Expected equality of these values:
+  dispatch.PendingOwnerTasks()
+    Which is: 0
+  1u
+    Which is: 1
+Google Test trace:
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:3173: false
+
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:3193: Failure
+Expected equality of these values:
+  fixture.input.completion->results
+    Which is: {}
+  std::vector<int32_t> {0}
+    Which is: { 0 }
+Google Test trace:
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:3173: false
+
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:3194: Failure
+Expected equality of these values:
+  module->ReadAssignment().lastPrimary
+    Which is: (nullopt)
+  SlotId {1}
+    Which is: 4-byte object <01-00 00-00>
+Google Test trace:
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:3173: false
+
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:3197: Failure
+Expected equality of these values:
+  module->StopAcceptingAndDrain()
+    Which is: 4-byte object <02-00 00-00>
+  SimModule::DrainResult::Drained
+    Which is: 4-byte object <00-00 00-00>
+Google Test trace:
+/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp:3173: false
+
+[  FAILED  ] AF2Primary.OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost (32 ms)
+[----------] 1 test from AF2Primary (33 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (36 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] AF2Primary.OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost
+
+ 1 FAILED TEST

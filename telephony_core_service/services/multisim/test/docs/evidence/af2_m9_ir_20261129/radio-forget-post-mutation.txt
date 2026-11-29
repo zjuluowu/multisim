@@ -1,0 +1,5 @@
+device/resource/resource_radio_runtime.cpp
+pendingOwnerDeliveries_.insert(pendingOwnerDeliveries_.end(), item + 1, deliveries.end());
+→
+ownerDeliveryReceipts_.clear();
+            pendingOwnerDeliveries_.insert(pendingOwnerDeliveries_.end(), item + 1, deliveries.end());

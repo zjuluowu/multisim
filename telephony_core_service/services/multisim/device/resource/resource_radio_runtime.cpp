@@ -657,10 +657,19 @@ bool ResourceRadioRuntime::DeliverOwnerResults(const std::vector<OwnerDelivery> 
             std::lock_guard<std::mutex> guard(lock_);
             ownerDeliveryReceipts_.push_back(receipt);
         }
-        if (!dispatch->PostRadioOwnerTask([sink, receipt] {
-            receipt->delivery.Deliver(*sink);
-            receipt->delivered.store(true, std::memory_order_release);
-        })) {
+        bool posted = false;
+        try {
+            posted = dispatch->PostRadioOwnerTask([sink, receipt] {
+                receipt->delivery.Deliver(*sink);
+                receipt->delivered.store(true, std::memory_order_release);
+            });
+        } catch (const std::exception &) {
+            // This receipt may still run. Only replay it once the Owner reports quiescence.
+            std::lock_guard<std::mutex> guard(lock_);
+            pendingOwnerDeliveries_.insert(pendingOwnerDeliveries_.end(), item + 1, deliveries.end());
+            return false;
+        }
+        if (!posted) {
             std::lock_guard<std::mutex> guard(lock_);
             ownerDeliveryReceipts_.erase(std::remove(ownerDeliveryReceipts_.begin(),
                 ownerDeliveryReceipts_.end(), receipt), ownerDeliveryReceipts_.end());

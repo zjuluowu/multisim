@@ -361,7 +361,9 @@ bool TopologyService::ReconcileDiscovery(DiscoveryCallRef call)
         pending.executing = true;
         phase = pending.phase;
         alreadyProven = pending.plan && pending.callFinished &&
-            (pending.applied == pending.plan->Columns() || pending.notApplied == pending.plan->Columns());
+            (pending.notApplied == pending.plan->Columns() ||
+                (pending.applied == pending.plan->Columns() && pending.assigned &&
+                    pending.assigned->legacySimId >= 0));
     }
     try {
         if (phase == DiscoveryPhase::Finalizing) { return FinalizeDiscovery(call); }
@@ -372,7 +374,7 @@ bool TopologyService::ReconcileDiscovery(DiscoveryCallRef call)
         if (phase == DiscoveryPhase::WaitingEvidence) {
             const auto evidence = alreadyProven ? std::nullopt : store_.ReadDiscoveryEvidence(call);
             if (alreadyProven || evidence) {
-                (void)ContinueDiscovery(call, *evidence);
+                (void)ContinueDiscovery(call, evidence);
                 return !ReadDiscoveryReceipt(call);
             }
         }

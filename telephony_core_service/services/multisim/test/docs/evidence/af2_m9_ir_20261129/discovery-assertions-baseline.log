@@ -1,0 +1,6 @@
+Note: Google Test filter = AF2Discovery.ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from AF2Discovery
+[ RUN      ] AF2Discovery.ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral
+/usr/bin/../lib/gcc/x86_64-linux-gnu/13/../../../../include/c++/13/optional:486: const _Tp &std::_Optional_base_impl<OHOS::Telephony::MultiSim::AccountDiscoveryStoreResult, std::_Optional_base<OHOS::Telephony::MultiSim::AccountDiscoveryStoreResult>>::_M_get() const [_Tp = OHOS::Telephony::MultiSim::AccountDiscoveryStoreResult, _Dp = std::_Optional_base<OHOS::Telephony::MultiSim::AccountDiscoveryStoreResult>]: Assertion 'this->_M_is_engaged()' failed.

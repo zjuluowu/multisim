@@ -75,7 +75,7 @@ PrimaryHostLifecycle::CloseObservation PrimaryHostLifecycle::ObserveClose()
     bool postClose = false;
     {
         std::lock_guard<std::mutex> guard(state_->mutex);
-        if (!state_->closePosted) {
+        if (!state_->closePosted && !state_->sealsComplete) {
             state_->closePosted = true;
             postClose = true;
         }
@@ -84,13 +84,32 @@ PrimaryHostLifecycle::CloseObservation PrimaryHostLifecycle::ObserveClose()
         const auto dispatch = ownerDispatch_.lock();
         const auto assignment = assignment_.lock();
         const auto state = state_;
-        if (!dispatch || !assignment || !dispatch->PostRadioOwnerTask([assignment, state] {
-            (void)assignment->StopAcceptingAndCancelScheduledRetries();
-            std::lock_guard<std::mutex> guard(state->mutex);
-            state->sealsComplete = true;
-        })) {
+        bool posted = false;
+        try {
+            posted = dispatch && assignment && dispatch->PostRadioOwnerTask([assignment, state] {
+                {
+                    std::lock_guard<std::mutex> guard(state->mutex);
+                    if (state->sealsComplete || state->ownerSealRunning) { return; }
+                    state->ownerSealRunning = true;
+                }
+                bool complete = false;
+                try {
+                    (void)assignment->StopAcceptingAndCancelScheduledRetries();
+                    complete = true;
+                } catch (const std::exception &) {
+                    // Only an acknowledged Owner seal completes the original close work.
+                }
+                std::lock_guard<std::mutex> guard(state->mutex);
+                state->ownerSealRunning = false;
+                state->sealsComplete = complete;
+                if (!complete) { state->closePosted = false; }
+            });
+        } catch (const std::exception &) {
+            // The same close work may already be queued. Its shared claim is safe to retry.
+        }
+        if (!posted) {
             std::lock_guard<std::mutex> guard(state_->mutex);
-            state_->closePosted = false;
+            if (!state_->ownerSealRunning && !state_->sealsComplete) { state_->closePosted = false; }
             return {DrainResult::CallbacksStillInFlight};
         }
     }
