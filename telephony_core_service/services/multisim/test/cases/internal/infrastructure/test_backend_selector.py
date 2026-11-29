@@ -317,6 +317,25 @@ class BackendSelectorTest(unittest.TestCase):
             self.assertNotIn('account/first.cpp', manifest.read_text())
             self.assertIn('card/runtime/second.cpp', manifest.read_text())
 
+    def test_case_source_inventory_tracks_membership_not_ordinary_content(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            ordinary = root / 'ordinary.cpp'
+            ordinary.write_text('primary')
+            nested = root / 'target/nested.cpp'
+            nested.parent.mkdir()
+            nested.write_text('test')
+
+            before = build.case_source_inventory(root)
+            nested.write_text('changed implementation')
+            self.assertEqual(build.case_source_inventory(root), before)
+            ordinary.write_text('changed classifier')
+            self.assertNotEqual(build.case_source_inventory(root), before)
+            renamed = nested.with_name('renamed.cpp')
+            nested.rename(renamed)
+            self.assertIn('target/renamed.cpp',
+                          build.case_source_inventory(root)['members'])
+
     def test_host_graph_detects_missing_sources_and_contaminated_links(self):
         legacy = 'sim_manager.cpp'
         target = 'account/account_registry.cpp'

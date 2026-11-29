@@ -71,8 +71,8 @@ class LiveNavigation(unittest.TestCase):
         by_label = {task['label']: task for task in tasks}
         for config in launch['configurations']:
             build = by_label[config['preLaunchTask']]['args']
-            self.assertEqual(build[build.index('--target') + 1:], [Path(config['program']).name]
-                             + (['--debug-build'] if '/debug/build/' in config['program'] else []))
+            self.assertEqual(build[build.index('--target') + 1], Path(config['program']).name)
+            self.assertEqual('--debug-build' in build, '/debug/build/' in config['program'])
         settings = json.loads((REPO/'.vscode/settings.json').read_text())
         entries = settings['testMate.cpp.test.advancedExecutables']
         self.assertEqual(len(entries), 8)
@@ -84,15 +84,20 @@ class LiveNavigation(unittest.TestCase):
             for label in entry['runTask']['before']:
                 build = by_label[label]['args']
                 target = Path(entry['pattern']).name
-                self.assertEqual(build[build.index('--target') + 1:],
-                                 [target]
-                                 + (['--debug-build'] if '/debug/build/' in entry['pattern'] else []))
+                self.assertEqual(build[build.index('--target') + 1], target)
+                self.assertEqual('--debug-build' in build, '/debug/build/' in entry['pattern'])
                 backend = 'target' if target == 'sim_test_target_host' else 'legacy'
-                self.assertEqual(build[build.index('--backend') + 1], backend)
+                if backend == 'legacy':
+                    self.assertEqual(build[build.index('--backend') + 1], backend)
+                else:
+                    self.assertIn('scripts/build_replacement.py', build[1])
+                    self.assertIn('--dependency-config', build)
                 if backend == 'target':
-                    self.assertEqual(entry['pattern'], '.host-out/debug/build/sim_test_target_host')
+                    self.assertEqual(
+                        entry['pattern'],
+                        '${env:HOME}/.cache/multisim/host/debug/build/sim_test_target_host')
                     self.assertEqual(entry['env']['LD_LIBRARY_PATH'],
-                                     '${workspaceFolder}/.host-out/debug/build')
+                                     '${env:HOME}/.cache/multisim/host/debug/build')
                     self.assertIn('--debug-build', build)
                     self.assertNotIn('SIM028_INIT_MODEL', entry['env'])
                     self.assertNotIn('SIM_HOST_BOOT_SLOT_COUNT', entry['env'])
@@ -106,7 +111,9 @@ class LiveNavigation(unittest.TestCase):
                           'Prepare Target Testing Panel (Developer)'])
         target_prepare = next(task for task in tasks
                               if task['label'] == 'Prepare Target Testing Panel (Developer)')
-        self.assertEqual(target_prepare['args'][-2:], ['target', '--debug-build'])
+        self.assertIn('--debug-build', target_prepare['args'])
+        self.assertIn('${env:HOME}/.cache/multisim/host', target_prepare['args'])
+        self.assertIn('--dependency-config', target_prepare['args'])
         legacy_prepare = next(task for task in tasks
                               if task['label'] == 'Prepare Legacy Testing Panel')
         self.assertEqual(legacy_prepare['args'][-1], 'legacy')

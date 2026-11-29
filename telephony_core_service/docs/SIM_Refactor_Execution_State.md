@@ -579,6 +579,30 @@ Developer 链接边界或正式 Full-LTO Verify。`--debug-build` 对 Legacy 明
 Debug、测试源码跳转和改名刷新仍为 `GUI_NOT_RUN`。P50/P90 复测及下一阶段
 增量构建优化另记录于 Host 效率报告。
 
+### SIM Host 开发效率 P2 · 增量构建与 ext4 Developer 输出
+
+Target 日常 Developer ELF 输出隔离到
+`${HOME}/.cache/multisim/host/debug/build`；TestMate 前置任务直接调用既有
+`build_replacement.py` 的锁、Pinned 依赖校验、GN、Ninja 和 ELF 身份链路，
+不经过完整报告框架。新输出只可显式继承已准备的
+`.host-out/replacement.json`，缺失或不匹配固定依赖仍阻断。Legacy 与正式
+Verify 保留 DrvFS/Full-LTO 配置。
+
+热 20 次 Target 前置构建+直接用例执行：P50 1.01 秒、P90 1.24 秒；
+其中构建 P50 1.00 秒，进程 P50 4.8 ms。Target Developer ext4 首建 60.50
+秒，无修改直构 P50 1.27 秒、P90 1.74 秒；同输入 DrvFS 首建 97.63 秒。
+Legacy 热 20 次 TestMate 等价 Run 仍为 P50 3.00 秒、P90 4.02 秒，
+未切换 Developer 或修改 LTO。Legacy-only 构建记录 `target_source_manifest`
+为安全跳过。
+
+源码成员扫描改为仅枚举 CPP 路径；普通测试 CPP 的分类器内容仍逐文件身份
+校验，嵌套测试/生产 CPP 内容交给 Ninja。新增、改名、删除测试 CPP 的
+GN/Ninja/TestMate 列表刷新 PASS；未登记逻辑 GN Owner 的临时生产 CPP 被
+Host 闭包负控正确拒绝。导航、JSON、脚本语法及 22 项构建选择测试 PASS。
+Target 单测试/生产 CPP 增量分别为 26.16/21.11 秒（各 1 CXX+1 LINK），
+公共头为 62.74 秒（8 CXX+1 LINK）；剩余主要成本转为链接，下一批只比较
+Developer LLD，正式 Verify 继续 Gold/Full-LTO。
+
 <a id="af1-signoff-validation"></a>
 
 ### 签收同步检查（2026-11-24）

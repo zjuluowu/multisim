@@ -28,14 +28,14 @@
       "initCommands": [
         "settings set symbols.enable-external-lookup false"
       ],
-      "program": "${workspaceFolder}/.host-out/debug/build/sim_test_target_host",
+      "program": "${env:HOME}/.cache/multisim/host/debug/build/sim_test_target_host",
       "args": [
         "--gtest_filter=${input:gtestFilter}"
       ],
-      "cwd": "${workspaceFolder}/.host-out",
+      "cwd": "${env:HOME}/.cache/multisim/host",
       "env": {
-        "LLVM_PROFILE_FILE": "${workspaceFolder}/.host-out/testmate-%p.profraw",
-        "LD_LIBRARY_PATH": "${workspaceFolder}/.host-out/debug/build"
+        "LLVM_PROFILE_FILE": "${env:HOME}/.cache/multisim/host/testmate-%p.profraw",
+        "LD_LIBRARY_PATH": "${env:HOME}/.cache/multisim/host/debug/build"
       },
       "preLaunchTask": "Build Target Host (Developer)"
     }

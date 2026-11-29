@@ -155,13 +155,13 @@
       }
     },
     {
-      "pattern": ".host-out/debug/build/sim_test_target_host",
-      "cwd": "${workspaceFolder}/.host-out",
+      "pattern": "${env:HOME}/.cache/multisim/host/debug/build/sim_test_target_host",
+      "cwd": "${env:HOME}/.cache/multisim/host",
       "maxTestsPerExecutable": 1,
       "parallelizationLimit": 1,
       "env": {
-        "LLVM_PROFILE_FILE": "${workspaceFolder}/.host-out/testmate-%p.profraw",
-        "LD_LIBRARY_PATH": "${workspaceFolder}/.host-out/debug/build"
+        "LLVM_PROFILE_FILE": "${env:HOME}/.cache/multisim/host/testmate-%p.profraw",
+        "LD_LIBRARY_PATH": "${env:HOME}/.cache/multisim/host/debug/build"
       },
       "runTask": {
         "before": [

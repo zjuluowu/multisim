@@ -90,6 +90,7 @@ def main():
     parser.add_argument('--gtest-root')
     parser.add_argument('--openssl-root')
     parser.add_argument('--runtime-root')
+    parser.add_argument('--dependency-config', type=Path)
     parser.add_argument('--jobs', default='3')
     parser.add_argument('--ci', action='store_true')
     parser.add_argument('--init-model', choices=['single-active','dual-active-primary0'])
@@ -133,7 +134,8 @@ def main():
         build_options += ['--debug-build']
         args.out /= 'debug'
     for flag, value in [('--gtest-root', args.gtest_root), ('--openssl-root', args.openssl_root),
-                        ('--runtime-root', args.runtime_root)]:
+                        ('--runtime-root', args.runtime_root),
+                        ('--dependency-config', args.dependency_config)]:
         if value:
             build_options += [flag, value]
     target_list, route = build_plan(args, auto_route)

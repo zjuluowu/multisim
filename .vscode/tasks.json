@@ -39,6 +39,10 @@
         "editor",
         "--backend",
         "target",
+        "--out",
+        "${env:HOME}/.cache/multisim/host",
+        "--dependency-config",
+        "${workspaceFolder}/.host-out/replacement.json",
         "--debug-build"
       ],
       "options": {
@@ -406,13 +410,17 @@
       "command": "/usr/bin/python3",
       "args": [
         "-B",
-        "${workspaceFolder}/telephony_core_service/services/multisim/test/scripts/test.py",
-        "build",
-        "--backend",
-        "target",
+        "${workspaceFolder}/telephony_core_service/services/multisim/test/scripts/build_replacement.py",
+        "--out",
+        "${env:HOME}/.cache/multisim/host",
         "--target",
         "sim_test_target_host",
-        "--debug-build"
+        "--debug-build",
+        "--incremental",
+        "--dependency-config",
+        "${workspaceFolder}/.host-out/replacement.json",
+        "--result",
+        "${env:HOME}/.cache/multisim/host/debug/build-result.json"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
