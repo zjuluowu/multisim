@@ -5,6 +5,7 @@
 #ifndef SIM_TEST_ACCOUNT_RELOAD_SCENARIO_H
 #define SIM_TEST_ACCOUNT_RELOAD_SCENARIO_H
 
+#include <array>
 #include <string>
 #include <gtest/gtest.h>
 
@@ -76,6 +77,49 @@ void ExerciseSparseAccountReload(SetStorage setStorage, Reload reload, ReadName 
     EXPECT_EQ(readName(V::Current, kSparseCurrentAccount), u"Current B");
     ASSERT_TRUE(reload(V::Current));
     EXPECT_EQ(readName(V::Current, kSparseCurrentAccount), u"Current C");
+}
+
+struct SparseCardPlacement {
+    int simId;
+    int slot;
+    const char *iccid;
+    const char16_t *name;
+};
+
+template<class SetPlacement, class Reload, class ReadSlot, class ReadName>
+void ExerciseSparseCardRebind(SetPlacement setPlacement, Reload reload, ReadSlot readSlot, ReadName readName,
+    bool preservesHistorical)
+{
+    using V = ReloadView;
+    const SparseCardPlacement first {kSparseCurrentAccount, 0, kCurrentReloadIccid, u"Card 41"};
+    const SparseCardPlacement second {kSparseHistoricalAccount, 1, kHistoricalReloadIccid, u"Card 49"};
+    const auto check = [&](const SparseCardPlacement &card) {
+        EXPECT_EQ(readSlot(card.simId), card.slot);
+        EXPECT_EQ(readName(V::Current, card.simId), card.name);
+        EXPECT_EQ(readName(V::Historical, card.simId), preservesHistorical ? card.name : u"");
+    };
+
+    ASSERT_TRUE(setPlacement(std::array {first, second}));
+    ASSERT_TRUE(reload(V::Current));
+    ASSERT_TRUE(reload(V::Historical));
+    check(first);
+    check(second);
+
+    auto movedFirst = first;
+    auto movedSecond = second;
+    movedFirst.slot = 1;
+    movedSecond.slot = 0;
+    ASSERT_TRUE(setPlacement(std::array {movedSecond, movedFirst}));
+    ASSERT_TRUE(reload(V::Current));
+    check(movedFirst);
+    check(movedSecond);
+    ASSERT_TRUE(reload(V::Historical));
+    ASSERT_TRUE(reload(V::Current));
+    check(movedFirst);
+    check(movedSecond);
+    EXPECT_EQ(readSlot(42), -1);
+    EXPECT_TRUE(readName(V::Current, 42).empty());
+    EXPECT_TRUE(readName(V::Historical, 42).empty());
 }
 } // namespace SimGuard
 

@@ -47,8 +47,15 @@
         "case": "RealSimPrimary.SparseAccountReloadPreservesLegacyObservation",
         "init_model": "single-active"
       },
+      "legacy_additional_host": [
+        {
+          "case": "RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind",
+          "init_model": "dual-active-primary0"
+        }
+      ],
       "target_host": [
-        "AF2Reload.SparseAccountReloadKeepsPersistedIdentity"
+        "AF2Reload.SparseAccountReloadKeepsPersistedIdentity",
+        "AF2Reload.SparseAccountsRebindToTheObservedApplications"
       ],
       "shared_control": {
         "legacy": "RealSimPrimary.FreshAccountReloadKeepsViewsIndependent",

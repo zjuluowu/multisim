@@ -27,7 +27,7 @@ class PublicBoundary(unittest.TestCase):
   directory=self.root/'cases/shared';directory.mkdir()
   scenario=directory/'example.h'
   (self.root/'cases/plain.cpp').write_text('#include "shared/example.h"\n')
-  valid='#include <string>\n#include <gtest/gtest.h>\n'
+  valid='#include <array>\n#include <string>\n#include <gtest/gtest.h>\n'
   scenario.write_text(valid)
   self.assertEqual(self.check()['status'],'PASS')
   for include in ('sim_manager.h','account/topology_service.h'):

@@ -5300,6 +5300,71 @@ TEST(AF2Reload, SparseAccountReloadKeepsPersistedIdentity)
     CheckAccountReload(true);
 }
 
+TEST(AF2Reload, SparseAccountsRebindToTheObservedApplications)
+{
+    using namespace SimGuard;
+    LiveDiscoveryFixture fixture;
+    const auto &module = fixture.module;
+    auto &store = *fixture.store;
+    store.produceStore = [](const AccountDiscoveryWritePlan &plan) {
+        EXPECT_TRUE(plan.existingSubscription);
+        return plan.existingSubscription ? Stored(*plan.existingSubscription) :
+            AccountDiscoveryStoreResult {-1, {}, false, true, EffectKnowledge::Rejected};
+    };
+    std::vector<std::string> providerOrder;
+    std::vector<SessionRef> applications;
+    uint64_t generation = 0;
+    const auto setPlacement = [&](const std::array<SparseCardPlacement, 2> &placement) {
+        for (const auto &session : applications) {
+            if (!module->InvalidateVerifiedCard(session)) { return false; }
+        }
+        applications.clear();
+        providerOrder.clear();
+        ++generation;
+        for (const auto &card : placement) {
+            store.rows.try_emplace(card.iccid, ReloadRow({card.simId}, card.iccid, -1, card.name));
+            providerOrder.emplace_back(card.iccid);
+            const auto session = module->ObserveVerifiedCard({{card.slot}, "USIM"}, generation, card.iccid);
+            if (!session) { return false; }
+            applications.push_back(*session);
+        }
+        return true;
+    };
+    uint64_t readPosition = 0;
+    store.load = [&](const AccountLoadRequest &request) {
+        std::vector<AccountStorageRow> rows;
+        std::vector<StoredAccountRoleFragment> roles;
+        for (const auto &iccid : providerOrder) {
+            const auto &row = store.rows.at(iccid);
+            rows.push_back(row);
+            roles.push_back({row.subscription, false, false, false, false});
+        }
+        return ReloadImage(request, ++readPosition, std::move(rows), std::move(roles));
+    };
+    const auto viewFor = [](ReloadView view) {
+        return view == ReloadView::Current ? AccountReadView::Current : AccountReadView::Historical;
+    };
+    ExerciseSparseCardRebind(setPlacement, [&](ReloadView view) {
+        return module->ReloadAccounts(viewFor(view)).accounts.acceptedAttempt;
+    }, [&](int id) {
+        for (const auto &entry : module->Catalog().Slots()) {
+            const auto binding = module->FindBinding(entry.slot);
+            if (binding && binding->subscription == SubscriptionId {id}) { return entry.slot.legacySlotId; }
+        }
+        return -1;
+    }, [&](ReloadView view, int id) {
+        const auto account = module->ReadAccount({id}, viewFor(view));
+        return account ? account->displayName : std::u16string {};
+    }, true);
+    EXPECT_EQ(store.rows.size(), 2u);
+    EXPECT_EQ(store.inserts, 0u);
+    EXPECT_EQ(store.rows.at(kCurrentReloadIccid).subscription, SubscriptionId {41});
+    EXPECT_EQ(store.rows.at(kHistoricalReloadIccid).subscription, SubscriptionId {49});
+    EXPECT_EQ(store.rows.at(kCurrentReloadIccid).legacyPosition, SlotId {1});
+    EXPECT_EQ(store.rows.at(kHistoricalReloadIccid).legacyPosition, SlotId {0});
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
 TEST(AF2Reload, LiveAccountsAndRolesSurviveStaleReload)
 {
     using namespace OHOS::Telephony;

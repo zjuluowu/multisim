@@ -93,6 +93,27 @@ def summarize(rows):
     return {path: dict(count) for path, count in sorted(directories.items())}
 
 
+def production_changes(module, baseline):
+    revision = subprocess.check_output(['git', 'rev-parse', '--verify', baseline + '^{commit}'],
+                                       cwd=REPO, text=True).strip()
+    raw = subprocess.check_output(['git', 'diff', '--numstat', '-z', '--find-renames', revision, '--',
+                                   str(module)], cwd=REPO)
+    fields = iter(raw.decode().split('\0'))
+    changes = []
+    for item in filter(None, fields):
+        added, deleted, name = item.split('\t', 2)
+        if not name:
+            next(fields)  # The former path of a rename.
+            name = next(fields)
+        relative = (REPO / name).relative_to(module)
+        if relative.parts[0] not in DOMAINS or relative.suffix not in SOURCE_SUFFIXES:
+            continue
+        added, deleted = int(added), int(deleted)
+        changes.append({'path': relative.as_posix(),
+                        'size': {'added': added, 'deleted': deleted, 'net': added - deleted}})
+    return {'baseline': revision, 'files': changes, 'by_directory': summarize(changes)}
+
+
 def observed_cases(report):
     data = json.loads(report.read_text())
     if data.get('status') != 'PASS':
@@ -137,8 +158,12 @@ def semantics(legacy, target, matrix, locations, editor):
     decisions = json.loads((TEST / 'config/approved_compatibility_contracts.json').read_text())['contracts']
     target_decisions = {case: decision for decision, contract in decisions.items()
                         for case in contract['target_host']}
-    legacy_decisions = {contract['legacy_host']['case']: decision for decision, contract in decisions.items()
-                        if 'legacy_host' in contract}
+    legacy_decisions = {}
+    for decision, contract in decisions.items():
+        if 'legacy_host' in contract:
+            legacy_decisions[contract['legacy_host']['case']] = decision
+        for host in contract.get('legacy_additional_host', []):
+            legacy_decisions[host['case']] = decision
 
     def registration(backend, id_, data):
         suite, test = id_.split('.', 1)
@@ -230,6 +255,7 @@ def main():
     parser.add_argument('--target', type=Path)
     parser.add_argument('--editor', type=Path, help='Actual GoogleTest discovery locations from check_editor.py')
     parser.add_argument('--execution', type=Path, nargs='*', default=[], help='Real Target execution audit reports')
+    parser.add_argument('--baseline', help='Git input revision for physical production line changes')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     module = CORE / 'services/multisim'
@@ -262,6 +288,8 @@ def main():
     result = {'head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip(),
               'production': production, 'production_by_directory': summarize(production),
               'tests_by_directory': summarize(tests)}
+    if args.baseline:
+        result['production_changes'] = production_changes(module, args.baseline)
     if args.legacy and args.target:
         legacy, target = observed_cases(args.legacy), observed_cases(args.target)
         matrix = json.loads((TEST / 'config/backend_capabilities.json').read_text())['scenarios']

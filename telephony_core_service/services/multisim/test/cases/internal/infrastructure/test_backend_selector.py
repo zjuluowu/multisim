@@ -60,6 +60,9 @@ class BackendSelectorTest(unittest.TestCase):
                     assert_registered(legacy, row['legacy_host']['case'])
                 else:
                     self.assertTrue((CORE / row['legacy_source_only']).is_file())
+                for host in row.get('legacy_additional_host', []):
+                    self.assertEqual(host['init_model'], 'dual-active-primary0')
+                    assert_registered(legacy, host['case'])
 
     def test_unfiltered_both_run_uses_reviewed_differential_cases(self):
         args = SimpleNamespace(action='run', backend='both', filter='*', platform='host')

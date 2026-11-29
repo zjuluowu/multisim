@@ -14,7 +14,7 @@
 | 同步查询、同步修改 | `AF2AccountMetadata.LiveDualSimMetadataAndFourRoles` | M6；共用名称、标签、重复和失败序列用 SIM023-LEGACY-ACCOUNT-METADATA-DUAL |
 | 持久偏好 | `AF2ImsPreference.LiveDualSimSavesAndQueriesProviderPreference` | M7A，读源及空 Binding 各自回归 |
 | 四角色 | `AF2VoiceSms.LiveDualSimSelectsFourRolesThroughLegacyEntries` | M3～M5 正式入口，复用角色写集 |
-| B/C1 异步 | `AF2Primary.DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule` | 正式 Host B 已贯通兼容等待、原成员许可、回包、逐键 Store 与关闭。C1 仍在组件图验证 |
+| B/C1 异步 | `AF2Primary.DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule`、`AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait` | 正式 Host B/C1 贯通兼容等待、原成员许可、回包、逐键 Store 和关闭，完整产品协议独立验证 |
 | 号码组合 | `AF2ShowNumber.LiveCardNumberWriteUpdatesAccountAndCompletes` | M7B，原任务固定关系、原设备结果、Provider 写和回调 |
 | 卡安全短请求 | Legacy `SimStateManager::UnlockPin`，Target `SimModule::UnlockPin` | Host 正式卡应用、原资源和回包、剩余次数、LOCKED→NOT_READY 已验证。等待由受控设备适配器报告。真实 RIL 及厂商回调独立验收 |
 | ICCID EF | Legacy `SimFile::ProcessGetIccIdDone`，Target `SimModule::LoadIccid` | Host 透明 EF 已执行原响应解码、Records、账户发现及绑定。其他卡型和产品路由独立验证 |
@@ -95,10 +95,10 @@ SIM 条目按[迁移设计](migration/SIM_Architecture_Refactor_Design.md)和实
 |---|---|---|---|
 | P1 账户与绑定 | A。Provider 谓词、账户观察可分开，T 接线单点合入 | 1,460，34 / 300，8 | M2、M6～M8 有 Host 基线，产品 Provider、探测及号码桥需证 |
 | P2 卡状态、安全、EF、资源 | B、C、G。先固定应用来源、资源及请求契约，B 写安全，C 写 codec/Records | 6,430，86 / 1,700，26 | 正式 UnlockPin、透明 ICCID、GID1 和共用传输已验证。已实测同卡字段及邻卡 Refresh 隔离。其他卡型及扩展演练仍待 |
-| P3 激活、角色、Radio | D、G。成员规划由 G 提供，A Owner 单点接线 | 2,850，63 / 500，9 | C0 和四角色已验证，P3.4 新增成员交接负控，正式 B/C1 未结 |
+| P3 激活、角色、Radio | D、G。成员规划由 G 提供，A Owner 单点接线 | 2,850，63 / 500，9 | C0、四角色及正式 Host B/C1 已验证，激活和实际产品路由待核对 |
 | P4 电话簿、短信、STK、运营商 | E。先取证及纯规则，写业务依赖 P2 对应 EF/会话 | 5,350，61 / 0，0 | 原设备及写权维持 |
 | P5 eSIM 卡侧 | F。通道、Profile、66250 和厂商口分开 | 4,050，53 / 0，0 | 原共享资源、协议、外部 Owner 逐项取证 |
-| P6 入口、构建、通知、生命周期 | H。公共接口先合入，各 Owner 按原票处理 | 1,990，54 / 580，14 | P6.5 新增投递负控，产品构建和全图关闭未结 |
+| P6 入口、构建、通知、生命周期 | H。公共接口先合入，各 Owner 按原票处理 | 1,990，54 / 580，14 | 正式 Host 已验证投递、逐项关闭及跨实例组合，产品构建、真实接入与生命周期另行验证 |
 | P7 完整替换 | 联合验收，按 WU 协作 | 无独立预算 | 原生产仍为 Legacy |
 
 19,050 行与 294 例是 v2.1 预留全部兑现后的条件余额。实测资产与已运行负控计入候选，

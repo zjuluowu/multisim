@@ -400,6 +400,12 @@ T 发现及元数据、卡传输和 R 设备与 Owner 回执，从各责任方�
 状态仍为 `AF2_M9_IN_PROGRESS`。
 [交错修复、独立证据及验证范围](../services/multisim/test/docs/evidence/af2_m9_d04_c1_completion_receipt_20261128/README.md)
 
+**D00 CD-04 换绑补证。** 本地及远端输入 `dbc15f72087ffbc3d9a84d09a4d7319215f8ae68`。
+Legacy 真控制器与正式 Target 在双卡交换槽位并反序读取 Provider 后各通过 1/1。
+两端保留 Current、原 simId 和未知 ID 查询语义，Target 同时保留 Historical 资料。
+选择器 21/21、共用源码边界 7/7、冻结及归档资产通过。最终候选验证仍待完成。
+[定点证据](../services/multisim/test/docs/evidence/af2_m9_d00_sparse_rebind_20261128/README.md)
+
 <a id="af1-signoff-validation"></a>
 
 ### 签收同步检查（2026-11-24）

@@ -4,7 +4,7 @@ import json,re
 from _paths import TEST
 
 LOW_LEVEL = re.compile(r'\b(?:EXPECT_CALL|ON_CALL|StrictMock|NiceMock|PrimaryEnvironment|SimManager|CoreServiceSim|mutex|condition_variable)\b')
-SHARED_INCLUDES = {'cstddef', 'cstdint', 'string', 'vector', 'gtest/gtest.h', 'telephony_errors.h'}
+SHARED_INCLUDES = {'array', 'cstddef', 'cstdint', 'string', 'vector', 'gtest/gtest.h', 'telephony_errors.h'}
 
 
 def check_shared(root):

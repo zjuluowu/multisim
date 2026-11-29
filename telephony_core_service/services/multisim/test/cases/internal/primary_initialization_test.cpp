@@ -445,6 +445,45 @@ TEST_F(RealSimPrimary, SparseAccountReloadPreservesLegacyObservation)
     CheckAccountReload(true);
 }
 
+TEST_F(RealSimPrimary, SparseAccountsKeepTheirIdentityAfterProviderSlotRebind)
+{
+    using namespace SimGuard;
+    Sim028Host::PrimaryEnvironment rig;
+    std::array<Sim028Host::ProviderRow, 2> rows;
+    const auto setPlacement = [&](const std::array<SparseCardPlacement, 2> &placement) {
+        for (size_t index = 0; index < placement.size(); ++index) {
+            const auto &card = placement[index];
+            auto &cells = rows[index].cells;
+            cells[SimData::SIM_ID] = int64_t(card.simId);
+            cells[SimData::SLOT_INDEX] = int64_t(card.slot);
+            cells[SimData::ICC_ID] = std::string(card.iccid);
+            cells[SimData::SHOW_NAME] = OHOS::Str16ToStr8(card.name);
+        }
+        return true;
+    };
+    EXPECT_CALL(*rig.provider, Query(testing::_, testing::_, testing::_, testing::_)).WillRepeatedly(
+        [&](auto &, const auto &predicate, auto &, auto *) { return rows.front().Query(predicate, &rows.back()); });
+    auto controller = std::make_shared<MultiSimController>(nullptr,
+        std::vector<std::shared_ptr<SimStateManager>>{}, std::vector<std::shared_ptr<SimFileManager>>{});
+    controller->Init();
+    const auto reload = [&](ReloadView view) {
+        return view == ReloadView::Current ?
+            controller->GetListFromDataBase(false) : controller->GetAllListFromDataBase(false);
+    };
+    const auto readName = [&](ReloadView view, int id) {
+        std::vector<IccAccountInfo> accounts;
+        EXPECT_EQ(view == ReloadView::Current ? controller->GetActiveSimAccountInfoList(false, accounts) :
+            controller->GetAllSimAccountInfoList(false, accounts), TELEPHONY_ERR_SUCCESS);
+        for (const auto &account : accounts) {
+            if (account.simId == id) { return account.showName; }
+        }
+        return std::u16string {};
+    };
+    ExerciseSparseCardRebind(setPlacement, reload,
+        [&](int id) { return controller->GetSlotId(id); }, readName, false);
+    EXPECT_TRUE(controller->Shutdown());
+}
+
 TEST_F(RealSimPrimary, ShowNumberReadsAccountAfterMsisdnFailure)
 {
     using namespace testing;
