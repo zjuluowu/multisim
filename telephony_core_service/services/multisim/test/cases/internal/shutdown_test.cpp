@@ -1,6 +1,7 @@
 #include "internal/common/lifecycle_fixture.h"
 #include "internal/host/primary/core_legacy_host.h"
 #include "account/account_store_adapter.h"
+#include "core_service_errors.h"
 #include "sim_rdb_info.h"
 #include "sim_data.h"
 #include <future>
@@ -304,6 +305,45 @@ TEST(ShutdownContract, CPartialInitializationThenStop)
         testing::Test::RecordProperty("business", "NOT_RUN");
         EXPECT_TRUE(manager->Stop()); VerifyStopped(s, manager, baseline);
     }, false);
+}
+TEST(PukManagerContract, CharacterizesUnobservedRemovedAndUnavailableDevice)
+{
+    WithRealGraph([](auto &, auto &manager, const auto &) {
+        LockStatusResponse response {};
+        const auto unobserved = manager->UnlockPuk(1, "2468", "12345678", response);
+        EXPECT_EQ(unobserved, TELEPHONY_ERR_NO_SIM_CARD);
+        RecordProperty("unobserved", unobserved);
+        EXPECT_TRUE(manager->Stop());
+    }, false);
+
+    WithRealGraph([](auto &s, auto &manager, const auto &baseline) {
+        using testing::_;
+        bool present = false;
+        ASSERT_EQ(manager->HasSimCard(1, present), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(present);
+        EXPECT_CALL(*s.ril, UnlockPuk(1, "12345678", "2468", _))
+            .WillOnce(testing::Return(TELEPHONY_ERR_LOCAL_PTR_NULL));
+        LockStatusResponse response {};
+        const auto unavailable = manager->UnlockPuk(1, "2468", "12345678", response);
+        EXPECT_EQ(unavailable, CORE_ERR_SIM_CARD_UPDATE_FAILED);
+        RecordProperty("device_unavailable", unavailable);
+
+        EXPECT_CALL(*s.ril, GetSimStatus(1, _)).WillRepeatedly([](int slot, const auto &event) {
+            auto absent = PrimaryEnvironment::CardStatus(slot);
+            absent->simState = ICC_CARD_ABSENT;
+            absent->iccid.clear();
+            PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()}, absent);
+            return TELEPHONY_ERR_SUCCESS;
+        });
+        ASSERT_EQ(manager->RefreshSimState(1), TELEPHONY_ERR_SUCCESS);
+        present = false;
+        ASSERT_EQ(manager->HasSimCard(1, present), TELEPHONY_ERR_SUCCESS);
+        ASSERT_FALSE(present);
+        const auto removed = manager->UnlockPuk(1, "2468", "12345678", response);
+        EXPECT_EQ(removed, TELEPHONY_ERR_NO_SIM_CARD);
+        RecordProperty("removed", removed);
+        EXPECT_TRUE(manager->Stop()); VerifyStopped(s, manager, baseline);
+    });
 }
 TEST(ShutdownContract, DRepeatedStop)
 {

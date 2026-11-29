@@ -3277,7 +3277,7 @@ public:
         const std::u16string &newPin) override
     {
         pukCommands.push_back({ticket, puk, newPin});
-        return true;
+        return acceptPukCommands;
     }
     CardCommandEvidence Reply(size_t index, PinReplyStatus status, int32_t remaining) const
     {
@@ -3289,6 +3289,7 @@ public:
     }
     std::vector<std::pair<CardCommandTicket, std::u16string>> commands;
     std::vector<PukCommand> pukCommands;
+    bool acceptPukCommands {true};
     std::function<void(const CardCommandEvidence &)> onSubmit;
 private:
     static CardCommandEvidence ReplyFor(const CardCommandTicket &ticket, PinReplyStatus status, int32_t remaining)
@@ -3435,6 +3436,43 @@ TEST(AF2UnlockPuk, ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDevic
     EXPECT_EQ(fixture.host->results.size(), 3u);
     EXPECT_TRUE(fixture.host->changed.empty());
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+TEST(AF2UnlockPuk, CharacterizesUnobservedRemovedAndUnavailableDevice)
+{
+    using namespace OHOS::Telephony;
+    PinFixture fixture;
+    const auto &module = fixture.live.module;
+    const auto request = [&](uint64_t callback) {
+        EXPECT_EQ(module->UnlockPuk(1, u"2468", u"12345678", {7}, {callback}), 0);
+        fixture.host->RunNext();
+        const auto &result = fixture.host->results.at(callback - 41);
+        EXPECT_EQ(result.callback, callback);
+        EXPECT_FALSE(result.unlockResult);
+        return result.status;
+    };
+
+    const auto unobserved = request(41);
+    EXPECT_EQ(unobserved, TELEPHONY_ERR_LOCAL_PTR_NULL);
+    EXPECT_TRUE(fixture.io->pukCommands.empty());
+    const auto application = fixture.ObserveLocked({1});
+    ASSERT_TRUE(application);
+
+    fixture.io->acceptPukCommands = false;
+    const auto unavailable = request(42);
+    EXPECT_EQ(unavailable, TELEPHONY_ERR_RIL_CMD_FAIL);
+    ASSERT_EQ(fixture.io->pukCommands.size(), 1u);
+    EXPECT_EQ(fixture.io->pukCommands.front().ticket.session, *application);
+
+    ASSERT_TRUE(module->InvalidateVerifiedCard(*application));
+    EXPECT_FALSE(module->ReadLockState(*application));
+    const auto removed = request(43);
+    EXPECT_EQ(removed, TELEPHONY_ERR_LOCAL_PTR_NULL);
+    EXPECT_EQ(fixture.io->pukCommands.size(), 1u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    RecordProperty("unobserved", unobserved);
+    RecordProperty("removed", removed);
+    RecordProperty("device_unavailable", unavailable);
 }
 
 TEST(AF2CardComposition, PinAndEfUseSharedResourceAndOriginalRequestNamespace)
