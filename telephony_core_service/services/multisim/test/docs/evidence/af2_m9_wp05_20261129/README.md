@@ -3,8 +3,8 @@
 ## Candidate
 
 - Integration branch: `integration/af2-m9-wp05`
-- Final integration candidate before documentation handoff:
-  `7cc9400fbcd07fa9171c2fabe1eef00ef5d74843`
+- Final integration candidate with evidence handoff:
+  `92604e0d2fa416942990b9405f730848e4420a70`
 - Input main: `fec9db65b4f9175a63c660c4ed1435a500305a16`
 - WP-02: `e4355e2d665286da41322cd305d7e3212efbfff4`
 - WP-03: `86eac9a8095615dce3f4356afd3262a49666438a`

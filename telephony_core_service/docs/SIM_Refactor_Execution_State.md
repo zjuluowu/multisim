@@ -539,7 +539,9 @@ WP-04 成果继续保留独立分支，未合入 main；WP-02～04 尚未进入 
 WP-02 `e4355e2d665286da41322cd305d7e3212efbfff4`、
 WP-03 `86eac9a8095615dce3f4356afd3262a49666438a` 和
 WP-04 `927466b8c62875db58588b238f434d0def62c0a7`。
-最终候选提交为 `7cc9400fbcd07fa9171c2fabe1eef00ef5d74843`。
+候选提交为 `92604e0d2fa416942990b9405f730848e4420a70`；
+生产候选修正之前的精确验证锚点为
+`7cc9400fbcd07fa9171c2fabe1eef00ef5d74843`。
 
 Production PUK/IMSI/ICCID/B/C1 的公共 `CardCommandKind`、EF Records、
 SIM module assembly、compatibility completion 和测试共享 Scenario 已在
