@@ -420,6 +420,41 @@ R 的未知 Owner 投递保留原收据及未投批次，待平台确认静止�
 执行 WP-02～04，随后合入、重跑双端 CD、全量、sanitizer、负控与独立反审。上一候选的 sanitizer 仍按其原范围记录。
 产品门禁、GUI_NOT_RUN 和 WU 切换条件继续各自验收。
 
+<a id="af2-m9-branch-convergence"></a>
+
+**M9 Branch Convergence 检查点（2026-11-29）。** 收敛前 main 与 origin/main 均为
+`996300e3b27a634f1a22e4e695181d22bd41c770`。从该 SHA 创建
+`integration/af2-m9-branch-convergence`，检查全部本地/`origin` 历史 ref、
+19 个已注册 Worktree、D05 bundle 和当前源码闭包。未发现可直接进入主线的已完成、
+已验证且 main 缺失的生产提交；本轮不合入 D05，也不修改 Golden、Oracle 或 Legacy
+生产路径。`1dabd6f1e` 的 D00/CD-04 和 `996300e3` 的 R/H/T 原收据修复已由
+ancestor、源码差异和原始定点证据确认进入 main。
+
+UnlockPuk `c1914548c654588498628edef19a4c2667430ab3`（Legacy 4/4、
+Target 3/3）与 IMSI `8a4af0e7be8de20544da3a2afafe47b4b702d8d7`
+（Legacy 1/1、Target 4/4）继续分别保留在
+`work/af2-m9-d05-*-recovery-20261128`，等待 WP-02、WP-03 兼容补充、WP-04
+共用场景及 WP-05 组合后合入。G2a 旧生产 checkpoint `728ad77ed4c723efbb5cb1baf7b3f10bb9830240`
+保留为替代历史，不再 cherry-pick；必要闭包已转为 Host 只读参考实现。
+G2a B+、sim guard、目录评审及恢复分支 TIP 均是 main 祖先。
+
+D05 bundle 位于 `/mnt/e/sim-m9-recovery-20261128/d05-independent-20261129.bundle`，
+SHA-256 `d04cecfd25111d9e320ec713e10e85239061199b4a143fc32028a7b36bc12bde`，
+`git bundle verify` 为 okay；PUK/IMSI 活跃 Worktree 均干净并位于同一持久根。
+11 个失效 `/tmp` Worktree 注册仅是不可用磁盘目录，其 TIP 仍有 ref 或 main 祖先
+可恢复，未执行 prune。
+
+文档门禁：`git diff --check`、188 个本地 Markdown 链接目标及
+`check_test_integrity.py` 通过；导航中链接、负控、Build/Launch 与 runner
+用例 5/5。完整导航入口仍保留一个既有源码清单 FAIL：当前 111 个模块文件/109 个
+C++ 单元（扣除测试既定 5 项后 106/104），详细设计登记值仍为 91/旧计数，
+本轮仅文档收敛且不篡改权威设计或扩大修复范围。
+
+收敛后的工程报告提交和其后的最终 origin/main SHA 在发布阶段核实并回写；状态不能
+以未产生的自身提交 SHA 自引用。本检查点不改变 M9 的 Host/product 验收边界，
+不将 D05 标记完成，不宣告 Architecture Ready。完整分类、文件边界、恢复表、
+原始证据和下一阶段入口见[分支收敛报告](AF2_M9_Branch_Convergence_Report_20261129.md)。
+
 <a id="af1-signoff-validation"></a>
 
 ### 签收同步检查（2026-11-24）
