@@ -95,4 +95,4 @@ DoD：Oracle审核、host产品链接证据、合法边界输入、有效负向�
 M-2PSIM；2卡/Ready/局部操作/隔离（待确认）。状态BLOCKED，自动化=false，未执行。扩展条件：host方案已批准、GoogleTest已固定；待补匹配平台协议/运行闭包、产品拓扑核实、业务Oracle确认。A另在设备验证；C只有真实采集后才可标已记录。
 
 
-Linux目标修订：无实体设备；GoogleMock仅替换RIL/DataShare/事件/StateRegistry等外部边界。初始化依赖实测编译阻塞见 [依赖闭包审计](../initialization_closure.md)。服务入口SIM-B-001仍独立BLOCKED。
+Linux目标修订：无实体设备；GoogleMock仅替换RIL/DataShare/事件/StateRegistry等外部边界。初始化依赖实测编译阻塞见 [依赖闭包审计](../../../../../../docs/reference_archive/test_engineering/host/initialization_closure.md)。服务入口SIM-B-001仍独立BLOCKED。

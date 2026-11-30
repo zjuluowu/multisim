@@ -52,4 +52,4 @@ N/A：单槽配置且未创建卡状态；本例不证明双卡隔离，原双�
 新M-CAPACITY：配置单槽/只读/无RIL，AUTOMATED / 正常执行PASS；原五条保持BLOCKED。本例不覆盖0卡/1卡/2卡，只覆盖配置槽容量。扩展需重新设计/Oracle审查。
 
 
-当前更新：Linux 场景通过固定版本 GoogleMock 构造外部参数边界，生产目标不变；详见 [Linux GoogleMock 方案](../linux_gmock_scenarios.md)。早期手写桩描述属于历史记录。原五条业务场景仍 BLOCKED。
+当前更新：Linux 场景通过固定版本 GoogleMock 构造外部参数边界，生产目标不变；详见 [Linux GoogleMock 方案](../../../../../../docs/reference_archive/test_engineering/host/linux_gmock_scenarios.md)。早期手写桩描述属于历史记录。原五条业务场景仍 BLOCKED。

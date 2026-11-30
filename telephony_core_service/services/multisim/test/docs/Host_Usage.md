@@ -26,7 +26,7 @@ profile 环境。正式回归和验收继续使用 `.host-out` Verify 配置，�
 Developer 产物代替。未修改热路径的 TestMate 等价链路约 P50 1.01 秒、
 P90 1.24 秒；普通生产 CPP 修改仍受 `/mnt/e` 读源及 Gold 链接影响。
 详细分解见
-[专项报告收尾章节](SIM_Host_Development_Efficiency_Optimization_Report.md#收尾异步屏障与-developer-构建)。
+[专项报告收尾章节](../../../../docs/reference_archive/test_engineering/SIM_Host_Development_Efficiency_Optimization_Report.md#收尾异步屏障与-developer-构建)。
 
 TestMate 在 Run 和 Debug 前执行该程序的任务。任务退出非零时操作中止，构建日志位于任务输出所指向的报告目录。每例使用单独进程及 `%p` profile。Legacy 的真实 Primary 和 Bootstrap 日常使用双槽、single-active 模型。需要双激活 C0 时选择 **SIM Legacy C0 (dual active)** 启动配置。调试启动默认使用本机 DWARF，关闭 LLDB 外部符号查询以避开网络等待。Target 常规 Debug 使用 DWARF，遇到优化后不可见的变量或内联函数时选择 **SIM Target (step-through)**，使用独立的 `${HOME}/.cache/multisim/host/debug/build` 目录。
 
@@ -64,7 +64,7 @@ C0 主卡单例的旧实现析构/ICCID注销问题已修复，资源清理断�
 | Verify / CI (Legacy admission) | Legacy 业务覆盖清单、完整依赖校验、架构与技术检查、真实执行审计、Mutation、Profile Safety 及 CI 准入 |
 | Verify Target Host | Target 全量、完整依赖校验、架构与技术检查及 Target 真实执行审计 |
 
-报告默认在 `.host-out/results`。完整架构检查要求仓外执行，入口会按需准备临时目录并将结果保存在本次报告的 `architecture/`。历史失败签名固定，五个已解决条目必须通过。CLI 的 `run --backend both` 默认执行全部已支持的冻结差分场景，`--filter <Scenario ID>` 选择其中一个。Windows 自动化的前台焦点检查阻止了 GUI 采样。已通过 CLI 核对默认构建目录的八个程序和源码位置。当前性能及完整验证见 [专项报告](SIM_Host_Development_Efficiency_Optimization_Report.md)。
+报告默认在 `.host-out/results`。完整架构检查要求仓外执行，入口会按需准备临时目录并将结果保存在本次报告的 `architecture/`。历史失败签名固定，五个已解决条目必须通过。CLI 的 `run --backend both` 默认执行全部已支持的冻结差分场景，`--filter <Scenario ID>` 选择其中一个。Windows 自动化的前台焦点检查阻止了 GUI 采样。已通过 CLI 核对默认构建目录的八个程序和源码位置。当前性能及完整验证见 [专项报告](../../../../docs/reference_archive/test_engineering/SIM_Host_Development_Efficiency_Optimization_Report.md)。
 
 `Run Selected Test` 只要求用例名，在命令行可用 `--backend` 与 `--target` 明确选择。批处理 `Debug Selected Test (LLDB evidence)` 还需要函数断点符号，会在命中后记录调用栈并继续运行。交互单步使用 Testing 面板的 **Debug Test**。CLI 默认每次执行增量检查；`--no-incremental-build` 显式选择已有 ELF。完整门禁始终验证内容和构建。
 
@@ -178,7 +178,7 @@ M2 的 `AF2Discovery.LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance` 继�
 
 ## AF-2 M3 从兼容主卡入口单步
 
-在 WSL 中选择 `AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry` 调试。该用例先发现两张实体卡，再调用 `SimModule::SetPrimarySlotId(1, caller)`。沿 `LegacySimFacade::SetPrimarySlotId`、`AssignmentService::RunTrackedPrimaryParameters`、`AssignmentStoreAdapter::WriteC0Parameter`、`LegacyCompletion::CompleteLegacyInt` 观察兼容检查、目标资格、原步、逐键写入和同步取值。查看 `ReadAssignment()` 的 Primary/Data 投影及 `StopAcceptingAndDrain()`。[M3 主卡调试对照](M3_Primary_Debug.md)
+在 WSL 中选择 `AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry` 调试。该用例先发现两张实体卡，再调用 `SimModule::SetPrimarySlotId(1, caller)`。沿 `LegacySimFacade::SetPrimarySlotId`、`AssignmentService::RunTrackedPrimaryParameters`、`AssignmentStoreAdapter::WriteC0Parameter`、`LegacyCompletion::CompleteLegacyInt` 观察兼容检查、目标资格、原步、逐键写入和同步取值。查看 `ReadAssignment()` 的 Primary/Data 投影及 `StopAcceptingAndDrain()`。[M3 主卡调试对照](../../../../docs/reference_archive/test_engineering/af2/M3_Primary_Debug.md)
 
 正式 Host 专用 B 可用 `AF2Primary.FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns` 进入生产代码。选择 Target 单步构建，在 `AssignmentService::SubmitRadioOutsideCommit` 设置断点，跟踪平台验证的成员和路由、原发令票、同步回包和原 Store 写。异步等待、并发 Voice、未决 Store 和关闭用例共用同一模块装配。[正式 B 入口和实测](evidence/af2_m9_d01_formal_b_20261127/README.md)
 
@@ -188,18 +188,21 @@ M2 的 `AF2Discovery.LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance` 继�
 结束通知中的重入，运行 `AF2Primary.FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion`。两个用例的整轮证据
 由受控 Host 适配器提供，RIL/HDI 的真实整轮证明仍通过产品门禁验证。
 
-独立默认数据卡的单例、写权和 LLDB 断点见 [M4 开发与调试](M4_Default_Data_Debug.md)。
+独立默认数据卡的单例、写权和 LLDB 断点见 [M4 开发与调试](../../../../docs/reference_archive/test_engineering/af2/M4_Default_Data_Debug.md)。
 
-默认 Voice、SMS 和四角色组合的单例、断点及 Provider 契约见 [M5 开发与调试](M5_Voice_SMS_Debug.md)。
+默认 Voice、SMS 和四角色组合的单例、断点及 Provider 契约见 [M5 开发与调试](../../../../docs/reference_archive/test_engineering/af2/M5_Voice_SMS_Debug.md)。
 
-账户名称、ICCID 标签、四角色组合的单例及正式调用路径见 [M6 账户资料开发与调试](M6_Account_Metadata_Debug.md)。
+账户名称、ICCID 标签、四角色组合的单例及正式调用路径见 [M6 账户资料开发与调试](../../../../docs/reference_archive/test_engineering/af2/M6_Account_Metadata_Debug.md)。
 
-IMS Preference 的 Provider 直读、原码透传与换卡单步用例见 [M7A 开发与调试](M7A_Ims_Preference_Debug.md)。
+IMS Preference 的 Provider 直读、原码透传与换卡单步用例见 [M7A 开发与调试](../../../../docs/reference_archive/test_engineering/af2/M7A_Ims_Preference_Debug.md)。
 
-SIM 号码的异步队列、卡会话、资源租约及账户回写单步见 [M7B 号码开发与调试](M7B_Show_Number_Debug.md)。
+SIM 号码的异步队列、卡会话、资源租约及账户回写单步见 [M7B 号码开发与调试](../../../../docs/reference_archive/test_engineering/af2/M7B_Show_Number_Debug.md)。
 
-账户初次恢复、Current/Historical 刷新、字段保护及 A 的整组回执见 [M8 账户加载与 Reload 调试](M8_Account_Reload_Debug.md)。
+账户初次恢复、Current/Historical 刷新、字段保护及 A 的整组回执见 [M8 账户加载与 Reload 调试](../../../../docs/reference_archive/test_engineering/af2/M8_Account_Reload_Debug.md)。
 
+
+<a id="host-card-security-iccid-ef"></a>
+<a id="调试卡安全和-iccid-ef"></a>
 
 ## 调试卡安全、ICCID 和独立 EF
 

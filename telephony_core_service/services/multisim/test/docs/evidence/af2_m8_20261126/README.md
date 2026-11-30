@@ -21,7 +21,7 @@
 退出 0。LLDB 运行单独关闭泄漏检测，ASan 回归仍启用泄漏检测。
 [命令](reload-final.lldb) · [原始日志](lldb-final.log.gz)
 
-[开发及断点说明](../../M8_Account_Reload_Debug.md)
+[开发及断点说明](../../../../../../docs/reference_archive/test_engineering/af2/M8_Account_Reload_Debug.md)
 
 产品适配、硬件及生产迁移继续按原门禁。VS Code GUI 人工未验收。
 

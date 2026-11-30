@@ -8,9 +8,9 @@
 
 ## 任务入口与依据
 
-[开发文档入口](docs/README.md)维护文档职责、阅读路径和冲突处理规则。先查[唯一执行状态](docs/SIM_Refactor_Execution_State.md#current-status)，再按本批授权选择工作。实际修改涉及既有行为时，以已发布或批准的契约为约束，按固定代码和证据复验。
+[开发文档入口](docs/README.md)维护文档职责、阅读路径和冲突处理规则。先查[唯一执行状态](docs/SIM_Refactor_Execution_State.md#current-status)，再读[架构快速指南](docs/SIM_Architecture_Quick_Guide.md)，按本批授权选择工作。实际修改涉及既有行为时，以已发布或批准的契约为约束，按固定代码和证据复验。
 
-后续 AF-2/AF-3 切片直接继承 [CD-01～CD-04](docs/AF2_Compatibility_Decisions_Approved_20261126.md#inheritance)。
+后续 AF-2/AF-3 切片直接继承 [CD-01～CD-04](docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md#inheritance)。
 保持独立回归，按原门禁验证产品桥和外部调用者适配。后续 Host 开发沿用已有批准，兼容缺陷登记和新变更按该记录的范围判定。
 
 ## 恢复与任务选择
@@ -23,9 +23,9 @@
 
 ## 源码组织与状态责任
 
-当前一级目录由[目录设计方案](docs/SIM重构代码目录结构设计方案.md)确定为五组；历史B+六组不再作为新增代码落点。逐文件归属、临时接缝和GN对照见[本批迁移记录](docs/SIM_Directory_Migration_20261112.md)。
+当前一级目录由[目录设计方案](docs/reference_archive/architecture/SIM重构代码目录结构设计方案.md)确定为五组；日常开发先查[架构快速指南](docs/SIM_Architecture_Quick_Guide.md)。历史B+六组不再作为新增代码落点。逐文件归属、临时接缝和GN对照见[本批迁移记录](docs/reference_archive/migration/SIM_Directory_Migration_20261112.md)。
 
-新增文件先确定业务事实 Owner，使用目标主设计约束职责与依赖，再按[源码详细设计 §3～4](docs/SIM_Multisim_Source_Architecture_Detailed_Design.md#source-tree)确定文件和逻辑 target。构建依赖使用现有精确 public、visibility 和 DAG，业务适配器跟随所属 Owner。CardRuntime 剩余设备职责及其迁移条件见详细设计。
+新增文件先确定业务事实 Owner，使用目标主设计约束职责与依赖，再按[源码详细设计 §3～4](docs/reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#source-tree)确定文件和逻辑 target。构建依赖使用现有精确 public、visibility 和 DAG，业务适配器跟随所属 Owner。CardRuntime 剩余设备职责及其迁移条件见详细设计。
 
 ## 生产迁移与关键不变量
 

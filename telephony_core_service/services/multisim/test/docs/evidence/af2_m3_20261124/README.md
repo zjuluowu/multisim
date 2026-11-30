@@ -19,4 +19,4 @@ Target LLDB 使用已有宿主调试构建目录 `/tmp/af2-m2/lldb-readable`，�
 
 VS Code 图形界面、产品参数原操作供证、真实权限/通知服务、设备及生产切换属于各自的后续验收。正式兼容入口走宿主 testonly 装配。Golden、Oracle、生产写权及 B/C1 产品门禁沿用原输入。
 
-[逐例结果与输入摘要](results.json) · [原始日志与调试脚本](raw-logs.tar.gz) · [重构前后调试](../../M3_Primary_Debug.md)
+[逐例结果与输入摘要](results.json) · [原始日志与调试脚本](raw-logs.tar.gz) · [重构前后调试](../../../../../../docs/reference_archive/test_engineering/af2/M3_Primary_Debug.md)

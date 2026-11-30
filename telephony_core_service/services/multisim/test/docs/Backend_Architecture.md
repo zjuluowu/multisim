@@ -3,12 +3,12 @@
 AF-2 M4 独立默认数据卡走正式 SimModule、实时卡发现和真实 AssignmentStoreAdapter。
 Primary 与 Data 共用 Data 槽及订阅投影、参数证据和写权。差分用例
 `SIM027-LEGACY-DATA-INDEPENDENT-DUAL-PRIMARY0` 核对两边实测的写入、通知顺序和身份关系。
-[业务链路与调试](M4_Default_Data_Debug.md)
+[业务链路与调试](../../../../docs/reference_archive/test_engineering/af2/M4_Default_Data_Debug.md)
 
 
 ## Host 开发执行路径
 
-Host 使用 [统一入口](../scripts/test.py)。已知 ELF 时按所属后端和目标增量检查。精确 CLI 用例由当前 GN 编译数据库和测试声明缩小候选范围，再由所属 ELF 的 GoogleTest 枚举确认。Scenario ID 仍由 [能力矩阵](../config/backend_capabilities.json)映射。源码定位验证由 `editor` 负责，日常 Run/Debug 和完整验证入口见 [Host 使用说明](Host_Usage.md)。本轮实测及构建图见 [开发效率报告](SIM_Host_Development_Efficiency_Optimization_Report.md)。
+Host 使用 [统一入口](../scripts/test.py)。已知 ELF 时按所属后端和目标增量检查。精确 CLI 用例由当前 GN 编译数据库和测试声明缩小候选范围，再由所属 ELF 的 GoogleTest 枚举确认。Scenario ID 仍由 [能力矩阵](../config/backend_capabilities.json)映射。源码定位验证由 `editor` 负责，日常 Run/Debug 和完整验证入口见 [Host 使用说明](Host_Usage.md)。本轮实测及构建图见 [开发效率报告](../../../../docs/reference_archive/test_engineering/SIM_Host_Development_Efficiency_Optimization_Report.md)。
 
 
 ## 阶段二现状（基于 bcb7ff742）
@@ -45,10 +45,10 @@ Host 使用 [统一入口](../scripts/test.py)。已知 ELF 时按所属后端�
 
 | 决策 | Legacy 冻结或证据范围 | Target 独立回归 | 共同场景 |
 |---|---|---|---|
-| [CD-01](../../../../docs/AF2_Compatibility_Decisions_Approved_20261126.md#cd-01) | 未知 ICCID 的 Provider 无匹配成功 | 拒绝未知 ICCID 且无写入。已知历史账户仍可写 | `SIM023-LEGACY-ACCOUNT-METADATA-DUAL` |
-| [CD-02](../../../../docs/AF2_Compatibility_Decisions_Approved_20261126.md#cd-02) | 单激活空槽对空 ICCID 发读写 | 空 Binding 保存 `-1`、查询 `(-1, -1)`，零 Provider 调用 | `SIM024-LEGACY-IMS-PREFERENCE-BOUND` |
-| [CD-03](../../../../docs/AF2_Compatibility_Decisions_Approved_20261126.md#cd-03) | Legacy 在写库时解析槽由源码核实。换卡交错未复现 | 执行点、换卡、字段版本、独立回写和晚证据分别检查 | `SIM023-LEGACY-SHOW-NUMBER-AFTER-CARD-FAILURE` |
-| [CD-04](../../../../docs/AF2_Compatibility_Decisions_Approved_20261126.md#cd-04) | 41、49 在 Historical 遗漏，Current 仍可读活动账户 | 保留稀疏持久标识、两视图独立刷新及行序变化 | 连续 ID Reload 双端共用断言。稀疏差异独立于冻结 Oracle |
+| [CD-01](../../../../docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md#cd-01) | 未知 ICCID 的 Provider 无匹配成功 | 拒绝未知 ICCID 且无写入。已知历史账户仍可写 | `SIM023-LEGACY-ACCOUNT-METADATA-DUAL` |
+| [CD-02](../../../../docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md#cd-02) | 单激活空槽对空 ICCID 发读写 | 空 Binding 保存 `-1`、查询 `(-1, -1)`，零 Provider 调用 | `SIM024-LEGACY-IMS-PREFERENCE-BOUND` |
+| [CD-03](../../../../docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md#cd-03) | Legacy 在写库时解析槽由源码核实。换卡交错未复现 | 执行点、换卡、字段版本、独立回写和晚证据分别检查 | `SIM023-LEGACY-SHOW-NUMBER-AFTER-CARD-FAILURE` |
+| [CD-04](../../../../docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md#cd-04) | 41、49 在 Historical 遗漏，Current 仍可读活动账户 | 保留稀疏持久标识、两视图独立刷新及行序变化 | 连续 ID Reload 双端共用断言。稀疏差异独立于冻结 Oracle |
 
 [独立测试契约](../config/approved_compatibility_contracts.json)登记各自 GTest 和初始化模型。原生设备与 Provider 因果、产品调用者适配等继续按各自门禁验收。
 

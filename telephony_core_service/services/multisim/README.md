@@ -1,8 +1,14 @@
 # 多 SIM 源码导航
 
-AF-2 M9 的构建、样板和架构基础交付状态见[开发指导 v2.2](../../docs/SIM_Global_Code_Migration_and_Test_Plan_v2.2.md)。
+AF-2 M9 已达到 Host Architecture Ready。日常入口见
+[架构快速指南](../../docs/SIM_Architecture_Quick_Guide.md)、[开发与测试指导](../../docs/SIM_Development_Guide.md)
+和[唯一执行状态](../../docs/SIM_Refactor_Execution_State.md#current-status)。
 
-从[开发文档入口](../../docs/README.md)找到设计和迁移路径。下图按[五组目录方案](../../docs/SIM重构代码目录结构设计方案.md)导航。逐文件与 GN 归属见[源码详细设计](../../docs/SIM_Multisim_Source_Architecture_Detailed_Design.md#source-tree)，实施和产品门禁见[执行状态](../../docs/SIM_Refactor_Execution_State.md#current-status)。
+从[开发文档入口](../../docs/README.md)找到设计和迁移路径。下图按
+[五组目录方案](../../docs/reference_archive/architecture/SIM重构代码目录结构设计方案.md)
+导航。逐文件与 GN 归属见
+[源码详细设计](../../docs/reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#source-tree)，
+实施和产品门禁见[执行状态](../../docs/SIM_Refactor_Execution_State.md#current-status)。
 
 ```text
 multisim/
@@ -50,4 +56,7 @@ python3 -B telephony_core_service/services/multisim/test/cases/architecture/test
 
 构建和验证入口、可执行场景及 Oracle 索引见[测试导航](test/README.md)。各批测试范围与证据见[执行状态](../../docs/SIM_Refactor_Execution_State.md#current-status)。
 
-跨形态设计约束见[主设计§3.2.1/10.4/17.4](../../docs/SIM_Target_Architecture_Design_v1.2.md)；端点/会话/绑定、能力/可达/可见/角色资格分别表达。这些新增约束仍为提案，不从目录或类型存在推断动态恢复与三/四卡业务已实现。
+跨形态设计约束见
+[主设计§3.2.1/10.4/17.4](../../docs/reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md)；
+端点/会话/绑定、能力/可达/可见/角色资格分别表达。未批准的跨形态提案不因
+目录或类型存在而被推定为动态恢复、三/四卡或产品能力已实现。

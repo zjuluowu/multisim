@@ -1,8 +1,8 @@
 # Architecture Ready D00 实施证据
 
 输入 main 与 origin/main 为 `9615088e8d006efaca071c61a490e427c6232e60`。恢复检查通过。
-[现行架构决策](../../../../../../docs/SIM_Target_Architecture_Design_v1.2.md#architecture-ready-decisions)及
-[CD-04](../../../../../../docs/AF2_Compatibility_Decisions_Approved_20261126.md#cd-04)已生效。
+[现行架构决策](../../../../../../docs/reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#architecture-ready-decisions)及
+[CD-04](../../../../../../docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md#cd-04)已生效。
 
 | 验证 | 结果 |
 |---|---|

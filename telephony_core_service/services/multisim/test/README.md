@@ -1,6 +1,6 @@
 # SIM 业务测试
 
-新建 Target 专属测试 CPP 可放在 `cases/target/`。下一次 Host 构建自动更新 GN 源表。可移植业务序列从 `cases/shared/` 复用，两个后端保持独立装配。参见 [M9 架构基础记录](../../../docs/AF2_M9_Developer_Handoff_Acceptance_Report.md)。
+新建 Target 专属测试 CPP 可放在 `cases/target/`。下一次 Host 构建自动更新 GN 源表。可移植业务序列从 `cases/shared/` 复用，两个后端保持独立装配。参见 [M9 架构基础记录](../../../docs/reference_archive/milestones/AF2_M9_Developer_Handoff_Acceptance_Report.md)。
 
 ## Legacy / Target 双后端
 
@@ -56,9 +56,9 @@ python3 -B "$TEST/scripts/test.py" all --backend legacy --ci
 
 只读业务参考 cases/query_test.cpp，不要求双卡或 HIL。设备变更才按需检查资源、权限与安全恢复；缺能力是 BLOCKED/UNSUPPORTED。Host 与原生组件目标共用同一源清单，运行中服务的 SA/IPC 目标单独验证。原生调度使用 `test.py device --ohos-root <完整产品树>`，已有原生程序用 `--device-binary`；控制资源用私有 --resource-file。当前产品树/工具链/设备阻塞见验收记录。
 
-每个运行目录保存 `result.json`、单例 XML、日志、退出码和计时。精确单例的默认开发报告保存 ELF 文件身份；`--full-evidence` 额外计算 ELF 和源码内容哈希。完整回归、双后端对比及 CI 保留完整内容证据。已发布的业务结果和本次开发效率实测分别见 [唯一执行状态](../../../docs/SIM_Refactor_Execution_State.md)及[专项报告](docs/SIM_Host_Development_Efficiency_Optimization_Report.md)。
+每个运行目录保存 `result.json`、单例 XML、日志、退出码和计时。精确单例的默认开发报告保存 ELF 文件身份；`--full-evidence` 额外计算 ELF 和源码内容哈希。完整回归、双后端对比及 CI 保留完整内容证据。已发布的业务结果和本次开发效率实测分别见 [唯一执行状态](../../../docs/SIM_Refactor_Execution_State.md)及[专项报告](../../../docs/reference_archive/test_engineering/SIM_Host_Development_Efficiency_Optimization_Report.md)。
 
-[完整依赖审计、前后对比、原始证据与设备限制](docs/Full_Replacement.md)。
+[完整依赖审计、前后对比、原始证据与设备限制](../../../docs/reference_archive/test_engineering/Full_Replacement.md)。
 
 Testing 面板首次准备使用 `test.py editor`（VS Code 任务 `Prepare Testing Panel`）；源码定位及断点操作见[Host 使用说明](docs/Host_Usage.md#testing-面板源码定位和断点)。
 

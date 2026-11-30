@@ -3,7 +3,7 @@
 2026-11-26 专项以本地及远端 main `cd0330c51aafb9c9697ff560c9008268a5a98039` 为输入，
 对提交于 `48532820eb61653cdf3dc1b2349843d9990bbb19` 的裁决同步改动执行。各 Host
 报告在命令启动时记录 Git HEAD，构建从包含本轮测试改动的工作区读取源码。
-[正式裁决](../../../../../../docs/AF2_Compatibility_Decisions_Approved_20261126.md)
+[正式裁决](../../../../../../docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md)
 
 | 验证 | 本轮结果 |
 | --- | --- |
