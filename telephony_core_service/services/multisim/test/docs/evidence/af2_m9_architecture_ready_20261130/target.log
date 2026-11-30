@@ -1,0 +1,14 @@
+host-build: PASS
+target-sim_test_target_host: PASS
+target-show-number-execution: PASS
+target-ims-preference-execution: PASS
+target-account-metadata-execution: PASS
+target-voice-sms-execution: PASS
+target-data-execution: PASS
+target-sim_test_target_host-execution: PASS
+target-sim_test_target_host-topology-execution: PASS
+target-sim_test_target_host-primary-b-execution: PASS
+integrity: PASS
+architecture: PASS
+technical: PASS
+Report: /mnt/e/github/multisim/telephony_core_service/services/multisim/test/docs/evidence/af2_m9_architecture_ready_20261130/target/sim-o1nms3g3/result.json

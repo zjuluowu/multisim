@@ -1,5 +1,38 @@
 # AF-2 M9 架构基础交付验收记录
 
+## Architecture Ready 里程碑结论
+
+**状态：`AF2_M9_ARCHITECTURE_READY`。** 固定候选为
+`c2480eb29b18ec8a214096f9ad120f80e2715a4d`。D06 独立反审未发现
+`ARCHITECTURE_BLOCKER`；H01～H10 的 Host 技术条件已经具备同候选源码和运行
+证据。普通开发人员可按
+[v2.3 开发指导](SIM_Global_Code_Migration_and_Test_Plan_v2.3.md) 从稳定架构继续领取
+32 个业务子包。该结论不表示产品 Provider、RIL/HDI、Core/SA/IPC、设备、SO/ABI
+或 WU-01～WU-09 已验收，也不改变正式产品仍使用 Legacy 的事实。
+
+| Gate | 最终状态 | 源码与运行证据 | 独立反审 / 剩余事项 |
+| --- | --- | --- | --- |
+| H01 | PASS | 正式 `CreateCoreSimModule`、T/A/O/R/C/I/H 单图、B/C1 正式入口；Target 281/281 | 唯一写权及成员来源无 blocker；产品装配独立 |
+| H02 | PASS | 原票、Session/route/fence、资源、Store/Owner receipt、Refresh、双遍 Stop/Drain、跨实例 | 无 premature Drain/resource 或 late evidence blocker |
+| H03 | PASS | 发现、查询/资料、偏好、四角色、B/C1、Show Number、PIN、EF/ICCID、Reload；PUK/IMSI 扩展 | 都通过正式生产 Host 路径，不再依赖测试替身创建业务状态 |
+| H04 | PASS（Host） | Legacy/Target 独立 Host archive/ELF、30 个 Target Host CPP、7 个逻辑 GN CPP、遗漏负控 | 原生 OHOS 生产链接是产品门禁 |
+| H05 | PASS（契约边界） | 12 个冻结 Oracle、2 个额外共同语义、14 个已审定共同语义；Both 24/24、Oracle 差异 0 | 不宣称所有历史测试共体或全部 B/C1/ICCID 体共享；更广去重是非阻塞改进 |
+| H06 | PASS（M9 范围） | CLI/editor/precise debug/源码定位；Legacy 152/152、Target 281/281；架构负责人确认指定 GUI C0 场景 | 仅登记该 GUI 场景，不推定其他 GUI/设备场景 |
+| H07 | PASS | GN/migration/architecture/integrity、运行时 mutation、执行审计、N01～N11 对应反例证据 | D06 无 blocker；负控必须失败且恢复通过 |
+| H08 | PASS | 62 SIM、9 WU、32 P；109 文件 14,088/11,176 行；19,050 LOC/294 用例中心预算 | 范围及 ±25% 假设公开；未宣称历史测试已全部语义去重 |
+| H09 | PASS（边界） | 产品责任、未切换 WU、Provider/RIL/HDI/设备/ABI/SA/HIL 清单明确 | 全部为 PRODUCT_GATE，不妨碍 Host 开发 |
+| H10 | PASS（Host） | PUK 与 IMSI 独立分支已合入同一图，Target/Legacy/组合验证通过 | 业务错误码之外的产品扩展另行验收 |
+
+同候选最终执行为 Legacy 152/152、CI Admission PASS、Target 281/281、
+Both 24/24、Oracle differences=0。Target ASan/TSan 16/16 采用相关源码和执行
+输入未变化的有效保留证据；Legacy ASan 保留既有 Host FFRT/符号闭包
+BLOCKED，不冒充 PASS。静态、GN、migration、integrity、editor、mutation、
+production execution audit 和 `git diff --check` 均通过。
+
+证据、H08 清单、最终 62/9/32 台账及
+[D06 独立反审](../services/multisim/test/docs/evidence/af2_m9_architecture_ready_20261130/d06-independent-review.md)
+已归档。
+
 **实施检查点。** 输入 `bf7d0c689f7e12320c864a6866a2c8d92d0bd660`。
 初次 Radio／工程成果为 `7264a3940595fa206c61583315338caae4ba269b`。
 主体回归和目录实测候选为 `b6f6c25eed8b690da53f5b86ef3e7883cbe46916`。
@@ -97,18 +130,19 @@ LoadSession 资格逻辑仍待实际 EF 路径消费。遗漏源码负控另复�
 
 | 检查 | Host 完成条件 | 当前证据 |
 |---|---|---|
-| H01 | 正式 SimModule 对象图、核心职责和唯一写权，包括 B/C1、真实成员及锁外交接 | PARTIAL，正式 B/C1 两期限、原整轮物理资源、后台重试和混合图已实测；同一最终候选待复验 |
-| H02 | 卡应用会话、公共请求与资源、Refresh、关闭收据和跨实例重建 | PARTIAL，正式 PIN、MSISDN、透明 EF 共用传输。字段 Refresh、整轮未应用恢复、两遍逐项收据、跨实例重建及 COMPLETE 先于超时的 Owner 交错已实测。独立扩展合入后复核最终候选 |
-| H03 | 九类样板通过正式生产入口执行 | PARTIAL，正式 B/C1、UnlockPin、透明 ICCID EF 已实测。同一最终候选的组合及共用业务回归仍待 |
-| H04 | 独立 Legacy/Target Host 生产库，源码归属、逻辑 GN 与真实链接核对 | PASS，已有独立归档和 ELF 证据，完整候选仍需复验 |
-| H05 | 适用的业务测试共用，兼容差异契约独立，业务与机制用例可追溯 | PARTIAL，新增共用 UnlockPin 断言及 CD-04 契约。正式 B/C1、EF 与扩展仍有未配对场景 |
-| H06 | 双端 CLI、精确单例、生产与测试源码发现、增量、LLDB 和 VS Code 指导 | PARTIAL，基础候选已实测 CLI、自动枚举及两端 LLDB，GUI_NOT_RUN |
-| H07 | GN、静态护栏及全图场景的确定性反例和运行时负控 | PARTIAL，已验证卡会话、ICCID Refresh、Owner 重投、Radio 发令与超时锁序的负控 |
-| H08 | 剩余功能、源码及依赖、验收、代码与测试预算实质对账 | PARTIAL，已有候选台账及实测数据 |
+| H01 | 正式 SimModule 对象图、核心职责和唯一写权，包括 B/C1、真实成员及锁外交接 | PASS，正式对象图、原成员/路由、锁外交接及 D06 同候选完成 |
+| H02 | 卡应用会话、公共请求与资源、Refresh、关闭收据和跨实例重建 | PASS，原票/资源/Owner/Store 分责、字段 Refresh、双遍关闭与跨实例重建完成 |
+| H03 | 九类样板通过正式生产入口执行 | PASS，正式样板及 PUK/IMSI 扩展在同一生产 Host 图通过 |
+| H04 | 独立 Legacy/Target Host 生产库，源码归属、逻辑 GN 与真实链接核对 | PASS，独立归档、ELF、源码遗漏负控及当前编译闭包完成 |
+| H05 | 适用的业务测试共用，兼容差异契约独立，业务与机制用例可追溯 | PASS，按契约复用 14 个已审定共同语义；12 Oracle + 两项额外契约，保持 B/C1 证据边界 |
+| H06 | 双端 CLI、精确单例、生产与测试源码发现、增量、LLDB 和 VS Code 指导 | PASS（M9 范围），CLI/editor/LLDB 与指定 C0 GUI 人工验收完成，不扩大 GUI 覆盖 |
+| H07 | GN、静态护栏及全图场景的确定性反例和运行时负控 | PASS，静态/迁移/完整性和运行时负控/变异/执行审计完成 |
+| H08 | 剩余功能、源码及依赖、验收、代码与测试预算实质对账 | PASS，62 SIM/9 WU/32 P、实测规模、角色与区间预算完成 |
 | H09 | 记载独立产品门禁及禁止提前切换条件 | PASS。原生 Provider、设备、Feature 矩阵及生产切换独立验证 |
-| H10 | 两项独立 Agent 扩展及同候选组合回归 | PARTIAL，两项已从同一基线独立实施。PIN/PUK 兼容和 IMSI 字段策略的剩余验证及合入后组合回归待完成 |
+| H10 | 两项独立 Agent 扩展及同候选组合回归 | PASS，PUK/IMSI 两支独立实施、合入同图并完成组合回归 |
 
-基础工程阶段达到 `M9_FOUNDATION_READY_FOR_DEEP_REVIEW`。全局保持 `AF2_M9_IN_PROGRESS`。
+基础工程阶段已收敛。全局为 `AF2_M9_ARCHITECTURE_READY`，后续进入可领取业务
+特性补充，不自动进入产品替换或 WU 切换。
 普通 Verify 已验证 Legacy 调试，Target 另有 Developer；Legacy 无 LTO 的产品专属符号、
 GUI 与原生产品均在其证据边界内。当前样板及剩余时序见
 [执行状态](SIM_Refactor_Execution_State.md#af2-m9-status)。

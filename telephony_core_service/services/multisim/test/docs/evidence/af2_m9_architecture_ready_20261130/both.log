@@ -1,0 +1,4 @@
+host-build: PASS
+legacy-sim_primary_slot_real_test: PASS
+target-sim_test_target_host: PASS
+Report: /mnt/e/github/multisim/telephony_core_service/services/multisim/test/docs/evidence/af2_m9_architecture_ready_20261130/both/sim-mpuyhys4/result.json

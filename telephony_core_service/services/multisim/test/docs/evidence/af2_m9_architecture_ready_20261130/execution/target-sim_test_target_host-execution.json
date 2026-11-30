@@ -1,0 +1,33 @@
+{
+  "scope": "Positive execution of selected target-adapter production methods; not full SIM coverage",
+  "methods": [
+    {
+      "owner": "AssignmentStoreAdapter",
+      "method": "WritePrimaryParameters",
+      "count": 11,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/role_assignment/assignment_store_adapter.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "AssignmentStoreAdapter",
+      "method": "WriteDefaultData",
+      "count": 9,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/role_assignment/assignment_store_adapter.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "AssignmentStoreAdapter",
+      "method": "WriteUserPrimaryPreference",
+      "count": 10,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/role_assignment/assignment_store_adapter.cpp"
+      ],
+      "status": "PASS"
+    }
+  ],
+  "status": "PASS"
+}

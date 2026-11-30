@@ -6,6 +6,33 @@
 
 本页是实施状态的唯一维护来源。[开发文档入口](README.md)按任务指向相应设计和测试资料。本文历史章节中的「当前」指各节记载的输入和日期。
 
+**2026-11-30 · `AF2_M9_ARCHITECTURE_READY`。** 最终固定候选为
+`c2480eb29b18ec8a214096f9ad120f80e2715a4d`，main 与 origin/main 对齐，恢复检查、
+源码、GN/构建闭包及 D06 候选输入均核实。无可复现
+`ARCHITECTURE_BLOCKER`，S3 代码修复阶段因无 A 类阻塞跳过。
+
+同候选新鲜验证：Legacy full Host 152/152 + CI Admission PASS（Missing
+Evidence 0），Target 281/281，Both 24/24、12 个冻结 Oracle 场景及 Oracle
+differences=0；架构、GN、migration、integrity、technical、editor discovery、
+production execution audit、runtime mutation 与 `git diff --check` 全部 PASS。
+Target ASan/TSan 保留 `c289dfb6808f05ee16e917de08c10b8cda91528e` 的
+16/16；候选到最终的变更未涉及 Target/共享生产或测试输入。Legacy ASan 的既有
+Host FFRT/产品符号限制继续为 BLOCKED。
+
+H01～H10 的 Host 技术条件已在当前边界核销：PUK 与 IMSI 使用公共卡请求/
+资源/Records 机制合入同一正式图；H05 明确使用 12 Oracle、2 个额外共同契约
+和 14 个已审定共同语义，不宣称全部历史测试共体；H08 对 62 SIM、9 WU、32
+个 P 子包、代码规模与预算完成对账；H09 保持所有产品门禁和 WU writer
+`LEGACY_ACTIVE`；H06 只保留架构负责人确认的 C0 GUI 场景，不扩大范围。
+[最终验收](AF2_M9_Developer_Handoff_Acceptance_Report.md) ·
+[开发指导 v2.3](SIM_Global_Code_Migration_and_Test_Plan_v2.3.md) ·
+[候选证据与 D06](../services/multisim/test/docs/evidence/af2_m9_architecture_ready_20261130/README.md)
+
+里程碑只关闭 Host Architecture Ready，不关闭产品 Provider、RIL/HDI、
+Core/SA/IPC、真实设备、OHOS `hb`、eSIM/vSIM、SO/ABI/CFI 或 WU-01～WU-09
+生产切换。下一步由普通开发人员领取 v2.3 的剩余业务子包；产品切换必须另走
+完整 WU/产品门禁。
+
 **2026-11-30 · `GUI_DEBUG_READY`。** 输入
 `e5b9753b70704fd19071ccbe06de2c7eb079f937`。定位到 Legacy GUI
 未命中根因不是缺符号或源码路径：`sim_primary_slot_real_test` 含真实
@@ -739,9 +766,12 @@ VS Code Target Run/Debug、XML、依赖失败、ELF 旧产物、测试 CPP 增�
 
 ### 下一批任务与依赖
 
-1. **M9 工程实施。** 按[工程检查点](#af2-m9-implementation-ready)及[工作包](SIM_AF2_M9_Implementation_and_Test_Execution_Plan.md#工作包与依赖)补齐两项扩展的业务兼容、正式双端共用场景和合入组合。
-2. **M9 最终技术验证。** 固定同一候选，执行剩余 D06 独立反审、负控及全量门禁，按 H01～H10 形成结论。
-3. **独立产品门禁。** 按[设计批准时记录的外部门禁](AF1_Architecture_Final_Signoff_Package_20261124.md#16-外部产品门禁)、[原功能与 WU](migration/SIM_Architecture_Refactor_Design.md#writer-cutover)及[主设计 §22](SIM_Target_Architecture_Design_v1.2.md#22-分阶段实施门禁)取证。真实 Provider、设备、产品构建与生产切换分别记录。
+1. **剩余业务特性。** 按
+   [v2.3 的 32 个 P 子包](SIM_Global_Code_Migration_and_Test_Plan_v2.3.md#32-个可领取子包)
+   领取普通 Host/业务开发，保持 T/A/O/R/C/I/H 的唯一写权及公共机制。
+2. **独立产品门禁。** 按[设计批准时记录的外部门禁](AF1_Architecture_Final_Signoff_Package_20261124.md#16-外部产品门禁)、[原功能与 WU](migration/SIM_Architecture_Refactor_Design.md#writer-cutover)及[主设计 §22](SIM_Target_Architecture_Design_v1.2.md#22-分阶段实施门禁)取证。真实 Provider、设备、产品构建与生产切换分别记录。
+3. **WU 切换与完整替换。** 每个 WU 独立闭合旧入口、后台、恢复、重试及 writer
+   后再切换；M9 Architecture Ready 不授权任一 WU 写权变化。
 
 
 2026-11-19 独立设计审查以 `0e4004bef` 为源码输入，形成[历史评审](history/reviews/SIM_Architecture_Independent_Review_20261119.md)。评审先独立发布于 `d8fcbba40`，随后将分责、共享输出和异步资格同步至主设计与源码详细设计。产品装配、设备与业务执行仍按原批次记录；当前设计验收见[第二轮复审](history/reviews/SIM_Architecture_Independent_Review_20261119.md#第二轮复审--对修改后的设计提出反例)。

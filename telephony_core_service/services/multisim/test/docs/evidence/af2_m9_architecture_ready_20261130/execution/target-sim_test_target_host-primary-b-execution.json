@@ -1,0 +1,150 @@
+{
+  "scope": "Positive execution of selected target-primary-b production methods; not full SIM coverage",
+  "methods": [
+    {
+      "owner": "AssignmentService",
+      "method": "AcceptRadioStep",
+      "count": 885,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/role_assignment/assignment_service.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "AssignmentService",
+      "method": "AcceptPrimarySwitchTimeout",
+      "count": 29,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/role_assignment/assignment_service.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "AssignmentService",
+      "method": "ScheduleC1Retry",
+      "count": 34,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/role_assignment/assignment_service.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "AssignmentService",
+      "method": "AcceptScheduledC1Retry",
+      "count": 20,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/role_assignment/assignment_service.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "AssignmentService",
+      "method": "StopAcceptingAndCancelScheduledRetries",
+      "count": 169,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/role_assignment/assignment_service.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "PrimaryHostLifecycle",
+      "method": "StopAcceptingAndDrain",
+      "count": 39,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/infrastructure/assembly/primary_host_lifecycle.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "ResourceRadioRuntime",
+      "method": "SwitchPrimaryRadio",
+      "count": 877,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/device/resource/resource_radio_runtime.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "ResourceRadioRuntime",
+      "method": "AcceptDeviceResult",
+      "count": 305,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/device/resource/resource_radio_runtime.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "ResourceRadioRuntime",
+      "method": "Recover",
+      "count": 3,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/device/resource/resource_radio_runtime.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "ResourceRadioRuntime",
+      "method": "StopAccepting",
+      "count": 165,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/device/resource/resource_radio_runtime.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "RuntimeOperationStore",
+      "method": "RecordSent",
+      "count": 139,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/infrastructure/request/runtime_operation_store.h"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "RuntimeOperationStore",
+      "method": "AcceptResult",
+      "count": 330,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/infrastructure/request/runtime_operation_store.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "RuntimeOperationStore",
+      "method": "AcceptLateEvidence",
+      "count": 16,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/infrastructure/request/runtime_operation_store.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "RuntimeOperationStore",
+      "method": "ClaimCompletion",
+      "count": 279,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/infrastructure/request/runtime_operation_store.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "RuntimeOperationStore",
+      "method": "ClaimEarlyCompletion",
+      "count": 21,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/infrastructure/request/runtime_operation_store.cpp"
+      ],
+      "status": "PASS"
+    },
+    {
+      "owner": "RuntimeOperationStore",
+      "method": "TryMarkTerminal",
+      "count": 521,
+      "files": [
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/infrastructure/request/runtime_operation_store.cpp"
+      ],
+      "status": "PASS"
+    }
+  ],
+  "status": "PASS"
+}
