@@ -24,7 +24,12 @@ Provider、RIL/HDI、Core/SA/IPC、真实设备、eSIM/vSIM、SO/ABI/CFI、生�
 - AF-1 核心架构签收：T/A 事实 Owner、原票、Binding、角色准入、资源资格和关闭契约。
 - AF-2 M1～M9：正式 SimModule 对象图、账户发现、Primary、Voice/SMS/Data、
   资料/IMS/号码、Reload、UnlockPuk/IMSI、共享资源和独立回归已建立 Host 样板。
-- AD-01～AD-04 与 CD-01～CD-04 已批准并进入兼容回归。
+- AD-01～AD-04 与已批准的
+  [CD-01](reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md#cd-01)、
+  [CD-02](reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md#cd-02)、
+  [CD-03](reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md#cd-03)
+  和 [CD-04](reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md#cd-04)
+  已进入兼容回归。
 - Legacy/Target 双后端、共享 Scenario、精确 Oracle、架构/GN/迁移护栏、
   ASan/TSan 适用样板、VS Code/LLDB 调试链路已建立。
 - GUI Debug 与 Legacy Primary 证据加固专项完成；不再作为待办重复开启。

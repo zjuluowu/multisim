@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "decision_record": "docs/AF2_Compatibility_Decisions_Approved_20261126.md",
+  "decision_record": "docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md",
   "contracts": {
     "CD-01": {
       "milestone": "M6",

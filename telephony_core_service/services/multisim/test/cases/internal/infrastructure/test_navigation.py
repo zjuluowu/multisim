@@ -10,6 +10,7 @@ import unittest
 REPO = next(p for p in Path(__file__).resolve().parents if (p / '.vscode/tasks.json').is_file())
 CORE = REPO / 'telephony_core_service'
 TEST = CORE / 'services/multisim/test'
+ARCHIVE = CORE / 'docs/reference_archive'
 
 
 def missing_links(path, text):
@@ -26,9 +27,10 @@ def default_builds(tasks):
 class LiveNavigation(unittest.TestCase):
     def test_live_links(self):
         paths = [REPO/'README.md', CORE/'docs/README.md', CORE/'services/multisim/README.md', TEST/'README.md',
-                 TEST/'cases/README.md', TEST/'docs/Host_Usage.md', CORE/'docs/SIM_Multisim_Source_Architecture_Detailed_Design.md',
-                 CORE/'docs/knowledge/code_map/modules.md', CORE/'docs/knowledge/verify/build-test.md',
-                 CORE/'docs/knowledge/expert/constraints.md']
+                 TEST/'cases/README.md', TEST/'docs/Host_Usage.md',
+                 ARCHIVE/'architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md',
+                 ARCHIVE/'knowledge/code_map/modules.md', ARCHIVE/'knowledge/verify/build-test.md',
+                 ARCHIVE/'knowledge/expert/constraints.md']
         for path in paths:
             with self.subTest(path=path):
                 self.assertEqual(missing_links(path, path.read_text()), [])
@@ -52,7 +54,7 @@ class LiveNavigation(unittest.TestCase):
         }
         self.assertTrue(all(path.is_file() for path in authorized_additions))
         documented = [path for path in files if path not in authorized_additions]
-        text = (CORE/'docs/SIM_Multisim_Source_Architecture_Detailed_Design.md').read_text()
+        text = (ARCHIVE/'architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md').read_text()
         compact = re.sub(r'\s+', '', text)
         self.assertTrue(f'{len(documented)}个模块文件' in compact or
                         f'共{len(files)}文件' in compact)
