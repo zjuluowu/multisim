@@ -6,6 +6,25 @@
 
 本页是实施状态的唯一维护来源。[开发文档入口](README.md)按任务指向相应设计和测试资料。本文历史章节中的「当前」指各节记载的输入和日期。
 
+**2026-11-30 · `GUI_DEBUG_FIX_READY_PENDING_GUI_VALIDATION`。** 输入
+`e5b9753b70704fd19071ccbe06de2c7eb079f937`。定位到 Legacy GUI
+未命中根因不是缺符号或源码路径：`sim_primary_slot_real_test` 含真实
+`services/core/src/core_service_sim.cpp` DWARF，CLI 函数及源码第 518 行
+断点均命中；仓库同时存在 G2a `g2a_reference/core_service_sim.cpp` 同名
+参考实现，只属于 `sim_g2a_query_test`，在该重复源码设置断点不会绑定
+Legacy ELF。IDE 日常 clangd/search 索引现排除 G2a reference，Prepare 用
+LLDB 校验真实生产 CompileUnit 及源码行位置，Legacy/Target 均通过。
+
+Legacy C0 的 Core → Manager → Controller → Radio → Store/Broadcast/Data/
+Notify 十个生产断点命中，`slotId=1`、继续执行 PASS。`test.py debug`
+Legacy/Target PASS，热索引 cache 复用约 0.01–0.03 秒，Ninja 热运行
+CXX/LINK=0。Step Into 已从 Core 进入 SimManager，再进入 MultiSimController，
+其中 `isUserSet=true`。最终 Legacy 152/152 + CI Admission、Target 281/281、
+Both 24/24、Oracle differences=0 均 PASS。Legacy O0/no-LTO 仍因既有产品符号无法链接，继续使用
+O1/full-LTO DWARF；不加入 fake production stub 或修改业务逻辑。实际
+Windows Testing GUI 点击、变量面板和 Step 未操作，状态为
+`GUI_NOT_RUN`。[根因报告](../services/multisim/test/docs/SIM_Host_GUI_Debug_Root_Cause_and_Fix.md)
+
 **2026-11-30 · `LEGACY_ADMISSION_REPAIR_COMPLETE`。** 输入
 `c289dfb6808f05ee16e917de08c10b8cda91528e`。修复 Legacy CI 对
 IMSI Records 和三个 Account Reload/Sparse Rebind 用例的错误统一

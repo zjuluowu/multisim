@@ -9,6 +9,15 @@
    Target Developer 只显式继承该已校验记录。
 3. 打开测试 CPP，选中 Testing 面板中的用例。点击 **Run**，或设置源码断点后点击 **Debug Test**。即使同一文件显示在多个程序下，用例也使用所在行的可执行程序及后端。
 
+Legacy C0 的真实断点必须设置在
+`telephony_core_service/services/core/src/core_service_sim.cpp`。仓库中的
+`test/framework/internal/host/g2a_reference/core_service_sim.cpp` 是仅供
+`sim_g2a_query_test` 使用的只读 G2a 参考实现；它不属于
+`sim_primary_slot_real_test`，在其中设置断点不会由 Legacy C0 命中。
+Prepare 会自动过滤该重复源码的 clangd 索引，并用 LLDB 核对真实 ELF 的
+CompileUnit 和生产源码行。首次 GUI 调试若仍显示旧源码，可关闭旧编辑器
+标签后按真实路径重新打开并刷新 Testing。
+
 日常 Target 开发优先把输出放在 WSL ext4，使用 `--debug-build`；它独立编译
 `-O0 -g`、无 LTO 的产物，修改生产 CPP 后只重建该 Target ELF。VS Code
 Target 目录固定为 `${HOME}/.cache/multisim/host/debug/build`；Run 与
@@ -19,7 +28,7 @@ P90 1.24 秒；普通生产 CPP 修改仍受 `/mnt/e` 读源及 Gold 链接影�
 详细分解见
 [专项报告收尾章节](SIM_Host_Development_Efficiency_Optimization_Report.md#收尾异步屏障与-developer-构建)。
 
-TestMate 在 Run 和 Debug 前执行该程序的任务。任务退出非零时操作中止，构建日志位于任务输出所指向的报告目录。每例使用单独进程及 `%p` profile。Legacy 的真实 Primary 和 Bootstrap 日常使用双槽、single-active 模型。需要双激活 C0 时选择 **SIM Legacy C0 (dual active)** 启动配置。调试启动默认使用本机 DWARF，关闭 LLDB 外部符号查询以避开网络等待。Target 常规 Debug 使用 DWARF，遇到优化后不可见的变量或内联函数时选择 **SIM Target (step-through)**，使用独立的 `.host-out/debug/build` 目录。
+TestMate 在 Run 和 Debug 前执行该程序的任务。任务退出非零时操作中止，构建日志位于任务输出所指向的报告目录。每例使用单独进程及 `%p` profile。Legacy 的真实 Primary 和 Bootstrap 日常使用双槽、single-active 模型。需要双激活 C0 时选择 **SIM Legacy C0 (dual active)** 启动配置。调试启动默认使用本机 DWARF，关闭 LLDB 外部符号查询以避开网络等待。Target 常规 Debug 使用 DWARF，遇到优化后不可见的变量或内联函数时选择 **SIM Target (step-through)**，使用独立的 `${HOME}/.cache/multisim/host/debug/build` 目录。
 
 Legacy 全业务需要普通 Verify 构建。该配置的 ELF 保留 DWARF，可用 **SIM Legacy C0 (dual active)**
 或 `test.py debug --backend legacy` 进入生产源码。Legacy 全闭包在无 LTO 的 Developer 配置

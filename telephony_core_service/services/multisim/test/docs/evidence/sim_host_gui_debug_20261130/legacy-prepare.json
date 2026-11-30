@@ -1,0 +1,305 @@
+{
+  "head": "e5b9753b70704fd19071ccbe06de2c7eb079f937",
+  "started_utc": "2026-11-30T03:35:28.225786+00:00",
+  "commands": [
+    {
+      "name": "host-build",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/scripts/build_replacement.py",
+        "--out",
+        "/mnt/e/github/multisim/.host-out",
+        "--jobs",
+        "3",
+        "--target",
+        "sim_test_host",
+        "sim_component_test",
+        "sim_primary_slot_entry_test",
+        "sim_g2a_query_test",
+        "sim_upstream_query_test",
+        "sim_primary_slot_real_test",
+        "sim_bootstrap_characterization",
+        "--result",
+        "/tmp/gui-debug-editor/legacy/sim-q1y66hjl/build.json"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "host-build.log",
+      "seconds": 54.38980376700056
+    },
+    {
+      "name": "editor-discovery",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/scripts/check_editor.py",
+        "--out",
+        "/mnt/e/github/multisim/.host-out",
+        "--output",
+        "/tmp/gui-debug-editor/legacy/sim-q1y66hjl/editor",
+        "--target",
+        "sim_test_host",
+        "sim_component_test",
+        "sim_primary_slot_entry_test",
+        "sim_g2a_query_test",
+        "sim_upstream_query_test",
+        "sim_primary_slot_real_test",
+        "sim_bootstrap_characterization"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "editor-discovery.log",
+      "seconds": 5.2826878810010385
+    }
+  ],
+  "cases": [],
+  "status": "PASS",
+  "backend_config": {
+    "backend": "legacy",
+    "platform": "host",
+    "build_if_missing": true,
+    "compare_with_oracle": true,
+    "output_dir": ".host-out"
+  },
+  "init_model": "single-active",
+  "timings": {
+    "initial_resolution_seconds": 0.01948911600629799,
+    "discovery": [],
+    "report_seconds_before_write": 0.0009836079989327118,
+    "execution_lock_wait_seconds": 0.002082217004499398
+  },
+  "capabilities": {
+    "legacy": [
+      {
+        "scenario": "SIM028-LEGACY-C0-DUAL-PRIMARY0",
+        "test": "RealSimPrimary.C0CoreToRealManagerAndController",
+        "status": "SUPPORTED",
+        "reason": "Requires controlled modem/RIL and a validated product fixture."
+      },
+      {
+        "scenario": "SIM028-LEGACY-B-SUCCESS-DUAL-PRIMARY0",
+        "test": "RealSimPrimary.BDirectRilSuccessCommitsAfterReply",
+        "status": "SUPPORTED",
+        "reason": "Requires controlled product RIL."
+      },
+      {
+        "scenario": "SIM028-LEGACY-B-ERROR-DUAL-PRIMARY0",
+        "test": "RealSimPrimary.BDirectRilFailureKeepsPreviousPrimary",
+        "status": "SUPPORTED",
+        "reason": "Requires controlled product RIL."
+      },
+      {
+        "scenario": "SIM028-LEGACY-B-TIMEOUT-DUAL-PRIMARY0",
+        "test": "RealSimPrimary.BRealTimeoutKeepsPreviousPrimary",
+        "status": "SUPPORTED",
+        "reason": "Uses real 45s production timeout in Legacy Host."
+      },
+      {
+        "scenario": "SIM028-LEGACY-C1-SUCCESS-STALE-DUAL-PRIMARY0",
+        "test": "RealSimPrimary.C1ThreePhasesWithStaleCheckResponseRejected",
+        "status": "SUPPORTED",
+        "reason": "Requires controlled real Radio protocol fixture."
+      },
+      {
+        "scenario": "SIM028-LEGACY-C1-CHECK-ERROR-RETRY-DUAL-PRIMARY0",
+        "test": "RealSimPrimary.C1CheckFailureRestoresParametersAndExhaustsFiveRetries",
+        "status": "SUPPORTED",
+        "reason": "Requires controlled full C1 Radio protocol fixture."
+      },
+      {
+        "scenario": "SIM027-LEGACY-DATA-INDEPENDENT-DUAL-PRIMARY0",
+        "test": "RealSimPrimary.IndependentDefaultDataUsesOriginalManagerContract",
+        "status": "SUPPORTED",
+        "reason": "Real CMI/Manager/Controller Host path with controlled parameter and notification platforms."
+      },
+      {
+        "scenario": "SIM025-LEGACY-DEFAULT-VOICE-DUAL",
+        "test": "RealSimPrimary.DefaultVoiceProviderAndNotificationContract",
+        "status": "SUPPORTED",
+        "reason": "Real Legacy controller and RDB command; controlled Provider and CES."
+      },
+      {
+        "scenario": "SIM026-LEGACY-DEFAULT-SMS-DUAL",
+        "test": "RealSimPrimary.DefaultSmsProviderAndNotificationContract",
+        "status": "SUPPORTED",
+        "reason": "Real Legacy controller and RDB command; controlled Provider and CES."
+      },
+      {
+        "scenario": "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
+        "test": "RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches",
+        "status": "SUPPORTED",
+        "reason": "Real Legacy Provider commands, controlled Provider boundary."
+      },
+      {
+        "scenario": "SIM024-LEGACY-IMS-PREFERENCE-BOUND",
+        "test": "RealSimPrimary.ImsPreferencePreservesProviderReturnAndReadSource",
+        "status": "SUPPORTED",
+        "reason": "Real CMI, SIM Manager, Controller and RDB calls against a controlled Provider."
+      },
+      {
+        "scenario": "SIM023-LEGACY-SHOW-NUMBER-AFTER-CARD-FAILURE",
+        "test": "RealSimPrimary.ShowNumberReadsAccountAfterMsisdnFailure",
+        "status": "SUPPORTED",
+        "reason": "Real Legacy File, Manager, Controller and persisted account fallback."
+      },
+      {
+        "scenario": "TARGET-C0-PLAN-NO-DEVICE",
+        "test": null,
+        "status": "NOT_APPLICABLE",
+        "reason": null
+      }
+    ]
+  },
+  "build": {
+    "requested_targets": [
+      "sim_test_host",
+      "sim_component_test",
+      "sim_primary_slot_entry_test",
+      "sim_g2a_query_test",
+      "sim_upstream_query_test",
+      "sim_primary_slot_real_test",
+      "sim_bootstrap_characterization"
+    ],
+    "dependencies": {
+      "googletest_inventory": 0.007322282996028662,
+      "googletest": {
+        "seconds": 0.06825567600026261,
+        "reused": false,
+        "files": 247
+      },
+      "platform_headers": {
+        "seconds": 0.13959095999598503,
+        "reused": false,
+        "files": 21
+      },
+      "openssl": {
+        "seconds": 0.03744238799845334,
+        "reused": false,
+        "files": 136
+      },
+      "native_runtime": {
+        "seconds": 0.0015458919951925054,
+        "reused": false,
+        "files": 4
+      }
+    },
+    "lock_wait_seconds": 0.0006087329966248944,
+    "source_manifest": {
+      "seconds": 0.7150031889905222,
+      "changed": false,
+      "inventory_reused": false,
+      "case_sources": 3
+    },
+    "target_source_manifest": {
+      "seconds": 0,
+      "changed": false,
+      "production_sources": 0,
+      "skipped": true,
+      "reason": "no_target_production_selected"
+    },
+    "gn": {
+      "seconds_including_compile_database": 9.659997886046767e-07,
+      "count": 0,
+      "reason": null
+    },
+    "compile_database_changed": false,
+    "compile_database_seconds": null,
+    "clangd_database": {
+      "seconds": 0.01937055800226517,
+      "changed": false,
+      "commands": 161,
+      "excluded_reference_sources": 2,
+      "reused": true
+    },
+    "targets": [
+      "sim_test_host",
+      "sim_component_test",
+      "sim_primary_slot_entry_test",
+      "sim_g2a_query_test",
+      "sim_upstream_query_test",
+      "sim_primary_slot_real_test",
+      "sim_bootstrap_characterization"
+    ],
+    "route_seconds": 1.4203993487171829e-05,
+    "configuration_changed": false,
+    "ninja": {
+      "seconds": 52.82065846899059,
+      "count": 1,
+      "actions": {
+        "CXX": 1,
+        "LINK": 1,
+        "SOLINK": 0,
+        "AR": 0,
+        "Regenerating": 0
+      }
+    },
+    "archive_ownership": "PASS",
+    "binary_identities": {
+      "sim_test_host": [
+        73,
+        3377699720679008,
+        20061872,
+        1795969898842576200,
+        1795969898920184100
+      ],
+      "sim_component_test": [
+        73,
+        1125899907011337,
+        5071488,
+        1795969770458757300,
+        1795969770492892900
+      ],
+      "sim_primary_slot_entry_test": [
+        73,
+        1970324837185866,
+        7216192,
+        1795969757744426900,
+        1795969757782647000
+      ],
+      "sim_g2a_query_test": [
+        73,
+        844424930301194,
+        13347656,
+        1796009784714600100,
+        1796009784791346100
+      ],
+      "sim_upstream_query_test": [
+        73,
+        1970324837141110,
+        13142400,
+        1795969883484971100,
+        1795969883554851400
+      ],
+      "sim_primary_slot_real_test": [
+        73,
+        1407374883764664,
+        56138696,
+        1796006018356362100,
+        1796006018557604800
+      ],
+      "sim_bootstrap_characterization": [
+        73,
+        562949953632592,
+        20072296,
+        1795969824831241800,
+        1795969824937574600
+      ]
+    },
+    "lock_hold_seconds": 54.11978149499919
+  },
+  "selected_targets": [
+    "sim_test_host",
+    "sim_component_test",
+    "sim_primary_slot_entry_test",
+    "sim_g2a_query_test",
+    "sim_upstream_query_test",
+    "sim_primary_slot_real_test",
+    "sim_bootstrap_characterization"
+  ],
+  "selected_backends": [
+    "legacy"
+  ],
+  "protected_profile_unchanged": true,
+  "finished_utc": "2026-11-30T03:36:30.405599+00:00"
+}

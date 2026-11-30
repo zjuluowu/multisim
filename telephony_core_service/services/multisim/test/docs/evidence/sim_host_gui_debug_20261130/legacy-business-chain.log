@@ -1,0 +1,486 @@
+(lldb) target create ".host-out/build/sim_primary_slot_real_test"
+Current executable set to '/mnt/e/github/multisim/.host-out/build/sim_primary_slot_real_test' (x86_64).
+(lldb) settings set -- target.run-args  "--gtest_filter=RealSimPrimary.C0CoreToRealManagerAndController"
+(lldb) command source -s 0 '/tmp/legacy-chain.lldb'
+Executing commands in '/tmp/legacy-chain.lldb'.
+(lldb) settings set symbols.enable-external-lookup false
+(lldb) breakpoint set -n OHOS::Telephony::CoreServiceSim::SetPrimarySlotId
+Breakpoint 1: where = sim_primary_slot_real_test`OHOS::Telephony::CoreServiceSim::SetPrimarySlotId(int) + 15 at core_service_sim.cpp:517:1, address = 0x00000000002fbdbf
+(lldb) run
+[0;33mNote: Google Test filter = RealSimPrimary.C0CoreToRealManagerAndController
+[m[0;32m[==========] [mRunning 1 test from 1 test suite.
+[0;32m[----------] [mGlobal test environment set-up.
+[0;32m[----------] [m1 test from RealSimPrimary
+[0;32m[ RUN      ] [mRealSimPrimary.C0CoreToRealManagerAndController
+INIT_TRACE seq=1 us=82048469452 thread=140737353615296 queue=calling-thread stage=manager_constructed slot=-1 object=0x555555f3d9e0 event=0 request=0 
+DIAGNOSTIC SIM_STATE_CHANGE
+TRACE parameter telephony.sim.opkey0=-1
+DIAGNOSTIC SIM_STATE_CHANGE
+INIT_TRACE seq=2 us=82048491126 thread=140736901125824 queue=host-general stage=ril_status_request slot=0 object=0x555555f3e830 event=21 request=1 
+TRACE parameter telephony.sim.opkey1=-1
+DIAGNOSTIC SIM_STATE_CHANGE
+TRACE parameter telephony.sim.opkey2=-1
+INIT_TRACE seq=3 us=82048509516 thread=140737353615296 queue=calling-thread stage=manager_oninit_returned slot=-1 object=0x555555f3d9e0 event=0 request=0 
+INIT_TRACE seq=4 us=82048510074 thread=140734694926016 queue=MultiSimMonitor stage=provider_update slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=-1 row_active=1
+INIT_TRACE seq=5 us=82048512940 thread=140734694926016 queue=MultiSimMonitor stage=provider_update slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=-1 row_active=1
+INIT_TRACE seq=6 us=82048513055 thread=140737353615296 queue=calling-thread stage=ril_response_enqueue slot=0 object=0x555555f3e830 event=21 request=1 
+TRACE notify usual.event.SIM_STATE_CHANGED slot=-1 sim=-1 done=0 user=0
+DIAGNOSTIC SIM_STATE_CHANGE
+INIT_TRACE seq=7 us=82048514213 thread=140736901125824 queue=host-general stage=ril_status_request slot=1 object=0x555555f48570 event=21 request=2 
+INIT_TRACE seq=8 us=82048514237 thread=140736901125824 queue=host-general stage=ril_response_enqueue slot=1 object=0x555555f48570 event=21 request=2 
+TRACE notify usual.event.SIM_STATE_CHANGED slot=-1 sim=-1 done=0 user=0
+DIAGNOSTIC SIM_STATE_CHANGE
+TRACE parameter telephony.sim.opkey0=-1
+TRACE parameter telephony.sim.opkey1=-1
+INIT_TRACE seq=9 us=82048514818 thread=140736901125824 queue=host-general stage=ril_status_request slot=2 object=0x555555f52290 event=21 request=3 
+INIT_TRACE seq=10 us=82048514855 thread=140736901125824 queue=host-general stage=ril_response_enqueue slot=2 object=0x555555f52290 event=21 request=3 
+INIT_TRACE seq=11 us=82048515156 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=-1 row_active=1
+INIT_TRACE seq=12 us=82048515260 thread=140735777060544 queue=StkController stage=ril_response_enqueue slot=1 object=0x555555f50bd0 event=544 request=4 
+TRACE notify usual.event.SIM_STATE_CHANGED slot=-1 sim=-1 done=0 user=0
+DIAGNOSTIC SIM_STATE_CHANGE
+TRACE parameter telephony.sim.opkey2=-1
+DIAGNOSTIC ACCOUNT_NOTIFY
+REGISTRY_UNAVAILABLE code=83886094
+INIT_TRACE seq=13 us=82048517703 thread=140734694926016 queue=MultiSimMonitor stage=provider_update slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=-1 row_active=1
+INIT_TRACE seq=14 us=82048517785 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=-1 row_active=1
+INIT_TRACE seq=15 us=82048517924 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=-1 row_active=1
+DIAGNOSTIC ACCOUNT_NOTIFY
+REGISTRY_UNAVAILABLE code=83886094
+INIT_TRACE seq=16 us=82048519762 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=-1 row_active=1
+INIT_TRACE seq=17 us=82048519878 thread=140734694926016 queue=MultiSimMonitor stage=provider_update slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=1 row_active=1
+INIT_TRACE seq=18 us=82048520070 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=1 row_active=1
+INIT_TRACE seq=19 us=82048520147 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=1 row_active=1
+INIT_TRACE seq=20 us=82048520676 thread=140736313931456 queue=SimFile stage=ril_response_enqueue slot=1 object=0x555555f3a930 event=3 request=5 
+INIT_TRACE seq=21 us=82048522424 thread=140736313931456 queue=SimFile stage=ril_response_enqueue slot=1 object=0x555555f3a930 event=3 request=6 
+DIAGNOSTIC ACCOUNT_NOTIFY
+REGISTRY_UNAVAILABLE code=83886094
+DIAGNOSTIC ACCOUNT_NOTIFY
+REGISTRY_UNAVAILABLE code=83886094
+INIT_TRACE seq=22 us=82048522652 thread=140734686533312 queue=sim028-account-observer stage=account_loaded_event slot=1 object=0x555555f43250 event=521 request=0 
+INIT_TRACE seq=23 us=82048522691 thread=140737353615296 queue=calling-thread stage=account_wait_returned slot=1 object=0x555555f3d9e0 event=0 request=0 
+INIT_TRACE seq=24 us=82048522746 thread=140734694926016 queue=MultiSimMonitor stage=provider_update slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=1 row_active=1
+INIT_TRACE seq=25 us=82048522812 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=1 row_active=1
+INIT_TRACE seq=26 us=82048522920 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=1 row_active=1
+DIAGNOSTIC ACCOUNT_NOTIFY
+REGISTRY_UNAVAILABLE code=83886094
+INIT_TRACE seq=27 us=82048523076 thread=140737353615296 queue=calling-thread stage=precondition_snapshot slot=1 object=0x555555f3d9e0 event=0 request=0 loaded=1 drained=1 active=1 present=1 presence_result=0 sim_state=2 state_result=0
+LIFE_QUEUE stage=initialization_admission address=93825002609072 name=SimStateHandle pending=1 running=0 cancelled=0 next_ms=179990
+LIFE_QUEUE stage=initialization_admission address=93825002634384 name=SimFileManager pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002636128 name=UsimFileController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002638000 name=IccDiallingNumbersHandler pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002641920 name=SimFile pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002651040 name=OperatorConfigCache pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002653248 name=SimStateTracker pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002655744 name=SimSmsController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002657856 name=IccDiallingNumbersManager pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002659856 name=IccDiallingNumbersCache pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002662304 name=UsimDiallingNumbersService pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002664912 name=StkController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002648624 name=host-general pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002670848 name=SimStateHandle pending=1 running=0 cancelled=0 next_ms=179991
+LIFE_QUEUE stage=initialization_admission address=93825002673360 name=SimFileManager pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002675088 name=UsimFileController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002677008 name=IccDiallingNumbersHandler pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002681008 name=SimFile pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002690704 name=OperatorConfigCache pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002693040 name=SimStateTracker pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002695776 name=SimSmsController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002697888 name=IccDiallingNumbersManager pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002699968 name=IccDiallingNumbersCache pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002702416 name=UsimDiallingNumbersService pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002705024 name=StkController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002711072 name=SimStateHandle pending=1 running=0 cancelled=0 next_ms=179992
+LIFE_QUEUE stage=initialization_admission address=93825002713536 name=SimFileManager pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002715392 name=UsimFileController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002717312 name=IccDiallingNumbersHandler pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002721312 name=SimFile pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002730480 name=OperatorConfigCache pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002732896 name=SimStateTracker pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002735632 name=SimSmsController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002738784 name=IccDiallingNumbersManager pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002740864 name=IccDiallingNumbersCache pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002743312 name=UsimDiallingNumbersService pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002745920 name=StkController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002751888 name=MultiSimController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002754048 name=RadioProtocolController pending=1 running=0 cancelled=0 next_ms=9997
+LIFE_QUEUE stage=initialization_admission address=93825002757664 name=MultiSimMonitor pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002761376 name=sim028-account-observer pending=0 running=0 cancelled=0 next_ms=-1
+INIT_TRACE seq=28 us=82048524340 thread=140737353615296 queue=calling-thread stage=ril_response_enqueue slot=0 object=0x555555f5cb50 event=522 request=7 
+INIT_TRACE seq=29 us=82048524501 thread=140737353615296 queue=calling-thread stage=ril_response_enqueue slot=1 object=0x555555f5cb50 event=522 request=8 
+TRACE input request=C0CoreToRealManagerAndController slot=1 userSet=true
+
+GMOCK WARNING:
+../../telephony_core_service/services/multisim/test/framework/internal/host/primary/primary_api.cpp:160: Too many actions specified in EXPECT_CALL(*s.ril, SetPrimarySlot(testing::_, testing::_))...
+Expected to be never called, but has 0 WillOnce()s and a WillRepeatedly().
+GMOCK WARNING:
+../../telephony_core_service/services/multisim/test/framework/internal/host/primary/primary_api.cpp:172: Too many actions specified in EXPECT_CALL(*s.ril, SetRadioProtocol(testing::_, testing::_, testing::_))...
+Expected to be never called, but has 0 WillOnce()s and a WillRepeatedly().Process 762583 launched: '/mnt/e/github/multisim/.host-out/build/sim_primary_slot_real_test' (x86_64)
+Process 762583 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = breakpoint 1.1
+    frame #0: 0x000055555584fdbf sim_primary_slot_real_test`OHOS::Telephony::CoreServiceSim::SetPrimarySlotId(this=0x0000555555f2d2c0, slotId=1) at core_service_sim.cpp:517:1
+   514 	}
+   515 	
+   516 	int32_t CoreServiceSim::SetPrimarySlotId(int32_t slotId)
+-> 517 	{
+    	^
+   518 	    Admission admission(*this);
+   519 	    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+   520 	    if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+(lldb) thread backtrace 5
+  thread #5, name = 'sim_primary_slo'
+    frame #0: 0x00007ffff7298e31 libc.so.6`___lldb_unnamed_symbol3645 + 225
+    frame #1: 0x00007ffff729b8ad libc.so.6`pthread_cond_wait + 525
+    frame #2: 0x0000555555841a9c sim_primary_slot_real_test`void std::_V2::condition_variable_any::wait<std::unique_lock<ffrt::mutex>>(this=0x0000555555f40af8, __lock=0x00007ffff59fbd98) at condition_variable:315:10
+    frame #3: 0x0000555555852439 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::Worker(state=std::__shared_ptr<ffrt::HostQueue, __gnu_cxx::_S_atomic>::element_type @ 0x0000555555f40ab0) at ffrt_runtime.cpp:110:28
+    frame #4: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::queue::queue(char const*)::$_0::operator()(this=0x0000555555f3f568) const at ffrt_runtime.cpp:165:50
+    frame #5: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::__invoke_impl<void, ffrt::queue::queue(char const*)::$_0>((null)=<unavailable>, __f=0x0000555555f3f568) at invoke.h:61:14
+    frame #6: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::__invoke_result<ffrt::queue::queue(char const*)::$_0>::type std::__invoke<ffrt::queue::queue(char const*)::$_0>(__fn=0x0000555555f3f568) at invoke.h:96:14
+    frame #7: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::_M_invoke<0ul>(this=0x0000555555f3f568, (null)=<unavailable>) at std_thread.h:292:13
+    frame #8: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::operator()(this=0x0000555555f3f568) at std_thread.h:299:11
+    frame #9: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run(this=0x0000555555f3f560) at std_thread.h:244:13
+    frame #10: 0x00007ffff76ecdb4 libstdc++.so.6`___lldb_unnamed_symbol8048 + 20
+    frame #11: 0x0000555555850b25 sim_primary_slot_real_test`(anonymous namespace)::Run(opaque=<unavailable>) at detached_threads.cpp:44:12
+    frame #12: 0x00007ffff729cb64 libc.so.6`___lldb_unnamed_symbol3670 + 900
+    frame #13: 0x00007ffff7329e8c libc.so.6`___lldb_unnamed_symbol4062 + 7
+(lldb) frame variable slotId
+(int32_t) slotId = 1
+(lldb) breakpoint set -n OHOS::Telephony::SimManager::HasSimCard
+Breakpoint 2: where = sim_primary_slot_real_test`OHOS::Telephony::SimManager::HasSimCard(int, bool&) + 24 at sim_manager.cpp:187:1, address = 0x00005555558c9868
+(lldb) breakpoint set -n OHOS::Telephony::SimManager::IsSimActive
+Breakpoint 3: where = sim_primary_slot_real_test`OHOS::Telephony::SimManager::IsSimActive(int) + 16 at sim_manager.cpp:356:1, address = 0x00005555558ca520
+(lldb) breakpoint set -n OHOS::Telephony::SimManager::SetPrimarySlotId
+Breakpoint 4: where = sim_primary_slot_real_test`OHOS::Telephony::SimManager::SetPrimarySlotId(int, bool) + 29 at sim_manager.cpp:470:1, address = 0x00005555558cbabd
+(lldb) breakpoint set -n OHOS::Telephony::MultiSimController::SetPrimarySlotId
+Breakpoint 5: where = sim_primary_slot_real_test`OHOS::Telephony::SimManager::SetPrimarySlotId(int, bool) + 174 [inlined] OHOS::Telephony::MultiSimController::SetPrimarySlotId(int, bool) at multi_sim_controller.cpp:1495:1, address = 0x00005555558cbb4e
+(lldb) breakpoint set -n OHOS::Telephony::RadioProtocolController::GetRadioProtocolModemId
+Breakpoint 6: where = sim_primary_slot_real_test`OHOS::Telephony::RadioProtocolController::GetRadioProtocolModemId(int) + 10 at radio_protocol_controller.cpp:69:1, address = 0x000055555589439a
+(lldb) breakpoint set -n OHOS::Telephony::MultiSimController::SavePrimaryCardInfo
+Breakpoint 7: where = sim_primary_slot_real_test`OHOS::Telephony::MultiSimController::SavePrimaryCardInfo(int) + 21 at multi_sim_controller.cpp:1559:1, address = 0x000055555587f635
+(lldb) breakpoint set -n OHOS::Telephony::MultiSimController::SendMainCardBroadCast
+Breakpoint 8: where = sim_primary_slot_real_test`OHOS::Telephony::MultiSimController::SendMainCardBroadCast(int) + 21 at multi_sim_controller.cpp:1666:1, address = 0x000055555587fb35
+(lldb) breakpoint set -n OHOS::Telephony::MultiSimController::SetDefaultCellularDataSlotId
+Breakpoint 9: 5 locations.
+(lldb) breakpoint set -n OHOS::Telephony::MultiSimMonitor::NotifySimAccountChanged
+Breakpoint 10: where = sim_primary_slot_real_test`OHOS::Telephony::MultiSimMonitor::NotifySimAccountChanged() + 20 at multi_sim_monitor.cpp:801:1, address = 0x000055555593b2c4
+(lldb) breakpoint list
+Current breakpoints:
+1: name = 'OHOS::Telephony::CoreServiceSim::SetPrimarySlotId', locations = 1, resolved = 1, hit count = 1
+  1.1: where = sim_primary_slot_real_test`OHOS::Telephony::CoreServiceSim::SetPrimarySlotId(int) + 15 at core_service_sim.cpp:517:1, address = 0x000055555584fdbf, resolved, hit count = 1 
+
+2: name = 'OHOS::Telephony::SimManager::HasSimCard', locations = 1, resolved = 1, hit count = 0
+  2.1: where = sim_primary_slot_real_test`OHOS::Telephony::SimManager::HasSimCard(int, bool&) + 24 at sim_manager.cpp:187:1, address = 0x00005555558c9868, resolved, hit count = 0 
+
+3: name = 'OHOS::Telephony::SimManager::IsSimActive', locations = 1, resolved = 1, hit count = 0
+  3.1: where = sim_primary_slot_real_test`OHOS::Telephony::SimManager::IsSimActive(int) + 16 at sim_manager.cpp:356:1, address = 0x00005555558ca520, resolved, hit count = 0 
+
+4: name = 'OHOS::Telephony::SimManager::SetPrimarySlotId', locations = 1, resolved = 1, hit count = 0
+  4.1: where = sim_primary_slot_real_test`OHOS::Telephony::SimManager::SetPrimarySlotId(int, bool) + 29 at sim_manager.cpp:470:1, address = 0x00005555558cbabd, resolved, hit count = 0 
+
+5: name = 'OHOS::Telephony::MultiSimController::SetPrimarySlotId', locations = 1, resolved = 1, hit count = 0
+  5.1: where = sim_primary_slot_real_test`OHOS::Telephony::SimManager::SetPrimarySlotId(int, bool) + 174 [inlined] OHOS::Telephony::MultiSimController::SetPrimarySlotId(int, bool) at multi_sim_controller.cpp:1495:1, address = 0x00005555558cbb4e, resolved, hit count = 0 
+
+6: name = 'OHOS::Telephony::RadioProtocolController::GetRadioProtocolModemId', locations = 1, resolved = 1, hit count = 0
+  6.1: where = sim_primary_slot_real_test`OHOS::Telephony::RadioProtocolController::GetRadioProtocolModemId(int) + 10 at radio_protocol_controller.cpp:69:1, address = 0x000055555589439a, resolved, hit count = 0 
+
+7: name = 'OHOS::Telephony::MultiSimController::SavePrimaryCardInfo', locations = 1, resolved = 1, hit count = 0
+  7.1: where = sim_primary_slot_real_test`OHOS::Telephony::MultiSimController::SavePrimaryCardInfo(int) + 21 at multi_sim_controller.cpp:1559:1, address = 0x000055555587f635, resolved, hit count = 0 
+
+8: name = 'OHOS::Telephony::MultiSimController::SendMainCardBroadCast', locations = 1, resolved = 1, hit count = 0
+  8.1: where = sim_primary_slot_real_test`OHOS::Telephony::MultiSimController::SendMainCardBroadCast(int) + 21 at multi_sim_controller.cpp:1666:1, address = 0x000055555587fb35, resolved, hit count = 0 
+
+9: name = 'OHOS::Telephony::MultiSimController::SetDefaultCellularDataSlotId', locations = 5, resolved = 5, hit count = 0
+  9.1: where = sim_primary_slot_real_test`OHOS::Telephony::MultiSimController::CheckIfNeedSwitchMainSlotId(bool) + 6319 [inlined] OHOS::Telephony::MultiSimController::SetDefaultCellularDataSlotId(int) at multi_sim_controller.cpp:1418:1, address = 0x000055555587b6cf, resolved, hit count = 0 
+  9.2: where = sim_primary_slot_real_test`OHOS::Telephony::MultiSimController::SavePrimarySlotIdInfo(int) + 34 [inlined] OHOS::Telephony::MultiSimController::SetDefaultCellularDataSlotId(int) at multi_sim_controller.cpp:1418:1, address = 0x000055555588b232, resolved, hit count = 0 
+  9.3: where = sim_primary_slot_real_test`OHOS::Telephony::MultiSimController::SetDefaultCellularDataSlotId(int) + 4 at multi_sim_controller.cpp:1418:1, address = 0x000055555588b494, resolved, hit count = 0 
+  9.4: where = sim_primary_slot_real_test`OHOS::Telephony::SimManager::SetDefaultCellularDataSlotId(int) + 156 [inlined] OHOS::Telephony::MultiSimController::SetDefaultCellularDataSlotId(int) at multi_sim_controller.cpp:1418:1, address = 0x00005555558cb9dc, resolved, hit count = 0 
+  9.5: where = sim_primary_slot_real_test`OHOS::Telephony::SimManager::SetPrimarySlotId(int, bool) + 4475 [inlined] OHOS::Telephony::MultiSimController::SetDefaultCellularDataSlotId(int) at multi_sim_controller.cpp:1418:1, address = 0x00005555558ccc1b, resolved, hit count = 0 
+
+10: name = 'OHOS::Telephony::MultiSimMonitor::NotifySimAccountChanged', locations = 1, resolved = 1, hit count = 0
+  10.1: where = sim_primary_slot_real_test`OHOS::Telephony::MultiSimMonitor::NotifySimAccountChanged() + 20 at multi_sim_monitor.cpp:801:1, address = 0x000055555593b2c4, resolved, hit count = 0 
+
+(lldb) continue
+Process 762583 resuming
+Process 762583 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = breakpoint 2.1
+    frame #0: 0x00005555558c9868 sim_primary_slot_real_test`OHOS::Telephony::SimManager::HasSimCard(this=0x0000555555f3d9e0, slotId=1, hasSimCard=0x00007fffffffcd60) at sim_manager.cpp:187:1
+   184 	}
+   185 	
+   186 	int32_t SimManager::HasSimCard(int32_t slotId, bool &hasSimCard)
+-> 187 	{
+    	^
+   188 	    TelLifecycle::Lease request(lifecycle_,TelLifecycle::Kind::Read);if(!request){return TELEPHONY_ERR_LOCAL_PTR_NULL;}
+   189 	    std::shared_lock<ffrt::shared_mutex> lck(mtx_);
+   190 	    if (!IsValidSlotId(slotId) || simStateManager_[slotId] == nullptr) {
+(lldb) thread backtrace 5
+  thread #5, name = 'sim_primary_slo'
+    frame #0: 0x00007ffff7298e31 libc.so.6`___lldb_unnamed_symbol3645 + 225
+    frame #1: 0x00007ffff729b8ad libc.so.6`pthread_cond_wait + 525
+    frame #2: 0x0000555555841a9c sim_primary_slot_real_test`void std::_V2::condition_variable_any::wait<std::unique_lock<ffrt::mutex>>(this=0x0000555555f40af8, __lock=0x00007ffff59fbd98) at condition_variable:315:10
+    frame #3: 0x0000555555852439 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::Worker(state=std::__shared_ptr<ffrt::HostQueue, __gnu_cxx::_S_atomic>::element_type @ 0x0000555555f40ab0) at ffrt_runtime.cpp:110:28
+    frame #4: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::queue::queue(char const*)::$_0::operator()(this=0x0000555555f3f568) const at ffrt_runtime.cpp:165:50
+    frame #5: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::__invoke_impl<void, ffrt::queue::queue(char const*)::$_0>((null)=<unavailable>, __f=0x0000555555f3f568) at invoke.h:61:14
+    frame #6: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::__invoke_result<ffrt::queue::queue(char const*)::$_0>::type std::__invoke<ffrt::queue::queue(char const*)::$_0>(__fn=0x0000555555f3f568) at invoke.h:96:14
+    frame #7: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::_M_invoke<0ul>(this=0x0000555555f3f568, (null)=<unavailable>) at std_thread.h:292:13
+    frame #8: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::operator()(this=0x0000555555f3f568) at std_thread.h:299:11
+    frame #9: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run(this=0x0000555555f3f560) at std_thread.h:244:13
+    frame #10: 0x00007ffff76ecdb4 libstdc++.so.6`___lldb_unnamed_symbol8048 + 20
+    frame #11: 0x0000555555850b25 sim_primary_slot_real_test`(anonymous namespace)::Run(opaque=<unavailable>) at detached_threads.cpp:44:12
+    frame #12: 0x00007ffff729cb64 libc.so.6`___lldb_unnamed_symbol3670 + 900
+    frame #13: 0x00007ffff7329e8c libc.so.6`___lldb_unnamed_symbol4062 + 7
+(lldb) frame variable slotId
+(int32_t) slotId = 1
+(lldb) continue
+Process 762583 resuming
+Process 762583 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = breakpoint 3.1
+    frame #0: 0x00005555558ca520 sim_primary_slot_real_test`OHOS::Telephony::SimManager::IsSimActive(this=0x0000555555f3d9e0, slotId=1) at sim_manager.cpp:356:1
+   353 	}
+   354 	
+   355 	bool SimManager::IsSimActive(int32_t slotId)
+-> 356 	{
+    	^
+   357 	    TelLifecycle::Lease request(lifecycle_,TelLifecycle::Kind::Read);if(!request){return false;}
+   358 	    if (!IsValidSlotId(slotId) || multiSimController_ == nullptr) {
+   359 	        TELEPHONY_LOGE("slotId is invalid or multiSimController_ is nullptr");
+(lldb) thread backtrace 5
+  thread #5, name = 'sim_primary_slo'
+    frame #0: 0x00007ffff7298e31 libc.so.6`___lldb_unnamed_symbol3645 + 225
+    frame #1: 0x00007ffff729b8ad libc.so.6`pthread_cond_wait + 525
+    frame #2: 0x0000555555841a9c sim_primary_slot_real_test`void std::_V2::condition_variable_any::wait<std::unique_lock<ffrt::mutex>>(this=0x0000555555f40af8, __lock=0x00007ffff59fbd98) at condition_variable:315:10
+    frame #3: 0x0000555555852439 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::Worker(state=std::__shared_ptr<ffrt::HostQueue, __gnu_cxx::_S_atomic>::element_type @ 0x0000555555f40ab0) at ffrt_runtime.cpp:110:28
+    frame #4: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::queue::queue(char const*)::$_0::operator()(this=0x0000555555f3f568) const at ffrt_runtime.cpp:165:50
+    frame #5: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::__invoke_impl<void, ffrt::queue::queue(char const*)::$_0>((null)=<unavailable>, __f=0x0000555555f3f568) at invoke.h:61:14
+    frame #6: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::__invoke_result<ffrt::queue::queue(char const*)::$_0>::type std::__invoke<ffrt::queue::queue(char const*)::$_0>(__fn=0x0000555555f3f568) at invoke.h:96:14
+    frame #7: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::_M_invoke<0ul>(this=0x0000555555f3f568, (null)=<unavailable>) at std_thread.h:292:13
+    frame #8: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::operator()(this=0x0000555555f3f568) at std_thread.h:299:11
+    frame #9: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run(this=0x0000555555f3f560) at std_thread.h:244:13
+    frame #10: 0x00007ffff76ecdb4 libstdc++.so.6`___lldb_unnamed_symbol8048 + 20
+    frame #11: 0x0000555555850b25 sim_primary_slot_real_test`(anonymous namespace)::Run(opaque=<unavailable>) at detached_threads.cpp:44:12
+    frame #12: 0x00007ffff729cb64 libc.so.6`___lldb_unnamed_symbol3670 + 900
+    frame #13: 0x00007ffff7329e8c libc.so.6`___lldb_unnamed_symbol4062 + 7
+(lldb) frame variable slotId
+(int32_t) slotId = 1
+(lldb) continue
+TRACE parameter persist.telephony.userPreferPrimarySlot=true
+Process 762583 resuming
+Process 762583 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = breakpoint 4.1
+    frame #0: 0x00005555558cbabd sim_primary_slot_real_test`OHOS::Telephony::SimManager::SetPrimarySlotId(this=0x0000555555f3d9e0, slotId=1, isUserSet=true) at sim_manager.cpp:470:1
+   467 	}
+   468 	
+   469 	int32_t SimManager::SetPrimarySlotId(int32_t slotId, bool isUserSet)
+-> 470 	{
+    	^
+   471 	    TelLifecycle::Lease request(lifecycle_,TelLifecycle::Kind::Business);if(!request){return TELEPHONY_ERR_LOCAL_PTR_NULL;}
+   472 	    if (!IsValidSlotId(slotId)) {
+   473 	        TELEPHONY_LOGE("slotId is invalid for default.");
+(lldb) thread backtrace 5
+  thread #5, name = 'sim_primary_slo'
+    frame #0: 0x00007ffff7298e31 libc.so.6`___lldb_unnamed_symbol3645 + 225
+    frame #1: 0x00007ffff729b8ad libc.so.6`pthread_cond_wait + 525
+    frame #2: 0x0000555555841a9c sim_primary_slot_real_test`void std::_V2::condition_variable_any::wait<std::unique_lock<ffrt::mutex>>(this=0x0000555555f40af8, __lock=0x00007ffff59fbd98) at condition_variable:315:10
+    frame #3: 0x0000555555852439 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::Worker(state=std::__shared_ptr<ffrt::HostQueue, __gnu_cxx::_S_atomic>::element_type @ 0x0000555555f40ab0) at ffrt_runtime.cpp:110:28
+    frame #4: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::queue::queue(char const*)::$_0::operator()(this=0x0000555555f3f568) const at ffrt_runtime.cpp:165:50
+    frame #5: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::__invoke_impl<void, ffrt::queue::queue(char const*)::$_0>((null)=<unavailable>, __f=0x0000555555f3f568) at invoke.h:61:14
+    frame #6: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::__invoke_result<ffrt::queue::queue(char const*)::$_0>::type std::__invoke<ffrt::queue::queue(char const*)::$_0>(__fn=0x0000555555f3f568) at invoke.h:96:14
+    frame #7: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::_M_invoke<0ul>(this=0x0000555555f3f568, (null)=<unavailable>) at std_thread.h:292:13
+    frame #8: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::operator()(this=0x0000555555f3f568) at std_thread.h:299:11
+    frame #9: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run(this=0x0000555555f3f560) at std_thread.h:244:13
+    frame #10: 0x00007ffff76ecdb4 libstdc++.so.6`___lldb_unnamed_symbol8048 + 20
+    frame #11: 0x0000555555850b25 sim_primary_slot_real_test`(anonymous namespace)::Run(opaque=<unavailable>) at detached_threads.cpp:44:12
+    frame #12: 0x00007ffff729cb64 libc.so.6`___lldb_unnamed_symbol3670 + 900
+    frame #13: 0x00007ffff7329e8c libc.so.6`___lldb_unnamed_symbol4062 + 7
+(lldb) frame variable slotId
+(int32_t) slotId = 1
+(lldb) continue
+Process 762583 resuming
+Process 762583 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = breakpoint 5.1
+    frame #0: 0x00005555558cbb4e sim_primary_slot_real_test`OHOS::Telephony::SimManager::SetPrimarySlotId(int, bool) [inlined] OHOS::Telephony::MultiSimController::SetPrimarySlotId(this=0x0000555555f5c300, slotId=1, isUserSet=true) at multi_sim_controller.cpp:1495:1
+   1492	}
+   1493	
+   1494	int32_t MultiSimController::SetPrimarySlotId(int32_t slotId, bool isUserSet)
+-> 1495	{
+    	^
+   1496	    TelLifecycle::Lease request(Lifecycle(),TelLifecycle::Kind::Business);if(!request)return TELEPHONY_ERR_LOCAL_PTR_NULL;
+   1497	    TELEPHONY_LOGI("set primary slotId:%{public}d, isUserSet:%{public}d", slotId, isUserSet);
+   1498	    if (slotId == SIM_SLOT_3) {
+(lldb) thread backtrace 5
+  thread #5, name = 'sim_primary_slo'
+    frame #0: 0x00007ffff7298e31 libc.so.6`___lldb_unnamed_symbol3645 + 225
+    frame #1: 0x00007ffff729b8ad libc.so.6`pthread_cond_wait + 525
+    frame #2: 0x0000555555841a9c sim_primary_slot_real_test`void std::_V2::condition_variable_any::wait<std::unique_lock<ffrt::mutex>>(this=0x0000555555f40af8, __lock=0x00007ffff59fbd98) at condition_variable:315:10
+    frame #3: 0x0000555555852439 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::Worker(state=std::__shared_ptr<ffrt::HostQueue, __gnu_cxx::_S_atomic>::element_type @ 0x0000555555f40ab0) at ffrt_runtime.cpp:110:28
+    frame #4: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::queue::queue(char const*)::$_0::operator()(this=0x0000555555f3f568) const at ffrt_runtime.cpp:165:50
+    frame #5: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::__invoke_impl<void, ffrt::queue::queue(char const*)::$_0>((null)=<unavailable>, __f=0x0000555555f3f568) at invoke.h:61:14
+    frame #6: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::__invoke_result<ffrt::queue::queue(char const*)::$_0>::type std::__invoke<ffrt::queue::queue(char const*)::$_0>(__fn=0x0000555555f3f568) at invoke.h:96:14
+    frame #7: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::_M_invoke<0ul>(this=0x0000555555f3f568, (null)=<unavailable>) at std_thread.h:292:13
+    frame #8: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::operator()(this=0x0000555555f3f568) at std_thread.h:299:11
+    frame #9: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run(this=0x0000555555f3f560) at std_thread.h:244:13
+    frame #10: 0x00007ffff76ecdb4 libstdc++.so.6`___lldb_unnamed_symbol8048 + 20
+    frame #11: 0x0000555555850b25 sim_primary_slot_real_test`(anonymous namespace)::Run(opaque=<unavailable>) at detached_threads.cpp:44:12
+    frame #12: 0x00007ffff729cb64 libc.so.6`___lldb_unnamed_symbol3670 + 900
+    frame #13: 0x00007ffff7329e8c libc.so.6`___lldb_unnamed_symbol4062 + 7
+(lldb) frame variable slotId
+(int32_t) slotId = 1
+(lldb) continue
+Process 762583 resuming
+Process 762583 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = breakpoint 6.1
+    frame #0: 0x000055555589439a sim_primary_slot_real_test`OHOS::Telephony::RadioProtocolController::GetRadioProtocolModemId(this=0x0000555555f5cb50, slotId=1) at radio_protocol_controller.cpp:69:1
+   66  	}
+   67  	
+   68  	int32_t RadioProtocolController::GetRadioProtocolModemId(int32_t slotId)
+-> 69  	{
+    	^
+   70  	    std::unique_lock<ffrt::mutex> radioProtocolLock(radioProtocolMutex_);
+   71  	    if (slotId < DEFAULT_SIM_SLOT_ID || slotId >= static_cast<int32_t>(radioProtocol_.size()) || slotId == SIM_SLOT_2) {
+   72  	        return 0;
+(lldb) thread backtrace 5
+  thread #5, name = 'sim_primary_slo'
+    frame #0: 0x00007ffff7298e31 libc.so.6`___lldb_unnamed_symbol3645 + 225
+    frame #1: 0x00007ffff729b8ad libc.so.6`pthread_cond_wait + 525
+    frame #2: 0x0000555555841a9c sim_primary_slot_real_test`void std::_V2::condition_variable_any::wait<std::unique_lock<ffrt::mutex>>(this=0x0000555555f40af8, __lock=0x00007ffff59fbd98) at condition_variable:315:10
+    frame #3: 0x0000555555852439 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::Worker(state=std::__shared_ptr<ffrt::HostQueue, __gnu_cxx::_S_atomic>::element_type @ 0x0000555555f40ab0) at ffrt_runtime.cpp:110:28
+    frame #4: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::queue::queue(char const*)::$_0::operator()(this=0x0000555555f3f568) const at ffrt_runtime.cpp:165:50
+    frame #5: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::__invoke_impl<void, ffrt::queue::queue(char const*)::$_0>((null)=<unavailable>, __f=0x0000555555f3f568) at invoke.h:61:14
+    frame #6: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::__invoke_result<ffrt::queue::queue(char const*)::$_0>::type std::__invoke<ffrt::queue::queue(char const*)::$_0>(__fn=0x0000555555f3f568) at invoke.h:96:14
+    frame #7: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::_M_invoke<0ul>(this=0x0000555555f3f568, (null)=<unavailable>) at std_thread.h:292:13
+    frame #8: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::operator()(this=0x0000555555f3f568) at std_thread.h:299:11
+    frame #9: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run(this=0x0000555555f3f560) at std_thread.h:244:13
+    frame #10: 0x00007ffff76ecdb4 libstdc++.so.6`___lldb_unnamed_symbol8048 + 20
+    frame #11: 0x0000555555850b25 sim_primary_slot_real_test`(anonymous namespace)::Run(opaque=<unavailable>) at detached_threads.cpp:44:12
+    frame #12: 0x00007ffff729cb64 libc.so.6`___lldb_unnamed_symbol3670 + 900
+    frame #13: 0x00007ffff7329e8c libc.so.6`___lldb_unnamed_symbol4062 + 7
+(lldb) frame variable slotId
+(int32_t) slotId = 1
+(lldb) continue
+Process 762583 resuming
+Process 762583 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = breakpoint 7.1
+    frame #0: 0x000055555587f635 sim_primary_slot_real_test`OHOS::Telephony::MultiSimController::SavePrimaryCardInfo(this=0x0000555555f5c300, slotId=1) at multi_sim_controller.cpp:1559:1
+   1556	}
+   1557	
+   1558	void MultiSimController::SavePrimaryCardInfo(int32_t slotId)
+-> 1559	{
+    	^
+   1560	    lastPrimarySlotId_ = slotId;
+   1561	    SetParameter(PRIMARY_SLOTID_KEY.c_str(), std::to_string(slotId).c_str());
+   1562	    if (slotId < 0 || slotId >= static_cast<int32_t>(simFileManager_.size())) {
+(lldb) thread backtrace 5
+  thread #5, name = 'sim_primary_slo'
+    frame #0: 0x00007ffff7298e31 libc.so.6`___lldb_unnamed_symbol3645 + 225
+    frame #1: 0x00007ffff729b8ad libc.so.6`pthread_cond_wait + 525
+    frame #2: 0x0000555555841a9c sim_primary_slot_real_test`void std::_V2::condition_variable_any::wait<std::unique_lock<ffrt::mutex>>(this=0x0000555555f40af8, __lock=0x00007ffff59fbd98) at condition_variable:315:10
+    frame #3: 0x0000555555852439 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::Worker(state=std::__shared_ptr<ffrt::HostQueue, __gnu_cxx::_S_atomic>::element_type @ 0x0000555555f40ab0) at ffrt_runtime.cpp:110:28
+    frame #4: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::queue::queue(char const*)::$_0::operator()(this=0x0000555555f3f568) const at ffrt_runtime.cpp:165:50
+    frame #5: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::__invoke_impl<void, ffrt::queue::queue(char const*)::$_0>((null)=<unavailable>, __f=0x0000555555f3f568) at invoke.h:61:14
+    frame #6: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::__invoke_result<ffrt::queue::queue(char const*)::$_0>::type std::__invoke<ffrt::queue::queue(char const*)::$_0>(__fn=0x0000555555f3f568) at invoke.h:96:14
+    frame #7: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::_M_invoke<0ul>(this=0x0000555555f3f568, (null)=<unavailable>) at std_thread.h:292:13
+    frame #8: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::operator()(this=0x0000555555f3f568) at std_thread.h:299:11
+    frame #9: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run(this=0x0000555555f3f560) at std_thread.h:244:13
+    frame #10: 0x00007ffff76ecdb4 libstdc++.so.6`___lldb_unnamed_symbol8048 + 20
+    frame #11: 0x0000555555850b25 sim_primary_slot_real_test`(anonymous namespace)::Run(opaque=<unavailable>) at detached_threads.cpp:44:12
+    frame #12: 0x00007ffff729cb64 libc.so.6`___lldb_unnamed_symbol3670 + 900
+    frame #13: 0x00007ffff7329e8c libc.so.6`___lldb_unnamed_symbol4062 + 7
+(lldb) frame variable slotId
+(int32_t) slotId = 1
+(lldb) continue
+TRACE parameter persist.telephony.MainSlotId=1
+TRACE parameter persist.telephony.MainCard.Iccid=AB2FA72FFEABDAB4E56CB9230C9A119AB236ECE269144D4E335A36E2D26558F2
+Process 762583 resuming
+Process 762583 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = breakpoint 8.1
+    frame #0: 0x000055555587fb35 sim_primary_slot_real_test`OHOS::Telephony::MultiSimController::SendMainCardBroadCast(this=0x0000555555f5c300, slotId=1) at multi_sim_controller.cpp:1666:1
+   1663	}
+   1664	
+   1665	void MultiSimController::SendMainCardBroadCast(int32_t slotId)
+-> 1666	{
+    	^
+   1667	    std::shared_lock<ffrt::shared_mutex> lock(mutex_);
+   1668	    if (localCacheInfo_.empty() || static_cast<uint32_t>(slotId) >= localCacheInfo_.size()) {
+   1669	        TELEPHONY_LOGE("Out of range, slotId %{public}d", slotId);
+(lldb) thread backtrace 5
+  thread #5, name = 'sim_primary_slo'
+    frame #0: 0x00007ffff7298e31 libc.so.6`___lldb_unnamed_symbol3645 + 225
+    frame #1: 0x00007ffff729b8ad libc.so.6`pthread_cond_wait + 525
+    frame #2: 0x0000555555841a9c sim_primary_slot_real_test`void std::_V2::condition_variable_any::wait<std::unique_lock<ffrt::mutex>>(this=0x0000555555f40af8, __lock=0x00007ffff59fbd98) at condition_variable:315:10
+    frame #3: 0x0000555555852439 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::Worker(state=std::__shared_ptr<ffrt::HostQueue, __gnu_cxx::_S_atomic>::element_type @ 0x0000555555f40ab0) at ffrt_runtime.cpp:110:28
+    frame #4: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::queue::queue(char const*)::$_0::operator()(this=0x0000555555f3f568) const at ffrt_runtime.cpp:165:50
+    frame #5: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::__invoke_impl<void, ffrt::queue::queue(char const*)::$_0>((null)=<unavailable>, __f=0x0000555555f3f568) at invoke.h:61:14
+    frame #6: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::__invoke_result<ffrt::queue::queue(char const*)::$_0>::type std::__invoke<ffrt::queue::queue(char const*)::$_0>(__fn=0x0000555555f3f568) at invoke.h:96:14
+    frame #7: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::_M_invoke<0ul>(this=0x0000555555f3f568, (null)=<unavailable>) at std_thread.h:292:13
+    frame #8: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::operator()(this=0x0000555555f3f568) at std_thread.h:299:11
+    frame #9: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run(this=0x0000555555f3f560) at std_thread.h:244:13
+    frame #10: 0x00007ffff76ecdb4 libstdc++.so.6`___lldb_unnamed_symbol8048 + 20
+    frame #11: 0x0000555555850b25 sim_primary_slot_real_test`(anonymous namespace)::Run(opaque=<unavailable>) at detached_threads.cpp:44:12
+    frame #12: 0x00007ffff729cb64 libc.so.6`___lldb_unnamed_symbol3670 + 900
+    frame #13: 0x00007ffff7329e8c libc.so.6`___lldb_unnamed_symbol4062 + 7
+(lldb) frame variable slotId
+(int32_t) slotId = 1
+(lldb) continue
+TRACE notify usual.event.SIM.DEFAULT_MAIN_SUBSCRIPTION_CHANGED slot=1 sim=1 done=0 user=0
+Process 762583 resuming
+Process 762583 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = breakpoint 9.2
+    frame #0: 0x000055555588b232 sim_primary_slot_real_test`OHOS::Telephony::MultiSimController::SavePrimarySlotIdInfo(int) [inlined] OHOS::Telephony::MultiSimController::SetDefaultCellularDataSlotId(this=0x0000555555f5c300, slotId=1) at multi_sim_controller.cpp:1418:1
+   1415	}
+   1416	
+   1417	int32_t MultiSimController::SetDefaultCellularDataSlotId(int32_t slotId)
+-> 1418	{
+    	^
+   1419	    SaveDefaultCellularDataSlotIdInfo(slotId);
+   1420	    CoreServiceHiSysEvent::WriteDefaultDataSlotIdBehaviorEvent(slotId);
+   1421	    return TELEPHONY_ERR_SUCCESS;
+(lldb) thread backtrace 5
+  thread #5, name = 'sim_primary_slo'
+    frame #0: 0x00007ffff7298e31 libc.so.6`___lldb_unnamed_symbol3645 + 225
+    frame #1: 0x00007ffff729b8ad libc.so.6`pthread_cond_wait + 525
+    frame #2: 0x0000555555841a9c sim_primary_slot_real_test`void std::_V2::condition_variable_any::wait<std::unique_lock<ffrt::mutex>>(this=0x0000555555f40af8, __lock=0x00007ffff59fbd98) at condition_variable:315:10
+    frame #3: 0x0000555555852439 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::Worker(state=std::__shared_ptr<ffrt::HostQueue, __gnu_cxx::_S_atomic>::element_type @ 0x0000555555f40ab0) at ffrt_runtime.cpp:110:28
+    frame #4: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::queue::queue(char const*)::$_0::operator()(this=0x0000555555f3f568) const at ffrt_runtime.cpp:165:50
+    frame #5: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::__invoke_impl<void, ffrt::queue::queue(char const*)::$_0>((null)=<unavailable>, __f=0x0000555555f3f568) at invoke.h:61:14
+    frame #6: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::__invoke_result<ffrt::queue::queue(char const*)::$_0>::type std::__invoke<ffrt::queue::queue(char const*)::$_0>(__fn=0x0000555555f3f568) at invoke.h:96:14
+    frame #7: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::_M_invoke<0ul>(this=0x0000555555f3f568, (null)=<unavailable>) at std_thread.h:292:13
+    frame #8: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::operator()(this=0x0000555555f3f568) at std_thread.h:299:11
+    frame #9: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run(this=0x0000555555f3f560) at std_thread.h:244:13
+    frame #10: 0x00007ffff76ecdb4 libstdc++.so.6`___lldb_unnamed_symbol8048 + 20
+    frame #11: 0x0000555555850b25 sim_primary_slot_real_test`(anonymous namespace)::Run(opaque=<unavailable>) at detached_threads.cpp:44:12
+    frame #12: 0x00007ffff729cb64 libc.so.6`___lldb_unnamed_symbol3670 + 900
+    frame #13: 0x00007ffff7329e8c libc.so.6`___lldb_unnamed_symbol4062 + 7
+(lldb) frame variable slotId
+(int32_t) slotId = 1
+(lldb) continue
+TRACE parameter persist.telephony.MainCellularDataSlotId=1
+TRACE notify usual.event.SIM.DEFAULT_DATA_SUBSCRIPTION_CHANGED slot=-1 sim=1 done=0 user=0
+DIAGNOSTIC SET_DEFAULT_CELLULAR_DATA
+Process 762583 resuming
+Process 762583 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = breakpoint 10.1
+    frame #0: 0x000055555593b2c4 sim_primary_slot_real_test`OHOS::Telephony::MultiSimMonitor::NotifySimAccountChanged(this=0x0000555555f5d820) at multi_sim_monitor.cpp:801:1
+   798 	}
+   799 	
+   800 	void MultiSimMonitor::NotifySimAccountChanged()
+-> 801 	{
+    	^
+   802 	    TelLifecycle::Lease callbackAdmission(Lifecycle(),TelLifecycle::Kind::Callback);if(!callbackAdmission){return;}
+   803 	    std::list<SimAccountCallbackRecord> CallbackRecord = GetSimAccountCallbackRecords();
+   804 	    TELEPHONY_LOGD("CallbackRecord size is %{public}zu", CallbackRecord.size());
+(lldb) thread backtrace 5
+  thread #5, name = 'sim_primary_slo'
+    frame #0: 0x00007ffff7298e31 libc.so.6`___lldb_unnamed_symbol3645 + 225
+    frame #1: 0x00007ffff729b8ad libc.so.6`pthread_cond_wait + 525
+    frame #2: 0x0000555555841a9c sim_primary_slot_real_test`void std::_V2::condition_variable_any::wait<std::unique_lock<ffrt::mutex>>(this=0x0000555555f40af8, __lock=0x00007ffff59fbd98) at condition_variable:315:10
+    frame #3: 0x0000555555852439 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::Worker(state=std::__shared_ptr<ffrt::HostQueue, __gnu_cxx::_S_atomic>::element_type @ 0x0000555555f40ab0) at ffrt_runtime.cpp:110:28
+    frame #4: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::queue::queue(char const*)::$_0::operator()(this=0x0000555555f3f568) const at ffrt_runtime.cpp:165:50
+    frame #5: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::__invoke_impl<void, ffrt::queue::queue(char const*)::$_0>((null)=<unavailable>, __f=0x0000555555f3f568) at invoke.h:61:14
+    frame #6: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::__invoke_result<ffrt::queue::queue(char const*)::$_0>::type std::__invoke<ffrt::queue::queue(char const*)::$_0>(__fn=0x0000555555f3f568) at invoke.h:96:14
+    frame #7: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::_M_invoke<0ul>(this=0x0000555555f3f568, (null)=<unavailable>) at std_thread.h:292:13
+    frame #8: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::operator()(this=0x0000555555f3f568) at std_thread.h:299:11
+    frame #9: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run(this=0x0000555555f3f560) at std_thread.h:244:13
+    frame #10: 0x00007ffff76ecdb4 libstdc++.so.6`___lldb_unnamed_symbol8048 + 20
+    frame #11: 0x0000555555850b25 sim_primary_slot_real_test`(anonymous namespace)::Run(opaque=<unavailable>) at detached_threads.cpp:44:12
+    frame #12: 0x00007ffff729cb64 libc.so.6`___lldb_unnamed_symbol3670 + 900
+    frame #13: 0x00007ffff7329e8c libc.so.6`___lldb_unnamed_symbol4062 + 7
+(lldb) frame variable slotId
+error: no variable or instance variable named 'slotId' found in this frame

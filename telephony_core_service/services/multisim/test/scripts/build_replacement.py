@@ -198,6 +198,48 @@ def graph_reason(build, values, previous):
     return None
 
 
+def update_clangd_database(database, destination):
+    start = perf_counter()
+    identity_path = destination.with_suffix(destination.suffix + '.identity.json')
+    identity = {
+        'database': file_identity(database),
+        'generator': file_identity(Path(__file__).resolve()),
+        'schema': 1,
+    }
+    cached = read_json(identity_path, {})
+    if destination.is_file() and cached.get('input_identity') == identity:
+        return {
+            'seconds': perf_counter() - start,
+            'changed': False,
+            'commands': cached.get('commands', 0),
+            'excluded_reference_sources': cached.get('excluded_reference_sources', 0),
+            'reused': True,
+        }
+    rows = json.loads(database.read_text())
+    excluded = []
+    retained = []
+    for row in rows:
+        source = (Path(row['directory']) / row['file']).resolve()
+        if '/test/framework/internal/host/g2a_reference/' in source.as_posix():
+            excluded.append(source.as_posix())
+        else:
+            retained.append(row)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    changed = write_json(destination, retained)
+    write_json(identity_path, {
+        'input_identity': identity,
+        'commands': len(retained),
+        'excluded_reference_sources': len(excluded),
+    })
+    return {
+        'seconds': perf_counter() - start,
+        'changed': changed,
+        'commands': len(retained),
+        'excluded_reference_sources': len(excluded),
+        'reused': False,
+    }
+
+
 def exact_case(pattern):
     return re.fullmatch(r'[\w/]+\.[\w/]+', pattern) is not None
 
@@ -380,6 +422,7 @@ def build(args, output, trace):
                    'count': int(bool(reason)), 'reason': reason}
     trace['compile_database_changed'] = before != file_identity(database)
     trace['compile_database_seconds'] = database_seconds
+    trace['clangd_database'] = update_clangd_database(database, output / 'clangd/compile_commands.json')
     start = perf_counter()
     targets = route_cases(database, args.route) if args.route else args.target
     if not targets or not set(targets).issubset(args.target):

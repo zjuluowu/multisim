@@ -1,9 +1,15 @@
 {
   "clangd.path": "/usr/bin/clangd",
   "clangd.arguments": [
-    "--compile-commands-dir=${workspaceFolder}/.host-out/build",
+    "--compile-commands-dir=${workspaceFolder}/.host-out/clangd",
     "--background-index"
   ],
+  "files.exclude": {
+    "**/services/multisim/test/framework/internal/host/g2a_reference": true
+  },
+  "search.exclude": {
+    "**/services/multisim/test/framework/internal/host/g2a_reference": true
+  },
   "C_Cpp.intelliSenseEngine": "disabled",
   "files.associations": {
     "*.gn": "gn",

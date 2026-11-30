@@ -1,0 +1,15 @@
+(lldb) target create ".host-out/build/sim_primary_slot_real_test"
+Current executable set to '/mnt/e/github/multisim/.host-out/build/sim_primary_slot_real_test' (x86_64).
+(lldb) image list -f
+[  0] /mnt/e/github/multisim/.host-out/build/sim_primary_slot_real_test
+(lldb) image lookup -n 'OHOS::Telephony::CoreServiceSim::SetPrimarySlotId'
+1 match found in /mnt/e/github/multisim/.host-out/build/sim_primary_slot_real_test:
+        Address: sim_primary_slot_real_test[0x00000000002fbdb0] (sim_primary_slot_real_test.PT_LOAD[0]..text + 2911648)
+        Summary: sim_primary_slot_real_test`OHOS::Telephony::CoreServiceSim::SetPrimarySlotId(int) at core_service_sim.cpp:517
+(lldb) breakpoint set -n OHOS::Telephony::CoreServiceSim::SetPrimarySlotId
+Breakpoint 1: where = sim_primary_slot_real_test`OHOS::Telephony::CoreServiceSim::SetPrimarySlotId(int) + 15 at core_service_sim.cpp:517:1, address = 0x00000000002fbdbf
+(lldb) breakpoint list
+Current breakpoints:
+1: name = 'OHOS::Telephony::CoreServiceSim::SetPrimarySlotId', locations = 1
+  1.1: where = sim_primary_slot_real_test`OHOS::Telephony::CoreServiceSim::SetPrimarySlotId(int) + 15 at core_service_sim.cpp:517:1, address = sim_primary_slot_real_test[0x00000000002fbdbf], unresolved, hit count = 0 
+

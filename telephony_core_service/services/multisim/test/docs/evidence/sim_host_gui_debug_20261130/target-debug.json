@@ -1,0 +1,161 @@
+{
+  "head": "e5b9753b70704fd19071ccbe06de2c7eb079f937",
+  "started_utc": "2026-11-30T03:30:45.415750+00:00",
+  "commands": [
+    {
+      "name": "host-build",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/scripts/build_replacement.py",
+        "--out",
+        "/home/luowu/.cache/multisim/host",
+        "--jobs",
+        "3",
+        "--debug-build",
+        "--dependency-config",
+        ".host-out/replacement.json",
+        "--target",
+        "sim_test_target_host",
+        "--result",
+        "/tmp/gui-debug-final/target-debug/sim-lf_2hmz1/build.json",
+        "--incremental"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "host-build.log",
+      "seconds": 3.200955307998811
+    },
+    {
+      "name": "target-sim_test_target_host-debug",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/scripts/debug.py",
+        "--binary",
+        "/home/luowu/.cache/multisim/host/debug/build/sim_test_target_host",
+        "--output",
+        "/tmp/gui-debug-final/target-debug/sim-lf_2hmz1/target/sim_test_target_host",
+        "--filter",
+        "AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry",
+        "--discovery-file",
+        "/tmp/gui-debug-final/target-debug/sim-lf_2hmz1/sim_test_target_host-discovery.txt",
+        "--breakpoint",
+        "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "target-sim_test_target_host-debug.log",
+      "seconds": 1.0189012640039437
+    }
+  ],
+  "cases": [],
+  "status": "PASS",
+  "backend_config": {
+    "backend": "target",
+    "platform": "host",
+    "build_if_missing": true,
+    "compare_with_oracle": true,
+    "output_dir": ".host-out"
+  },
+  "init_model": "single-active",
+  "timings": {
+    "initial_resolution_seconds": 0.009777959989150986,
+    "discovery": [
+      {
+        "target": "sim_test_target_host",
+        "seconds": 0.004201226998702623,
+        "processes": 1,
+        "cases": 1
+      }
+    ],
+    "report_seconds_before_write": 0.0007251900096889585,
+    "execution_lock_wait_seconds": 4.168100713286549e-05
+  },
+  "capabilities": {
+    "target": []
+  },
+  "build": {
+    "requested_targets": [
+      "sim_test_target_host"
+    ],
+    "dependencies": {
+      "googletest_inventory": 0.004014682999695651,
+      "googletest": {
+        "seconds": 0.001252953996299766,
+        "reused": true,
+        "files": 247
+      },
+      "platform_headers": {
+        "seconds": 0.08508619001077022,
+        "reused": true,
+        "files": 21
+      }
+    },
+    "lock_wait_seconds": 1.1430005542933941e-05,
+    "source_manifest": {
+      "seconds": 0.26021636999212205,
+      "changed": false,
+      "inventory_reused": true,
+      "case_sources": 3
+    },
+    "target_source_manifest": {
+      "seconds": 0.16095528000732884,
+      "changed": false,
+      "production_sources": 30
+    },
+    "gn": {
+      "seconds_including_compile_database": 6.299960659816861e-07,
+      "count": 0,
+      "reason": null
+    },
+    "compile_database_changed": false,
+    "compile_database_seconds": null,
+    "clangd_database": {
+      "seconds": 1.9719566459971247,
+      "changed": true,
+      "commands": 161,
+      "excluded_reference_sources": 2,
+      "reused": false
+    },
+    "targets": [
+      "sim_test_target_host"
+    ],
+    "route_seconds": 5.6349963415414095e-06,
+    "configuration_changed": false,
+    "ninja": {
+      "seconds": 0.32544541900279,
+      "count": 1,
+      "actions": {
+        "CXX": 0,
+        "LINK": 0,
+        "SOLINK": 0,
+        "AR": 0,
+        "Regenerating": 0
+      }
+    },
+    "binary_identities": {
+      "sim_test_target_host": [
+        2096,
+        185701,
+        45336688,
+        1795968890478166798,
+        1795968890622164841
+      ]
+    },
+    "lock_hold_seconds": 2.8867861299950164
+  },
+  "selected_targets": [
+    "sim_test_target_host"
+  ],
+  "selected_backends": [
+    "target"
+  ],
+  "discovery": {
+    "sim_test_target_host": [
+      "AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry"
+    ]
+  },
+  "protected_profile_unchanged": true,
+  "finished_utc": "2026-11-30T03:30:49.667144+00:00"
+}

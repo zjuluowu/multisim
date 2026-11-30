@@ -74,6 +74,11 @@ class LiveNavigation(unittest.TestCase):
             self.assertEqual(build[build.index('--target') + 1], Path(config['program']).name)
             self.assertEqual('--debug-build' in build, '/debug/build/' in config['program'])
         settings = json.loads((REPO/'.vscode/settings.json').read_text())
+        self.assertEqual(settings['clangd.arguments'][0],
+                         '--compile-commands-dir=${workspaceFolder}/.host-out/clangd')
+        for name in ('files.exclude', 'search.exclude'):
+            self.assertTrue(settings[name][
+                '**/services/multisim/test/framework/internal/host/g2a_reference'])
         entries = settings['testMate.cpp.test.advancedExecutables']
         self.assertEqual(len(entries), 8)
         self.assertEqual(len({entry['pattern'] for entry in entries}), len(entries))

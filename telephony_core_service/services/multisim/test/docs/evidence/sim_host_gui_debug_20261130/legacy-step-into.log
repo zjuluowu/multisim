@@ -1,0 +1,262 @@
+(lldb) target create ".host-out/build/sim_primary_slot_real_test"
+Current executable set to '/mnt/e/github/multisim/.host-out/build/sim_primary_slot_real_test' (x86_64).
+(lldb) settings set -- target.run-args  "--gtest_filter=RealSimPrimary.C0CoreToRealManagerAndController"
+(lldb) command source -s 0 '/tmp/legacy-step3.lldb'
+Executing commands in '/tmp/legacy-step3.lldb'.
+(lldb) settings set symbols.enable-external-lookup false
+(lldb) breakpoint set -f /mnt/e/github/multisim/telephony_core_service/services/core/src/core_service_sim.cpp -l 547
+Breakpoint 1: where = sim_primary_slot_real_test`OHOS::Telephony::CoreServiceSim::SetPrimarySlotId(int) + 632 at core_service_sim.cpp:547:25, address = 0x00000000002fc028
+(lldb) run
+[0;33mNote: Google Test filter = RealSimPrimary.C0CoreToRealManagerAndController
+[m[0;32m[==========] [mRunning 1 test from 1 test suite.
+[0;32m[----------] [mGlobal test environment set-up.
+[0;32m[----------] [m1 test from RealSimPrimary
+[0;32m[ RUN      ] [mRealSimPrimary.C0CoreToRealManagerAndController
+INIT_TRACE seq=1 us=86260277932 thread=140737353615296 queue=calling-thread stage=manager_constructed slot=-1 object=0x555555f3d9e0 event=0 request=0 
+DIAGNOSTIC SIM_STATE_CHANGE
+TRACE parameter telephony.sim.opkey0=-1
+DIAGNOSTIC SIM_STATE_CHANGE
+INIT_TRACE seq=2 us=86260302823 thread=140736901125824 queue=host-general stage=ril_status_request slot=0 object=0x555555f3e830 event=21 request=1 
+TRACE parameter telephony.sim.opkey1=-1
+DIAGNOSTIC SIM_STATE_CHANGE
+TRACE parameter telephony.sim.opkey2=-1
+INIT_TRACE seq=3 us=86260317205 thread=140737353615296 queue=calling-thread stage=manager_oninit_returned slot=-1 object=0x555555f3d9e0 event=0 request=0 
+INIT_TRACE seq=4 us=86260317831 thread=140734694926016 queue=MultiSimMonitor stage=provider_update slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=-1 row_active=1
+INIT_TRACE seq=5 us=86260320364 thread=140734694926016 queue=MultiSimMonitor stage=provider_update slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=-1 row_active=1
+INIT_TRACE seq=6 us=86260320427 thread=140737353615296 queue=calling-thread stage=ril_response_enqueue slot=0 object=0x555555f3e830 event=21 request=1 
+TRACE notify usual.event.SIM_STATE_CHANGED slot=-1 sim=-1 done=0 user=0
+DIAGNOSTIC SIM_STATE_CHANGE
+TRACE parameter telephony.sim.opkey0=-1
+INIT_TRACE seq=7 us=86260321526 thread=140736901125824 queue=host-general stage=ril_status_request slot=1 object=0x555555f48570 event=21 request=2 
+INIT_TRACE seq=8 us=86260321693 thread=140736901125824 queue=host-general stage=ril_response_enqueue slot=1 object=0x555555f48570 event=21 request=2 
+INIT_TRACE seq=9 us=86260321797 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=-1 row_active=1
+TRACE notify usual.event.SIM_STATE_CHANGED slot=-1 sim=-1 done=0 user=0
+DIAGNOSTIC SIM_STATE_CHANGE
+TRACE parameter telephony.sim.opkey1=-1
+INIT_TRACE seq=10 us=86260322176 thread=140736901125824 queue=host-general stage=ril_status_request slot=2 object=0x555555f52290 event=21 request=3 
+INIT_TRACE seq=11 us=86260322201 thread=140736901125824 queue=host-general stage=ril_response_enqueue slot=2 object=0x555555f52290 event=21 request=3 
+TRACE notify usual.event.SIM_STATE_CHANGED slot=-1 sim=-1 done=0 user=0
+DIAGNOSTIC SIM_STATE_CHANGE
+TRACE parameter telephony.sim.opkey2=-1
+INIT_TRACE seq=12 us=86260322826 thread=140735777060544 queue=StkController stage=ril_response_enqueue slot=1 object=0x555555f50bd0 event=544 request=4 
+DIAGNOSTIC ACCOUNT_NOTIFY
+REGISTRY_UNAVAILABLE code=83886094
+INIT_TRACE seq=13 us=86260325165 thread=140736313931456 queue=SimFile stage=ril_response_enqueue slot=1 object=0x555555f3a930 event=3 request=5 
+INIT_TRACE seq=14 us=86260325466 thread=140736313931456 queue=SimFile stage=ril_response_enqueue slot=1 object=0x555555f3a930 event=3 request=6 
+INIT_TRACE seq=15 us=86260326037 thread=140734694926016 queue=MultiSimMonitor stage=provider_update slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=-1 row_active=1
+INIT_TRACE seq=16 us=86260326105 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=-1 row_active=1
+INIT_TRACE seq=17 us=86260326149 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=-1 row_active=1
+DIAGNOSTIC ACCOUNT_NOTIFY
+REGISTRY_UNAVAILABLE code=83886094
+INIT_TRACE seq=18 us=86260327248 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=-1 row_active=1
+INIT_TRACE seq=19 us=86260327333 thread=140734694926016 queue=MultiSimMonitor stage=provider_update slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=1 row_active=1
+INIT_TRACE seq=20 us=86260327946 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=1 row_active=1
+INIT_TRACE seq=21 us=86260328214 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=1 row_active=1
+DIAGNOSTIC ACCOUNT_NOTIFY
+REGISTRY_UNAVAILABLE code=83886094
+INIT_TRACE seq=22 us=86260330541 thread=140734686533312 queue=sim028-account-observer stage=account_loaded_event slot=1 object=0x555555f43250 event=521 request=0 
+INIT_TRACE seq=23 us=86260330588 thread=140737353615296 queue=calling-thread stage=account_wait_returned slot=1 object=0x555555f3d9e0 event=0 request=0 
+DIAGNOSTIC ACCOUNT_NOTIFY
+REGISTRY_UNAVAILABLE code=83886094
+INIT_TRACE seq=24 us=86260330795 thread=140734694926016 queue=MultiSimMonitor stage=provider_update slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=1 row_active=1
+INIT_TRACE seq=25 us=86260330844 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=1 row_active=1
+INIT_TRACE seq=26 us=86260330905 thread=140734694926016 queue=MultiSimMonitor stage=provider_query slot=-1 object=0x555555f2d650 event=0 request=0 row_slot=1 row_active=1
+DIAGNOSTIC ACCOUNT_NOTIFY
+REGISTRY_UNAVAILABLE code=83886094
+INIT_TRACE seq=27 us=86260331154 thread=140737353615296 queue=calling-thread stage=precondition_snapshot slot=1 object=0x555555f3d9e0 event=0 request=0 loaded=1 drained=1 active=1 present=1 presence_result=0 sim_state=2 state_result=0
+LIFE_QUEUE stage=initialization_admission address=93825002609072 name=SimStateHandle pending=1 running=0 cancelled=0 next_ms=179990
+LIFE_QUEUE stage=initialization_admission address=93825002634384 name=SimFileManager pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002636128 name=UsimFileController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002638000 name=IccDiallingNumbersHandler pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002641920 name=SimFile pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002651040 name=OperatorConfigCache pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002653248 name=SimStateTracker pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002655744 name=SimSmsController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002657856 name=IccDiallingNumbersManager pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002659856 name=IccDiallingNumbersCache pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002662304 name=UsimDiallingNumbersService pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002664912 name=StkController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002648624 name=host-general pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002670848 name=SimStateHandle pending=1 running=0 cancelled=0 next_ms=179990
+LIFE_QUEUE stage=initialization_admission address=93825002673360 name=SimFileManager pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002675088 name=UsimFileController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002677008 name=IccDiallingNumbersHandler pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002681008 name=SimFile pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002690704 name=OperatorConfigCache pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002693040 name=SimStateTracker pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002695776 name=SimSmsController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002697888 name=IccDiallingNumbersManager pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002699968 name=IccDiallingNumbersCache pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002702416 name=UsimDiallingNumbersService pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002705024 name=StkController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002711072 name=SimStateHandle pending=1 running=0 cancelled=0 next_ms=179991
+LIFE_QUEUE stage=initialization_admission address=93825002713536 name=SimFileManager pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002715392 name=UsimFileController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002717312 name=IccDiallingNumbersHandler pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002721312 name=SimFile pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002730480 name=OperatorConfigCache pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002732896 name=SimStateTracker pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002735632 name=SimSmsController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002738784 name=IccDiallingNumbersManager pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002740864 name=IccDiallingNumbersCache pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002743312 name=UsimDiallingNumbersService pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002745920 name=StkController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002751888 name=MultiSimController pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002754048 name=RadioProtocolController pending=1 running=0 cancelled=0 next_ms=9997
+LIFE_QUEUE stage=initialization_admission address=93825002757664 name=MultiSimMonitor pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=initialization_admission address=93825002761376 name=sim028-account-observer pending=0 running=0 cancelled=0 next_ms=-1
+INIT_TRACE seq=28 us=86260332295 thread=140737353615296 queue=calling-thread stage=ril_response_enqueue slot=0 object=0x555555f5cb50 event=522 request=7 
+INIT_TRACE seq=29 us=86260332370 thread=140737353615296 queue=calling-thread stage=ril_response_enqueue slot=1 object=0x555555f5cb50 event=522 request=8 
+TRACE input request=C0CoreToRealManagerAndController slot=1 userSet=true
+
+GMOCK WARNING:
+../../telephony_core_service/services/multisim/test/framework/internal/host/primary/primary_api.cpp:160: Too many actions specified in EXPECT_CALL(*s.ril, SetPrimarySlot(testing::_, testing::_))...
+Expected to be never called, but has 0 WillOnce()s and a WillRepeatedly().
+GMOCK WARNING:
+../../telephony_core_service/services/multisim/test/framework/internal/host/primary/primary_api.cpp:172: Too many actions specified in EXPECT_CALL(*s.ril, SetRadioProtocol(testing::_, testing::_, testing::_))...
+Expected to be never called, but has 0 WillOnce()s and a WillRepeatedly().TRACE parameter persist.telephony.userPreferPrimarySlot=true
+Process 812749 launched: '/mnt/e/github/multisim/.host-out/build/sim_primary_slot_real_test' (x86_64)
+Process 812749 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = breakpoint 1.1
+    frame #0: 0x0000555555850028 sim_primary_slot_real_test`OHOS::Telephony::CoreServiceSim::SetPrimarySlotId(this=0x0000555555f2d2c0, slotId=1) at core_service_sim.cpp:547:25
+   544 	        return TELEPHONY_ERR_SLOTID_INVALID;
+   545 	    }
+   546 	    SetParameter(USER_PREFER_PRIMARY_SLOT.c_str(), "true");
+-> 547 	    return simManager_->SetPrimarySlotId(slotId, true);
+    	                        ^
+   548 	}
+   549 	
+   550 	int32_t CoreServiceSim::GetPrimarySlotId(int32_t &slotId)
+(lldb) thread step-in
+Process 812749 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = step in
+    frame #0: 0x00005555558cbabd sim_primary_slot_real_test`OHOS::Telephony::SimManager::SetPrimarySlotId(this=0x0000555555f3d9e0, slotId=1, isUserSet=true) at sim_manager.cpp:470:1
+   467 	}
+   468 	
+   469 	int32_t SimManager::SetPrimarySlotId(int32_t slotId, bool isUserSet)
+-> 470 	{
+    	^
+   471 	    TelLifecycle::Lease request(lifecycle_,TelLifecycle::Kind::Business);if(!request){return TELEPHONY_ERR_LOCAL_PTR_NULL;}
+   472 	    if (!IsValidSlotId(slotId)) {
+   473 	        TELEPHONY_LOGE("slotId is invalid for default.");
+(lldb) thread step-over
+Process 812749 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = step over
+    frame #0: 0x00005555558cbac4 sim_primary_slot_real_test`OHOS::Telephony::SimManager::SetPrimarySlotId(this=0x0000555555f3d9e0, slotId=1, isUserSet=true) at sim_manager.cpp:471:33
+   468 	
+   469 	int32_t SimManager::SetPrimarySlotId(int32_t slotId, bool isUserSet)
+   470 	{
+-> 471 	    TelLifecycle::Lease request(lifecycle_,TelLifecycle::Kind::Business);if(!request){return TELEPHONY_ERR_LOCAL_PTR_NULL;}
+    	                                ^
+   472 	    if (!IsValidSlotId(slotId)) {
+   473 	        TELEPHONY_LOGE("slotId is invalid for default.");
+   474 	        return TELEPHONY_ERR_SLOTID_INVALID;
+(lldb) thread step-over
+Process 812749 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = step over
+    frame #0: 0x00005555558cbaf0 sim_primary_slot_real_test`OHOS::Telephony::SimManager::SetPrimarySlotId(this=0x0000555555f3d9e0, slotId=1, isUserSet=true) at sim_manager.cpp:472:10
+   469 	int32_t SimManager::SetPrimarySlotId(int32_t slotId, bool isUserSet)
+   470 	{
+   471 	    TelLifecycle::Lease request(lifecycle_,TelLifecycle::Kind::Business);if(!request){return TELEPHONY_ERR_LOCAL_PTR_NULL;}
+-> 472 	    if (!IsValidSlotId(slotId)) {
+    	         ^
+   473 	        TELEPHONY_LOGE("slotId is invalid for default.");
+   474 	        return TELEPHONY_ERR_SLOTID_INVALID;
+   475 	    }
+(lldb) thread step-over
+Process 812749 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = step over
+    frame #0: 0x00005555558cbb1b sim_primary_slot_real_test`OHOS::Telephony::SimManager::SetPrimarySlotId(this=0x0000555555f3d9e0, slotId=1, isUserSet=true) at sim_manager.cpp:476:29
+   473 	        TELEPHONY_LOGE("slotId is invalid for default.");
+   474 	        return TELEPHONY_ERR_SLOTID_INVALID;
+   475 	    }
+-> 476 	    if (multiSimController_ == nullptr) {
+    	                            ^
+   477 	        TELEPHONY_LOGE("multiSimController_ is nullptr.");
+   478 	        return TELEPHONY_ERR_LOCAL_PTR_NULL;
+   479 	    }
+(lldb) thread step-over
+Process 812749 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = step over
+    frame #0: 0x00005555558cbb39 sim_primary_slot_real_test`OHOS::Telephony::SimManager::SetPrimarySlotId(this=0x0000555555f3d9e0, slotId=1, isUserSet=true) at sim_manager.cpp:480:19
+   477 	        TELEPHONY_LOGE("multiSimController_ is nullptr.");
+   478 	        return TELEPHONY_ERR_LOCAL_PTR_NULL;
+   479 	    }
+-> 480 	    int32_t ret = multiSimController_->SetPrimarySlotId(slotId, isUserSet);
+    	                  ^
+   481 	    if (ret == TELEPHONY_ERR_SUCCESS && multiSimMonitor_ != nullptr) {
+   482 	        multiSimMonitor_->NotifySimAccountChanged();
+   483 	    }
+(lldb) thread backtrace 3
+  thread #3, name = 'sim_primary_slo'
+    frame #0: 0x00007ffff7298e31 libc.so.6`___lldb_unnamed_symbol3645 + 225
+    frame #1: 0x00007ffff729b8ad libc.so.6`pthread_cond_wait + 525
+    frame #2: 0x0000555555841a9c sim_primary_slot_real_test`void std::_V2::condition_variable_any::wait<std::unique_lock<ffrt::mutex>>(this=0x0000555555f3fcd8, __lock=0x00007ffff69fdd98) at condition_variable:315:10
+    frame #3: 0x0000555555852439 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::Worker(state=std::__shared_ptr<ffrt::HostQueue, __gnu_cxx::_S_atomic>::element_type @ 0x0000555555f3fc90) at ffrt_runtime.cpp:110:28
+    frame #4: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::queue::queue(char const*)::$_0::operator()(this=0x0000555555f3bac8) const at ffrt_runtime.cpp:165:50
+    frame #5: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::__invoke_impl<void, ffrt::queue::queue(char const*)::$_0>((null)=<unavailable>, __f=0x0000555555f3bac8) at invoke.h:61:14
+    frame #6: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::__invoke_result<ffrt::queue::queue(char const*)::$_0>::type std::__invoke<ffrt::queue::queue(char const*)::$_0>(__fn=0x0000555555f3bac8) at invoke.h:96:14
+    frame #7: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::_M_invoke<0ul>(this=0x0000555555f3bac8, (null)=<unavailable>) at std_thread.h:292:13
+    frame #8: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::operator()(this=0x0000555555f3bac8) at std_thread.h:299:11
+    frame #9: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run(this=0x0000555555f3bac0) at std_thread.h:244:13
+    frame #10: 0x00007ffff76ecdb4 libstdc++.so.6`___lldb_unnamed_symbol8048 + 20
+    frame #11: 0x0000555555850b25 sim_primary_slot_real_test`(anonymous namespace)::Run(opaque=<unavailable>) at detached_threads.cpp:44:12
+    frame #12: 0x00007ffff729cb64 libc.so.6`___lldb_unnamed_symbol3670 + 900
+    frame #13: 0x00007ffff7329e8c libc.so.6`___lldb_unnamed_symbol4062 + 7
+(lldb) frame variable slotId
+(int32_t) slotId = 1
+(lldb) frame variable isUserSet
+(bool) isUserSet = true
+(lldb) thread step-in
+Process 812749 stopped
+* thread #1, name = 'sim_primary_slo', stop reason = step in
+    frame #0: 0x00005555558cbb4e sim_primary_slot_real_test`OHOS::Telephony::SimManager::SetPrimarySlotId(int, bool) [inlined] OHOS::Telephony::MultiSimController::SetPrimarySlotId(this=0x0000555555f5c300, slotId=1, isUserSet=true) at multi_sim_controller.cpp:1495:1
+   1492	}
+   1493	
+   1494	int32_t MultiSimController::SetPrimarySlotId(int32_t slotId, bool isUserSet)
+-> 1495	{
+    	^
+   1496	    TelLifecycle::Lease request(Lifecycle(),TelLifecycle::Kind::Business);if(!request)return TELEPHONY_ERR_LOCAL_PTR_NULL;
+   1497	    TELEPHONY_LOGI("set primary slotId:%{public}d, isUserSet:%{public}d", slotId, isUserSet);
+   1498	    if (slotId == SIM_SLOT_3) {
+(lldb) thread backtrace 4
+  thread #4, name = 'sim_primary_slo'
+    frame #0: 0x00007ffff7298e31 libc.so.6`___lldb_unnamed_symbol3645 + 225
+    frame #1: 0x00007ffff729b8ad libc.so.6`pthread_cond_wait + 525
+    frame #2: 0x0000555555841a9c sim_primary_slot_real_test`void std::_V2::condition_variable_any::wait<std::unique_lock<ffrt::mutex>>(this=0x0000555555f403a8, __lock=0x00007ffff61fcd98) at condition_variable:315:10
+    frame #3: 0x0000555555852439 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::Worker(state=std::__shared_ptr<ffrt::HostQueue, __gnu_cxx::_S_atomic>::element_type @ 0x0000555555f40360) at ffrt_runtime.cpp:110:28
+    frame #4: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] ffrt::queue::queue(char const*)::$_0::operator()(this=0x0000555555f402e8) const at ffrt_runtime.cpp:165:50
+    frame #5: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::__invoke_impl<void, ffrt::queue::queue(char const*)::$_0>((null)=<unavailable>, __f=0x0000555555f402e8) at invoke.h:61:14
+    frame #6: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::__invoke_result<ffrt::queue::queue(char const*)::$_0>::type std::__invoke<ffrt::queue::queue(char const*)::$_0>(__fn=0x0000555555f402e8) at invoke.h:96:14
+    frame #7: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] void std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::_M_invoke<0ul>(this=0x0000555555f402e8, (null)=<unavailable>) at std_thread.h:292:13
+    frame #8: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run() [inlined] std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>::operator()(this=0x0000555555f402e8) at std_thread.h:299:11
+    frame #9: 0x0000555555851fd4 sim_primary_slot_real_test`std::thread::_State_impl<std::thread::_Invoker<std::tuple<ffrt::queue::queue(char const*)::$_0>>>::_M_run(this=0x0000555555f402e0) at std_thread.h:244:13
+    frame #10: 0x00007ffff76ecdb4 libstdc++.so.6`___lldb_unnamed_symbol8048 + 20
+    frame #11: 0x0000555555850b25 sim_primary_slot_real_test`(anonymous namespace)::Run(opaque=<unavailable>) at detached_threads.cpp:44:12
+    frame #12: 0x00007ffff729cb64 libc.so.6`___lldb_unnamed_symbol3670 + 900
+    frame #13: 0x00007ffff7329e8c libc.so.6`___lldb_unnamed_symbol4062 + 7
+(lldb) frame variable slotId
+(int32_t) slotId = 1
+(lldb) frame variable isUserSet
+(bool) isUserSet = true
+(lldb) continue
+TRACE parameter persist.telephony.MainSlotId=1
+TRACE parameter persist.telephony.MainCard.Iccid=AB2FA72FFEABDAB4E56CB9230C9A119AB236ECE269144D4E335A36E2D26558F2
+TRACE notify usual.event.SIM.DEFAULT_MAIN_SUBSCRIPTION_CHANGED slot=1 sim=1 done=0 user=0
+TRACE parameter persist.telephony.MainCellularDataSlotId=1
+TRACE notify usual.event.SIM.DEFAULT_DATA_SUBSCRIPTION_CHANGED slot=-1 sim=1 done=0 user=0
+DIAGNOSTIC SET_DEFAULT_CELLULAR_DATA
+DIAGNOSTIC ACCOUNT_NOTIFY
+REGISTRY_UNAVAILABLE code=83886094
+LIFE_CHECKPOINT stage=before_cleanup manager=0x555555f3d9e0 ril=0x555555f2e3c0
+LIFE_QUEUE stage=before_cleanup address=93825002648624 name=host-general pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_QUEUE stage=before_cleanup address=93825002761376 name=sim028-account-observer pending=0 running=0 cancelled=0 next_ms=-1
+LIFE_CHECKPOINT stage=after_cleanup manager=0 ril=0x555555f2e3c0
+[0;32m[       OK ] [mRealSimPrimary.C0CoreToRealManagerAndController (476 ms)
+[0;32m[----------] [m1 test from RealSimPrimary (476 ms total)
+
+[0;32m[----------] [mGlobal test environment tear-down
+[0;32m[==========] [m1 test from 1 test suite ran. (479 ms total)
+[0;32m[  PASSED  ] [m1 test.
+Process 812749 resuming
+Process 812749 exited with status = 0 (0x00000000)

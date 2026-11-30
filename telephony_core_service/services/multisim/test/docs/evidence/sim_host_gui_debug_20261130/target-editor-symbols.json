@@ -1,0 +1,3423 @@
+{
+  "status": "PASS",
+  "cases": [
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetArchitecture.C0PrimaryPlanUsesNoDeviceSwitch",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/architecture/primary_plan_test.cpp",
+      "line": 8,
+      "source": "TEST(TargetArchitecture, C0PrimaryPlanUsesNoDeviceSwitch)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Imsi.ImsiRecordsValueContract",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/card/imsi_records_test.cpp",
+      "line": 64,
+      "source": "TEST_F(AF2Imsi, ImsiRecordsValueContract)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Imsi.RejectsMalformedLengthsDigitsTypeParityAndPadding",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/card/imsi_records_test.cpp",
+      "line": 78,
+      "source": "TEST_F(AF2Imsi, RejectsMalformedLengthsDigitsTypeParityAndPadding)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Imsi.RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/card/imsi_records_test.cpp",
+      "line": 111,
+      "source": "TEST_F(AF2Imsi, RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Imsi.ReplacementAndStopKeepTransportEvidenceOnOriginalSession",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/card/imsi_records_test.cpp",
+      "line": 156,
+      "source": "TEST_F(AF2Imsi, ReplacementAndStopKeepTransportEvidenceOnOriginalSession)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.BSuccessCommitsOnlyAfterMatchingReply",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 679,
+      "source": "TEST(TargetPrimaryB,BSuccessCommitsOnlyAfterMatchingReply)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceBarrierCheckingBlocksSendUntilInitialRecovery",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 706,
+      "source": "TEST(TargetPrimaryB,ResourceBarrierCheckingBlocksSendUntilInitialRecovery)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleOldHandleRejectedAndAcceptedRequestCompletes",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 733,
+      "source": "TEST(TargetPrimaryB,HostLifecycleOldHandleRejectedAndAcceptedRequestCompletes)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleCloseIntentRejectsStartBeforeOwnerSeal",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 757,
+      "source": "TEST(TargetPrimaryB,HostLifecycleCloseIntentRejectsStartBeforeOwnerSeal)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecyclePostedSealOutlivesCoordinator",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 780,
+      "source": "TEST(TargetPrimaryB,HostLifecyclePostedSealOutlivesCoordinator)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleConcurrentStopCannotDrainBeforeSeals",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 794,
+      "source": "TEST(TargetPrimaryB,HostLifecycleConcurrentStopCannotDrainBeforeSeals)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleConcurrentStopHasOneCleaner",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 809,
+      "source": "TEST(TargetPrimaryB,HostLifecycleConcurrentStopHasOneCleaner)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleOwnerDispatchFailureIsNotDeviceDrain",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 828,
+      "source": "TEST(TargetPrimaryB,HostLifecycleOwnerDispatchFailureIsNotDeviceDrain)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleStopOnEmptyHostIsIdempotent",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 849,
+      "source": "TEST(TargetPrimaryB,HostLifecycleStopOnEmptyHostIsIdempotent)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleCancelsQueuedRetryAndOldEpochCannotRun",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 863,
+      "source": "TEST(TargetPrimaryB,HostLifecycleCancelsQueuedRetryAndOldEpochCannotRun)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleStopRequestedFromOwnerCallbackDoesNotJoinSelf",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 880,
+      "source": "TEST(TargetPrimaryB,HostLifecycleStopRequestedFromOwnerCallbackDoesNotJoinSelf)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleDoesNotStopUnrelatedSharedRilConsumer",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 898,
+      "source": "TEST(TargetPrimaryB,HostLifecycleDoesNotStopUnrelatedSharedRilConsumer)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleOldAndNewInstancesRemainIsolated",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 917,
+      "source": "TEST(TargetPrimaryB,HostLifecycleOldAndNewInstancesRemainIsolated)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleStopDuringC1CheckPreservesMemberResponsibility",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 939,
+      "source": "TEST(TargetPrimaryB,HostLifecycleStopDuringC1CheckPreservesMemberResponsibility)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleStopAndExternalResultRaceCompletesOnce",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 957,
+      "source": "TEST(TargetPrimaryB,HostLifecycleStopAndExternalResultRaceCompletesOnce)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleStopAndLateEvidencePreserveOriginalCompletion",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 985,
+      "source": "TEST(TargetPrimaryB,HostLifecycleStopAndLateEvidencePreserveOriginalCompletion)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleHandoffUnknownKeepsDeviceResponsibility",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1012,
+      "source": "TEST(TargetPrimaryB,HostLifecycleHandoffUnknownKeepsDeviceResponsibility)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.HostLifecycleQuarantinedResultIsNotDrained",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1030,
+      "source": "TEST(TargetPrimaryB,HostLifecycleQuarantinedResultIsNotDrained)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceHandoffAcceptedRequiresExpectedSerial",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1046,
+      "source": "TEST(TargetPrimaryB,ResourceHandoffAcceptedRequiresExpectedSerial)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceSubmitUnknownQuarantinesInsteadOfConfirmedCancel",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1057,
+      "source": "TEST(TargetPrimaryB,ResourceSubmitUnknownQuarantinesInsteadOfConfirmedCancel)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceSubmitResponseBeforeReturnIsBufferedUntilHandoffClassified",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1072,
+      "source": "TEST(TargetPrimaryB,ResourceSubmitResponseBeforeReturnIsBufferedUntilHandoffClassified)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1087,
+      "source": "TEST(TargetPrimaryB,C1InlineRepliesFinishWithoutAccessingRetiredRound)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1111,
+      "source": "TEST(TargetPrimaryB,RadioProtocolsUseNativeMembersInsteadOfEndpointCount)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1MissingNativeCapabilityDoesNotPrepareParameters",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1145,
+      "source": "TEST(TargetPrimaryB,C1MissingNativeCapabilityDoesNotPrepareParameters)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1UpdateErrorAckAndNotifyHaveIndependentResponsibilities",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1157,
+      "source": "TEST(TargetPrimaryB,C1UpdateErrorAckAndNotifyHaveIndependentResponsibilities)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1BuffersSynchronousUpdateErrorAndNotifySeparately",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1201,
+      "source": "TEST(TargetPrimaryB,C1BuffersSynchronousUpdateErrorAndNotifySeparately)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1LateUpdateErrorDoesNotRewriteSentComplete",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1232,
+      "source": "TEST(TargetPrimaryB,C1LateUpdateErrorDoesNotRewriteSentComplete)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1RetainedUpdateAckCannotReplaceMissingMemberRecovery",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1277,
+      "source": "TEST(TargetPrimaryB,C1RetainedUpdateAckCannotReplaceMissingMemberRecovery)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1FinalStoreFollowsOriginalPublicationOrder",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1301,
+      "source": "TEST(TargetPrimaryB,C1FinalStoreFollowsOriginalPublicationOrder)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1FinalUnknownDataRetainsOriginalStoreResponsibility",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1327,
+      "source": "TEST(TargetPrimaryB,C1FinalUnknownDataRetainsOriginalStoreResponsibility)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1DataReportUsesTheAlreadyAdmittedPublication",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1363,
+      "source": "TEST(TargetPrimaryB,C1DataReportUsesTheAlreadyAdmittedPublication)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1RevokedBindingCannotAcceptSuccessfulCompleteAsBusinessSuccess",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1384,
+      "source": "TEST(TargetPrimaryB,C1RevokedBindingCannotAcceptSuccessfulCompleteAsBusinessSuccess)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1CompletedPrewriteErrorKeepsLegacyReturnSemantics",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1408,
+      "source": "TEST(TargetPrimaryB,C1CompletedPrewriteErrorKeepsLegacyReturnSemantics)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ConflictingNativeMemberRoutesRejectBeforeStoreAndSubmit",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1424,
+      "source": "TEST(TargetPrimaryB,ConflictingNativeMemberRoutesRejectBeforeStoreAndSubmit)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.RouteRevocationStopsUnsentMemberAndKeepsOriginalRound",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1436,
+      "source": "TEST(TargetPrimaryB,RouteRevocationStopsUnsentMemberAndKeepsOriginalRound)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.RemovedBindingDeniesSendEvenWhenNativeRoutesStayCurrent",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1462,
+      "source": "TEST(TargetPrimaryB,RemovedBindingDeniesSendEvenWhenNativeRoutesStayCurrent)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.RevocationAfterPermissionKeepsFirstMemberAndDeniesRemainingMembers",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1486,
+      "source": "TEST(TargetPrimaryB,RevocationAfterPermissionKeepsFirstMemberAndDeniesRemainingMembers)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1StopWithCheckInFlightDoesNotAuthorizeAnotherPhase",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1509,
+      "source": "TEST(TargetPrimaryB,C1StopWithCheckInFlightDoesNotAuthorizeAnotherPhase)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.StopDuringTopologyQualificationDeniesFinalPermission",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1526,
+      "source": "TEST(TargetPrimaryB,StopDuringTopologyQualificationDeniesFinalPermission)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.TimeoutSealsPermissionBeforeBlockingInPlatformEnd",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1582,
+      "source": "TEST(TargetPrimaryB,TimeoutSealsPermissionBeforeBlockingInPlatformEnd)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.PlatformHandoffDoesNotHoldAssignmentCommitLock",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1647,
+      "source": "TEST(TargetPrimaryB,PlatformHandoffDoesNotHoldAssignmentCommitLock)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1675,
+      "source": "TEST(TargetPrimaryB,ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceSubmitConfirmedNotSentRejectsContradictoryCallback",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1703,
+      "source": "TEST(TargetPrimaryB,ResourceSubmitConfirmedNotSentRejectsContradictoryCallback)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1717,
+      "source": "TEST(TargetPrimaryB,ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceStopSealsUnsubmittedMembersAndRetainsOriginalTransmission",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1761,
+      "source": "TEST(TargetPrimaryB,ResourceStopSealsUnsubmittedMembersAndRetainsOriginalTransmission)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceBarrierIsNotAcquiredForC0",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1792,
+      "source": "TEST(TargetPrimaryB,ResourceBarrierIsNotAcquiredForC0)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceBarrierConfirmedNotSentReturnsAvailable",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1802,
+      "source": "TEST(TargetPrimaryB,ResourceBarrierConfirmedNotSentReturnsAvailable)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.UncertainPreferenceRetainsOriginalStoreReceiptWithoutRadioCommand",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1820,
+      "source": "TEST(TargetPrimaryB,UncertainPreferenceRetainsOriginalStoreReceiptWithoutRadioCommand)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.DeviceSuccessDoesNotRetireUncertainPrimaryParameter",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1862,
+      "source": "TEST(TargetPrimaryB,DeviceSuccessDoesNotRetireUncertainPrimaryParameter)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.SuccessfulDeviceEndAfterBindingRemovalCannotReportBusinessSuccess",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1894,
+      "source": "TEST(TargetPrimaryB,SuccessfulDeviceEndAfterBindingRemovalCannotReportBusinessSuccess)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceBarrierBEndsBeforeResultIsDelivered",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1918,
+      "source": "TEST(TargetPrimaryB,ResourceBarrierBEndsBeforeResultIsDelivered)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceBarrierRejectsWrongBindingWithoutReleasingLease",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1936,
+      "source": "TEST(TargetPrimaryB,ResourceBarrierRejectsWrongBindingWithoutReleasingLease)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceRejectsOldSerialOnCurrentTransportToken",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1952,
+      "source": "TEST(TargetPrimaryB,ResourceRejectsOldSerialOnCurrentTransportToken)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceBarrierRejectsDuplicateMemberSubmission",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1966,
+      "source": "TEST(TargetPrimaryB,ResourceBarrierRejectsDuplicateMemberSubmission)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceBarrierBTimeoutQuarantinesUntilRealRecovery",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1977,
+      "source": "TEST(TargetPrimaryB,ResourceBarrierBTimeoutQuarantinesUntilRealRecovery)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceTimeoutDuringSubmitReleasesOnlyAfterConfirmedNotSent",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 1993,
+      "source": "TEST(TargetPrimaryB,ResourceTimeoutDuringSubmitReleasesOnlyAfterConfirmedNotSent)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceTimeoutDuringSubmitRetainsAcceptedOrUnknownHandoff",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2025,
+      "source": "TEST(TargetPrimaryB,ResourceTimeoutDuringSubmitRetainsAcceptedOrUnknownHandoff)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceBarrierLateBResultRecoversOnlyWithCurrentStateProof",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2050,
+      "source": "TEST(TargetPrimaryB,ResourceBarrierLateBResultRecoversOnlyWithCurrentStateProof)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.BQueuedNormalEvidenceRemainsAttributableWhenTimeoutWins",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2066,
+      "source": "TEST(TargetPrimaryB,BQueuedNormalEvidenceRemainsAttributableWhenTimeoutWins)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.BSynchronousRecoveryBeforeUnknownHandoffReturnsPreservesEvidence",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2089,
+      "source": "TEST(TargetPrimaryB,BSynchronousRecoveryBeforeUnknownHandoffReturnsPreservesEvidence)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceRetainsOwnerDeliveryWhenDispatchIsStopped",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2115,
+      "source": "TEST(TargetPrimaryB,ResourceRetainsOwnerDeliveryWhenDispatchIsStopped)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceRequiresDispatcherBeforeProductSubmit",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2132,
+      "source": "TEST(TargetPrimaryB,ResourceRequiresDispatcherBeforeProductSubmit)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceC1ConcurrentMemberCallbacksStayOwnerSerialized",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2143,
+      "source": "TEST(TargetPrimaryB,ResourceC1ConcurrentMemberCallbacksStayOwnerSerialized)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceBarrierC1AutomaticallyRetriesOnlyAfterEachPhaseEnded",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2166,
+      "source": "TEST(TargetPrimaryB,ResourceBarrierC1AutomaticallyRetriesOnlyAfterEachPhaseEnded)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceBarrierC1UpdateNotifyCannotCompleteWithoutReuseEvidence",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2200,
+      "source": "TEST(TargetPrimaryB,ResourceBarrierC1UpdateNotifyCannotCompleteWithoutReuseEvidence)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceBarrierDoesNotScheduleRetryBeforeCompleteMembersEnd",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2224,
+      "source": "TEST(TargetPrimaryB,ResourceBarrierDoesNotScheduleRetryBeforeCompleteMembersEnd)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceCallbackAfterOwnerDestructionCannotAccessDanglingSink",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2239,
+      "source": "TEST(TargetPrimaryB,ResourceCallbackAfterOwnerDestructionCannotAccessDanglingSink)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.ResourceBarrierStopSeparatesOwnerAndDeviceDrain",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2252,
+      "source": "TEST(TargetPrimaryB,ResourceBarrierStopSeparatesOwnerAndDeviceDrain)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.BErrorKeepsPreviousRolesAndCompletesOriginalFailure",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2266,
+      "source": "TEST(TargetPrimaryB,BErrorKeepsPreviousRolesAndCompletesOriginalFailure)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2281,
+      "source": "TEST(TargetPrimaryB,BTimeoutAt45000KeepsRolesAndRejectsLateReply)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.BindingChangeAndUnknownEffectsPreserveIsolation",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2306,
+      "source": "TEST(TargetPrimaryB,BindingChangeAndUnknownEffectsPreserveIsolation)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1ThreePhaseSuccessRejectsStaleSession",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2346,
+      "source": "TEST(TargetPrimaryB,C1ThreePhaseSuccessRejectsStaleSession)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1SharedWriteQualificationBlocksC0InDifferentDomainUntilRelease",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2390,
+      "source": "TEST(TargetPrimaryB,C1SharedWriteQualificationBlocksC0InDifferentDomainUntilRelease)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C0ReentrantPrimaryNotificationCannotAdmitConflictingRequest",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2416,
+      "source": "TEST(TargetPrimaryB,C0ReentrantPrimaryNotificationCannotAdmitConflictingRequest)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1BindingChangeRestoresPrewrittenPrimaryParameters",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2433,
+      "source": "TEST(TargetPrimaryB,C1BindingChangeRestoresPrewrittenPrimaryParameters)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1UncertainRollbackRetainsOriginalKeyAfterComplete",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2456,
+      "source": "TEST(TargetPrimaryB,C1UncertainRollbackRetainsOriginalKeyAfterComplete)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1RecoveryOfFirstRestoreKeyContinuesOriginalIccidBeforeReleasing",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2492,
+      "source": "TEST(TargetPrimaryB,C1RecoveryOfFirstRestoreKeyContinuesOriginalIccidBeforeReleasing)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1KnownUnappliedRestoreDoesNotProjectOldSlotOrRetry",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2551,
+      "source": "TEST(TargetPrimaryB,C1KnownUnappliedRestoreDoesNotProjectOldSlotOrRetry)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1FailedSnapshotReadNeverActsLikeConfirmedEmptyOldValue",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2568,
+      "source": "TEST(TargetPrimaryB,C1FailedSnapshotReadNeverActsLikeConfirmedEmptyOldValue)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1UncertainPrewriteRetainsOriginalPrefixAndRestoresItAfterProof",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2580,
+      "source": "TEST(TargetPrimaryB,C1UncertainPrewriteRetainsOriginalPrefixAndRestoresItAfterProof)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1BindingRevocationAfterSlotPrewriteRestoresOriginalKeysWithoutCheck",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2612,
+      "source": "TEST(TargetPrimaryB,C1BindingRevocationAfterSlotPrewriteRestoresOriginalKeysWithoutCheck)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1ConfirmedUnsentFirstCheckRestoresOriginalPrewrite",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2635,
+      "source": "TEST(TargetPrimaryB,C1ConfirmedUnsentFirstCheckRestoresOriginalPrewrite)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1SnapshotDoesNotHoldAssignmentLockAndRechecksBinding",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2653,
+      "source": "TEST(TargetPrimaryB,C1SnapshotDoesNotHoldAssignmentLockAndRechecksBinding)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1BackgroundRetryUsesControlledAsyncScheduler",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2685,
+      "source": "TEST(TargetPrimaryB,C1BackgroundRetryUsesControlledAsyncScheduler)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1RetrySchedulerRejectsDuplicateAndBindingChange",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2726,
+      "source": "TEST(TargetPrimaryB,C1RetrySchedulerRejectsDuplicateAndBindingChange)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1RetryFreezesFreshNativeRoutesOnlyForNewAttempt",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2742,
+      "source": "TEST(TargetPrimaryB,C1RetryFreezesFreshNativeRoutesOnlyForNewAttempt)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1SchedulingTheOriginalRetryDoesNotHoldAssignmentCommitLock",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2781,
+      "source": "TEST(TargetPrimaryB,C1SchedulingTheOriginalRetryDoesNotHoldAssignmentCommitLock)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1RetrySchedulerStopCancelsAndOldEpochCannotRun",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2823,
+      "source": "TEST(TargetPrimaryB,C1RetrySchedulerStopCancelsAndOldEpochCannotRun)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1RetryDueAndStopRaceDrainsCallbackBeforeResultDecision",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2847,
+      "source": "TEST(TargetPrimaryB,C1RetryDueAndStopRaceDrainsCallbackBeforeResultDecision)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1DestroyedOwnerRejectsQueuedRetryWithoutUaf",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2862,
+      "source": "TEST(TargetPrimaryB,C1DestroyedOwnerRejectsQueuedRetryWithoutUaf)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1StopReportsDrainFailureUntilActiveDeviceResultEnds",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2878,
+      "source": "TEST(TargetPrimaryB,C1StopReportsDrainFailureUntilActiveDeviceResultEnds)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1StopDuringActiveRoundCancelsRetryAfterConfirmedComplete",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2898,
+      "source": "TEST(TargetPrimaryB,C1StopDuringActiveRoundCancelsRetryAfterConfirmedComplete)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1StopAndQueuedRadioCallbacksRemainOwnerSerialized",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2915,
+      "source": "TEST(TargetPrimaryB,C1StopAndQueuedRadioCallbacksRemainOwnerSerialized)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1UnknownDoesNotScheduleRetry",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2945,
+      "source": "TEST(TargetPrimaryB,C1UnknownDoesNotScheduleRetry)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.C1CheckFailureRestoresAndExhaustsFiveRetries",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 2963,
+      "source": "TEST(TargetPrimaryB,C1CheckFailureRestoresAndExhaustsFiveRetries)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimaryB.RejectsWrongAssociationAndDoesNotAdvanceNewRequest",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
+      "line": 3006,
+      "source": "TEST(TargetPrimaryB,RejectsWrongAssociationAndDoesNotAdvanceNewRequest)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimary.C0AssignmentServiceAlreadyPrimary",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp",
+      "line": 196,
+      "source": "TEST(TargetPrimary, C0AssignmentServiceAlreadyPrimary)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimary.C0RejectsMissingInactiveOrChangedTopologyFacts",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp",
+      "line": 233,
+      "source": "TEST(TargetPrimary, C0RejectsMissingInactiveOrChangedTopologyFacts)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimary.C0RejectsUnknownStaleOrDifferentRadioObservation",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp",
+      "line": 267,
+      "source": "TEST(TargetPrimary, C0RejectsUnknownStaleOrDifferentRadioObservation)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimary.C0PreservesPartialEffectsWhenStoreWriteFails",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp",
+      "line": 283,
+      "source": "TEST(TargetPrimary, C0PreservesPartialEffectsWhenStoreWriteFails)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimary.C0RejectsConflictingRequestAndCanRestartAfterFailure",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp",
+      "line": 318,
+      "source": "TEST(TargetPrimary, C0RejectsConflictingRequestAndCanRestartAfterFailure)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimary.C0DifferentDomainsRejectNestedSharedRoleWrite",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp",
+      "line": 347,
+      "source": "TEST(TargetPrimary, C0DifferentDomainsRejectNestedSharedRoleWrite)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimary.C0KeepsUnfinishedWritesUncommittedAndQualified",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp",
+      "line": 390,
+      "source": "TEST(TargetPrimary, C0KeepsUnfinishedWritesUncommittedAndQualified)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimary.C0OperationAdmissionRejectsOldEpochStepAndDuplicateCompletion",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp",
+      "line": 422,
+      "source": "TEST(TargetPrimary, C0OperationAdmissionRejectsOldEpochStepAndDuplicateCompletion)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimary.RadioStepRegistrationDoesNotRequireACardApplication",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp",
+      "line": 449,
+      "source": "TEST(TargetPrimary, RadioStepRegistrationDoesNotRequireACardApplication)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimary.C0OperationConsumesNotSentAndKeepsLateEvidenceSeparate",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp",
+      "line": 467,
+      "source": "TEST(TargetPrimary, C0OperationConsumesNotSentAndKeepsLateEvidenceSeparate)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetPrimary.SharedWriteSetRejectsDifferentDomainButDisjointRoleAdvances",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp",
+      "line": 496,
+      "source": "TEST(TargetPrimary, SharedWriteSetRejectsDifferentDomainButDisjointRoleAdvances)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetAdapterIntegration.C0UsesRealAssignmentStoreAdapter",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_store_adapter_integration_test.cpp",
+      "line": 113,
+      "source": "TEST(TargetAdapterIntegration, C0UsesRealAssignmentStoreAdapter)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetAdapterIntegration.C0PreservesLegacySuccessForCompletedParameterFailures",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_store_adapter_integration_test.cpp",
+      "line": 133,
+      "source": "TEST(TargetAdapterIntegration, C0PreservesLegacySuccessForCompletedParameterFailures)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetAdapterIntegration.C0DoesNotCompleteUnconfirmedWrites",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_store_adapter_integration_test.cpp",
+      "line": 157,
+      "source": "TEST(TargetAdapterIntegration, C0DoesNotCompleteUnconfirmedWrites)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetAdapterIntegration.RestoreKeepsLegacyValidSlotAndConditionalIccidRules",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_store_adapter_integration_test.cpp",
+      "line": 182,
+      "source": "TEST(TargetAdapterIntegration, RestoreKeepsLegacyValidSlotAndConditionalIccidRules)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1NewDiscoveryExecutesOneProviderWriteAndAcceptsTARoles",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 350,
+      "source": "TEST(TargetTopologyIntegration, T1NewDiscoveryExecutesOneProviderWriteAndAcceptsTARoles)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1ProviderIoDoesNotHoldTLockAcrossAReadWrite",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 372,
+      "source": "TEST(TargetTopologyIntegration, T1ProviderIoDoesNotHoldTLockAcrossAReadWrite)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1KnownIccidReusesIdentityWithoutNewInsertSemantics",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 389,
+      "source": "TEST(TargetTopologyIntegration, T1KnownIccidReusesIdentityWithoutNewInsertSemantics)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1KnownAccountAlreadyBoundCannotShadowMove",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 400,
+      "source": "TEST(TargetTopologyIntegration, T1KnownAccountAlreadyBoundCannotShadowMove)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1DuplicateObservationDoesNotRepeatStore",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 413,
+      "source": "TEST(TargetTopologyIntegration, T1DuplicateObservationDoesNotRepeatStore)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1ObservationInvalidatedDuringWriteKeepsEffectWithoutBinding",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 424,
+      "source": "TEST(TargetTopologyIntegration, T1ObservationInvalidatedDuringWriteKeepsEffectWithoutBinding)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1ConcurrentInvalidationRejectsBlockedProviderReturn",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 438,
+      "source": "TEST(TargetTopologyIntegration, T1ConcurrentInvalidationRejectsBlockedProviderReturn)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1UnknownStoreEffectIsNotRetriedByDuplicateObservation",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 457,
+      "source": "TEST(TargetTopologyIntegration, T1UnknownStoreEffectIsNotRetriedByDuplicateObservation)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1ConfirmedNotAppliedDoesNotCreateBinding",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 468,
+      "source": "TEST(TargetTopologyIntegration, T1ConfirmedNotAppliedDoesNotCreateBinding)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1PendingDiscoveryPreventsReloadedRoleReplacement",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 477,
+      "source": "TEST(TargetTopologyIntegration, T1PendingDiscoveryPreventsReloadedRoleReplacement)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1ProviderIdentityMismatchForKnownIccidIsRejected",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 492,
+      "source": "TEST(TargetTopologyIntegration, T1ProviderIdentityMismatchForKnownIccidIsRejected)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1MatchFailureBeforeWriteDoesNotReserveProviderEffect",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 502,
+      "source": "TEST(TargetTopologyIntegration, T1MatchFailureBeforeWriteDoesNotReserveProviderEffect)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T2AcceptedRoleReservationSurvivesLaterUnrelatedRoleMutation",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 513,
+      "source": "TEST(TargetTopologyIntegration, T2AcceptedRoleReservationSurvivesLaterUnrelatedRoleMutation)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T2StaleAppliedCanReconcileWithoutRestoringOldBinding",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 524,
+      "source": "TEST(TargetTopologyIntegration, T2StaleAppliedCanReconcileWithoutRestoringOldBinding)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T2RecoveryDoesNotReleaseRoleForMissingProviderRow",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 539,
+      "source": "TEST(TargetTopologyIntegration, T2RecoveryDoesNotReleaseRoleForMissingProviderRow)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1ProviderReconnectRequiresFreshObservationNotCachedRetry",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 555,
+      "source": "TEST(TargetTopologyIntegration, T1ProviderReconnectRequiresFreshObservationNotCachedRetry)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1SameSlotNewCardDoesNotInheritOldCompletedWrite",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 573,
+      "source": "TEST(TargetTopologyIntegration, T1SameSlotNewCardDoesNotInheritOldCompletedWrite)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T2SameIccidDifferentSlotIsRejectedBeforeProviderWrite",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 592,
+      "source": "TEST(TargetTopologyIntegration, T2SameIccidDifferentSlotIsRejectedBeforeProviderWrite)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T2C1InFlightDoesNotBlockUnrelatedDiscoveryReservation",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 611,
+      "source": "TEST(TargetTopologyIntegration, T2C1InFlightDoesNotBlockUnrelatedDiscoveryReservation)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T2UnrelatedDiscoveryDoesNotSharePendingRoleReservation",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 625,
+      "source": "TEST(TargetTopologyIntegration, T2UnrelatedDiscoveryDoesNotSharePendingRoleReservation)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T2ReloadCurrentAndHistoricalAcceptIndependentAttempts",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 649,
+      "source": "TEST(TargetTopologyIntegration, T2ReloadCurrentAndHistoricalAcceptIndependentAttempts)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T2FailedViewDoesNotClearOtherOrSameView",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 669,
+      "source": "TEST(TargetTopologyIntegration, T2FailedViewDoesNotClearOtherOrSameView)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T2OlderReloadCannotOverwriteFieldUpdatedAfterAttempt",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 687,
+      "source": "TEST(TargetTopologyIntegration, T2OlderReloadCannotOverwriteFieldUpdatedAfterAttempt)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T2OutOfOrderAttemptsUseLatestOnly",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 702,
+      "source": "TEST(TargetTopologyIntegration, T2OutOfOrderAttemptsUseLatestOnly)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T2ReloadDoesNotRemovePostAttemptNewAccount",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 717,
+      "source": "TEST(TargetTopologyIntegration, T2ReloadDoesNotRemovePostAttemptNewAccount)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.T1OldEpochCannotEnterNewTopology",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 732,
+      "source": "TEST(TargetTopologyIntegration, T1OldEpochCannotEnterNewTopology)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.C0UsesRealRegistryBindingIndexAndTopologyService",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 741,
+      "source": "TEST(TargetTopologyIntegration, C0UsesRealRegistryBindingIndexAndTopologyService)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.C0RejectsUnboundInactiveChangedAndStaleIdentity",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 764,
+      "source": "TEST(TargetTopologyIntegration, C0RejectsUnboundInactiveChangedAndStaleIdentity)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.BindingAbaAndAccountViewLifetimeProtectC0",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 790,
+      "source": "TEST(TargetTopologyIntegration, BindingAbaAndAccountViewLifetimeProtectC0)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetTopologyIntegration.BindingChangeDuringAssignmentReadRejectsOldRequest",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 824,
+      "source": "TEST(TargetTopologyIntegration, BindingChangeDuringAssignmentReadRejectsOldRequest)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Module.FactoryPublishesRealTopologyAndRunsC0",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1039,
+      "source": "TEST(AF2Module, FactoryPublishesRealTopologyAndRunsC0)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Module.AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1066,
+      "source": "TEST(AF2Module, AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Module.StopRetriesAReportedSchedulerSealFailureBeforePostingOwnerClose",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1087,
+      "source": "TEST(AF2Module, StopRetriesAReportedSchedulerSealFailureBeforePostingOwnerClose)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Module.StopRetainsAcknowledgedSchedulerSealWhenRadioAuditFails",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1109,
+      "source": "TEST(AF2Module, StopRetainsAcknowledgedSchedulerSealWhenRadioAuditFails)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Module.StopRetriesUnpostedOwnerSealAfterDispatchException",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1125,
+      "source": "TEST(AF2Module, StopRetriesUnpostedOwnerSealAfterDispatchException)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Module.StopRetriesFailedCancellationFromDeferredOwnerSeal",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1141,
+      "source": "TEST(AF2Module, StopRetriesFailedCancellationFromDeferredOwnerSeal)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Module.StopClaimsOwnerSealOnceWhenAcceptedPostThrows",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1163,
+      "source": "TEST(AF2Module, StopClaimsOwnerSealOnceWhenAcceptedPostThrows)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Module.MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1182,
+      "source": "TEST(AF2Module, MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Module.DeviceBranchesAreRejectedBeforeAnyWriteOrCommand",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1212,
+      "source": "TEST(AF2Module, DeviceBranchesAreRejectedBeforeAnyWriteOrCommand)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Module.ConcurrentStopDuringCompletionSealsOldEntryAndKeepsOriginalFrame",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1231,
+      "source": "TEST(AF2Module, ConcurrentStopDuringCompletionSealsOldEntryAndKeepsOriginalFrame)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Module.UnknownParameterEffectRetainsOriginalResponsibility",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1268,
+      "source": "TEST(AF2Module, UnknownParameterEffectRetainsOriginalResponsibility)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Module.SharedResourceAllowsOnlyOneCompetingOwner",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1295,
+      "source": "TEST(AF2Module, SharedResourceAllowsOnlyOneCompetingOwner)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1481,
+      "source": "TEST(AF2Discovery, ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1976,
+      "source": "TEST(AF2Discovery, LiveCardDiscoveryCreatesAccountAndBinding)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Discovery.CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1998,
+      "source": "TEST(AF2Discovery, CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2021,
+      "source": "TEST(AF2Discovery, KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Discovery.WrongProofAndPartialEvidenceKeepOriginalUntilAllColumnsAreProven",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2049,
+      "source": "TEST(AF2Discovery, WrongProofAndPartialEvidenceKeepOriginalUntilAllColumnsAreProven)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Discovery.SameSlotOriginalsRecoverIndependentlyInBothResultOrders",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2085,
+      "source": "TEST(AF2Discovery, SameSlotOriginalsRecoverIndependentlyInBothResultOrders)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Discovery.UnreturnedMatchKeepsOriginalAndNeverAuthorizesWrite",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2131,
+      "source": "TEST(AF2Discovery, UnreturnedMatchKeepsOriginalAndNeverAuthorizesWrite)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Discovery.StopBeforeSendGrantSealsNewWork",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2150,
+      "source": "TEST(AF2Discovery, StopBeforeSendGrantSealsNewWork)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Discovery.StopWhileWriteExecutesWaitsForRealReturnAndAllowsOriginalDisposition",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2163,
+      "source": "TEST(AF2Discovery, StopWhileWriteExecutesWaitsForRealReturnAndAllowsOriginalDisposition)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Discovery.LostRoleReceiptIsReReadWithoutReplayingPublishOrWrite",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2188,
+      "source": "TEST(AF2Discovery, LostRoleReceiptIsReReadWithoutReplayingPublishOrWrite)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Discovery.ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2208,
+      "source": "TEST(AF2Discovery, ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Discovery.LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2236,
+      "source": "TEST(AF2Discovery, LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2SharedIccid.IccidFullDecimalContract",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1525,
+      "source": "TEST(AF2SharedIccid, IccidFullDecimalContract)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2EfRecords.RefreshIccidLeavesSameCardGid1AndNeighbourInFlight",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1543,
+      "source": "TEST(AF2EfRecords, RefreshIccidLeavesSameCardGid1AndNeighbourInFlight)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2EfRecords.OriginalRouteRevisionGatesReadBinaryAndGid1FailureClearsItsField",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1610,
+      "source": "TEST(AF2EfRecords, OriginalRouteRevisionGatesReadBinaryAndGid1FailureClearsItsField)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Iccid.PreIdentityApplicationReadsRawEfAndDiscoversOneAccount",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1642,
+      "source": "TEST(AF2Iccid, PreIdentityApplicationReadsRawEfAndDiscoversOneAccount)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Iccid.InlineRepliesRetainEachOriginalIoStep",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1686,
+      "source": "TEST(AF2Iccid, InlineRepliesRetainEachOriginalIoStep)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Iccid.FailedAndMalformedRepliesCannotCreateBinding",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1705,
+      "source": "TEST(AF2Iccid, FailedAndMalformedRepliesCannotCreateBinding)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Iccid.RefreshRejectsOldReadAndLeavesNeighbourRunning",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1734,
+      "source": "TEST(AF2Iccid, RefreshRejectsOldReadAndLeavesNeighbourRunning)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Iccid.RefreshAfterGetResponseHandoffPreventsOldReadBinary",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1765,
+      "source": "TEST(AF2Iccid, RefreshAfterGetResponseHandoffPreventsOldReadBinary)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Iccid.RefreshRevokesOriginalProviderMatchBeforeItsWrite",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1781,
+      "source": "TEST(AF2Iccid, RefreshRevokesOriginalProviderMatchBeforeItsWrite)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Iccid.FreshReadCanDiscoverAfterPriorMatchReleasesSameIdentity",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1807,
+      "source": "TEST(AF2Iccid, FreshReadCanDiscoverAfterPriorMatchReleasesSameIdentity)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Iccid.PaddedEfRetainsIdentityAlreadyReadFromCardState",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1839,
+      "source": "TEST(AF2Iccid, PaddedEfRetainsIdentityAlreadyReadFromCardState)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Iccid.ConflictingIdentityInOneApplicationCannotReplaceRecordsOrBinding",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1861,
+      "source": "TEST(AF2Iccid, ConflictingIdentityInOneApplicationCannotReplaceRecordsOrBinding)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Iccid.ContradictoryEarlyReplyKeepsOriginalDeviceResponsibility",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1885,
+      "source": "TEST(AF2Iccid, ContradictoryEarlyReplyKeepsOriginalDeviceResponsibility)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Iccid.ReplacedApplicationCannotPublishOldIdentity",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1907,
+      "source": "TEST(AF2Iccid, ReplacedApplicationCannotPublishOldIdentity)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Iccid.LateProofAfterUnknownReadClosesResourceWithoutPublishing",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1934,
+      "source": "TEST(AF2Iccid, LateProofAfterUnknownReadClosesResourceWithoutPublishing)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Iccid.StopRetainsOriginalGetResponseAndRejectsContinuation",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 1961,
+      "source": "TEST(AF2Iccid, StopRetainsOriginalGetResponseAndRejectsContinuation)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2445,
+      "source": "TEST(AF2Primary, FormalThreePhaseUsesTwoNativeMembersAndOriginalWait)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalC1RetainsSharedCardResourceAcrossOwnerStageGaps",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2494,
+      "source": "TEST(AF2Primary, FormalC1RetainsSharedCardResourceAcrossOwnerStageGaps)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRoundEvidence",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2539,
+      "source": "TEST(AF2Primary, FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRoundEvidence)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2585,
+      "source": "TEST(AF2Primary, FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOriginalReceipt",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2621,
+      "source": "TEST(AF2Primary, FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOriginalReceipt)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalC1SynchronousFirstCheckTimeoutRetainsFrozenUnsentMembers",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2667,
+      "source": "TEST(AF2Primary, FormalC1SynchronousFirstCheckTimeoutRetainsFrozenUnsentMembers)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2701,
+      "source": "TEST(AF2Primary, FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2748,
+      "source": "TEST(AF2Primary, FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2787,
+      "source": "TEST(AF2Primary, FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2834,
+      "source": "TEST(AF2Primary, FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalC1WaitFallbackKeepsOriginalCheckGroupUntilRecoveryAfterStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2880,
+      "source": "TEST(AF2Primary, FormalC1WaitFallbackKeepsOriginalCheckGroupUntilRecoveryAfterStop)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalC1BackgroundSuccessNotifiesOnceAfterOriginalCallerFails",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2918,
+      "source": "TEST(AF2Primary, FormalC1BackgroundSuccessNotifiesOnceAfterOriginalCallerFails)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2957,
+      "source": "TEST(AF2Primary, FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalC1ProtocolDeadlineCannotConsumeTheOriginalStoreRestore",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 2977,
+      "source": "TEST(AF2Primary, FormalC1ProtocolDeadlineCannotConsumeTheOriginalStoreRestore)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3030,
+      "source": "TEST(AF2Primary, DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalDedicatedSwitchRetainsStoreReceiptDiscoveredAfterStartReturns",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3064,
+      "source": "TEST(AF2Primary, FormalDedicatedSwitchRetainsStoreReceiptDiscoveredAfterStartReturns)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3100,
+      "source": "TEST(AF2Primary, FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.FormalDedicatedTimeoutClosesOnlyAfterOriginalDeviceRecovery",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3117,
+      "source": "TEST(AF2Primary, FormalDedicatedTimeoutClosesOnlyAfterOriginalDeviceRecovery)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3143,
+      "source": "TEST(AF2Primary, OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3762,
+      "source": "TEST(AF2Primary, LiveDualSimSetPrimaryThroughLegacyEntry)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.EntryPreservesPermissionSlotAndMissingBindingOrder",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3791,
+      "source": "TEST(AF2Primary, EntryPreservesPermissionSlotAndMissingBindingOrder)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.ReplacementDuringPrimarySlotWriteRevokesRemainingKeys",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3816,
+      "source": "TEST(AF2Primary, ReplacementDuringPrimarySlotWriteRevokesRemainingKeys)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.InterruptedIccidWriteRetainsPrefixAndOnlyAcceptsOriginalEvidenceAfterStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3843,
+      "source": "TEST(AF2Primary, InterruptedIccidWriteRetainsPrefixAndOnlyAcceptsOriginalEvidenceAfterStop)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.OriginalStoreReceiptCanBeReconciledDuringCloseObservation",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3888,
+      "source": "TEST(AF2Primary, OriginalStoreReceiptCanBeReconciledDuringCloseObservation)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.CompletedLegacyParameterErrorsReturnSuccessAndRetainOnlyIndeterminateEffects",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3915,
+      "source": "TEST(AF2Primary, CompletedLegacyParameterErrorsReturnSuccessAndRetainOnlyIndeterminateEffects)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.StopInFlightAndDuringOriginalNotificationRetainsCallUntilReturn",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3959,
+      "source": "TEST(AF2Primary, StopInFlightAndDuringOriginalNotificationRetainsCallUntilReturn)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Primary.IndependentRepeatedSelectionPreservesLegacyMainAnnouncementDeduplication",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3989,
+      "source": "TEST(AF2Primary, IndependentRepeatedSelectionPreservesLegacyMainAnnouncementDeduplication)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2UnlockPin.WrongThenSuccessfulUsesOriginalApiContract",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3307,
+      "source": "TEST(AF2UnlockPin, WrongThenSuccessfulUsesOriginalApiContract)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2UnlockPin.PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3635,
+      "source": "TEST(AF2UnlockPin, PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2UnlockPin.WrongPasswordPreservesSuccessfulApiAndRemainingAttemptsAcrossTwoCards",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3666,
+      "source": "TEST(AF2UnlockPin, WrongPasswordPreservesSuccessfulApiAndRemainingAttemptsAcrossTwoCards)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2UnlockPin.TransportFailureAndWaitExpirationUseDistinctOriginalErrors",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3692,
+      "source": "TEST(AF2UnlockPin, TransportFailureAndWaitExpirationUseDistinctOriginalErrors)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2UnlockPin.ReplacedApplicationKeepsItsOwnLockedState",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3722,
+      "source": "TEST(AF2UnlockPin, ReplacedApplicationKeepsItsOwnLockedState)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2UnlockPin.PermissionsAndQueueRejectionPrecedeTransport",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3741,
+      "source": "TEST(AF2UnlockPin, PermissionsAndQueueRejectionPrecedeTransport)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3334,
+      "source": "TEST(AF2UnlockPuk, WrongThenSuccessfulUsesOriginalApiContract)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2UnlockPuk.ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3381,
+      "source": "TEST(AF2UnlockPuk, ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2UnlockPuk.CharacterizesUnobservedRemovedAndUnavailableDevice",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3433,
+      "source": "TEST(AF2UnlockPuk, CharacterizesUnobservedRemovedAndUnavailableDevice)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2CardComposition.PinAndEfUseSharedResourceAndOriginalRequestNamespace",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3472,
+      "source": "TEST(AF2CardComposition, PinAndEfUseSharedResourceAndOriginalRequestNamespace)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2CardComposition.StopSeparatesPinDeviceAndIccidStoreEffects",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3509,
+      "source": "TEST(AF2CardComposition, StopSeparatesPinDeviceAndIccidStoreEffects)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2CardComposition.OriginalPinCompletionDuringCloseInvalidatesFirstReceipt",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3539,
+      "source": "TEST(AF2CardComposition, OriginalPinCompletionDuringCloseInvalidatesFirstReceipt)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2CardComposition.RebuildRequiresPredecessorProofAndRejectsItsOldEfEvidence",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 3581,
+      "source": "TEST(AF2CardComposition, RebuildRequiresPredecessorProofAndRejectsItsOldEfEvidence)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2CardComposition.MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5946,
+      "source": "TEST(AF2CardComposition, MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Data.LiveDualSimSetDefaultDataThroughLegacyEntry",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4011,
+      "source": "TEST(AF2Data, LiveDualSimSetDefaultDataThroughLegacyEntry)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Data.RepeatedSelectionAndMoveBackEachPublish",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4085,
+      "source": "TEST(AF2Data, RepeatedSelectionAndMoveBackEachPublish)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Data.AuthorizationPrecedesMissingCardAndMissingBinding",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4104,
+      "source": "TEST(AF2Data, AuthorizationPrecedesMissingCardAndMissingBinding)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Data.PrimaryAndDataRejectCompetingSharedWriteInBothOrders",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4133,
+      "source": "TEST(AF2Data, PrimaryAndDataRejectCompetingSharedWriteInBothOrders)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Data.CompletedParameterFailurePreservesLegacyResultAndKnownDisposition",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4173,
+      "source": "TEST(AF2Data, CompletedParameterFailurePreservesLegacyResultAndKnownDisposition)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Data.UnknownRetainsSharedWriteUntilOriginalEvidenceAfterStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4192,
+      "source": "TEST(AF2Data, UnknownRetainsSharedWriteUntilOriginalEvidenceAfterStop)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Data.ReplacementDuringOriginalWritePreventsProjectionToNewBinding",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4234,
+      "source": "TEST(AF2Data, ReplacementDuringOriginalWritePreventsProjectionToNewBinding)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Data.StopWaitsForParameterAndAccountNotification",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4263,
+      "source": "TEST(AF2Data, StopWaitsForParameterAndAccountNotification)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2VoiceSms.LiveDualSimSelectsFourRolesThroughLegacyEntries",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4295,
+      "source": "TEST(AF2VoiceSms, LiveDualSimSelectsFourRolesThroughLegacyEntries)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2VoiceSms.DefaultVoiceProviderAndNotificationContract",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4383,
+      "source": "TEST(AF2VoiceSms, DefaultVoiceProviderAndNotificationContract)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2VoiceSms.DefaultSmsProviderAndNotificationContract",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4388,
+      "source": "TEST(AF2VoiceSms, DefaultSmsProviderAndNotificationContract)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2VoiceSms.InFlightVoiceOrdersOnlyIntersectingWriters",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4393,
+      "source": "TEST(AF2VoiceSms, InFlightVoiceOrdersOnlyIntersectingWriters)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2VoiceSms.StaleUnknownVoiceEffectRetainsOnlyItsOriginalWriteSet",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4432,
+      "source": "TEST(AF2VoiceSms, StaleUnknownVoiceEffectRetainsOnlyItsOriginalWriteSet)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2VoiceSms.KnownPartialAndStaleAppliedNeverCommitCurrentRoles",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4472,
+      "source": "TEST(AF2VoiceSms, KnownPartialAndStaleAppliedNeverCommitCurrentRoles)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2VoiceSms.PermissionsAndBindingRejectBeforeProvider",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4497,
+      "source": "TEST(AF2VoiceSms, PermissionsAndBindingRejectBeforeProvider)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2VoiceSms.CurrentRoleVersionRejectsPreMutationReload",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4520,
+      "source": "TEST(AF2VoiceSms, CurrentRoleVersionRejectsPreMutationReload)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2AccountMetadata.LiveDualSimMetadataAndFourRoles",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4536,
+      "source": "TEST(AF2AccountMetadata, LiveDualSimMetadataAndFourRoles)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2AccountMetadata.LegacyFieldContract",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4608,
+      "source": "TEST(AF2AccountMetadata, LegacyFieldContract)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4666,
+      "source": "TEST(AF2AccountMetadata, PermissionAndHistoricalIdentityWithoutBinding)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2AccountMetadata.FieldAndRowIsolationWhileOriginalWriteIsInFlight",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4707,
+      "source": "TEST(AF2AccountMetadata, FieldAndRowIsolationWhileOriginalWriteIsInFlight)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2AccountMetadata.UnknownRequiresExactOriginalEvidenceAfterStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4746,
+      "source": "TEST(AF2AccountMetadata, UnknownRequiresExactOriginalEvidenceAfterStop)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2AccountMetadata.ReplacementDoesNotReceiveTheOriginalSlotWrite",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4779,
+      "source": "TEST(AF2AccountMetadata, ReplacementDoesNotReceiveTheOriginalSlotWrite)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ImsPreference.LiveDualSimSavesAndQueriesProviderPreference",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4805,
+      "source": "TEST(AF2ImsPreference, LiveDualSimSavesAndQueriesProviderPreference)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ImsPreference.LegacyProviderContract",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4859,
+      "source": "TEST(AF2ImsPreference, LegacyProviderContract)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ImsPreference.MissingBindingDoesNotAddressEmptyIccid",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4907,
+      "source": "TEST(AF2ImsPreference, MissingBindingDoesNotAddressEmptyIccid)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ImsPreference.FieldIsolationAndStopDuringOriginalWrite",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4929,
+      "source": "TEST(AF2ImsPreference, FieldIsolationAndStopDuringOriginalWrite)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ImsPreference.ReplacementDuringQueryKeepsOriginalIccidAndOpenCall",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 4970,
+      "source": "TEST(AF2ImsPreference, ReplacementDuringQueryKeepsOriginalIccidAndOpenCall)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ImsPreference.UnknownKeepsTheExactOriginalWriteUntilEvidenceAfterStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5013,
+      "source": "TEST(AF2ImsPreference, UnknownKeepsTheExactOriginalWriteUntilEvidenceAfterStop)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ImsPreference.ConfirmedWriteAfterReplacementKeepsRawReturnWithoutAdvancingVersions",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5048,
+      "source": "TEST(AF2ImsPreference, ConfirmedWriteAfterReplacementKeepsRawReturnWithoutAdvancingVersions)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ShowNumber.ReplacementBeforeCardSendPermissionDoesNotIssueOriginalCommand",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5184,
+      "source": "TEST(AF2ShowNumber, ReplacementBeforeCardSendPermissionDoesNotIssueOriginalCommand)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ShowNumber.LiveCardNumberWriteUpdatesAccountAndCompletes",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5222,
+      "source": "TEST(AF2ShowNumber, LiveCardNumberWriteUpdatesAccountAndCompletes)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ShowNumber.QueryUsesRealSourcesAndBackwritePinsOriginalAccount",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5275,
+      "source": "TEST(AF2ShowNumber, QueryUsesRealSourcesAndBackwritePinsOriginalAccount)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ShowNumber.EarlyReplyAndStoreFailurePreserveSeparateEffects",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5313,
+      "source": "TEST(AF2ShowNumber, EarlyReplyAndStoreFailurePreserveSeparateEffects)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ShowNumber.TimeoutQuarantinesOriginalResourcesUntilCorrelatedProofAfterStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5339,
+      "source": "TEST(AF2ShowNumber, TimeoutQuarantinesOriginalResourcesUntilCorrelatedProofAfterStop)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ShowNumber.CardFailureAndReplacementDoNotPersist",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5371,
+      "source": "TEST(AF2ShowNumber, CardFailureAndReplacementDoNotPersist)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ShowNumber.UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5395,
+      "source": "TEST(AF2ShowNumber, UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ShowNumber.QueueAdmissionAndExecutionPointUseLegacyOrder",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5428,
+      "source": "TEST(AF2ShowNumber, QueueAdmissionAndExecutionPointUseLegacyOrder)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ShowNumber.ProviderAccountFallbackAfterOriginalCardFailure",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5455,
+      "source": "TEST(AF2ShowNumber, ProviderAccountFallbackAfterOriginalCardFailure)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2ShowNumber.BackwriteRejectsStaleNumberRevisionOnSameBinding",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5493,
+      "source": "TEST(AF2ShowNumber, BackwriteRejectsStaleNumberRevisionOnSameBinding)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Reload.FreshAccountReloadKeepsViewsIndependent",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5598,
+      "source": "TEST(AF2Reload, FreshAccountReloadKeepsViewsIndependent)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Reload.SparseAccountReloadKeepsPersistedIdentity",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5603,
+      "source": "TEST(AF2Reload, SparseAccountReloadKeepsPersistedIdentity)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Reload.SparseAccountsRebindToTheObservedApplications",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5608,
+      "source": "TEST(AF2Reload, SparseAccountsRebindToTheObservedApplications)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Reload.LiveAccountsAndRolesSurviveStaleReload",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5673,
+      "source": "TEST(AF2Reload, LiveAccountsAndRolesSurviveStaleReload)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Reload.IndependentViewsValidateCompleteMembershipAndExactRoleIdentity",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5776,
+      "source": "TEST(AF2Reload, IndependentViewsValidateCompleteMembershipAndExactRoleIdentity)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Reload.AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5815,
+      "source": "TEST(AF2Reload, AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5850,
+      "source": "TEST(AF2Reload, LaterAttemptAndStopPreventAnInFlightReadFromPublishing)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Reload.RoleReceiptCanBeReadAgainWithoutReapplying",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5888,
+      "source": "TEST(AF2Reload, RoleReceiptCanBeReadAgainWithoutReapplying)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "AF2Reload.ReadWhileMetadataWriteIsUnresolved",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
+      "line": 5908,
+      "source": "TEST(AF2Reload, ReadWhileMetadataWriteIsUnresolved)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetRadioReceipt.OwnerAuditLetsAnotherThreadReadTheOriginalResource",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/radio_receipt_test.cpp",
+      "line": 89,
+      "source": "TEST(TargetRadioReceipt, OwnerAuditLetsAnotherThreadReadTheOriginalResource)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetRadioReceipt.NewDeliveryDuringOwnerAuditPreventsDrainAndRepost",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/radio_receipt_test.cpp",
+      "line": 123,
+      "source": "TEST(TargetRadioReceipt, NewDeliveryDuringOwnerAuditPreventsDrainAndRepost)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetRadioReceipt.FinishedDeliveryDuringOwnerAuditInvalidatesTheOriginalObservation",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/radio_receipt_test.cpp",
+      "line": 172,
+      "source": "TEST(TargetRadioReceipt, FinishedDeliveryDuringOwnerAuditInvalidatesTheOriginalObservation)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetRadioReceipt.RefusedPostDoesNotRemoveAnotherRequestsReceipt",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/radio_receipt_test.cpp",
+      "line": 200,
+      "source": "TEST(TargetRadioReceipt, RefusedPostDoesNotRemoveAnotherRequestsReceipt)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetRadioReceipt.FlushCannotRepostWhileOriginalPostIsStillInFlight",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/radio_receipt_test.cpp",
+      "line": 238,
+      "source": "TEST(TargetRadioReceipt, FlushCannotRepostWhileOriginalPostIsStillInFlight)"
+    },
+    {
+      "target": "sim_test_target_host",
+      "name": "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/radio_receipt_test.cpp",
+      "line": 286,
+      "source": "TEST(TargetRadioReceipt, EarlyDeliveryCannotOverwriteOriginalSubmitResult)"
+    }
+  ],
+  "by_source_file": {
+    "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/architecture/primary_plan_test.cpp": [
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetArchitecture.C0PrimaryPlanUsesNoDeviceSwitch",
+        "line": 8
+      }
+    ],
+    "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/card/imsi_records_test.cpp": [
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Imsi.ImsiRecordsValueContract",
+        "line": 64
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Imsi.RejectsMalformedLengthsDigitsTypeParityAndPadding",
+        "line": 78
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Imsi.RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource",
+        "line": 111
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Imsi.ReplacementAndStopKeepTransportEvidenceOnOriginalSession",
+        "line": 156
+      }
+    ],
+    "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp": [
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.BSuccessCommitsOnlyAfterMatchingReply",
+        "line": 679
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceBarrierCheckingBlocksSendUntilInitialRecovery",
+        "line": 706
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleOldHandleRejectedAndAcceptedRequestCompletes",
+        "line": 733
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleCloseIntentRejectsStartBeforeOwnerSeal",
+        "line": 757
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecyclePostedSealOutlivesCoordinator",
+        "line": 780
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleConcurrentStopCannotDrainBeforeSeals",
+        "line": 794
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleConcurrentStopHasOneCleaner",
+        "line": 809
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleOwnerDispatchFailureIsNotDeviceDrain",
+        "line": 828
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleStopOnEmptyHostIsIdempotent",
+        "line": 849
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleCancelsQueuedRetryAndOldEpochCannotRun",
+        "line": 863
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleStopRequestedFromOwnerCallbackDoesNotJoinSelf",
+        "line": 880
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleDoesNotStopUnrelatedSharedRilConsumer",
+        "line": 898
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleOldAndNewInstancesRemainIsolated",
+        "line": 917
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleStopDuringC1CheckPreservesMemberResponsibility",
+        "line": 939
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleStopAndExternalResultRaceCompletesOnce",
+        "line": 957
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleStopAndLateEvidencePreserveOriginalCompletion",
+        "line": 985
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleHandoffUnknownKeepsDeviceResponsibility",
+        "line": 1012
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.HostLifecycleQuarantinedResultIsNotDrained",
+        "line": 1030
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceHandoffAcceptedRequiresExpectedSerial",
+        "line": 1046
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceSubmitUnknownQuarantinesInsteadOfConfirmedCancel",
+        "line": 1057
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceSubmitResponseBeforeReturnIsBufferedUntilHandoffClassified",
+        "line": 1072
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound",
+        "line": 1087
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount",
+        "line": 1111
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1MissingNativeCapabilityDoesNotPrepareParameters",
+        "line": 1145
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1UpdateErrorAckAndNotifyHaveIndependentResponsibilities",
+        "line": 1157
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1BuffersSynchronousUpdateErrorAndNotifySeparately",
+        "line": 1201
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1LateUpdateErrorDoesNotRewriteSentComplete",
+        "line": 1232
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1RetainedUpdateAckCannotReplaceMissingMemberRecovery",
+        "line": 1277
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1FinalStoreFollowsOriginalPublicationOrder",
+        "line": 1301
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1FinalUnknownDataRetainsOriginalStoreResponsibility",
+        "line": 1327
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1DataReportUsesTheAlreadyAdmittedPublication",
+        "line": 1363
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1RevokedBindingCannotAcceptSuccessfulCompleteAsBusinessSuccess",
+        "line": 1384
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1CompletedPrewriteErrorKeepsLegacyReturnSemantics",
+        "line": 1408
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ConflictingNativeMemberRoutesRejectBeforeStoreAndSubmit",
+        "line": 1424
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.RouteRevocationStopsUnsentMemberAndKeepsOriginalRound",
+        "line": 1436
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.RemovedBindingDeniesSendEvenWhenNativeRoutesStayCurrent",
+        "line": 1462
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.RevocationAfterPermissionKeepsFirstMemberAndDeniesRemainingMembers",
+        "line": 1486
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1StopWithCheckInFlightDoesNotAuthorizeAnotherPhase",
+        "line": 1509
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.StopDuringTopologyQualificationDeniesFinalPermission",
+        "line": 1526
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.TimeoutSealsPermissionBeforeBlockingInPlatformEnd",
+        "line": 1582
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.PlatformHandoffDoesNotHoldAssignmentCommitLock",
+        "line": 1647
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine",
+        "line": 1675
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceSubmitConfirmedNotSentRejectsContradictoryCallback",
+        "line": 1703
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit",
+        "line": 1717
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceStopSealsUnsubmittedMembersAndRetainsOriginalTransmission",
+        "line": 1761
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceBarrierIsNotAcquiredForC0",
+        "line": 1792
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceBarrierConfirmedNotSentReturnsAvailable",
+        "line": 1802
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.UncertainPreferenceRetainsOriginalStoreReceiptWithoutRadioCommand",
+        "line": 1820
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.DeviceSuccessDoesNotRetireUncertainPrimaryParameter",
+        "line": 1862
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.SuccessfulDeviceEndAfterBindingRemovalCannotReportBusinessSuccess",
+        "line": 1894
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceBarrierBEndsBeforeResultIsDelivered",
+        "line": 1918
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceBarrierRejectsWrongBindingWithoutReleasingLease",
+        "line": 1936
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceRejectsOldSerialOnCurrentTransportToken",
+        "line": 1952
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceBarrierRejectsDuplicateMemberSubmission",
+        "line": 1966
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceBarrierBTimeoutQuarantinesUntilRealRecovery",
+        "line": 1977
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceTimeoutDuringSubmitReleasesOnlyAfterConfirmedNotSent",
+        "line": 1993
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceTimeoutDuringSubmitRetainsAcceptedOrUnknownHandoff",
+        "line": 2025
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceBarrierLateBResultRecoversOnlyWithCurrentStateProof",
+        "line": 2050
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.BQueuedNormalEvidenceRemainsAttributableWhenTimeoutWins",
+        "line": 2066
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.BSynchronousRecoveryBeforeUnknownHandoffReturnsPreservesEvidence",
+        "line": 2089
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceRetainsOwnerDeliveryWhenDispatchIsStopped",
+        "line": 2115
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceRequiresDispatcherBeforeProductSubmit",
+        "line": 2132
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceC1ConcurrentMemberCallbacksStayOwnerSerialized",
+        "line": 2143
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceBarrierC1AutomaticallyRetriesOnlyAfterEachPhaseEnded",
+        "line": 2166
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceBarrierC1UpdateNotifyCannotCompleteWithoutReuseEvidence",
+        "line": 2200
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceBarrierDoesNotScheduleRetryBeforeCompleteMembersEnd",
+        "line": 2224
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceCallbackAfterOwnerDestructionCannotAccessDanglingSink",
+        "line": 2239
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.ResourceBarrierStopSeparatesOwnerAndDeviceDrain",
+        "line": 2252
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.BErrorKeepsPreviousRolesAndCompletesOriginalFailure",
+        "line": 2266
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply",
+        "line": 2281
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.BindingChangeAndUnknownEffectsPreserveIsolation",
+        "line": 2306
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1ThreePhaseSuccessRejectsStaleSession",
+        "line": 2346
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1SharedWriteQualificationBlocksC0InDifferentDomainUntilRelease",
+        "line": 2390
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C0ReentrantPrimaryNotificationCannotAdmitConflictingRequest",
+        "line": 2416
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1BindingChangeRestoresPrewrittenPrimaryParameters",
+        "line": 2433
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1UncertainRollbackRetainsOriginalKeyAfterComplete",
+        "line": 2456
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1RecoveryOfFirstRestoreKeyContinuesOriginalIccidBeforeReleasing",
+        "line": 2492
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1KnownUnappliedRestoreDoesNotProjectOldSlotOrRetry",
+        "line": 2551
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1FailedSnapshotReadNeverActsLikeConfirmedEmptyOldValue",
+        "line": 2568
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1UncertainPrewriteRetainsOriginalPrefixAndRestoresItAfterProof",
+        "line": 2580
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1BindingRevocationAfterSlotPrewriteRestoresOriginalKeysWithoutCheck",
+        "line": 2612
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1ConfirmedUnsentFirstCheckRestoresOriginalPrewrite",
+        "line": 2635
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1SnapshotDoesNotHoldAssignmentLockAndRechecksBinding",
+        "line": 2653
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1BackgroundRetryUsesControlledAsyncScheduler",
+        "line": 2685
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1RetrySchedulerRejectsDuplicateAndBindingChange",
+        "line": 2726
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1RetryFreezesFreshNativeRoutesOnlyForNewAttempt",
+        "line": 2742
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1SchedulingTheOriginalRetryDoesNotHoldAssignmentCommitLock",
+        "line": 2781
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1RetrySchedulerStopCancelsAndOldEpochCannotRun",
+        "line": 2823
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1RetryDueAndStopRaceDrainsCallbackBeforeResultDecision",
+        "line": 2847
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1DestroyedOwnerRejectsQueuedRetryWithoutUaf",
+        "line": 2862
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1StopReportsDrainFailureUntilActiveDeviceResultEnds",
+        "line": 2878
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1StopDuringActiveRoundCancelsRetryAfterConfirmedComplete",
+        "line": 2898
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1StopAndQueuedRadioCallbacksRemainOwnerSerialized",
+        "line": 2915
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1UnknownDoesNotScheduleRetry",
+        "line": 2945
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.C1CheckFailureRestoresAndExhaustsFiveRetries",
+        "line": 2963
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimaryB.RejectsWrongAssociationAndDoesNotAdvanceNewRequest",
+        "line": 3006
+      }
+    ],
+    "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp": [
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimary.C0AssignmentServiceAlreadyPrimary",
+        "line": 196
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimary.C0RejectsMissingInactiveOrChangedTopologyFacts",
+        "line": 233
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimary.C0RejectsUnknownStaleOrDifferentRadioObservation",
+        "line": 267
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimary.C0PreservesPartialEffectsWhenStoreWriteFails",
+        "line": 283
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimary.C0RejectsConflictingRequestAndCanRestartAfterFailure",
+        "line": 318
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimary.C0DifferentDomainsRejectNestedSharedRoleWrite",
+        "line": 347
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimary.C0KeepsUnfinishedWritesUncommittedAndQualified",
+        "line": 390
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimary.C0OperationAdmissionRejectsOldEpochStepAndDuplicateCompletion",
+        "line": 422
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimary.RadioStepRegistrationDoesNotRequireACardApplication",
+        "line": 449
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimary.C0OperationConsumesNotSentAndKeepsLateEvidenceSeparate",
+        "line": 467
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetPrimary.SharedWriteSetRejectsDifferentDomainButDisjointRoleAdvances",
+        "line": 496
+      }
+    ],
+    "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_store_adapter_integration_test.cpp": [
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetAdapterIntegration.C0UsesRealAssignmentStoreAdapter",
+        "line": 113
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetAdapterIntegration.C0PreservesLegacySuccessForCompletedParameterFailures",
+        "line": 133
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetAdapterIntegration.C0DoesNotCompleteUnconfirmedWrites",
+        "line": 157
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetAdapterIntegration.RestoreKeepsLegacyValidSlotAndConditionalIccidRules",
+        "line": 182
+      }
+    ],
+    "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp": [
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1NewDiscoveryExecutesOneProviderWriteAndAcceptsTARoles",
+        "line": 350
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1ProviderIoDoesNotHoldTLockAcrossAReadWrite",
+        "line": 372
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1KnownIccidReusesIdentityWithoutNewInsertSemantics",
+        "line": 389
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1KnownAccountAlreadyBoundCannotShadowMove",
+        "line": 400
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1DuplicateObservationDoesNotRepeatStore",
+        "line": 413
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1ObservationInvalidatedDuringWriteKeepsEffectWithoutBinding",
+        "line": 424
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1ConcurrentInvalidationRejectsBlockedProviderReturn",
+        "line": 438
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1UnknownStoreEffectIsNotRetriedByDuplicateObservation",
+        "line": 457
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1ConfirmedNotAppliedDoesNotCreateBinding",
+        "line": 468
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1PendingDiscoveryPreventsReloadedRoleReplacement",
+        "line": 477
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1ProviderIdentityMismatchForKnownIccidIsRejected",
+        "line": 492
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1MatchFailureBeforeWriteDoesNotReserveProviderEffect",
+        "line": 502
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T2AcceptedRoleReservationSurvivesLaterUnrelatedRoleMutation",
+        "line": 513
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T2StaleAppliedCanReconcileWithoutRestoringOldBinding",
+        "line": 524
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T2RecoveryDoesNotReleaseRoleForMissingProviderRow",
+        "line": 539
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1ProviderReconnectRequiresFreshObservationNotCachedRetry",
+        "line": 555
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1SameSlotNewCardDoesNotInheritOldCompletedWrite",
+        "line": 573
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T2SameIccidDifferentSlotIsRejectedBeforeProviderWrite",
+        "line": 592
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T2C1InFlightDoesNotBlockUnrelatedDiscoveryReservation",
+        "line": 611
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T2UnrelatedDiscoveryDoesNotSharePendingRoleReservation",
+        "line": 625
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T2ReloadCurrentAndHistoricalAcceptIndependentAttempts",
+        "line": 649
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T2FailedViewDoesNotClearOtherOrSameView",
+        "line": 669
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T2OlderReloadCannotOverwriteFieldUpdatedAfterAttempt",
+        "line": 687
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T2OutOfOrderAttemptsUseLatestOnly",
+        "line": 702
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T2ReloadDoesNotRemovePostAttemptNewAccount",
+        "line": 717
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.T1OldEpochCannotEnterNewTopology",
+        "line": 732
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.C0UsesRealRegistryBindingIndexAndTopologyService",
+        "line": 741
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.C0RejectsUnboundInactiveChangedAndStaleIdentity",
+        "line": 764
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.BindingAbaAndAccountViewLifetimeProtectC0",
+        "line": 790
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetTopologyIntegration.BindingChangeDuringAssignmentReadRejectsOldRequest",
+        "line": 824
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Module.FactoryPublishesRealTopologyAndRunsC0",
+        "line": 1039
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Module.AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap",
+        "line": 1066
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Module.StopRetriesAReportedSchedulerSealFailureBeforePostingOwnerClose",
+        "line": 1087
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Module.StopRetainsAcknowledgedSchedulerSealWhenRadioAuditFails",
+        "line": 1109
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Module.StopRetriesUnpostedOwnerSealAfterDispatchException",
+        "line": 1125
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Module.StopRetriesFailedCancellationFromDeferredOwnerSeal",
+        "line": 1141
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Module.StopClaimsOwnerSealOnceWhenAcceptedPostThrows",
+        "line": 1163
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Module.MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph",
+        "line": 1182
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Module.DeviceBranchesAreRejectedBeforeAnyWriteOrCommand",
+        "line": 1212
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Module.ConcurrentStopDuringCompletionSealsOldEntryAndKeepsOriginalFrame",
+        "line": 1231
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Module.UnknownParameterEffectRetainsOriginalResponsibility",
+        "line": 1268
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Module.SharedResourceAllowsOnlyOneCompetingOwner",
+        "line": 1295
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding",
+        "line": 1481
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding",
+        "line": 1976
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Discovery.CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop",
+        "line": 1998
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource",
+        "line": 2021
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Discovery.WrongProofAndPartialEvidenceKeepOriginalUntilAllColumnsAreProven",
+        "line": 2049
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Discovery.SameSlotOriginalsRecoverIndependentlyInBothResultOrders",
+        "line": 2085
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Discovery.UnreturnedMatchKeepsOriginalAndNeverAuthorizesWrite",
+        "line": 2131
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Discovery.StopBeforeSendGrantSealsNewWork",
+        "line": 2150
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Discovery.StopWhileWriteExecutesWaitsForRealReturnAndAllowsOriginalDisposition",
+        "line": 2163
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Discovery.LostRoleReceiptIsReReadWithoutReplayingPublishOrWrite",
+        "line": 2188
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Discovery.ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral",
+        "line": 2208
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Discovery.LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance",
+        "line": 2236
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2SharedIccid.IccidFullDecimalContract",
+        "line": 1525
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2EfRecords.RefreshIccidLeavesSameCardGid1AndNeighbourInFlight",
+        "line": 1543
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2EfRecords.OriginalRouteRevisionGatesReadBinaryAndGid1FailureClearsItsField",
+        "line": 1610
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Iccid.PreIdentityApplicationReadsRawEfAndDiscoversOneAccount",
+        "line": 1642
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Iccid.InlineRepliesRetainEachOriginalIoStep",
+        "line": 1686
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Iccid.FailedAndMalformedRepliesCannotCreateBinding",
+        "line": 1705
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Iccid.RefreshRejectsOldReadAndLeavesNeighbourRunning",
+        "line": 1734
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Iccid.RefreshAfterGetResponseHandoffPreventsOldReadBinary",
+        "line": 1765
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Iccid.RefreshRevokesOriginalProviderMatchBeforeItsWrite",
+        "line": 1781
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Iccid.FreshReadCanDiscoverAfterPriorMatchReleasesSameIdentity",
+        "line": 1807
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Iccid.PaddedEfRetainsIdentityAlreadyReadFromCardState",
+        "line": 1839
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Iccid.ConflictingIdentityInOneApplicationCannotReplaceRecordsOrBinding",
+        "line": 1861
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Iccid.ContradictoryEarlyReplyKeepsOriginalDeviceResponsibility",
+        "line": 1885
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Iccid.ReplacedApplicationCannotPublishOldIdentity",
+        "line": 1907
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Iccid.LateProofAfterUnknownReadClosesResourceWithoutPublishing",
+        "line": 1934
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Iccid.StopRetainsOriginalGetResponseAndRejectsContinuation",
+        "line": 1961
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait",
+        "line": 2445
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalC1RetainsSharedCardResourceAcrossOwnerStageGaps",
+        "line": 2494
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRoundEvidence",
+        "line": 2539
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck",
+        "line": 2585
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOriginalReceipt",
+        "line": 2621
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalC1SynchronousFirstCheckTimeoutRetainsFrozenUnsentMembers",
+        "line": 2667
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion",
+        "line": 2701
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery",
+        "line": 2748
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof",
+        "line": 2787
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend",
+        "line": 2834
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalC1WaitFallbackKeepsOriginalCheckGroupUntilRecoveryAfterStop",
+        "line": 2880
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalC1BackgroundSuccessNotifiesOnceAfterOriginalCallerFails",
+        "line": 2918
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained",
+        "line": 2957
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalC1ProtocolDeadlineCannotConsumeTheOriginalStoreRestore",
+        "line": 2977
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule",
+        "line": 3030
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalDedicatedSwitchRetainsStoreReceiptDiscoveredAfterStartReturns",
+        "line": 3064
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns",
+        "line": 3100
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.FormalDedicatedTimeoutClosesOnlyAfterOriginalDeviceRecovery",
+        "line": 3117
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost",
+        "line": 3143
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry",
+        "line": 3762
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.EntryPreservesPermissionSlotAndMissingBindingOrder",
+        "line": 3791
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.ReplacementDuringPrimarySlotWriteRevokesRemainingKeys",
+        "line": 3816
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.InterruptedIccidWriteRetainsPrefixAndOnlyAcceptsOriginalEvidenceAfterStop",
+        "line": 3843
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.OriginalStoreReceiptCanBeReconciledDuringCloseObservation",
+        "line": 3888
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.CompletedLegacyParameterErrorsReturnSuccessAndRetainOnlyIndeterminateEffects",
+        "line": 3915
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.StopInFlightAndDuringOriginalNotificationRetainsCallUntilReturn",
+        "line": 3959
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Primary.IndependentRepeatedSelectionPreservesLegacyMainAnnouncementDeduplication",
+        "line": 3989
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2UnlockPin.WrongThenSuccessfulUsesOriginalApiContract",
+        "line": 3307
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2UnlockPin.PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady",
+        "line": 3635
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2UnlockPin.WrongPasswordPreservesSuccessfulApiAndRemainingAttemptsAcrossTwoCards",
+        "line": 3666
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2UnlockPin.TransportFailureAndWaitExpirationUseDistinctOriginalErrors",
+        "line": 3692
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2UnlockPin.ReplacedApplicationKeepsItsOwnLockedState",
+        "line": 3722
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2UnlockPin.PermissionsAndQueueRejectionPrecedeTransport",
+        "line": 3741
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract",
+        "line": 3334
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2UnlockPuk.ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd",
+        "line": 3381
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2UnlockPuk.CharacterizesUnobservedRemovedAndUnavailableDevice",
+        "line": 3433
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2CardComposition.PinAndEfUseSharedResourceAndOriginalRequestNamespace",
+        "line": 3472
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2CardComposition.StopSeparatesPinDeviceAndIccidStoreEffects",
+        "line": 3509
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2CardComposition.OriginalPinCompletionDuringCloseInvalidatesFirstReceipt",
+        "line": 3539
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2CardComposition.RebuildRequiresPredecessorProofAndRejectsItsOldEfEvidence",
+        "line": 3581
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2CardComposition.MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild",
+        "line": 5946
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Data.LiveDualSimSetDefaultDataThroughLegacyEntry",
+        "line": 4011
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Data.RepeatedSelectionAndMoveBackEachPublish",
+        "line": 4085
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Data.AuthorizationPrecedesMissingCardAndMissingBinding",
+        "line": 4104
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Data.PrimaryAndDataRejectCompetingSharedWriteInBothOrders",
+        "line": 4133
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Data.CompletedParameterFailurePreservesLegacyResultAndKnownDisposition",
+        "line": 4173
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Data.UnknownRetainsSharedWriteUntilOriginalEvidenceAfterStop",
+        "line": 4192
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Data.ReplacementDuringOriginalWritePreventsProjectionToNewBinding",
+        "line": 4234
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Data.StopWaitsForParameterAndAccountNotification",
+        "line": 4263
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2VoiceSms.LiveDualSimSelectsFourRolesThroughLegacyEntries",
+        "line": 4295
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2VoiceSms.DefaultVoiceProviderAndNotificationContract",
+        "line": 4383
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2VoiceSms.DefaultSmsProviderAndNotificationContract",
+        "line": 4388
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2VoiceSms.InFlightVoiceOrdersOnlyIntersectingWriters",
+        "line": 4393
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2VoiceSms.StaleUnknownVoiceEffectRetainsOnlyItsOriginalWriteSet",
+        "line": 4432
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2VoiceSms.KnownPartialAndStaleAppliedNeverCommitCurrentRoles",
+        "line": 4472
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2VoiceSms.PermissionsAndBindingRejectBeforeProvider",
+        "line": 4497
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2VoiceSms.CurrentRoleVersionRejectsPreMutationReload",
+        "line": 4520
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2AccountMetadata.LiveDualSimMetadataAndFourRoles",
+        "line": 4536
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2AccountMetadata.LegacyFieldContract",
+        "line": 4608
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
+        "line": 4666
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2AccountMetadata.FieldAndRowIsolationWhileOriginalWriteIsInFlight",
+        "line": 4707
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2AccountMetadata.UnknownRequiresExactOriginalEvidenceAfterStop",
+        "line": 4746
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2AccountMetadata.ReplacementDoesNotReceiveTheOriginalSlotWrite",
+        "line": 4779
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ImsPreference.LiveDualSimSavesAndQueriesProviderPreference",
+        "line": 4805
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ImsPreference.LegacyProviderContract",
+        "line": 4859
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ImsPreference.MissingBindingDoesNotAddressEmptyIccid",
+        "line": 4907
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ImsPreference.FieldIsolationAndStopDuringOriginalWrite",
+        "line": 4929
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ImsPreference.ReplacementDuringQueryKeepsOriginalIccidAndOpenCall",
+        "line": 4970
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ImsPreference.UnknownKeepsTheExactOriginalWriteUntilEvidenceAfterStop",
+        "line": 5013
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ImsPreference.ConfirmedWriteAfterReplacementKeepsRawReturnWithoutAdvancingVersions",
+        "line": 5048
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ShowNumber.ReplacementBeforeCardSendPermissionDoesNotIssueOriginalCommand",
+        "line": 5184
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ShowNumber.LiveCardNumberWriteUpdatesAccountAndCompletes",
+        "line": 5222
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ShowNumber.QueryUsesRealSourcesAndBackwritePinsOriginalAccount",
+        "line": 5275
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ShowNumber.EarlyReplyAndStoreFailurePreserveSeparateEffects",
+        "line": 5313
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ShowNumber.TimeoutQuarantinesOriginalResourcesUntilCorrelatedProofAfterStop",
+        "line": 5339
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ShowNumber.CardFailureAndReplacementDoNotPersist",
+        "line": 5371
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ShowNumber.UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence",
+        "line": 5395
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ShowNumber.QueueAdmissionAndExecutionPointUseLegacyOrder",
+        "line": 5428
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ShowNumber.ProviderAccountFallbackAfterOriginalCardFailure",
+        "line": 5455
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2ShowNumber.BackwriteRejectsStaleNumberRevisionOnSameBinding",
+        "line": 5493
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Reload.FreshAccountReloadKeepsViewsIndependent",
+        "line": 5598
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Reload.SparseAccountReloadKeepsPersistedIdentity",
+        "line": 5603
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Reload.SparseAccountsRebindToTheObservedApplications",
+        "line": 5608
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Reload.LiveAccountsAndRolesSurviveStaleReload",
+        "line": 5673
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Reload.IndependentViewsValidateCompleteMembershipAndExactRoleIdentity",
+        "line": 5776
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Reload.AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance",
+        "line": 5815
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing",
+        "line": 5850
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Reload.RoleReceiptCanBeReadAgainWithoutReapplying",
+        "line": 5888
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "AF2Reload.ReadWhileMetadataWriteIsUnresolved",
+        "line": 5908
+      }
+    ],
+    "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/target/primary/radio_receipt_test.cpp": [
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetRadioReceipt.OwnerAuditLetsAnotherThreadReadTheOriginalResource",
+        "line": 89
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetRadioReceipt.NewDeliveryDuringOwnerAuditPreventsDrainAndRepost",
+        "line": 123
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetRadioReceipt.FinishedDeliveryDuringOwnerAuditInvalidatesTheOriginalObservation",
+        "line": 172
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetRadioReceipt.RefusedPostDoesNotRemoveAnotherRequestsReceipt",
+        "line": 200
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetRadioReceipt.FlushCannotRepostWhileOriginalPostIsStillInFlight",
+        "line": 238
+      },
+      {
+        "target": "sim_test_target_host",
+        "name": "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
+        "line": 286
+      }
+    ]
+  },
+  "debug_sources": {
+    "sim_test_target_host": {
+      "status": "PASS",
+      "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId(int, OHOS::Telephony::MultiSim::LegacyCallerRef)",
+      "source": "/mnt/e/github/multisim/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+      "line": 481,
+      "command": [
+        "lldb",
+        "/home/luowu/.cache/multisim/host/debug/build/sim_test_target_host",
+        "--batch",
+        "-o",
+        "image lookup -v -n 'OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId(int, OHOS::Telephony::MultiSim::LegacyCallerRef)'"
+      ],
+      "breakpoint_command": [
+        "lldb",
+        "/home/luowu/.cache/multisim/host/debug/build/sim_test_target_host",
+        "--batch",
+        "-o",
+        "breakpoint set -f \"/mnt/e/github/multisim/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp\" -l 481"
+      ]
+    }
+  },
+  "errors": [],
+  "timings": [
+    {
+      "target": "sim_test_target_host",
+      "processes": 2,
+      "seconds": 1.1085200969973812
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "baseline": "e5b9753b70704fd19071ccbe06de2c7eb079f937",
+  "root_cause": "duplicate g2a_reference CoreServiceSim selected instead of production Core source",
+  "legacy_function_breakpoint": "PASS",
+  "legacy_source_line_breakpoint": "PASS",
+  "legacy_business_chain": "PASS",
+  "legacy_debug_cli": "PASS",
+  "target_debug_cli": "PASS",
+  "legacy_no_lto": "BLOCKED_EXISTING_PRODUCT_SYMBOLS",
+  "gui": "GUI_NOT_RUN",
+  "status": "GUI_DEBUG_FIX_READY_PENDING_GUI_VALIDATION",
+  "legacy_full": "PASS",
+  "legacy_cases": 152,
+  "legacy_admission": "PASS",
+  "target_full": "PASS",
+  "target_cases": 281,
+  "both_full": "PASS",
+  "both_cases": 24,
+  "oracle_differences": 0,
+  "step_into": "PASS"
+}

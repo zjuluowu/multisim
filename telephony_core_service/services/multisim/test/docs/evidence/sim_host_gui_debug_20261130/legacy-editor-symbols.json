@@ -1,0 +1,767 @@
+{
+  "status": "PASS",
+  "cases": [
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RunnerLifetime.NormalCompletionAndRepeatedStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/lifecycle_test.cpp",
+      "line": 22,
+      "source": "TEST_F(RunnerLifetime, NormalCompletionAndRepeatedStop)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RunnerLifetime.PendingTaskCancelledAndCapturedOwnerReleased",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/lifecycle_test.cpp",
+      "line": 32,
+      "source": "TEST_F(RunnerLifetime, PendingTaskCancelledAndCapturedOwnerReleased)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RunnerLifetime.InFlightStopJoinsAndRejectsCallbackRepost",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/lifecycle_test.cpp",
+      "line": 45,
+      "source": "TEST_F(RunnerLifetime, InFlightStopJoinsAndRejectsCallbackRepost)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RunnerLifetime.ConcurrentStopIsIdempotent",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/lifecycle_test.cpp",
+      "line": 69,
+      "source": "TEST_F(RunnerLifetime, ConcurrentStopIsIdempotent)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RunnerLifetime.CallbackCannotSynchronouslyJoinItself",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/lifecycle_test.cpp",
+      "line": 81,
+      "source": "TEST_F(RunnerLifetime, CallbackCannotSynchronouslyJoinItself)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealCardLifetime.MissingRilInitializationReleasesState",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/lifecycle_test.cpp",
+      "line": 91,
+      "source": "TEST(RealCardLifetime, MissingRilInitializationReleasesState)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealCardLifetime.InitializedStateUnregistersRilAndReleases",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/lifecycle_test.cpp",
+      "line": 101,
+      "source": "TEST(RealCardLifetime, InitializedStateUnregistersRilAndReleases)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealCardLifetime.PublicDetachReleasesRealStateFileAndRil",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/lifecycle_test.cpp",
+      "line": 115,
+      "source": "TEST(RealCardLifetime, PublicDetachReleasesRealStateFileAndRil)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.ImsiRecordsValueContract",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp",
+      "line": 25,
+      "source": "TEST_F(RealSimPrimary, ImsiRecordsValueContract)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.InitializesRealManagerAndControllerWithoutRil",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp",
+      "line": 72,
+      "source": "TEST_F(RealSimPrimary, InitializesRealManagerAndControllerWithoutRil)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.IndependentDefaultDataUsesOriginalManagerContract",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp",
+      "line": 100,
+      "source": "TEST_F(RealSimPrimary, IndependentDefaultDataUsesOriginalManagerContract)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.DefaultVoiceProviderAndNotificationContract",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp",
+      "line": 243,
+      "source": "TEST_F(RealSimPrimary, DefaultVoiceProviderAndNotificationContract)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.DefaultSmsProviderAndNotificationContract",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp",
+      "line": 248,
+      "source": "TEST_F(RealSimPrimary, DefaultSmsProviderAndNotificationContract)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp",
+      "line": 253,
+      "source": "TEST_F(RealSimPrimary, AccountMetadataUsesLegacyPredicatesAndFieldCaches)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.UnknownIccidLabelCanSucceedWithoutChangingAccount",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp",
+      "line": 312,
+      "source": "TEST_F(RealSimPrimary, UnknownIccidLabelCanSucceedWithoutChangingAccount)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.ImsPreferencePreservesProviderReturnAndReadSource",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp",
+      "line": 342,
+      "source": "TEST_F(RealSimPrimary, ImsPreferencePreservesProviderReturnAndReadSource)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.FreshAccountReloadKeepsViewsIndependent",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp",
+      "line": 515,
+      "source": "TEST_F(RealSimPrimary, FreshAccountReloadKeepsViewsIndependent)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.SparseAccountReloadPreservesLegacyObservation",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp",
+      "line": 522,
+      "source": "TEST_F(RealSimPrimary, SparseAccountReloadPreservesLegacyObservation)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp",
+      "line": 529,
+      "source": "TEST_F(RealSimPrimary, SparseAccountsKeepTheirIdentityAfterProviderSlotRebind)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.ShowNumberReadsAccountAfterMsisdnFailure",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp",
+      "line": 601,
+      "source": "TEST_F(RealSimPrimary, ShowNumberReadsAccountAfterMsisdnFailure)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.BDirectRilSuccessCommitsAfterReply",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/primary_protocol_test.cpp",
+      "line": 6,
+      "source": "TEST_F(RealSimPrimary, BDirectRilSuccessCommitsAfterReply)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.BDirectRilFailureKeepsPreviousPrimary",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/primary_protocol_test.cpp",
+      "line": 23,
+      "source": "TEST_F(RealSimPrimary, BDirectRilFailureKeepsPreviousPrimary)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.C1ThreePhasesWithStaleCheckResponseRejected",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/primary_protocol_test.cpp",
+      "line": 38,
+      "source": "TEST_F(RealSimPrimary, C1ThreePhasesWithStaleCheckResponseRejected)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.BRealTimeoutKeepsPreviousPrimary",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/primary_protocol_test.cpp",
+      "line": 79,
+      "source": "TEST_F(RealSimPrimary, BRealTimeoutKeepsPreviousPrimary)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.C1CheckFailureRestoresParametersAndExhaustsFiveRetries",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/primary_protocol_test.cpp",
+      "line": 96,
+      "source": "TEST_F(RealSimPrimary, C1CheckFailureRestoresParametersAndExhaustsFiveRetries)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "RealSimPrimary.C0CoreToRealManagerAndController",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/primary_test.cpp",
+      "line": 5,
+      "source": "TEST_F(RealSimPrimary, C0CoreToRealManagerAndController)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "AccountProviderHost.AdapterMatchDistinguishesFailureFromConfirmedNoRow",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 45,
+      "source": "TEST(AccountProviderHost, AdapterMatchDistinguishesFailureFromConfirmedNoRow)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "AccountProviderHost.LoadAccountsMapsCurrentAndHistoricalSourceSeparately",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 74,
+      "source": "TEST(AccountProviderHost, LoadAccountsMapsCurrentAndHistoricalSourceSeparately)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "AccountProviderHost.LoadAccountsFailureIsNotReplaceableEmptySuccess",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 95,
+      "source": "TEST(AccountProviderHost, LoadAccountsFailureIsNotReplaceableEmptySuccess)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "AccountProviderHost.AdapterUsesOneInsertThenReadBackIdentity",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 110,
+      "source": "TEST(AccountProviderHost, AdapterUsesOneInsertThenReadBackIdentity)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "AccountProviderHost.AdapterFailedWriteWithMatchingReadBackStaysUnknown",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 136,
+      "source": "TEST(AccountProviderHost, AdapterFailedWriteWithMatchingReadBackStaysUnknown)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "AccountProviderHost.AdapterDoesNotTurnUnknownReadBackIntoSuccess",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 158,
+      "source": "TEST(AccountProviderHost, AdapterDoesNotTurnUnknownReadBackIntoSuccess)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "PairingReview.AllThreeSlotsPublicDetach",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 176,
+      "source": "TEST(PairingReview, AllThreeSlotsPublicDetach)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "PairingReview.IccidObserverUnregisterReleasesSubscriber",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 193,
+      "source": "TEST(PairingReview, IccidObserverUnregisterReleasesSubscriber)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "PairingReview.PartialInitializationAndRepeatedUnregister",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 211,
+      "source": "TEST(PairingReview, PartialInitializationAndRepeatedUnregister)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "PairingReview.DestroyThenReinitializeCardGraph",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 228,
+      "source": "TEST(PairingReview, DestroyThenReinitializeCardGraph)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "PairingReview.UnrelatedRuntimeWorkerIsBaseline",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 240,
+      "source": "TEST(PairingReview, UnrelatedRuntimeWorkerIsBaseline)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownContract.ANormalPrimaryThenStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 273,
+      "source": "TEST(ShutdownContract, ANormalPrimaryThenStop)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownContract.BThreeSlotsThenStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 286,
+      "source": "TEST(ShutdownContract, BThreeSlotsThenStop)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownContract.CPartialInitializationThenStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 301,
+      "source": "TEST(ShutdownContract, CPartialInitializationThenStop)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownContract.DRepeatedStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 348,
+      "source": "TEST(ShutdownContract, DRepeatedStop)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownContract.EInFlightSuccessCompletesBeforeRelease",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 386,
+      "source": "TEST(ShutdownContract, EInFlightSuccessCompletesBeforeRelease)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownContract.FErrorReplyDuringStoppingKeepsOriginalResult",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 388,
+      "source": "TEST(ShutdownContract, FErrorReplyDuringStoppingKeepsOriginalResult)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownContract.GDelayedDispatchAfterStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 390,
+      "source": "TEST(ShutdownContract, GDelayedDispatchAfterStop)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownContract.HDestroyAndCreateNewGraph",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 405,
+      "source": "TEST(ShutdownContract, HDestroyAndCreateNewGraph)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "PukManagerContract.CharacterizesUnobservedRemovedAndUnavailableDevice",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 309,
+      "source": "TEST(PukManagerContract, CharacterizesUnobservedRemovedAndUnavailableDevice)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownExtra.CoreLegacyHostCoordinatesRealManagerStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 425,
+      "source": "TEST(ShutdownExtra, CoreLegacyHostCoordinatesRealManagerStop)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownExtra.CoreLegacyHostRetainsManagerAfterStopFailureAndRetries",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 439,
+      "source": "TEST(ShutdownExtra, CoreLegacyHostRetainsManagerAfterStopFailureAndRetries)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownExtra.CoreEntrySealDrainsAcceptedIpcBeforeLegacyStop",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 454,
+      "source": "TEST(ShutdownExtra, CoreEntrySealDrainsAcceptedIpcBeforeLegacyStop)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownExtra.CoreCallbackMayRequestSealWithoutWaitingForSelf",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 476,
+      "source": "TEST(ShutdownExtra, CoreCallbackMayRequestSealWithoutWaitingForSelf)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownExtra.CorePostTaskFailureReturnsNoCompletionOwnership",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 493,
+      "source": "TEST(ShutdownExtra, CorePostTaskFailureReturnsNoCompletionOwnership)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownExtra.WatcherLateCallbackAfterOwnerDestruction",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 507,
+      "source": "TEST(ShutdownExtra, WatcherLateCallbackAfterOwnerDestruction)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownExtra.PartialWatcherRegistration",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 521,
+      "source": "TEST(ShutdownExtra, PartialWatcherRegistration)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownExtra.FailedWatcherRemovalKeepsStoppingAndRetries",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 528,
+      "source": "TEST(ShutdownExtra, FailedWatcherRemovalKeepsStoppingAndRetries)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownExtra.ObserverReleaseOutsideLockAllowsReentrantDestruction",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 540,
+      "source": "TEST(ShutdownExtra, ObserverReleaseOutsideLockAllowsReentrantDestruction)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownExtra.C1StopAtCheck",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 609,
+      "source": "TEST(ShutdownExtra,C1StopAtCheck){StopC1AtPhase(0);}"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownExtra.C1StopAtUpdate",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 610,
+      "source": "TEST(ShutdownExtra,C1StopAtUpdate){StopC1AtPhase(1);}"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownExtra.C1StopAtComplete",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 611,
+      "source": "TEST(ShutdownExtra,C1StopAtComplete){StopC1AtPhase(2);}"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownExtra.WatcherInFlightIsDrainedAndSelfStopIsRejected",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 613,
+      "source": "TEST(ShutdownExtra, WatcherInFlightIsDrainedAndSelfStopIsRejected)"
+    },
+    {
+      "target": "sim_primary_slot_real_test",
+      "name": "ShutdownExtra.OwnedTaskClosureDestructionIsPartOfStopBarrier",
+      "file": "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp",
+      "line": 636,
+      "source": "TEST(ShutdownExtra, OwnedTaskClosureDestructionIsPartOfStopBarrier)"
+    }
+  ],
+  "by_source_file": {
+    "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/lifecycle_test.cpp": [
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RunnerLifetime.NormalCompletionAndRepeatedStop",
+        "line": 22
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RunnerLifetime.PendingTaskCancelledAndCapturedOwnerReleased",
+        "line": 32
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RunnerLifetime.InFlightStopJoinsAndRejectsCallbackRepost",
+        "line": 45
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RunnerLifetime.ConcurrentStopIsIdempotent",
+        "line": 69
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RunnerLifetime.CallbackCannotSynchronouslyJoinItself",
+        "line": 81
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealCardLifetime.MissingRilInitializationReleasesState",
+        "line": 91
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealCardLifetime.InitializedStateUnregistersRilAndReleases",
+        "line": 101
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealCardLifetime.PublicDetachReleasesRealStateFileAndRil",
+        "line": 115
+      }
+    ],
+    "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp": [
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.ImsiRecordsValueContract",
+        "line": 25
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.InitializesRealManagerAndControllerWithoutRil",
+        "line": 72
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.IndependentDefaultDataUsesOriginalManagerContract",
+        "line": 100
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.DefaultVoiceProviderAndNotificationContract",
+        "line": 243
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.DefaultSmsProviderAndNotificationContract",
+        "line": 248
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches",
+        "line": 253
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.UnknownIccidLabelCanSucceedWithoutChangingAccount",
+        "line": 312
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.ImsPreferencePreservesProviderReturnAndReadSource",
+        "line": 342
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.FreshAccountReloadKeepsViewsIndependent",
+        "line": 515
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.SparseAccountReloadPreservesLegacyObservation",
+        "line": 522
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind",
+        "line": 529
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.ShowNumberReadsAccountAfterMsisdnFailure",
+        "line": 601
+      }
+    ],
+    "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/primary_protocol_test.cpp": [
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.BDirectRilSuccessCommitsAfterReply",
+        "line": 6
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.BDirectRilFailureKeepsPreviousPrimary",
+        "line": 23
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.C1ThreePhasesWithStaleCheckResponseRejected",
+        "line": 38
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.BRealTimeoutKeepsPreviousPrimary",
+        "line": 79
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.C1CheckFailureRestoresParametersAndExhaustsFiveRetries",
+        "line": 96
+      }
+    ],
+    "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/primary_test.cpp": [
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "RealSimPrimary.C0CoreToRealManagerAndController",
+        "line": 5
+      }
+    ],
+    "/mnt/e/github/multisim/telephony_core_service/services/multisim/test/cases/internal/shutdown_test.cpp": [
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "AccountProviderHost.AdapterMatchDistinguishesFailureFromConfirmedNoRow",
+        "line": 45
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "AccountProviderHost.LoadAccountsMapsCurrentAndHistoricalSourceSeparately",
+        "line": 74
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "AccountProviderHost.LoadAccountsFailureIsNotReplaceableEmptySuccess",
+        "line": 95
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "AccountProviderHost.AdapterUsesOneInsertThenReadBackIdentity",
+        "line": 110
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "AccountProviderHost.AdapterFailedWriteWithMatchingReadBackStaysUnknown",
+        "line": 136
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "AccountProviderHost.AdapterDoesNotTurnUnknownReadBackIntoSuccess",
+        "line": 158
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "PairingReview.AllThreeSlotsPublicDetach",
+        "line": 176
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "PairingReview.IccidObserverUnregisterReleasesSubscriber",
+        "line": 193
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "PairingReview.PartialInitializationAndRepeatedUnregister",
+        "line": 211
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "PairingReview.DestroyThenReinitializeCardGraph",
+        "line": 228
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "PairingReview.UnrelatedRuntimeWorkerIsBaseline",
+        "line": 240
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownContract.ANormalPrimaryThenStop",
+        "line": 273
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownContract.BThreeSlotsThenStop",
+        "line": 286
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownContract.CPartialInitializationThenStop",
+        "line": 301
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownContract.DRepeatedStop",
+        "line": 348
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownContract.EInFlightSuccessCompletesBeforeRelease",
+        "line": 386
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownContract.FErrorReplyDuringStoppingKeepsOriginalResult",
+        "line": 388
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownContract.GDelayedDispatchAfterStop",
+        "line": 390
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownContract.HDestroyAndCreateNewGraph",
+        "line": 405
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "PukManagerContract.CharacterizesUnobservedRemovedAndUnavailableDevice",
+        "line": 309
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownExtra.CoreLegacyHostCoordinatesRealManagerStop",
+        "line": 425
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownExtra.CoreLegacyHostRetainsManagerAfterStopFailureAndRetries",
+        "line": 439
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownExtra.CoreEntrySealDrainsAcceptedIpcBeforeLegacyStop",
+        "line": 454
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownExtra.CoreCallbackMayRequestSealWithoutWaitingForSelf",
+        "line": 476
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownExtra.CorePostTaskFailureReturnsNoCompletionOwnership",
+        "line": 493
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownExtra.WatcherLateCallbackAfterOwnerDestruction",
+        "line": 507
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownExtra.PartialWatcherRegistration",
+        "line": 521
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownExtra.FailedWatcherRemovalKeepsStoppingAndRetries",
+        "line": 528
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownExtra.ObserverReleaseOutsideLockAllowsReentrantDestruction",
+        "line": 540
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownExtra.C1StopAtCheck",
+        "line": 609
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownExtra.C1StopAtUpdate",
+        "line": 610
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownExtra.C1StopAtComplete",
+        "line": 611
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownExtra.WatcherInFlightIsDrainedAndSelfStopIsRejected",
+        "line": 613
+      },
+      {
+        "target": "sim_primary_slot_real_test",
+        "name": "ShutdownExtra.OwnedTaskClosureDestructionIsPartOfStopBarrier",
+        "line": 636
+      }
+    ]
+  },
+  "debug_sources": {
+    "sim_primary_slot_real_test": {
+      "status": "PASS",
+      "symbol": "OHOS::Telephony::CoreServiceSim::SetPrimarySlotId(int)",
+      "source": "/mnt/e/github/multisim/telephony_core_service/services/core/src/core_service_sim.cpp",
+      "line": 518,
+      "command": [
+        "lldb",
+        "/mnt/e/github/multisim/.host-out/build/sim_primary_slot_real_test",
+        "--batch",
+        "-o",
+        "image lookup -v -n 'OHOS::Telephony::CoreServiceSim::SetPrimarySlotId(int)'"
+      ],
+      "breakpoint_command": [
+        "lldb",
+        "/mnt/e/github/multisim/.host-out/build/sim_primary_slot_real_test",
+        "--batch",
+        "-o",
+        "breakpoint set -f \"/mnt/e/github/multisim/telephony_core_service/services/core/src/core_service_sim.cpp\" -l 518"
+      ]
+    }
+  },
+  "errors": [],
+  "timings": [
+    {
+      "target": "sim_primary_slot_real_test",
+      "processes": 2,
+      "seconds": 0.4338906220073113
+    }
+  ]
+}

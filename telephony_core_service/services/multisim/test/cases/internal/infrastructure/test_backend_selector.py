@@ -17,6 +17,7 @@ import build_replacement as build
 from host_build_contract import check_graph, LEGACY_ARCHIVE, TARGET_ARCHIVE, TARGET_LOGICAL_ONLY, TARGET_TEST
 from compare_backends import compare, compare_reports, C0, C0_ORACLE, load_oracle
 from test import backend_filter
+from check_editor import classify_debug_symbol_output
 from _paths import CORE, TEST
 
 
@@ -335,6 +336,47 @@ class BackendSelectorTest(unittest.TestCase):
             nested.rename(renamed)
             self.assertIn('target/renamed.cpp',
                           build.case_source_inventory(root)['members'])
+
+    def test_clangd_database_excludes_g2a_reference_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'build/compile_commands.json'
+            source.parent.mkdir()
+            production = '/repo/telephony_core_service/services/core/src/core_service_sim.cpp'
+            reference = ('/repo/telephony_core_service/services/multisim/test/'
+                         'framework/internal/host/g2a_reference/core_service_sim.cpp')
+            source.write_text(json.dumps([
+                {'directory': '/repo', 'file': production, 'command': 'clang++ production'},
+                {'directory': '/repo', 'file': reference, 'command': 'clang++ reference'},
+            ]))
+            destination = root / 'clangd/compile_commands.json'
+            first = build.update_clangd_database(source, destination)
+            retained = json.loads(destination.read_text())
+            self.assertEqual([row['file'] for row in retained], [production])
+            self.assertEqual(first['commands'], 1)
+            self.assertEqual(first['excluded_reference_sources'], 1)
+            self.assertTrue(first['changed'])
+            reused = build.update_clangd_database(source, destination)
+            self.assertFalse(reused['changed'])
+            self.assertTrue(reused['reused'])
+
+    def test_debug_symbol_provenance_rejects_other_checkout_and_unrelated_line(self):
+        symbol = 'OHOS::Telephony::CoreServiceSim::SetPrimarySlotId(int)'
+        source = 'telephony_core_service/services/core/src/core_service_sim.cpp'
+        actual = (CORE / 'services/core/src/core_service_sim.cpp').resolve()
+        lookup = f'CompileUnit: id = {{0x1}}, file = "{actual}", language = "c++14"'
+        breakpoint = f'Breakpoint 1: where = test`{symbol} + 1 at core_service_sim.cpp:519'
+        self.assertEqual(
+            classify_debug_symbol_output(symbol, source, 518, 0, lookup, 0, breakpoint)['status'],
+            'PASS')
+        other_checkout = lookup.replace(str(actual), '/other/checkout/' + source)
+        self.assertEqual(
+            classify_debug_symbol_output(symbol, source, 518, 0, other_checkout, 0, breakpoint)['status'],
+            'FAIL')
+        unrelated = breakpoint.replace(symbol, 'Unrelated::Function()')
+        self.assertEqual(
+            classify_debug_symbol_output(symbol, source, 518, 0, lookup, 0, unrelated)['status'],
+            'FAIL')
 
     def test_host_graph_detects_missing_sources_and_contaminated_links(self):
         legacy = 'sim_manager.cpp'
