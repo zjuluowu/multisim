@@ -1,0 +1,16 @@
+{
+  "baseline": "63dffa7e185a017a4734706b8d6bb3904323d80f",
+  "gui_status": "GUI_DEBUG_FIX_READY_PENDING_GUI_VALIDATION",
+  "gui_actual": "GUI_NOT_RUN",
+  "reload_status": "PASS",
+  "reload_cases": 3,
+  "legacy_status": "PASS",
+  "legacy_cases": 152,
+  "legacy_admission": "PASS",
+  "target_retained_status": "PASS",
+  "target_retained_cases": 281,
+  "both_retained_status": "PASS",
+  "both_retained_cases": 24,
+  "oracle_differences": 0,
+  "evidence_status": "LEGACY_PRIMARY_EVIDENCE_HARDENED"
+}

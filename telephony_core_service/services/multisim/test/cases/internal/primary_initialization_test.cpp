@@ -22,6 +22,36 @@ namespace {
 using namespace OHOS::Telephony;
 using RealSimPrimary=SimGuard::SimTest;
 using namespace std::chrono_literals;
+constexpr const char *SIM_INFO_URI = "datashare:///com.ohos.simability/sim/sim_info";
+
+void ExpectNoRilCallsDuringReload(
+    const std::shared_ptr<testing::StrictMock<MockTelRilManager>> &ril)
+{
+    EXPECT_CALL(*ril, RegisterCoreNotify(testing::_, testing::_, testing::_, testing::_)).Times(0);
+    EXPECT_CALL(*ril, UnRegisterCoreNotify(testing::_, testing::_, testing::_)).Times(0);
+    EXPECT_CALL(*ril, SetActiveSim(testing::_, testing::_, testing::_, testing::_)).Times(0);
+    EXPECT_CALL(*ril, GetSimIO(testing::_, testing::_, testing::_)).Times(0);
+    EXPECT_CALL(*ril, SimStkIsReady(testing::_, testing::_)).Times(0);
+    EXPECT_CALL(*ril, GetSimStatus(testing::_, testing::_)).Times(0);
+}
+
+bool VerifyNoRilCallsDuringReload(
+    const std::shared_ptr<testing::StrictMock<MockTelRilManager>> &ril)
+{
+    const bool verified = testing::Mock::VerifyAndClearExpectations(ril.get());
+    EXPECT_TRUE(verified) << "RIL_CALLED_DURING_PROVIDER_RELOAD";
+    testing::Test::RecordProperty("ril_zero_calls_during_reload", verified ? "PASS" : "FAIL");
+    testing::Test::RecordProperty("ril_call_count_during_reload", verified ? "0" : "UNVERIFIED");
+    return verified;
+}
+
+void ExpectRilReloadTeardown(
+    const std::shared_ptr<testing::StrictMock<MockTelRilManager>> &ril)
+{
+    EXPECT_CALL(*ril, UnRegisterCoreNotify(testing::_, testing::_, testing::_))
+        .Times(2).WillRepeatedly(testing::Return(0));
+}
+
 TEST_F(RealSimPrimary, ImsiRecordsValueContract)
 {
     Sim028Host::PrimaryEnvironment rig;
@@ -441,7 +471,11 @@ void CheckAccountReload(bool sparse)
     previous.cells[SimData::IS_ACTIVE] = int64_t(0);
     previous.cells[SimData::ICC_ID] = std::string(kHistoricalReloadIccid);
     unsigned providerQueries = 0;
-    EXPECT_CALL(*rig.provider, Query(testing::_, testing::_, testing::_, testing::_))
+    EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.provider.get()));
+    EXPECT_CALL(*rig.provider, Release()).WillRepeatedly(testing::Return(true));
+    EXPECT_CALL(*rig.provider,
+        Query(testing::Truly([](const auto &uri) { return uri.ToString() == SIM_INFO_URI; }),
+            testing::_, testing::_, testing::_))
         .Times(testing::AtLeast(1))
         .WillRepeatedly(
         [&](auto &, const auto &predicate, auto &, auto *) {
@@ -450,10 +484,11 @@ void CheckAccountReload(bool sparse)
                 rig.row.Query(predicate, includeHistorical ? &previous : nullptr);
         });
 
-    auto controller = std::make_shared<MultiSimController>(nullptr,
+    auto controller = std::make_shared<MultiSimController>(rig.ril,
         std::vector<std::shared_ptr<SimStateManager>>{}, std::vector<std::shared_ptr<SimFileManager>>{});
     std::weak_ptr<MultiSimController> retiringController = controller;
     controller->Init();
+    ExpectNoRilCallsDuringReload(rig.ril);
     testing::Test::RecordProperty("initialization_scope", "multi_sim_controller_database");
     testing::Test::RecordProperty("external_boundary_scope", "provider_queries_no_ril");
     bool initializationRecorded = false;
@@ -498,14 +533,19 @@ void CheckAccountReload(bool sparse)
     }
     testing::Test::RecordProperty("business_assertions_before_cleanup",
         testing::Test::HasFailure() ? "FAIL" : "PASS");
+    const bool noRilCalls = VerifyNoRilCallsDuringReload(rig.ril);
+    ExpectRilReloadTeardown(rig.ril);
     EXPECT_TRUE(controller->Shutdown());
     const bool providerVerified = testing::Mock::VerifyAndClearExpectations(rig.provider.get());
     EXPECT_TRUE(providerVerified) << "STRICT_PROVIDER_EXPECTATIONS";
     testing::Test::RecordProperty("provider_expectations_verified", providerVerified ? "PASS" : "FAIL");
     testing::Test::RecordProperty("provider_query_count", providerQueries);
-    const bool noRilCalls = testing::Mock::VerifyAndClearExpectations(rig.ril.get());
-    EXPECT_TRUE(noRilCalls) << "NO_UNEXPECTED_RIL_CALLS";
-    testing::Test::RecordProperty("strict_ril_expectations_verified", noRilCalls ? "PASS" : "FAIL");
+    testing::Test::RecordProperty("provider_query_uri", SIM_INFO_URI);
+    testing::Test::RecordProperty("provider_query_uri_verified", providerVerified ? "PASS" : "FAIL");
+    const bool teardownVerified = testing::Mock::VerifyAndClearExpectations(rig.ril.get());
+    EXPECT_TRUE(teardownVerified) << "RIL_RELOAD_TEARDOWN_EXPECTATIONS";
+    testing::Test::RecordProperty("strict_ril_expectations_verified",
+        noRilCalls && teardownVerified ? "PASS" : "FAIL");
     controller.reset();
     const bool componentLifetime = retiringController.expired() && SimHost::AwaitSchedulerReadyIdle(3s);
     EXPECT_TRUE(componentLifetime) << "CONTROLLER_COMPONENT_LIFETIME_NOT_DRAINED";
@@ -546,17 +586,22 @@ TEST_F(RealSimPrimary, SparseAccountsKeepTheirIdentityAfterProviderSlotRebind)
         return true;
     };
     unsigned providerQueries = 0;
-    EXPECT_CALL(*rig.provider, Query(testing::_, testing::_, testing::_, testing::_))
+    EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.provider.get()));
+    EXPECT_CALL(*rig.provider, Release()).WillRepeatedly(testing::Return(true));
+    EXPECT_CALL(*rig.provider,
+        Query(testing::Truly([](const auto &uri) { return uri.ToString() == SIM_INFO_URI; }),
+            testing::_, testing::_, testing::_))
         .Times(testing::AtLeast(1))
         .WillRepeatedly(
         [&](auto &, const auto &predicate, auto &, auto *) {
             ++providerQueries;
             return rows.front().Query(predicate, &rows.back());
         });
-    auto controller = std::make_shared<MultiSimController>(nullptr,
+    auto controller = std::make_shared<MultiSimController>(rig.ril,
         std::vector<std::shared_ptr<SimStateManager>>{}, std::vector<std::shared_ptr<SimFileManager>>{});
     std::weak_ptr<MultiSimController> retiringController = controller;
     controller->Init();
+    ExpectNoRilCallsDuringReload(rig.ril);
     testing::Test::RecordProperty("initialization_scope", "multi_sim_controller_database");
     testing::Test::RecordProperty("external_boundary_scope", "provider_queries_no_ril");
     bool initializationRecorded = false;
@@ -584,14 +629,19 @@ TEST_F(RealSimPrimary, SparseAccountsKeepTheirIdentityAfterProviderSlotRebind)
         [&](int id) { return controller->GetSlotId(id); }, readName, false);
     testing::Test::RecordProperty("business_assertions_before_cleanup",
         testing::Test::HasFailure() ? "FAIL" : "PASS");
+    const bool noRilCalls = VerifyNoRilCallsDuringReload(rig.ril);
+    ExpectRilReloadTeardown(rig.ril);
     EXPECT_TRUE(controller->Shutdown());
     const bool providerVerified = testing::Mock::VerifyAndClearExpectations(rig.provider.get());
     EXPECT_TRUE(providerVerified) << "STRICT_PROVIDER_EXPECTATIONS";
     testing::Test::RecordProperty("provider_expectations_verified", providerVerified ? "PASS" : "FAIL");
     testing::Test::RecordProperty("provider_query_count", providerQueries);
-    const bool noRilCalls = testing::Mock::VerifyAndClearExpectations(rig.ril.get());
-    EXPECT_TRUE(noRilCalls) << "NO_UNEXPECTED_RIL_CALLS";
-    testing::Test::RecordProperty("strict_ril_expectations_verified", noRilCalls ? "PASS" : "FAIL");
+    testing::Test::RecordProperty("provider_query_uri", SIM_INFO_URI);
+    testing::Test::RecordProperty("provider_query_uri_verified", providerVerified ? "PASS" : "FAIL");
+    const bool teardownVerified = testing::Mock::VerifyAndClearExpectations(rig.ril.get());
+    EXPECT_TRUE(teardownVerified) << "RIL_RELOAD_TEARDOWN_EXPECTATIONS";
+    testing::Test::RecordProperty("strict_ril_expectations_verified",
+        noRilCalls && teardownVerified ? "PASS" : "FAIL");
     controller.reset();
     const bool componentLifetime = retiringController.expired() && SimHost::AwaitSchedulerReadyIdle(3s);
     EXPECT_TRUE(componentLifetime) << "CONTROLLER_COMPONENT_LIFETIME_NOT_DRAINED";

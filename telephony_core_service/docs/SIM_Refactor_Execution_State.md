@@ -25,6 +25,18 @@ O1/full-LTO DWARF；不加入 fake production stub 或修改业务逻辑。实�
 Windows Testing GUI 点击、变量面板和 Step 未操作，状态为
 `GUI_NOT_RUN`。[根因报告](../services/multisim/test/docs/SIM_Host_GUI_Debug_Root_Cause_and_Fix.md)
 
+**2026-11-30 · `LEGACY_PRIMARY_EVIDENCE_HARDENED`。** 输入 GUI Debug 基线
+`63dffa7e185a017a4734706b8d6bb3904323d80f`。三个 Provider Reload 用例未改变
+业务身份、断言或 `legacy_provider_reload` Profile；Provider 宽 matcher 已替换为
+精确 `datashare:///com.ohos.simability/sim/sim_info` 断言，Controller 注入真实
+Strict RIL mock 后在 Reload 区间覆盖全部 fixture 预允许入口为零调用，其余
+RIL 方法仍由 StrictMock fail closed。Fresh/Sparse/Rebind 分别 4/6/5 次 Provider
+Query、0 次 Reload RIL；三项 3/3 PASS，Legacy 152/152、Admission PASS、
+Missing Evidence 0，integrity 及其余门禁 PASS。Target 281/281、Both 24/24、
+Oracle 0 保持既有有效证据；本轮仅改 Legacy 测试 CPP，无 Target/共享代码影响。
+实际 Windows GUI 操作仍 `NOT_RUN`，GUI 状态不从 CLI 断点推定。合并最终报告：
+[GUI 与 Primary Evidence 最终审查](../services/multisim/test/docs/SIM_Host_GUI_Debug_and_Legacy_Primary_Evidence_Final_Review.md)
+
 **2026-11-30 · `LEGACY_ADMISSION_REPAIR_COMPLETE`。** 输入
 `c289dfb6808f05ee16e917de08c10b8cda91528e`。修复 Legacy CI 对
 IMSI Records 和三个 Account Reload/Sparse Rebind 用例的错误统一
