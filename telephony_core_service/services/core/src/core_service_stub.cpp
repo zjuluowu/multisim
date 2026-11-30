@@ -14,7 +14,6 @@
  */
 
 #include "core_service_stub.h"
-#include "core_service_primary_stub_dispatch.h"
 
 #include "string_ex.h"
 #include "telephony_errors.h"
@@ -1016,16 +1015,13 @@ int32_t CoreServiceStub::OnGetDefaultVoiceSimId(MessageParcel &data, MessageParc
 
 int32_t CoreServiceStub::OnSetPrimarySlotId(MessageParcel &data, MessageParcel &reply)
 {
-    return DispatchPrimarySlotId(
-        [&data] { return data.ReadInt32(); },
-        [this](int32_t slotId) { return SetPrimarySlotId(slotId); },
-        [&reply](int32_t result) {
-            if (!reply.WriteInt32(result)) {
-                TELEPHONY_LOGE("OnRemoteRequest::OnSetPrimarySlotId write reply failed.");
-                return false;
-            }
-            return true;
-        });
+    int32_t slotId = data.ReadInt32();
+    int32_t result = SetPrimarySlotId(slotId);
+    if (!reply.WriteInt32(result)) {
+        TELEPHONY_LOGE("OnRemoteRequest::OnSetPrimarySlotId write reply failed.");
+        return TELEPHONY_ERR_WRITE_REPLY_FAIL;
+    }
+    return NO_ERROR;
 }
 
 int32_t CoreServiceStub::OnGetPrimarySlotId(MessageParcel &data, MessageParcel &reply)

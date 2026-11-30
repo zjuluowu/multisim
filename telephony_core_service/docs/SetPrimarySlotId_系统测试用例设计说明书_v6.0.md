@@ -3,7 +3,7 @@
 > **版本：** v6.0
 > **更新日期：** 2026-11-30
 > **文档状态：** `DOCUMENTATION_ALIGNED / HOST_BASELINE_RETAINED / PRODUCT_GATE_OPEN`
-> **专项验证代码基线：** `zjuluowu/multisim` `main`，`6172c7adb1806823cfb62e92a9519c8b1477a435`
+> **审查输入基线：** `zjuluowu/multisim` `main`，`bab197e9573ef9ce9c7c81faf33746b0b4ecf273`
 > **M9 固定 Host 验证候选：** `c2480eb29b18ec8a214096f9ad120f80e2715a4d`
 > **适用范围：** `SetPrimarySlotId`（IPC44/Native 兼容入口）及其 Primary、Data、Radio、账户身份和生命周期关联行为。
 
@@ -13,7 +13,7 @@
 
 ### 0.1 设计结论
 
-本说明书以当前 `main` 的 Legacy 实现、Target 正式 Host 模块、双后端 Scenario/Oracle 以及 AF-2 M9 Architecture Ready 证据为依据。v6.0 继承已经建立的架构防护网和 TC-01～TC-16 编号，按整理后的文档职责、源码及测试配置重新组织专项依据。本专项于代码基线 `6172c7adb` 重新运行了 Legacy CI、Target、Both/Oracle、架构、GN、migration、integrity、technical、mutation 和代表性 LLDB 调试。
+本说明书以当前 `main` 的 Legacy 实现、Target 正式 Host 模块、双后端 Scenario/Oracle 以及 AF-2 M9 Architecture Ready 证据为依据。v6.0 继承已经建立的架构防护网和 TC-01～TC-16 编号，按整理后的文档职责、源码及测试配置重新组织专项依据。独立审查发现 `6172c7adb`/`d6b895cb1` 新增的 helper 测试没有进入真实 Proxy/Stub；本次已恢复 Legacy 生产字节，并将真实入口断言转入现有原生测试设施。
 
 当前已经具备：
 
@@ -29,7 +29,7 @@
 
 | 验证范围 | 最近归档结果 | 证据边界 |
 |---|---:|---|
-| Legacy Host + CI Admission | 159/159 PASS（2026-11-30 本专项新鲜执行） | 当前 Legacy Host 测试及证据准入，不等于产品 RIL |
+| Legacy Host + CI Admission | 152/152 PASS（恢复 Legacy 原实现后重新执行） | 当前 Legacy Host 测试及证据准入，不等于产品 RIL；不包含 Binder 原生单测 |
 | Target Host | 281/281 PASS | 目标模块 Host，不等于产品 Provider/SA/IPC/HDI |
 | Both | 24/24 PASS | 12 个共同场景分别运行两个后端 |
 | 冻结 Oracle | 12 个场景，差异 0 | 只覆盖登记的共同契约字段 |
@@ -457,10 +457,14 @@ Legacy 以当前目标卡 raw ICCID 计算 SHA-256，并使用大写 Hex 写入 
 | 01-G 有卡未激活 | 有卡但 active=false | `SLOTID_INVALID`；不写用户偏好、不发设备命令 | `PrimaryEntry.InactiveCardStopsBeforePreferenceAndSwitch` |
 | 01-H HasSimCard 查询异常 | 分别模拟 false/true 输出 | false 输出按无卡处理；true 输出仍按后续校验继续。该行为是 Legacy 当前边界刻画 | `PresenceQueryFailureWithFalseOutputReturnsNoCard` / `...TrueOutputStillDelegates` |
 | 01-I 用户偏好写失败 | 前置检查通过，SetParameter 返回失败 | Legacy 当前仍委托 Manager；记录参数调用结果和最终 API 返回，不擅自改为失败 | `FailedPreferenceWriteStillDelegatesCurrentBehavior` |
-| 01-J Proxy 范围检查 | slot 小于 0 或超出 Proxy 当前最大数量 | Proxy 先返回 `SLOTID_INVALID`，不发送 IPC | `PrimaryEntry.ProxyDispatchRejectsNegativeSlotWithoutSendingIpc`、`ProxyDispatchRejectsLargeSlotWithoutSendingIpc`、`ProxyDispatchSendsAcceptedSlotAfterRangeValidation`；验证生产 Proxy 分发 helper 的发送次数 |
-| 01-K 直接 IPC44（绕过 Proxy） | 通过 Stub handler 直接构造 `slotId=-1/100`，另测无扩展权限的 `SLOT_3_INDEX` | 普通越界值在当前 Legacy 服务端因 `HasSimCard` 输出 false 被映射为 `NO_SIM_CARD`；特殊 `SLOT_3_INDEX` 能力拒绝为 `SLOTID_INVALID`。均不得写偏好或发设备命令 | `PrimaryEntry.DirectStubDispatch*`；生产 `OnSetPrimarySlotId` 与测试共用同一 decode/delegate/reply helper。真实 Binder transport/Parcel token 仍属产品 IPC 门禁 |
+| 01-J Proxy 范围检查 | slot 小于 0 或超出 Proxy 当前最大数量 | 返回 `SLOTID_INVALID`；会先查询真实 SIM 数量，但不得发送 `SET_PRIMARY_SLOTID`；有效槽位只发送一次 setter | `tel_core_service_native_branch_gtest` 的 `CoreServiceProxyRejectsPrimaryBeforeSetterIpc`、`CoreServiceProxySendsValidatedPrimaryThroughRealParcel`；调用真实 Proxy、Parcel 和 Fake IRemoteObject。当前产品原生目标需独立 OHOS 环境执行 |
+| 01-K 直接 IPC44（绕过 Proxy） | 通过真实 Stub `OnRemoteRequest` 构造 `slotId=-1/100`，另由 CoreServiceSim 用例覆盖能力/卡态/权限 | Handler 原槽位委托服务并写 reply；CoreServiceSim 仍按既有权限/能力/卡态顺序返回 | `CoreServiceStubDispatchesRealPrimaryParcelAndReply`；进入真实 `OnRemoteRequest`、handler map、`OnSetPrimarySlotId`、MessageParcel reply。真实 Binder transport 仍属产品门禁 |
 
-**执行注意：** 01-J 与 01-K 必须分开执行。01-K 直接进入生产 Stub handler helper，不经过 Native Proxy；普通越界数值因 `HasSimCard` 输出 false 返回 `NO_SIM_CARD`，特殊 `SLOT_3_INDEX` 仍受调用者能力判断影响。本轮关闭了 Host handler 级分发缺口，但没有提供真实 Binder/Parcel/IPCObjectStub 运行时，产品 IPC44 仍不得由此推定为 PASS。
+**执行注意：** 01-J 与 01-K 必须分开执行。真实 Proxy 的 `IsValidSlotId`
+会先查询 SIM 数量，所以“无效槽位完全零 IPC”不是 Legacy 行为；正确断言是
+不发送 `SET_PRIMARY_SLOTID`。01-K 通过真实 `OnRemoteRequest` 绕过 Proxy，
+但进程内 Fake/原生 GTest 不等于 Binder IPC 端到端。若当前环境不能构建和
+运行 OHOS 原生目标，必须标记 `NOT_RUN/PRODUCT_GATE`，不能由 Host helper 伪装为 PASS。
 
 ### TC-02：C0 正常设置——目标已经映射到 modem0
 
@@ -765,7 +769,8 @@ Legacy `NeedSwitchSimCard` 当前先检查 `IsValidData`，再执行 `SwapTwoMod
 |---|---|---|
 | `cases/primary_test.cpp` | `RealSimPrimary.C0CoreToRealManagerAndController` | TC-02 |
 | `cases/primary_protocol_test.cpp` | B 成功、B 失败、C1 成功 stale、B timeout、C1 CHECK 失败重试 | TC-03～TC-07 |
-| `cases/internal/primary_entry_test.cpp` | Admission、调用者、权限、Manager、扩展 slot、无卡/未激活、偏好写入顺序、Proxy 零发令、绕过 Proxy 的 Stub handler 及 reply 失败 | TC-01 |
+| `cases/internal/primary_entry_test.cpp` | Admission、调用者、权限、Manager、扩展 slot、无卡/未激活、偏好写入顺序；真实 `CoreServiceSim` Host 入口 | TC-01 |
+| 原生 `test/unittest/core_service_gtest/core_service_native_branch_test.cpp` | 真实 Proxy/MessageParcel/Fake remote；真实 `CoreServiceStub::OnRemoteRequest`、handler map、reply | TC-01-J/K |
 | `cases/internal/primary_initialization_test.cpp` | 真实 Legacy 组件初始化、Provider Reload、IMSI 等边界；不是全部 Primary setter 业务用例 | TC-01 初始化边界/测试证据准入辅助 |
 
 ### 7.2 Target 组件与正式模块侧
@@ -811,7 +816,7 @@ Both 结果不能代替正式模块路径；正式模块路径也不能代替共
 
 | TC | Host 生产实现 | 自动化及最终结果 | 分类/剩余门禁 |
 |---|---|---|---|
-| TC-01 | Legacy Core/Native Proxy/Stub handler；Target LegacySimFacade/SimModule | `PrimaryEntry.*` 24/24；`AF2Primary.Entry...`；正式 Legacy 全量 159/159 | Host CLOSED；真实 Binder/Parcel token 和 Native/SA IPC 为 `PRODUCT_GATE` |
+| TC-01 | Legacy Core/Native Proxy/Stub handler；Target LegacySimFacade/SimModule | `PrimaryEntry.*` 恢复为真实 CoreServiceSim Host 用例；原生 Proxy/Stub 测试源码已加入，执行依赖 OHOS 原生目标 | Host Core 入口 CLOSED；Proxy/Stub 原生目标为当前环境 `NOT_RUN`，Binder/SA IPC 为 `PRODUCT_GATE` |
 | TC-02 | Legacy C0；Target `AssignmentService`/正式 SimModule | Shared C0、正式 topology、零 Radio lease 均 PASS | `REUSE_EXISTING` |
 | TC-03 | Legacy/Target B | Shared B success、正式 B reply-before-return/receipt 保持 PASS | `REUSE_EXISTING` |
 | TC-04 | Legacy/Target 明确失败 | Shared B error PASS | `REUSE_EXISTING` |
@@ -985,7 +990,7 @@ python3 -B "$TEST/scripts/test.py" debug --backend target --debug-build \
 | 优先级 | 事项 | 类型 | 建议动作 |
 |---|---|---|---|
 | 文档治理（非 M9 blocker） | `primary_inputs.json` 历史 Target driver_binding 与现行能力矩阵不一致 | 测试元数据一致性 | 保留冻结资产，先明确解释和唯一选择依据；若需更改按完整性门禁独立审批 |
-| 已完成 Host P0 | Proxy/直接 Stub handler/Target 入口错误码差异 | 兼容行为刻画 | Proxy 零发送、Stub bypass 和 Target SlotCatalog 入口均已有可执行护栏；真实 Binder/IPC44 仍为产品门禁 |
+| P0 修正 | Proxy/直接 Stub handler/Target 入口错误码差异 | 兼容行为刻画 | 真实 Proxy/Stub 原生测试已进入既有测试目标；当前 Host 只证明 CoreServiceSim/Target，原生目标和 Binder/IPC44 仍为产品门禁 |
 | 已有回归 | C1 45 秒协议期限与 60 秒兼容等待 | 时序合同 | 复用正式 C1 已有双期限测试和证据，不新建重复测试 |
 | P1 | Primary/Data 写权冲突时 Legacy 偏好写入与 Target 准入顺序差异 | `LEGACY_CHARACTERIZATION` / 决策 | 单独评估是否属于必须兼容的可观察副作用 |
 | P1 | C1 各阶段产品 RIL/HDI 结束与资源复用证据 | PRODUCT_GATE | 获取匹配设备和 HDI/RIL trace |
@@ -1155,14 +1160,17 @@ SetPrimarySlotId 的测试防护网不是把 Legacy 的每个内部步骤逐一�
 ## 15. 本次刷新边界
 
 - 完整读取 v6.0 原文、当前源码、正式 SimModule、Legacy/Target 测试、后端能力、冻结输入/Golden、M9 证据、架构及 WU/迁移约束。
-- 本专项输入 `3cf42a2b3e9b4e53b8e073ef12cd0429a9150877`，验证代码基线
-  `6172c7adb1806823cfb62e92a9519c8b1477a435`。实际修改限于 Primary Proxy/Stub
-  handler 的行为保持型分发 helper、入口用例及测试基础设施文档迁移修复。
-- 新鲜运行 Legacy 159/159 + CI Admission、Target 281/281、Both 24/24、12 个
-  Scenario、Oracle/backend differences=0；architecture/GN/migration/integrity/
-  technical/mutation 及代表性 LLDB 生产断点 PASS。
+- 独立审查输入为 `bab197e9573ef9ce9c7c81faf33746b0b4ecf273`。审查后恢复
+  `CoreServiceProxy::SetPrimarySlotId`、`CoreServiceStub::OnSetPrimarySlotId`
+  的提交前字节并删除仅供测试的 helper。
+- Helper 用例仅调用 lambda，没有进入真实 Proxy/Stub、MessageParcel、
+  `OnRemoteRequest` 或 `SendRequest`，已删除。真实入口断言改入既有原生
+  `core_service_native_branch_test`。
+- Host 重新验证 Legacy、Target、Both/Oracle 和架构门禁；原生
+  `tel_core_service_native_branch_gtest` 仅在具备完整 OHOS 环境时执行，当前
+  不得用 Host PASS 推定其结果。
 - 未修改 `primary_inputs.json`、`primary_golden.json`、已批准 Oracle 或公开 API/ABI。
-  未执行真实 Binder/SA/IPC、Provider、RIL/HDI、OHOS `hb`、产品/设备重启、
+  未执行真实 Binder/SA/IPC、Provider、RIL/HDI、产品/设备重启、
   vendor/vSIM/eSIM 或 WU 写权切换；相关状态保持 `PRODUCT_GATE`/`PENDING_DECISION`。
 
 **本说明书的目标是让普通开发人员能够快速定位业务路径、找到已有测试、理解每个断言的架构原因，并让 AI 在后续开发时明确哪些行为是已批准契约、哪些是 Target 架构不变量、哪些仍需产品证据或人工裁决。**

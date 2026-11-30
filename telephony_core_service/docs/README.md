@@ -13,6 +13,7 @@
 | [唯一执行状态](SIM_Refactor_Execution_State.md) | 当前阶段、已完成、剩余任务、依赖、下一步和产品边界 |
 | [备查资料](reference_archive/README.md) | 详细设计、功能/WU 清单、专项分析、里程碑和历史评审 |
 | [SetPrimarySlotId 系统测试设计](SetPrimarySlotId_系统测试用例设计说明书_v6.0.md) | SIM-028 的 TC-01～TC-16、共同 Scenario、Host 结果和产品门禁 |
+| [Legacy 入口修改必要性审查](SetPrimarySlotId_Legacy入口代码修改必要性审查报告.md) | Proxy/Stub 生产抽取、测试真实性、行为等价和最小修复结论 |
 
 ## 阅读顺序
 

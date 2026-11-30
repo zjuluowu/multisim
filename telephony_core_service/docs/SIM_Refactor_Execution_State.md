@@ -4,8 +4,8 @@
 
 ## A. 当前项目状态
 
-最近核实日期：**2026-11-30**。Git 输入基线：
-`6172c7adb1806823cfb62e92a9519c8b1477a435`，刷新后 `origin/main == main`。
+最近核实日期：**2026-12-01**。独立 Legacy 入口审查输入：
+`bab197e9573ef9ce9c7c81faf33746b0b4ecf273`，审查前 `origin/main == main`。
 
 | 维度 | 当前状态 |
 | --- | --- |
@@ -118,9 +118,10 @@ Host ASan/TSan、Oracle 或 GUI 的通过结论只覆盖已记录的输入、二
 
 | 项 | 结果 |
 | --- | --- |
-| Git 可达性 | `origin/main == main == 6172c7adb1806823cfb62e92a9519c8b1477a435`；历史恢复块已重新核对 |
-| SetPrimarySlotId | Legacy 159/159 + CI Admission、Target 281/281、Both 24/24、12 个 Oracle 场景 differences=0；入口 24/24、LLDB 生产断点 PASS |
-| 本次验收范围 | TC-01～TC-16 Host 覆盖审计；仅补齐 TC-01-J/K 分发护栏及测试工程路径治理，不构成产品/设备/业务写权切换 |
+| Git 可达性 | 审查输入 `bab197e9573ef9ce9c7c81faf33746b0b4ecf273`；历史恢复块已重新核对 |
+| SetPrimarySlotId | Legacy Host 恢复原入口后 152/152 + CI Admission；Target 281/281、Both 24/24、12 个 Oracle 场景 differences=0。Proxy/Stub helper 用例被独立审查判为非生产入口测试并删除 |
+| Legacy 入口审查 | `6172c7adb`、`d6b895cb1` 的 Legacy 生产 helper 已撤销；真实 Proxy/Stub 测试移入既有 OHOS 原生 gtest，当前环境不将其标为已运行 |
+| 本次验收范围 | 保护 Legacy 基准；只修正测试真实性和测试设施边界，不构成产品/设备/业务写权切换 |
 | 下一任务 | P1.1 Account 查询/CRUD 与未知身份恢复 |
 
 ## I. 历史 G2a 恢复检查点

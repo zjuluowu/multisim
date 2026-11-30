@@ -1,25 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "internal/host/primary_entry_fixture.h"
-#include "core_service_primary_stub_dispatch.h"
-#include "core_service_primary_proxy_dispatch.h"
 #include <future>
 namespace PrimarySlotHost {
-namespace {
-constexpr int32_t kDirectIpcSlot100 = 100;
-constexpr int32_t kDirectIpcNoCard = TELEPHONY_ERR_NO_SIM_CARD;
-
-int32_t DispatchPrimaryToCore(CoreServiceSim &core, int32_t slotId, int32_t &reply)
-{
-    return DispatchPrimarySlotId(
-        [slotId] { return slotId; },
-        [&core](int32_t decodedSlot) { return core.SetPrimarySlotId(decodedSlot); },
-        [&reply](int32_t result) {
-            reply = result;
-            return true;
-        });
-}
-}
-
 TEST_F(PrimaryEntry, StopSealsOldHandleBeforeParameterAndManagerWrite)
 {
     core.StopAccepting();
@@ -205,103 +187,6 @@ TEST_F(PrimaryEntry, StableSystemAppPassesExtendedSlotCapability)
     Delegate(SLOT_3_INDEX, TELEPHONY_ERR_SUCCESS);
     EXPECT_EQ(core.SetPrimarySlotId(SLOT_3_INDEX), TELEPHONY_ERR_SUCCESS);
 }
-
-TEST_F(PrimaryEntry, DirectStubDispatchNegativeSlotBypassesProxyAndReachesNoCardResult)
-{
-    Permit();
-    EXPECT_CALL(*manager, HasSimCard(-1, _))
-        .WillOnce(DoAll(SetArgReferee<1>(false), Return(TELEPHONY_ERR_RIL_CMD_FAIL)));
-    int32_t reply = -1;
-    EXPECT_EQ(DispatchPrimaryToCore(core, -1, reply), kPrimaryStubDispatchSuccess);
-    EXPECT_EQ(reply, kDirectIpcNoCard);
-    RecordProperty("dispatch_scope", "real_CoreServiceStub_OnSetPrimarySlotId_handler_helper");
-    RecordProperty("proxy_bypassed", "true");
-}
-
-TEST_F(PrimaryEntry, DirectStubDispatchLargeSlotBypassesProxyAndReachesNoCardResult)
-{
-    Permit();
-    EXPECT_CALL(*manager, HasSimCard(kDirectIpcSlot100, _))
-        .WillOnce(DoAll(SetArgReferee<1>(false), Return(TELEPHONY_ERR_RIL_CMD_FAIL)));
-    int32_t reply = -1;
-    EXPECT_EQ(DispatchPrimaryToCore(core, kDirectIpcSlot100, reply), kPrimaryStubDispatchSuccess);
-    EXPECT_EQ(reply, TELEPHONY_ERR_NO_SIM_CARD);
-    RecordProperty("dispatch_scope", "real_CoreServiceStub_OnSetPrimarySlotId_handler_helper");
-    RecordProperty("proxy_bypassed", "true");
-}
-
-TEST_F(PrimaryEntry, DirectStubDispatchExtendedSlotPreservesCapabilityRejection)
-{
-    EXPECT_CALL(identity, TokenType(101)).Times(3).WillRepeatedly(Return(TOKEN_HAP));
-    EXPECT_CALL(identity, SystemApp(0x100000065ULL)).WillOnce(Return(true)).WillOnce(Return(false));
-    EXPECT_CALL(identity, Verify(101, Permission::SET_TELEPHONY_STATE)).WillOnce(Return(PERMISSION_GRANTED));
-    int32_t reply = -1;
-    EXPECT_EQ(DispatchPrimaryToCore(core, SLOT_3_INDEX, reply), kPrimaryStubDispatchSuccess);
-    EXPECT_EQ(reply, TELEPHONY_ERR_SLOTID_INVALID);
-}
-
-TEST_F(PrimaryEntry, DirectStubDispatchReportsReplyWriteFailureAfterServiceResult)
-{
-    Permit();
-    Ready(1);
-    EXPECT_CALL(*manager, SetPrimarySlotId(1, true)).WillOnce(Return(TELEPHONY_ERR_SUCCESS));
-    EXPECT_CALL(identity, WriteParameter(USER_PREFER_PRIMARY_SLOT, "true")).WillOnce(Return(0));
-    bool delegated = false;
-    EXPECT_EQ(DispatchPrimarySlotId(
-        [] { return 1; },
-        [&](int32_t slot) {
-            delegated = true;
-            return core.SetPrimarySlotId(slot);
-        },
-        [](int32_t result) {
-            EXPECT_EQ(result, TELEPHONY_ERR_SUCCESS);
-            return false;
-        }), TELEPHONY_ERR_WRITE_REPLY_FAIL);
-    EXPECT_TRUE(delegated);
-}
-
-TEST_F(PrimaryEntry, ProxyDispatchRejectsNegativeSlotWithoutSendingIpc)
-{
-    unsigned sendCalls = 0;
-    EXPECT_EQ(DispatchPrimarySlotIdFromProxy(
-        -1,
-        [](int32_t slot) { return slot >= 0 && slot < 2; },
-        [&](int32_t) {
-            ++sendCalls;
-            return TELEPHONY_ERR_SUCCESS;
-        }), TELEPHONY_ERR_SLOTID_INVALID);
-    EXPECT_EQ(sendCalls, 0u);
-}
-
-TEST_F(PrimaryEntry, ProxyDispatchRejectsLargeSlotWithoutSendingIpc)
-{
-    unsigned sendCalls = 0;
-    EXPECT_EQ(DispatchPrimarySlotIdFromProxy(
-        kDirectIpcSlot100,
-        [](int32_t slot) { return slot >= 0 && slot < 2; },
-        [&](int32_t) {
-            ++sendCalls;
-            return TELEPHONY_ERR_SUCCESS;
-        }), TELEPHONY_ERR_SLOTID_INVALID);
-    EXPECT_EQ(sendCalls, 0u);
-}
-
-TEST_F(PrimaryEntry, ProxyDispatchSendsAcceptedSlotAfterRangeValidation)
-{
-    unsigned sendCalls = 0;
-    int32_t sentSlot = -1;
-    EXPECT_EQ(DispatchPrimarySlotIdFromProxy(
-        1,
-        [](int32_t slot) { return slot >= 0 && slot < 2; },
-        [&](int32_t slot) {
-            ++sendCalls;
-            sentSlot = slot;
-            return TELEPHONY_ERR_SUCCESS;
-        }), TELEPHONY_ERR_SUCCESS);
-    EXPECT_EQ(sendCalls, 1u);
-    EXPECT_EQ(sentSlot, 1);
-}
-
 class NativeOrShell : public PrimaryEntry, public testing::WithParamInterface<ATokenTypeEnum> {};
 TEST_P(NativeOrShell, SystemAppAndExtendedCapabilityUseRealTokenRules)
 {
