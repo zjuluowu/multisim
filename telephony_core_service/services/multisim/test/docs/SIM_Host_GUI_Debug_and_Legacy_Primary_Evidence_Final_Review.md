@@ -1,6 +1,7 @@
 # SIM Host GUI Debug 与 Legacy Primary 证据最终审查
 
 基线：`63dffa7e185a017a4734706b8d6bb3904323d80f`。
+运行时交付：`668adde4769e7a64ae06047dc50c4c3fae7a0a51`。
 
 ## 一、轨道 A：GUI Debug
 

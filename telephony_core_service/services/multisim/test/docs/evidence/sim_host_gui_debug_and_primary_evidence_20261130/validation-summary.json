@@ -12,5 +12,17 @@
   "both_retained_status": "PASS",
   "both_retained_cases": 24,
   "oracle_differences": 0,
-  "evidence_status": "LEGACY_PRIMARY_EVIDENCE_HARDENED"
+  "evidence_status": "LEGACY_PRIMARY_EVIDENCE_HARDENED",
+  "runtime_sha": "668adde4769e7a64ae06047dc50c4c3fae7a0a51",
+  "final_sha_legacy_status": "PASS",
+  "final_sha_legacy_cases": 152,
+  "final_sha_admission": {
+    "status": "PASS",
+    "raw_test_status": "PASS",
+    "known_failures": [],
+    "reasons": [],
+    "passed": 152,
+    "failed": 0
+  },
+  "final_sha_reload_evidence": "PASS"
 }
