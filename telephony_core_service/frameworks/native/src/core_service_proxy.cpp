@@ -14,6 +14,7 @@
  */
 
 #include "core_service_proxy.h"
+#include "core_service_primary_proxy_dispatch.h"
 
 #include "network_search_types.h"
 #include "parameter.h"
@@ -1256,28 +1257,31 @@ int32_t CoreServiceProxy::GetDefaultVoiceSimId(const sptr<IRawParcelCallback> &c
 int32_t CoreServiceProxy::SetPrimarySlotId(int32_t slotId)
 {
     TELEPHONY_LOGI("CoreServiceProxy::SetPrimarySlotId slotId = %{public}d", slotId);
-    if (!IsValidSlotId(slotId)) {
-        return TELEPHONY_ERR_SLOTID_INVALID;
-    }
-    MessageParcel data;
-    MessageParcel reply;
-    MessageOption option;
-    if (!WriteInterfaceToken(data)) {
-        TELEPHONY_LOGE("SetPrimarySlotId WriteInterfaceToken is false");
-        return TELEPHONY_ERR_WRITE_DESCRIPTOR_TOKEN_FAIL;
-    }
-    data.WriteInt32(slotId);
-    auto remote = Remote();
-    if (remote == nullptr) {
-        TELEPHONY_LOGE("SetPrimarySlotId Remote is null");
-        return TELEPHONY_ERR_IPC_CONNECT_STUB_FAIL;
-    }
-    int32_t error = remote->SendRequest(uint32_t(CoreServiceInterfaceCode::SET_PRIMARY_SLOTID), data, reply, option);
-    if (error != ERR_NONE) {
-        TELEPHONY_LOGE("SetPrimarySlotId failed, error code is %{public}d", error);
-        return TELEPHONY_ERR_IPC_CONNECT_STUB_FAIL;
-    }
-    return reply.ReadInt32();
+    return DispatchPrimarySlotIdFromProxy(
+        slotId,
+        [this](int32_t candidate) { return IsValidSlotId(candidate); },
+        [this](int32_t candidate) {
+            MessageParcel data;
+            MessageParcel reply;
+            MessageOption option;
+            if (!WriteInterfaceToken(data)) {
+                TELEPHONY_LOGE("SetPrimarySlotId WriteInterfaceToken is false");
+                return TELEPHONY_ERR_WRITE_DESCRIPTOR_TOKEN_FAIL;
+            }
+            data.WriteInt32(candidate);
+            auto remote = Remote();
+            if (remote == nullptr) {
+                TELEPHONY_LOGE("SetPrimarySlotId Remote is null");
+                return TELEPHONY_ERR_IPC_CONNECT_STUB_FAIL;
+            }
+            int32_t error = remote->SendRequest(
+                uint32_t(CoreServiceInterfaceCode::SET_PRIMARY_SLOTID), data, reply, option);
+            if (error != ERR_NONE) {
+                TELEPHONY_LOGE("SetPrimarySlotId failed, error code is %{public}d", error);
+                return TELEPHONY_ERR_IPC_CONNECT_STUB_FAIL;
+            }
+            return reply.ReadInt32();
+        });
 }
 
 int32_t CoreServiceProxy::GetPrimarySlotId(int32_t &slotId)

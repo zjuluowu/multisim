@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "internal/host/primary_entry_fixture.h"
 #include "core_service_primary_stub_dispatch.h"
+#include "core_service_primary_proxy_dispatch.h"
 #include <future>
 namespace PrimarySlotHost {
 namespace {
@@ -257,6 +258,48 @@ TEST_F(PrimaryEntry, DirectStubDispatchReportsReplyWriteFailureAfterServiceResul
             return false;
         }), TELEPHONY_ERR_WRITE_REPLY_FAIL);
     EXPECT_TRUE(delegated);
+}
+
+TEST_F(PrimaryEntry, ProxyDispatchRejectsNegativeSlotWithoutSendingIpc)
+{
+    unsigned sendCalls = 0;
+    EXPECT_EQ(DispatchPrimarySlotIdFromProxy(
+        -1,
+        [](int32_t slot) { return slot >= 0 && slot < 2; },
+        [&](int32_t) {
+            ++sendCalls;
+            return TELEPHONY_ERR_SUCCESS;
+        }), TELEPHONY_ERR_SLOTID_INVALID);
+    EXPECT_EQ(sendCalls, 0u);
+}
+
+TEST_F(PrimaryEntry, ProxyDispatchRejectsLargeSlotWithoutSendingIpc)
+{
+    unsigned sendCalls = 0;
+    EXPECT_EQ(DispatchPrimarySlotIdFromProxy(
+        kDirectIpcSlot100,
+        [](int32_t slot) { return slot >= 0 && slot < 2; },
+        [&](int32_t) {
+            ++sendCalls;
+            return TELEPHONY_ERR_SUCCESS;
+        }), TELEPHONY_ERR_SLOTID_INVALID);
+    EXPECT_EQ(sendCalls, 0u);
+}
+
+TEST_F(PrimaryEntry, ProxyDispatchSendsAcceptedSlotAfterRangeValidation)
+{
+    unsigned sendCalls = 0;
+    int32_t sentSlot = -1;
+    EXPECT_EQ(DispatchPrimarySlotIdFromProxy(
+        1,
+        [](int32_t slot) { return slot >= 0 && slot < 2; },
+        [&](int32_t slot) {
+            ++sendCalls;
+            sentSlot = slot;
+            return TELEPHONY_ERR_SUCCESS;
+        }), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(sendCalls, 1u);
+    EXPECT_EQ(sentSlot, 1);
 }
 
 class NativeOrShell : public PrimaryEntry, public testing::WithParamInterface<ATokenTypeEnum> {};
