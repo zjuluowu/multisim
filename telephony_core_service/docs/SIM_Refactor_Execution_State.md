@@ -6,6 +6,26 @@
 
 本页是实施状态的唯一维护来源。[开发文档入口](README.md)按任务指向相应设计和测试资料。本文历史章节中的「当前」指各节记载的输入和日期。
 
+**2026-11-30 · `LEGACY_ADMISSION_REPAIR_COMPLETE`。** 输入
+`c289dfb6808f05ee16e917de08c10b8cda91528e`。修复 Legacy CI 对
+IMSI Records 和三个 Account Reload/Sparse Rebind 用例的错误统一
+`RealSimPrimary` 证据分类。新增仅绑定精确测试身份的
+`legacy_sim_records` 与 `legacy_provider_reload` profile；XML 证据来自真实
+`SimStateManager/SimFile` 或 `MultiSimController/Provider` 路径、严格外部
+expectation、实际 Shutdown、弱所有权过期及 Scheduler Ready Idle。未分类
+`RealSimPrimary` 仍保留原四项完整 Primary 门禁，四个精确测试身份也仍为
+Admission 必需项；缺 profile、身份错配、改名、SKIP、XML 不完整或证据 FAIL
+均 fail closed。未修改 SIM 生产源码、Golden 或公开接口。
+
+四项定点 4/4 PASS；Legacy raw 152/152、CI Admission PASS、理由列表为空。
+Target 281/281、Both 24/24 且 Oracle differences=0；WP-05 ASan/TSan
+各 16/16；22 项 CI 负控、13 项 Primary 分类负控、architecture、technical、
+integrity、mutation、profile safety 通过。Legacy ASan 的 `-O0` 仍受既有
+Host 产品符号链接限制，Full-LTO ASan 由既有 Host FFRT
+`Joining already joined thread` abort，明确保持 BLOCKED，不加入伪 product
+stub 或转为 PASS。GUI 仍 `NOT_RUN`。独立只读反审未发现显著问题。
+[修复报告与原始证据](../services/multisim/test/docs/evidence/legacy_primary_admission_repair_20261130/README.md)
+
 **2026-11-24 · `AF1_ARCHITECTURE_DESIGN_SIGNED_OFF`。** 架构负责人书面批准核心职责、私有接口、原票与读覆盖、角色接纳、资源准入及关闭契约，授权启动 AF-2 Target Host 基础框架。最终独立 Gate 原始结论为 `AF1_REVIEW_READY_FOR_ARCHITECT_DECISION`。[主设计签收记录](SIM_Target_Architecture_Design_v1.2.md#af1-architecture-design-signoff) · [签收包](AF1_Architecture_Final_Signoff_Package_20261124.md) · [最终 Gate](history/reviews/AF1_Final_Independent_Gate_20261124.md)
 
 Gate 工作树为 `d9c2d23dce7148df1fc474ce598fb1cff55b839d`，签收前 main/origin 为 `12ce1bf96b2df2d98bb18db9366b9034b4a0ba18`，目标源码 `632f6a2a888cfbbc3c9387edc89732364e12a10e`、树 `e7986b29585d50da05198e773bf6a2e3eb0f9828`。签收包、补丁及交接稿的原始审查字节可从签收前提交恢复。A/B/C/D 已同步。AF-2 已启动，M1 实施及验收状态见下。生产装配、原有写权、Golden、归档结果及产品／设备／SO 门禁沿用原证据。

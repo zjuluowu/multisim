@@ -3,6 +3,75 @@ import hashlib,json,re
 from pathlib import Path
 from _paths import TEST
 
+PRIMARY_EVIDENCE_PROFILES = {
+    'legacy_sim_records': {
+        'properties': {
+            'business_assertions_before_cleanup': 'PASS',
+            'strict_ril_expectations_verified': 'PASS',
+            'object_lifetime': 'PASS',
+            'component_object_lifetime': 'PASS',
+            'initialization_ready_idle': 'PASS',
+            'external_boundary_scope': 'strict_get_imsi',
+            'initialization_scope': 'sim_state_manager',
+        },
+        'positive_counts': ('get_imsi_call_count',),
+    },
+    'legacy_provider_reload': {
+        'properties': {
+            'business_assertions_before_cleanup': 'PASS',
+            'strict_ril_expectations_verified': 'PASS',
+            'object_lifetime': 'PASS',
+            'component_object_lifetime': 'PASS',
+            'provider_expectations_verified': 'PASS',
+            'initialization_ready_idle': 'PASS',
+            'external_boundary_scope': 'provider_queries_no_ril',
+            'initialization_scope': 'multi_sim_controller_database',
+        },
+        'positive_counts': ('provider_query_count',),
+    },
+}
+
+PRIMARY_EVIDENCE_CLASSIFICATIONS = {
+    'RealSimPrimary.ImsiRecordsValueContract': 'legacy_sim_records',
+    'RealSimPrimary.FreshAccountReloadKeepsViewsIndependent': 'legacy_provider_reload',
+    'RealSimPrimary.SparseAccountReloadPreservesLegacyObservation': 'legacy_provider_reload',
+    'RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind': 'legacy_provider_reload',
+}
+
+
+def primary_evidence_reasons(name, props):
+    profile = props.get('primary_evidence_profile')
+    classified = PRIMARY_EVIDENCE_CLASSIFICATIONS.get(name)
+    if profile is None:
+        if classified is not None:
+            return ['primary_evidence_profile_missing:' + name + ':' + classified]
+        required = ['business_assertions_before_cleanup', 'strict_ril_expectations_verified',
+                    'object_lifetime', 'initialization_ready_idle']
+        return [] if all(props.get(key) == 'PASS' for key in required) else [
+            'primary_evidence_missing:' + name]
+    if not name.startswith('RealSimPrimary.'):
+        return ['primary_evidence_profile_outside_scope:' + name]
+    if props.get('primary_evidence_test_id') != name:
+        return ['primary_evidence_identity_mismatch:' + name]
+    policy = PRIMARY_EVIDENCE_PROFILES.get(profile)
+    if policy is None:
+        return ['primary_evidence_profile_unknown:' + name]
+    if classified != profile:
+        return ['primary_evidence_profile_binding_mismatch:' + name]
+    reasons = []
+    for key, expected in policy['properties'].items():
+        if props.get(key) != expected:
+            reasons.append('primary_evidence_profile_missing:' + name + ':' + profile + ':' + key)
+    for key in policy['positive_counts']:
+        try:
+            positive = int(props.get(key, '0')) > 0
+        except (TypeError, ValueError):
+            positive = False
+        if not positive:
+            reasons.append('primary_evidence_profile_missing:' + name + ':' + profile + ':' + key)
+    return reasons
+
+
 def signature(text):
     return re.sub(r'^[^\n]*\.(?:h|hpp|cpp|cc):\d+\n','',text,flags=re.M).strip()
 
@@ -33,6 +102,8 @@ def evaluate(rows,commands,resolved=None):
     reasons=[];observed=[]
     names=[r['id'] for r in rows]
     if len(names)!=len(set(names)):reasons.append('duplicate_cases')
+    for name in sorted(set(PRIMARY_EVIDENCE_CLASSIFICATIONS)-set(names)):
+        reasons.append('primary_evidence_case_missing:'+name)
     coverage=TEST/'docs/Full_Replacement_Coverage.json'
     if not coverage.is_file():reasons.append('coverage_manifest_missing')
     else:
@@ -42,10 +113,11 @@ def evaluate(rows,commands,resolved=None):
         name=row['id'];status=row['status']
         if not row.get('valid_xml'):reasons.append('invalid_xml:'+name)
         if row.get('unsafe_runtime'):reasons.append('unsafe_runtime:'+name)
-        if status=='PASS' and name.startswith('RealSimPrimary.') and 'InitializesReal' not in name:
-            props=row.get('details',{}).get('properties',{})
-            if any(props.get(k)!='PASS' for k in ['business_assertions_before_cleanup','strict_ril_expectations_verified','object_lifetime','initialization_ready_idle']):
-                reasons.append('primary_evidence_missing:'+name)
+        props=row.get('details',{}).get('properties',{})
+        if props.get('primary_evidence_profile') is not None and not name.startswith('RealSimPrimary.'):
+            reasons.extend(primary_evidence_reasons(name, props))
+        elif status=='PASS' and name.startswith('RealSimPrimary.') and 'InitializesReal' not in name:
+            reasons.extend(primary_evidence_reasons(name, props))
         if name in resolved:
             if status != "PASS" or row.get("exit_code") != 0 or row.get("details",{}).get("failures"):
                 reasons.append("resolved_defect_regressed:"+name)

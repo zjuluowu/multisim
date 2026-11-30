@@ -1,0 +1,46 @@
+{
+  "baseline": "c289dfb6808f05ee16e917de08c10b8cda91528e",
+  "focused_status": "PASS",
+  "legacy_status": "PASS",
+  "legacy_cases": 152,
+  "legacy_admission": {
+    "status": "PASS",
+    "raw_test_status": "PASS",
+    "known_failures": [],
+    "reasons": [],
+    "passed": 152,
+    "failed": 0
+  },
+  "target_status": "PASS",
+  "target_cases": 281,
+  "both_status": "PASS",
+  "both_cases": 24,
+  "oracle": {
+    "legacy": "PASS",
+    "target": "PASS",
+    "oracle": "PASS",
+    "oracle_differences": [],
+    "legacy_target": "PASS",
+    "overall": "PASS",
+    "scenarios": [
+      "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
+      "SIM023-LEGACY-SHOW-NUMBER-AFTER-CARD-FAILURE",
+      "SIM024-LEGACY-IMS-PREFERENCE-BOUND",
+      "SIM025-LEGACY-DEFAULT-VOICE-DUAL",
+      "SIM026-LEGACY-DEFAULT-SMS-DUAL",
+      "SIM027-LEGACY-DATA-INDEPENDENT-DUAL-PRIMARY0",
+      "SIM028-LEGACY-B-ERROR-DUAL-PRIMARY0",
+      "SIM028-LEGACY-B-SUCCESS-DUAL-PRIMARY0",
+      "SIM028-LEGACY-B-TIMEOUT-DUAL-PRIMARY0",
+      "SIM028-LEGACY-C0-DUAL-PRIMARY0",
+      "SIM028-LEGACY-C1-CHECK-ERROR-RETRY-DUAL-PRIMARY0",
+      "SIM028-LEGACY-C1-SUCCESS-STALE-DUAL-PRIMARY0"
+    ],
+    "differences": []
+  },
+  "target_asan": "PASS",
+  "target_tsan": "PASS",
+  "legacy_asan": "BLOCKED_EXISTING_FFRT_DOUBLE_JOIN",
+  "gui": "NOT_RUN",
+  "production_business_files_changed": []
+}

@@ -25,15 +25,26 @@ using namespace std::chrono_literals;
 TEST_F(RealSimPrimary, ImsiRecordsValueContract)
 {
     Sim028Host::PrimaryEnvironment rig;
-    auto ril = std::make_shared<testing::NiceMock<MockTelRilManager>>();
+    Sim028Host::RecordPrimaryEvidenceProfile(
+        "RealSimPrimary.ImsiRecordsValueContract", "legacy_sim_records");
+    testing::Test::RecordProperty("external_boundary_scope", "strict_get_imsi");
+    testing::Test::RecordProperty("initialization_scope", "sim_state_manager");
+    auto ril = rig.ril;
     auto state = std::make_shared<SimStateManager>(ril);
     state->Init(0);
     ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+    const bool stateInitialized = state->IsModemInitDone() && SimHost::AwaitSchedulerReadyIdle(3s);
+    EXPECT_TRUE(stateInitialized) << "SIM_STATE_INITIALIZATION_NOT_READY_IDLE";
+    testing::Test::RecordProperty("initialization_ready_idle", stateInitialized ? "PASS" : "FAIL");
     auto file = std::make_shared<SimFile>(state);
     file->SetRilAndFileController(ril, nullptr, nullptr);
+    std::weak_ptr<SimStateManager> retiringState = state;
+    std::weak_ptr<SimFile> retiringFile = file;
+    unsigned getImsiCalls = 0;
     SimGuard::ExerciseImsiRecords([&](const SimGuard::ImsiRecordsInput &input) {
         std::optional<uint32_t> responseEvent;
         EXPECT_CALL(*ril, GetImsi(0, testing::_)).WillOnce([&](int32_t, const auto &request) {
+            ++getImsiCalls;
             EXPECT_EQ(request->GetOwner(), file);
             responseEvent = request->GetInnerEventId();
             return TELEPHONY_ERR_SUCCESS;
@@ -42,8 +53,20 @@ TEST_F(RealSimPrimary, ImsiRecordsValueContract)
         ASSERT_EQ(responseEvent, MSG_SIM_OBTAIN_IMSI_DONE);
         file->ProcessEvent(OHOS::AppExecFwk::InnerEvent::Get(*responseEvent, std::make_shared<std::string>(input.digits)));
     }, [&] { return file->ObtainIMSI(); });
+    testing::Test::RecordProperty("business_assertions_before_cleanup",
+        testing::Test::HasFailure() ? "FAIL" : "PASS");
     EXPECT_TRUE(file->Shutdown());
     EXPECT_TRUE(state->Shutdown());
+    const bool strictRil = testing::Mock::VerifyAndClearExpectations(ril.get());
+    testing::Test::RecordProperty("strict_ril_expectations_verified", strictRil ? "PASS" : "FAIL");
+    EXPECT_TRUE(strictRil) << "STRICT_GET_IMSI_EXPECTATIONS";
+    file.reset();
+    state.reset();
+    const bool componentLifetime = retiringFile.expired() && retiringState.expired() &&
+        SimHost::AwaitSchedulerReadyIdle(3s);
+    EXPECT_TRUE(componentLifetime) << "SIM_FILE_COMPONENT_LIFETIME_NOT_DRAINED";
+    testing::Test::RecordProperty("component_object_lifetime", componentLifetime ? "PASS" : "FAIL");
+    testing::Test::RecordProperty("get_imsi_call_count", getImsiCalls);
 }
 
 TEST_F(RealSimPrimary, InitializesRealManagerAndControllerWithoutRil)
@@ -417,22 +440,37 @@ void CheckAccountReload(bool sparse)
     previous.cells[SimData::SLOT_INDEX] = int64_t(-1);
     previous.cells[SimData::IS_ACTIVE] = int64_t(0);
     previous.cells[SimData::ICC_ID] = std::string(kHistoricalReloadIccid);
-    EXPECT_CALL(*rig.provider, Query(testing::_, testing::_, testing::_, testing::_)).WillRepeatedly(
+    unsigned providerQueries = 0;
+    EXPECT_CALL(*rig.provider, Query(testing::_, testing::_, testing::_, testing::_))
+        .Times(testing::AtLeast(1))
+        .WillRepeatedly(
         [&](auto &, const auto &predicate, auto &, auto *) {
+            ++providerQueries;
             return reverse ? previous.Query(predicate, &rig.row) :
                 rig.row.Query(predicate, includeHistorical ? &previous : nullptr);
         });
 
     auto controller = std::make_shared<MultiSimController>(nullptr,
         std::vector<std::shared_ptr<SimStateManager>>{}, std::vector<std::shared_ptr<SimFileManager>>{});
+    std::weak_ptr<MultiSimController> retiringController = controller;
     controller->Init();
+    testing::Test::RecordProperty("initialization_scope", "multi_sim_controller_database");
+    testing::Test::RecordProperty("external_boundary_scope", "provider_queries_no_ril");
+    bool initializationRecorded = false;
     const auto setStorage = [&](const char16_t *current, const char16_t *historical) {
         rig.row.cells[SimData::SHOW_NAME] = OHOS::Str16ToStr8(current);
         previous.cells[SimData::SHOW_NAME] = OHOS::Str16ToStr8(historical);
     };
     const auto reload = [&](ReloadView view) {
-        return view == ReloadView::Current ?
+        const bool result = view == ReloadView::Current ?
             controller->GetListFromDataBase(false) : controller->GetAllListFromDataBase(false);
+        if (result && !initializationRecorded) {
+            const bool readyIdle = SimHost::AwaitSchedulerReadyIdle(3s);
+            EXPECT_TRUE(readyIdle) << "CONTROLLER_INITIALIZATION_NOT_READY_IDLE";
+            testing::Test::RecordProperty("initialization_ready_idle", readyIdle ? "PASS" : "FAIL");
+            initializationRecorded = true;
+        }
+        return result;
     };
     const auto readName = [&](ReloadView view, int id) {
         std::vector<IccAccountInfo> rows;
@@ -458,22 +496,42 @@ void CheckAccountReload(bool sparse)
     } else {
         ExerciseFreshAccountReload(setStorage, reload, readName);
     }
+    testing::Test::RecordProperty("business_assertions_before_cleanup",
+        testing::Test::HasFailure() ? "FAIL" : "PASS");
     EXPECT_TRUE(controller->Shutdown());
+    const bool providerVerified = testing::Mock::VerifyAndClearExpectations(rig.provider.get());
+    EXPECT_TRUE(providerVerified) << "STRICT_PROVIDER_EXPECTATIONS";
+    testing::Test::RecordProperty("provider_expectations_verified", providerVerified ? "PASS" : "FAIL");
+    testing::Test::RecordProperty("provider_query_count", providerQueries);
+    const bool noRilCalls = testing::Mock::VerifyAndClearExpectations(rig.ril.get());
+    EXPECT_TRUE(noRilCalls) << "NO_UNEXPECTED_RIL_CALLS";
+    testing::Test::RecordProperty("strict_ril_expectations_verified", noRilCalls ? "PASS" : "FAIL");
+    controller.reset();
+    const bool componentLifetime = retiringController.expired() && SimHost::AwaitSchedulerReadyIdle(3s);
+    EXPECT_TRUE(componentLifetime) << "CONTROLLER_COMPONENT_LIFETIME_NOT_DRAINED";
+    testing::Test::RecordProperty("component_object_lifetime", componentLifetime ? "PASS" : "FAIL");
 }
 
 TEST_F(RealSimPrimary, FreshAccountReloadKeepsViewsIndependent)
 {
+    Sim028Host::RecordPrimaryEvidenceProfile(
+        "RealSimPrimary.FreshAccountReloadKeepsViewsIndependent", "legacy_provider_reload");
     CheckAccountReload(false);
 }
 
 TEST_F(RealSimPrimary, SparseAccountReloadPreservesLegacyObservation)
 {
+    Sim028Host::RecordPrimaryEvidenceProfile(
+        "RealSimPrimary.SparseAccountReloadPreservesLegacyObservation", "legacy_provider_reload");
     CheckAccountReload(true);
 }
 
 TEST_F(RealSimPrimary, SparseAccountsKeepTheirIdentityAfterProviderSlotRebind)
 {
     using namespace SimGuard;
+    Sim028Host::RecordPrimaryEvidenceProfile(
+        "RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind",
+        "legacy_provider_reload");
     Sim028Host::PrimaryEnvironment rig;
     std::array<Sim028Host::ProviderRow, 2> rows;
     const auto setPlacement = [&](const std::array<SparseCardPlacement, 2> &placement) {
@@ -487,14 +545,31 @@ TEST_F(RealSimPrimary, SparseAccountsKeepTheirIdentityAfterProviderSlotRebind)
         }
         return true;
     };
-    EXPECT_CALL(*rig.provider, Query(testing::_, testing::_, testing::_, testing::_)).WillRepeatedly(
-        [&](auto &, const auto &predicate, auto &, auto *) { return rows.front().Query(predicate, &rows.back()); });
+    unsigned providerQueries = 0;
+    EXPECT_CALL(*rig.provider, Query(testing::_, testing::_, testing::_, testing::_))
+        .Times(testing::AtLeast(1))
+        .WillRepeatedly(
+        [&](auto &, const auto &predicate, auto &, auto *) {
+            ++providerQueries;
+            return rows.front().Query(predicate, &rows.back());
+        });
     auto controller = std::make_shared<MultiSimController>(nullptr,
         std::vector<std::shared_ptr<SimStateManager>>{}, std::vector<std::shared_ptr<SimFileManager>>{});
+    std::weak_ptr<MultiSimController> retiringController = controller;
     controller->Init();
+    testing::Test::RecordProperty("initialization_scope", "multi_sim_controller_database");
+    testing::Test::RecordProperty("external_boundary_scope", "provider_queries_no_ril");
+    bool initializationRecorded = false;
     const auto reload = [&](ReloadView view) {
-        return view == ReloadView::Current ?
+        const bool result = view == ReloadView::Current ?
             controller->GetListFromDataBase(false) : controller->GetAllListFromDataBase(false);
+        if (result && !initializationRecorded) {
+            const bool readyIdle = SimHost::AwaitSchedulerReadyIdle(3s);
+            EXPECT_TRUE(readyIdle) << "CONTROLLER_INITIALIZATION_NOT_READY_IDLE";
+            testing::Test::RecordProperty("initialization_ready_idle", readyIdle ? "PASS" : "FAIL");
+            initializationRecorded = true;
+        }
+        return result;
     };
     const auto readName = [&](ReloadView view, int id) {
         std::vector<IccAccountInfo> accounts;
@@ -507,7 +582,20 @@ TEST_F(RealSimPrimary, SparseAccountsKeepTheirIdentityAfterProviderSlotRebind)
     };
     ExerciseSparseCardRebind(setPlacement, reload,
         [&](int id) { return controller->GetSlotId(id); }, readName, false);
+    testing::Test::RecordProperty("business_assertions_before_cleanup",
+        testing::Test::HasFailure() ? "FAIL" : "PASS");
     EXPECT_TRUE(controller->Shutdown());
+    const bool providerVerified = testing::Mock::VerifyAndClearExpectations(rig.provider.get());
+    EXPECT_TRUE(providerVerified) << "STRICT_PROVIDER_EXPECTATIONS";
+    testing::Test::RecordProperty("provider_expectations_verified", providerVerified ? "PASS" : "FAIL");
+    testing::Test::RecordProperty("provider_query_count", providerQueries);
+    const bool noRilCalls = testing::Mock::VerifyAndClearExpectations(rig.ril.get());
+    EXPECT_TRUE(noRilCalls) << "NO_UNEXPECTED_RIL_CALLS";
+    testing::Test::RecordProperty("strict_ril_expectations_verified", noRilCalls ? "PASS" : "FAIL");
+    controller.reset();
+    const bool componentLifetime = retiringController.expired() && SimHost::AwaitSchedulerReadyIdle(3s);
+    EXPECT_TRUE(componentLifetime) << "CONTROLLER_COMPONENT_LIFETIME_NOT_DRAINED";
+    testing::Test::RecordProperty("component_object_lifetime", componentLifetime ? "PASS" : "FAIL");
 }
 
 TEST_F(RealSimPrimary, ShowNumberReadsAccountAfterMsisdnFailure)

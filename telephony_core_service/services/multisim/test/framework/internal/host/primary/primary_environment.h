@@ -597,4 +597,14 @@ public:
         EXPECT_TRUE(verified) << "STRICT_RIL_EXPECTATIONS";
     }
 };
+
+inline void RecordPrimaryEvidenceProfile(const char *expectedTest, const char *profile)
+{
+    const auto *test = testing::UnitTest::GetInstance()->current_test_info();
+    const std::string actual = test ? std::string(test->test_suite_name()) + "." + test->name() : "NO_CURRENT_TEST";
+    EXPECT_EQ(actual, expectedTest) << "PRIMARY_EVIDENCE_TEST_IDENTITY";
+    testing::Test::RecordProperty("primary_evidence_test_id", actual);
+    testing::Test::RecordProperty("primary_evidence_profile", profile);
+}
+
 }
