@@ -23,14 +23,24 @@ production `services/core/src/core_service_sim.cpp` 同名但属于不同 ELF。
 - Core 源码行断点必须解析到预期 Symbol；
 - Legacy/Target 的调试产物、cwd、环境及目标映射保持独立。
 
-### GUI 实际验收
+### GUI 人工验收
 
-本轮能够发现真实 Windows Code 窗口，但无法可靠控制目标窗口：同名
-`core_service_sim.cpp` 的已有 G2a tab、Quick Open 与窗口焦点交互会落到
-错误标签/前台窗口，继续发送键存在改变用户断点的风险。因此停止 UI
-自动化，没有把截图、CLI 或 command palette 输出冒充 Testing panel Debug
-Test。实际 GUI Run/Debug、Call Stack/Variables 面板及按钮 Step/Continue
-均标记 **`GUI_NOT_RUN`**。
+工程关闭阶段，架构负责人明确确认约定的 Windows VS Code 人工验收通过：
+
+- `GUI_MANUAL_VALIDATION = PASS`
+- `GUI_VALIDATION_SOURCE = ARCHITECTURE_OWNER_MANUAL_CONFIRMATION`
+
+确认范围限于
+`RealSimPrimary.C0CoreToRealManagerAndController`：在真实
+`telephony_core_service/services/core/src/core_service_sim.cpp` 设置源码行
+断点，从 Testing 面板 Debug Test 启动，命中
+`CoreServiceSim::SetPrimarySlotId`，Call Stack/Variables 可观察，可单步进入
+`SimManager::SetPrimarySlotId` 和
+`MultiSimController::SetPrimarySlotId`，Continue 后测试结束。
+
+这项结果来自架构负责人人工确认，不是 Copilot 自动化执行，也不包含此前
+未提供的截图、GUI 日志或操作时间。原始
+`sim_host_gui_debug_20261130` 采集记录中当时的 `GUI_NOT_RUN` 保持不变。
 
 自动化证据仍为：
 
@@ -44,7 +54,7 @@ Test。实际 GUI Run/Debug、Call Stack/Variables 面板及按钮 Step/Continue
 
 最终 GUI 结论：
 
-**`GUI_DEBUG_FIX_READY_PENDING_GUI_VALIDATION`**
+**`GUI_DEBUG_READY`**
 
 普通开发人员可按
 [GUI Debug root cause report](SIM_Host_GUI_Debug_Root_Cause_and_Fix.md)
@@ -116,7 +126,7 @@ Test。实际 GUI Run/Debug、Call Stack/Variables 面板及按钮 Step/Continue
 | Both retained | 24/24 PASS |
 | Oracle | differences 0 |
 | Production/Golden/Oracle/G2a immutable changes | none |
-| GUI actual Testing Debug Test | NOT_RUN |
+| GUI actual Testing Debug Test | PASS，架构负责人人工确认；仅 C0 约定场景 |
 
 本轮不重跑 Target/Both，因为变化仅位于 Legacy
 `primary_initialization_test.cpp`；不涉及 Target、共享 Scenario、构建图、
@@ -128,8 +138,9 @@ GUI Debug 修复工作树。
 
 ## 四、未完成与最终状态
 
-- 未完成：Windows VS Code Testing panel 的人工 Debug Test、Call
-  Stack/Variables 面板观察、按钮 Step/Continue。
+- 已完成：Windows VS Code Testing panel 的人工 C0 Debug Test、Call
+  Stack/Variables 观察及沿 Core → Manager → Controller 的单步；来源为
+  架构负责人确认。
 - 未重新开启：Legacy O0/no-LTO 调试构建；仍受既有产品符号闭包限制。
 - 未更改：Legacy Admission、Profile 语义、生产业务、Golden、Oracle、G2a
   immutable reference。
@@ -137,8 +148,17 @@ GUI Debug 修复工作树。
 最终双轨结论：
 
 ```text
-GUI_DEBUG_FIX_READY_PENDING_GUI_VALIDATION
+GUI_DEBUG_READY
 +
 LEGACY_PRIMARY_EVIDENCE_HARDENED
 ```
+
+统一专项结论：
+
+```text
+GUI_DEBUG_AND_LEGACY_PRIMARY_EVIDENCE_COMPLETE
+```
+
+该结论仅关闭两个测试工程专项，不表示 M9 Architecture Ready、产品构建、
+真实设备或 HIL 已验收。
 

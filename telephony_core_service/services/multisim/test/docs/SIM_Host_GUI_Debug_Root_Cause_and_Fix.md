@@ -2,12 +2,24 @@
 
 ## 结论
 
-**`GUI_DEBUG_FIX_READY_PENDING_GUI_VALIDATION`**
+**`GUI_DEBUG_READY`**
 
 输入基线为 `e5b9753b70704fd19071ccbe06de2c7eb079f937`。CLI LLDB 的
 函数断点、源码行断点、调用栈、局部变量、生产链路及继续执行均已验证。
-当前运行环境不能实际操作 Windows VS Code GUI，因此未将结果标记为
-`GUI_DEBUG_READY`。
+工程关闭阶段，架构负责人明确确认约定的 Windows VS Code GUI 人工验收通过。
+登记为：
+
+- `GUI_MANUAL_VALIDATION = PASS`
+- `GUI_VALIDATION_SOURCE = ARCHITECTURE_OWNER_MANUAL_CONFIRMATION`
+
+该确认适用于
+`RealSimPrimary.C0CoreToRealManagerAndController` 的 Testing 面板 Debug
+Test：打开真实
+`telephony_core_service/services/core/src/core_service_sim.cpp`，源码行断点
+命中 `CoreServiceSim::SetPrimarySlotId`，Call Stack/Variables 可观察，可进入
+`SimManager::SetPrimarySlotId` 和 `MultiSimController::SetPrimarySlotId`，
+并在 Continue 后正常结束。它不是 Copilot GUI 自动化记录，也不扩张为全部
+Legacy/Target 用例或产品/设备验收。
 
 ## 问题现象与实际根因
 
@@ -138,7 +150,11 @@ Legacy 波动来自 DrvFS Ninja 状态扫描（1.41–3.99 秒，CXX/LINK 均为
 - Legacy/Target Prepare symbol/line provenance：PASS。
 - 错 ELF (`sim_g2a_query_test`) 使用 Legacy production 断点：FAIL（护栏预期）。
 - Legacy O0/no-LTO：BLOCKED（既有 product symbols）。
-- GUI 实际点击、Visual breakpoint resolved、Step/Continue：`GUI_NOT_RUN`。
+- GUI 人工验收：PASS，来源为架构负责人明确确认；适用范围仅上述 C0 场景。
+
+原始 `sim_host_gui_debug_20261130` 证据目录仍保留采集当时的 `GUI_NOT_RUN`
+事实，不将本轮人工确认反写为 Copilot 采集结果。历史 validation JSON、
+截图或日志中缺少的字段不会被补造。
 
 原始证据见
 [sim_host_gui_debug_20261130](evidence/sim_host_gui_debug_20261130/README.md)。
