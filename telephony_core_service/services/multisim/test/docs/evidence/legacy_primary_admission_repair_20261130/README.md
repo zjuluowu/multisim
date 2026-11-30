@@ -128,6 +128,8 @@ Raw evidence:
 
 - [focused-four.json](focused-four.json)
 - [legacy-full.json](legacy-full.json)
+- [final-sha-legacy-full.json](final-sha-legacy-full.json) — rerun after
+  publishing runtime commit `67dbbb4be1942b17d0a54996d31d682e8a01333c`
 - [target-full.json](target-full.json)
 - [both-oracle.json](both-oracle.json)
 - [asan.json](asan.json)

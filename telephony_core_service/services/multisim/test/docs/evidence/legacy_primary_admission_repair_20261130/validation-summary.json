@@ -42,5 +42,16 @@
   "target_tsan": "PASS",
   "legacy_asan": "BLOCKED_EXISTING_FFRT_DOUBLE_JOIN",
   "gui": "NOT_RUN",
-  "production_business_files_changed": []
+  "production_business_files_changed": [],
+  "published_runtime_sha": "67dbbb4be1942b17d0a54996d31d682e8a01333c",
+  "final_sha_legacy_status": "PASS",
+  "final_sha_legacy_cases": 152,
+  "final_sha_legacy_admission": {
+    "status": "PASS",
+    "raw_test_status": "PASS",
+    "known_failures": [],
+    "reasons": [],
+    "passed": 152,
+    "failed": 0
+  }
 }
