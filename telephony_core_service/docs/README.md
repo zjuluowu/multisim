@@ -12,6 +12,7 @@
 | [开发与测试指导](SIM_Development_Guide.md) | 代码导航、新功能开发方法、常用测试命令和完成标准 |
 | [唯一执行状态](SIM_Refactor_Execution_State.md) | 当前阶段、已完成、剩余任务、依赖、下一步和产品边界 |
 | [备查资料](reference_archive/README.md) | 详细设计、功能/WU 清单、专项分析、里程碑和历史评审 |
+| [SetPrimarySlotId 系统测试设计](SetPrimarySlotId_系统测试用例设计说明书_v6.0.md) | SIM-028 的 TC-01～TC-16、共同 Scenario、Host 结果和产品门禁 |
 
 ## 阅读顺序
 

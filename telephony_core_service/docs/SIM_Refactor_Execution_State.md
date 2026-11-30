@@ -5,7 +5,7 @@
 ## A. 当前项目状态
 
 最近核实日期：**2026-11-30**。Git 输入基线：
-`3cf42a2b3e9b4e53b8e073ef12cd0429a9150877`，刷新后 `origin/main == main`。
+`6172c7adb1806823cfb62e92a9519c8b1477a435`，刷新后 `origin/main == main`。
 
 | 维度 | 当前状态 |
 | --- | --- |
@@ -118,9 +118,9 @@ Host ASan/TSan、Oracle 或 GUI 的通过结论只覆盖已记录的输入、二
 
 | 项 | 结果 |
 | --- | --- |
-| Git 可达性 | `origin/main == main == 3cf42a2b3e9b4e53b8e073ef12cd0429a9150877`；本节以下方恢复块重新核对 |
-| 业务运行 | 本次文档治理未重新运行；沿用固定候选 `c2480eb29…` 的已归档 Host 结论 |
-| 本次验收范围 | 仅文档治理、链接和目录一致性，不构成产品/设备/业务回归 |
+| Git 可达性 | `origin/main == main == 6172c7adb1806823cfb62e92a9519c8b1477a435`；历史恢复块已重新核对 |
+| SetPrimarySlotId | Legacy 159/159 + CI Admission、Target 281/281、Both 24/24、12 个 Oracle 场景 differences=0；入口 24/24、LLDB 生产断点 PASS |
+| 本次验收范围 | TC-01～TC-16 Host 覆盖审计；仅补齐 TC-01-J/K 分发护栏及测试工程路径治理，不构成产品/设备/业务写权切换 |
 | 下一任务 | P1.1 Account 查询/CRUD 与未知身份恢复 |
 
 ## I. 历史 G2a 恢复检查点

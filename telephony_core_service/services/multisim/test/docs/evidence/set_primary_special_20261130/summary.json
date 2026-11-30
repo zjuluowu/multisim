@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "start_sha": "3cf42a2b3e9b4e53b8e073ef12cd0429a9150877",
+  "validation_sha": "6172c7adb1806823cfb62e92a9519c8b1477a435",
+  "legacy": {
+    "command": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci --out .host-out",
+    "cases": 159,
+    "passed": 159,
+    "report": ".host-out/results/sim-gjvhqxuy/result.json",
+    "report_sha256": "9ab0d26eafe7168ec53b361f4aa670fc261d24ec00ececef915332622409dcb6"
+  },
+  "target": {
+    "command": "python3 -B \"$TEST/scripts/test.py\" all --backend target --out .host-out",
+    "cases": 281,
+    "passed": 281,
+    "report": ".host-out/results/sim-6n2_zgzt/result.json",
+    "report_sha256": "298e8880b07becccf0f97a3dbc2fd320a5f94764488c344dc500e0209d521a21"
+  },
+  "both": {
+    "command": "python3 -B \"$TEST/scripts/test.py\" run --backend both --no-incremental-build --out .host-out",
+    "cases": 24,
+    "passed": 24,
+    "scenarios": 12,
+    "oracle": "PASS",
+    "oracle_differences": 0,
+    "report": ".host-out/results/sim-m5alurw0/result.json",
+    "report_sha256": "26998897fa0fbbe0004011b1c1c48877cf8eb7755ce93e0be097c5fb542606bf"
+  },
+  "entry_handler": {
+    "tests": 24,
+    "passed": 24,
+    "proxy_invalid_slot_send_attempts": 0,
+    "direct_stub_cases": 4
+  },
+  "debug": {
+    "test": "PrimaryEntry.DirectStubDispatchNegativeSlotBypassesProxyAndReachesNoCardResult",
+    "breakpoint": "OHOS::Telephony::CoreServiceSim::SetPrimarySlotId",
+    "status": "PASS"
+  },
+  "blocked": [
+    "real Binder/Native IPC44",
+    "product Provider and parameter transactions",
+    "RIL/HDI device-end and resource reuse",
+    "vendor mapping and card-ready protocol",
+    "vSIM/eSIM/external numbering product contract",
+    "OHOS hb/SO/ABI/CFI/device/reboot",
+    "WU production writer cutover"
+  ]
+}
