@@ -4,8 +4,8 @@
 
 ## A. 当前项目状态
 
-最近核实日期：**2026-11-30**。Git 文档输入基线：
-`00f381dcdf8ef347a1d62f115c804c80a0116e2a`，刷新后 `origin/main == main`。
+最近核实日期：**2026-11-30**。Git 输入基线：
+`3cf42a2b3e9b4e53b8e073ef12cd0429a9150877`，刷新后 `origin/main == main`。
 
 | 维度 | 当前状态 |
 | --- | --- |
@@ -113,7 +113,33 @@ Host ASan/TSan、Oracle 或 GUI 的通过结论只覆盖已记录的输入、二
 
 | 项 | 结果 |
 | --- | --- |
-| Git 可达性 | `origin/main == main == 00f381dcdf8ef347a1d62f115c804c80a0116e2a`；恢复工具 `CHECKPOINT_VERIFIED` |
+| Git 可达性 | `origin/main == main == 3cf42a2b3e9b4e53b8e073ef12cd0429a9150877`；本节以下方恢复块重新核对 |
 | 业务运行 | 本次文档治理未重新运行；沿用固定候选 `c2480eb29…` 的已归档 Host 结论 |
 | 本次验收范围 | 仅文档治理、链接和目录一致性，不构成产品/设备/业务回归 |
 | 下一任务 | P1.1 Account 查询/CRUD 与未知身份恢复 |
+
+## I. 历史 G2a 恢复检查点
+
+<!-- sim-refactor-recovery-v1 -->
+```json
+{
+  "schema_version": 1,
+  "main_baseline": "5eed2181628e9e74f618231007d927ebd5cb92cd",
+  "g2a_base": "9f58c9727c7455d01cae6b739e75db7b294a6358",
+  "g2a_branch": "work/g2a-readonly-checkpoint-20261030",
+  "g2a_commit": "cc787945792527eeb94bc20a5e955315d6269e83",
+  "evidence_path": "telephony_core_service/test/systemtest/configs/g2a_checkpoint_evidence.json",
+  "required_code_paths": [
+    "telephony_core_service/services/core/src/legacy_sim_query_binding.cpp",
+    "telephony_core_service/services/multisim/application/query/real_sim_count_query.cpp",
+    "telephony_core_service/test/systemtest/scripts/run_g2a_query.py",
+    "telephony_core_service/test/systemtest/scripts/audit_initialization.py",
+    "telephony_core_service/test/systemtest/scripts/prepare_dependencies.py",
+    "telephony_core_service/test/systemtest/scripts/prepare_openssl.py"
+  ]
+}
+```
+
+该块仅固定历史祖先和 G2a 只读证据，不是当前 HEAD，也不循环记录本文
+自身提交 SHA。历史路径可以从检查点恢复；当前源码路径以五组目录和迁移
+记录为准。恢复工具验证 Git 可达性与已保存证据，不能替代当前业务测试。
