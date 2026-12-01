@@ -1,0 +1,1394 @@
+# SIM 重构测试工程开发指导书
+
+> 版本：v1.0
+> 适用范围：OpenHarmony `telephony_core_service` SIM 多卡重构及后续业务特性开发
+> 目标读者：SIM 业务开发人员、测试开发人员、代码维护人员
+> 测试工程：`telephony_core_service/services/multisim/test/`
+
+---
+
+# 1. 编写目的
+
+## 1.1 为什么需要这套测试工程
+
+SIM 多卡重构不是简单的代码搬迁，而是在保持原有业务行为的基础上，将原来集中在 `SimManager`、`MultiSimController` 等对象中的业务职责重新划分。
+
+重构前后的代码组织、对象关系、数据结构和执行机制发生了变化。
+
+因此，开发人员需要解决三个问题：
+
+1. 如何验证重构前后的业务行为保持一致？
+2. 如何验证重构后的业务代码和架构边界符合设计要求？
+3. 如何在代码执行过程中设置断点，理解业务数据在各模块之间的流转？
+
+传统的单元测试主要关注函数输入和输出，无法充分回答上述问题。
+
+本测试工程通过 Legacy/Target 双后端、共同业务场景、差分比较和真实生产代码断点调试，形成一套可以持续使用的开发验证体系。
+
+## 1.2 开发人员需要掌握什么
+
+完成本指导书的学习后，开发人员应能够：
+
+| 能力 | 要求 |
+|---|---|
+| 理解测试工程 | 知道测试代码、框架、构建和执行入口在哪里 |
+| 选择测试方式 | 知道应该使用 Legacy、Target 还是 Both |
+| 新增测试用例 | 能够基于现有 Fixture 和业务接口编写 TEST_F |
+| 运行测试 | 能够独立构建、执行指定用例和查看结果 |
+| 调试测试 | 能够通过 VS Code 和 LLDB 在真实生产代码中断点 |
+| 分析重构差异 | 能够理解同一业务在重构前后的不同调用链 |
+| 验证架构约束 | 能够区分业务功能测试和架构专项测试 |
+
+**基本原则：开发人员编写业务测试时，应该关注业务准备、业务操作和业务断言，而不是测试框架内部如何模拟平台环境。**
+
+---
+
+# 2. 测试工程总体架构
+
+## 2.1 测试工程在哪里
+
+所有 SIM 重构相关测试统一放在：
+
+`telephony_core_service/services/multisim/test/`
+
+测试工程与生产业务代码分离。
+
+整体目录可以理解为以下几个部分：
+
+```text
+services/multisim/
+│
+├── account/                 # 账户业务
+├── role_assignment/         # 角色分配业务
+├── card/                    # SIM 卡业务
+├── device/                  # 设备资源及 Radio 执行
+├── infrastructure/          # 兼容、请求、装配等基础设施
+│
+└── test/
+    │
+    ├── README.md
+    │
+    ├── cases/
+    │   ├── primary_test.cpp
+    │   ├── sim_card_test.cpp
+    │   ├── query_test.cpp
+    │   ├── lifecycle_test.cpp
+    │   ├── response_test.cpp
+    │   ├── primary_protocol_test.cpp
+    │   │
+    │   ├── shared/
+    │   │   └── cellular_selection_scenario.h
+    │   │
+    │   ├── target/
+    │   │   └── primary/
+    │   │       ├── c0_assignment_service_test.cpp
+    │   │       └── c0_topology_integration_test.cpp
+    │   │
+    │   ├── internal/
+    │   ├── architecture/
+    │   └── data/
+    │
+    ├── framework/
+    │   ├── sim_test.h
+    │   ├── sim_protocol_test.h
+    │   └── internal/
+    │       └── host/
+    │
+    ├── config/
+    │   ├── test_backend.json
+    │   └── backend_capabilities.json
+    │
+    ├── scripts/
+    │   ├── test.py
+    │   ├── build_replacement.py
+    │   ├── run_gtest.py
+    │   ├── debug.py
+    │   └── compare_backends.py
+    │
+    └── docs/
+        ├── Host_Usage.md
+        ├── Backend_Architecture.md
+        └── evidence/
+```
+
+不需要记住所有目录。普通业务开发人员主要关注：
+
+- `cases/`：编写测试用例。
+- `cases/shared/`：复用跨后端的共同业务场景。
+- `framework/sim_test.h`：普通业务测试接口。
+- `framework/sim_protocol_test.h`：需要精确控制协议过程时使用。
+- `scripts/test.py`：统一测试入口。
+- `config/`：后端和场景映射配置。
+
+## 2.2 测试工程分为三个层次
+
+| 层次 | 测试对象 | 主要目的 |
+|---|---|---|
+| 业务行为测试 | Legacy 和 Target 业务代码 | 验证同一业务行为是否一致 |
+| Target 架构测试 | Target 正式对象及组件 | 验证 Account、Role Assignment、Device 等职责和协作关系 |
+| 产品集成测试 | OpenHarmony 原生环境 | 验证 SA、IPC、Provider、RIL/HDI 和真实设备 |
+
+这三个层次不能相互替代。
+
+例如：
+
+- Legacy Host 测试通过，不代表真实产品 IPC 已经通过。
+- Target Host 测试通过，不代表真实 Provider 和 RIL 已经接入。
+- Target 架构专项测试通过，不代表产品环境的生命周期已经验收。
+
+## 2.3 Legacy、Target 和 Both 的关系
+
+测试工程保留两套独立的业务实现。
+
+**Legacy：重构前的代码**
+
+使用原有 `services/sim`、`services/core` 等生产代码，验证历史业务行为。
+
+**Target：重构后的代码**
+
+使用 `services/multisim` 中的正式生产代码，验证新架构下的业务行为。
+
+**Both：同一业务场景的双后端差分**
+
+使用同一个稳定 Scenario ID，分别执行 Legacy 和 Target 对应的 GTest，再通过共同 Oracle 检查业务结果。
+
+```text
+                  同一业务场景
+                       |
+                Scenario ID
+                       |
+             +---------+---------+
+             |                   |
+           Legacy               Target
+             |                   |
+       旧业务代码              新业务代码
+             |                   |
+       Legacy GTest          Target GTest
+             |                   |
+       实际业务观察           实际业务观察
+             |                   |
+             +---------+---------+
+                       |
+                  共同 Oracle
+                       |
+                 差分比较结果
+```
+
+两套代码独立构建、链接和运行，不允许 Target 测试通过调用 Legacy 生产实现来获得成功。
+
+当 Target 不支持某个场景时，必须报告 BLOCKED 或 UNSUPPORTED，不能偷偷回退到 Legacy。
+
+---
+
+# 3. 测试用例应该如何组织
+
+## 3.1 普通业务测试
+
+普通业务用例主要放在：
+
+`cases/`
+
+例如：
+
+- `sim_card_test.cpp`
+- `primary_test.cpp`
+- `query_test.cpp`
+- `lifecycle_test.cpp`
+
+普通业务测试统一使用：
+
+`framework/sim_test.h`
+
+它向开发人员提供业务层接口，例如：
+
+| 接口 | 用途 |
+|---|---|
+| `AddCard()` | 准备测试卡 |
+| `Start()` | 启动测试环境 |
+| `SelectPrimary()` | 设置主卡 |
+| `ExpectPrimary()` | 检查主卡结果 |
+| `ExpectPrimaryChanged()` | 检查主卡通知 |
+| `ExpectPrimaryIdle()` | 检查主卡切换状态 |
+| `UnlockPin()` | 执行 PIN 解锁 |
+| `ExpectCardState()` | 检查卡状态 |
+
+开发人员不需要自己创建 RIL Mock、Manager Mock、Provider Mock，也不需要了解内部 Host 运行环境。
+
+## 3.2 共同业务场景
+
+跨后端可以复用的业务场景放在：
+
+`cases/shared/`
+
+例如：
+
+`cellular_selection_scenario.h`
+
+该文件定义了 C0 主卡选择的共同业务流程：
+
+```cpp
+template<class Select, class CheckPrimary,
+    class CheckIdle, class CheckNotification>
+void ExerciseC0Selection(
+    Select select,
+    CheckPrimary primary,
+    CheckIdle idle,
+    CheckNotification notified)
+{
+    EXPECT_EQ(select(kRequestedCellularSlot),
+        OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+
+    idle();
+
+    primary(kRequestedCellularSlot,
+        kPrimarySlotOnePersistedIdentity);
+
+    notified(kRequestedCellularSlot);
+}
+```
+
+这里采用回调方式，是因为 Legacy 和 Target 的内部接口不同，但需要验证的业务行为相同。
+
+共同场景负责定义：
+
+- 执行什么操作；
+- 检查什么结果；
+- 检查什么业务状态；
+- 检查什么通知。
+
+不同后端分别提供实际操作和查询方法。
+
+这样可以避免 Legacy 和 Target 各自维护一套相似但逐渐产生差异的业务测试。
+
+## 3.3 Target 专项测试
+
+Target 独有的测试放在：
+
+`cases/target/`
+
+例如：
+
+`cases/target/primary/c0_topology_integration_test.cpp`
+
+主要用于验证：
+
+- 正式 SimModule 对象图；
+- 真实 Account 和 Binding；
+- Role Assignment 的业务执行；
+- Store 和 Output Adapter；
+- Request、Step 和完成结果；
+- Stop/Drain 生命周期。
+
+这类测试允许使用 Target 专项 Fixture，但不应将这些内部对象直接暴露给普通业务测试。
+
+## 3.4 协议和架构专项测试
+
+当测试需要精确控制 CHECK、UPDATE、NOTIFY、COMPLETE、超时、迟到回包等过程时，使用：
+
+`framework/sim_protocol_test.h`
+
+例如：
+
+- `primary_protocol_test.cpp`
+- `lifecycle_test.cpp`
+- `response_test.cpp`
+
+协议测试可以使用 `PrimaryProtocol`、`StateProtocol` 等明确的协议控制接口。
+
+`internal/` 和 `architecture/` 主要用于：
+
+- 平台及 ABI 边界；
+- 对象图装配；
+- 内部接口契约；
+- 架构依赖和构建约束；
+- 并发、生命周期等专项验证。
+
+普通业务测试不应该依赖这些目录中的内部头文件。
+
+---
+
+# 4. 贯穿示例：SetPrimarySlotId 重构前后测试
+
+下面使用同一个业务功能说明测试工程如何使用。
+
+## 4.1 业务场景
+
+选择一张 SIM 卡作为主卡：
+
+```text
+当前状态：
+
+Slot 0：当前主卡
+Slot 1：目标卡
+
+设备映射：
+
+目标 Slot 1 已经位于 Primary Modem 0
+
+操作：
+
+SetPrimarySlotId(1)
+```
+
+由于目标卡已经处于主 Modem 0，因此属于 C0 路径。
+
+本场景主要验证：
+
+1. 设置用户主卡偏好；
+2. 更新主卡槽参数；
+3. 更新主卡 ICCID 摘要；
+4. 更新默认 Data 槽；
+5. 发布主卡变化通知；
+6. 发布默认 Data 变化通知；
+7. 返回原同步调用结果；
+8. 不发起 Radio 切换命令。
+
+这里的重点是：虽然 Legacy 和 Target 的代码组织不同，但对外业务行为必须符合相同的契约。
+
+## 4.2 重构前：Legacy 测试
+
+测试文件：
+
+`cases/primary_test.cpp`
+
+测试用例：
+
+`RealSimPrimary.C0CoreToRealManagerAndController`
+
+实际代码：
+
+```cpp
+#include "sim_test.h"
+#include "shared/cellular_selection_scenario.h"
+
+using namespace SimGuard;
+
+using RealSimPrimary = SimTest;
+
+TEST_F(RealSimPrimary, C0CoreToRealManagerAndController)
+{
+    auto target = AddCard(
+        "B",
+        CardKind::Usim,
+        State::Locked,
+        Lock::Pin);
+
+    Start();
+
+    ExerciseC0Selection(
+        [&](int) {
+            return SelectPrimary(target);
+        },
+        [&](int, const char *identity) {
+            ExpectPrimary(target, identity);
+        },
+        [&] {
+            ExpectPrimaryIdle();
+            ExpectCardState(target, State::Locked);
+        },
+        [&](int) {
+            ExpectPrimaryChanged(target);
+        });
+}
+```
+
+注意：`RealSimPrimary` 是历史测试套件名称别名，实际 Fixture 仍然是 `SimTest`。
+
+### Legacy 调用链
+
+```text
+RealSimPrimary.C0CoreToRealManagerAndController
+                  |
+             SelectPrimary
+                  |
+       PrimaryEnvironment
+                  |
+     CoreServiceSim::SetPrimarySlotId
+                  |
+       SimManager::SetPrimarySlotId
+                  |
+    MultiSimController::SetPrimarySlotId
+                  |
+          C0 业务分支
+                  |
+       SavePrimarySlotIdInfo
+                  |
+       SaveDefaultCellularData
+                  |
+       广播及结果返回
+```
+
+Legacy 重点关注：
+
+| 对象 | 观察内容 |
+|---|---|
+| CoreServiceSim | 入口校验、目标 slot |
+| SimManager | 原调用及结果交付 |
+| MultiSimController | 主卡选择业务逻辑 |
+| RadioProtocolController | 当前 Modem 映射 |
+| 系统参数接口 | 主卡及 Data 参数 |
+| 通知接口 | 主卡、Data 变化通知 |
+
+### Legacy 断点
+
+主要断点：
+
+```text
+services/core/src/core_service_sim.cpp
+    CoreServiceSim::SetPrimarySlotId
+
+services/sim/src/sim_manager.cpp
+    SimManager::SetPrimarySlotId
+
+services/sim/src/multi_sim_controller.cpp
+    MultiSimController::SetPrimarySlotId
+```
+
+继续深入可以观察：
+
+```text
+GetRadioProtocolModemId
+SavePrimarySlotIdInfo
+SendMainCardBroadCast
+SendDefaultCellularDataBroadCast
+```
+
+重点观察 `slotId=1`、`isUserSet=true` 以及主卡和默认 Data 的实际更新顺序。
+
+## 4.3 重构后：Target 组件差分测试
+
+测试文件：
+
+`cases/target/primary/c0_assignment_service_test.cpp`
+
+测试用例：
+
+`TargetPrimary.C0AssignmentServiceAlreadyPrimary`
+
+该用例复用 Legacy 使用的共同业务场景：
+
+```cpp
+TEST(TargetPrimary, C0AssignmentServiceAlreadyPrimary)
+{
+    Fixture f;
+
+    SimGuard::ExerciseC0Selection(
+        [&](int target) {
+            auto command = C0Command();
+            command.target.slot = SlotId {target};
+
+            const auto request =
+                f.service.StartPrimarySwitch(command);
+
+            EXPECT_EQ(request.epoch, RuntimeEpoch({8, 3}));
+            EXPECT_EQ(request.owner, RequestOwner::Assignment);
+            EXPECT_EQ(f.completion.results.size(), 1u);
+
+            return f.completion.results.empty()
+                ? -1
+                : f.completion.results.front();
+        },
+        [&](int target, const char *identity) {
+            const auto view =
+                f.service.ReadLegacyAssignment();
+
+            ASSERT_TRUE(view.lastPrimary.has_value());
+            ASSERT_TRUE(view.lastData.has_value());
+
+            EXPECT_EQ(view.lastPrimary->legacySlotId, target);
+            EXPECT_EQ(view.lastData->legacySlotId, target);
+
+            EXPECT_EQ(f.store.primaryIccid, identity);
+        },
+        [&] {
+            EXPECT_FALSE(
+                f.service.ReadLegacyAssignment()
+                    .primarySwitchInProgress);
+        },
+        [&](int target) {
+            EXPECT_EQ(f.output.notifications,
+                (std::vector<std::string> {
+                    "primary:" + std::to_string(target),
+                    "data:" + std::to_string(target) + ":1"
+                }));
+        });
+
+    EXPECT_EQ(f.radio.switches, 0u);
+
+    RecordProperty(
+        "scenario_id",
+        "SIM028-LEGACY-C0-DUAL-PRIMARY0");
+}
+```
+
+这里需要理解：
+
+- `Fixture` 提供受控的外部事实和效果记录。
+- `AssignmentService` 执行真实 Target 业务逻辑。
+- `AssignmentAggregate` 管理角色状态。
+- `PlanPrimarySwitch` 负责 C0 路径决策。
+- Recording Store、Output、Radio 等不负责业务决策，只记录实际调用及效果。
+
+该用例是 Legacy/Target 共同 Scenario 的 Target 组件测试入口。
+
+## 4.4 重构后：Target 正式模块入口测试
+
+这是开发人员进行断点调试时更推荐使用的用例。
+
+测试文件：
+
+`cases/target/primary/c0_topology_integration_test.cpp`
+
+测试用例：
+
+`AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry`
+
+关键代码：
+
+```cpp
+TEST(AF2Primary, LiveDualSimSetPrimaryThroughLegacyEntry)
+{
+    PrimaryFixture f;
+
+    ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
+
+    ASSERT_TRUE(f.live.module->ReadAccount({40}));
+    ASSERT_TRUE(f.live.module->ReadAccount({41}));
+
+    const auto binding =
+        f.live.module->FindBinding({1});
+
+    ASSERT_TRUE(binding);
+    EXPECT_EQ(binding->subscription.legacySimId, 41);
+
+    EXPECT_EQ(
+        f.live.module->SetPrimarySlotId(1, {7}),
+        OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+
+    EXPECT_EQ(
+        f.live.module->ReadAssignment().lastPrimary,
+        SlotId {1});
+
+    EXPECT_EQ(
+        f.live.module->ReadAssignment().lastData,
+        SlotId {1});
+
+    EXPECT_EQ(f.live.input.radio->commands, 0u);
+
+    EXPECT_EQ(
+        f.live.module->StopAcceptingAndDrain(),
+        SimModule::DrainResult::Drained);
+}
+```
+
+实际测试还会检查参数写入顺序、通知内容、账户变化通知以及对象销毁。
+
+### Target 正式入口调用链
+
+```text
+AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry
+                       |
+                 DiscoverBoth
+                       |
+             SimModule::SetPrimarySlotId
+                       |
+             LegacySimFacade
+                       |
+           StartLegacyPrimarySwitch
+                       |
+       AssignmentService::StartPrimarySwitch
+                       |
+             Account / Binding
+                       |
+            PlanPrimarySwitch
+                       |
+              C0 / AlreadyPrimary
+                       |
+       RunTrackedPrimaryParameters
+                       |
+        AssignmentStoreAdapter
+                       |
+          AssignmentAggregate
+                       |
+           AssignmentOutputPort
+                       |
+          LegacyCompletion
+                       |
+               返回结果
+```
+
+主要职责：
+
+| 模块 | 职责 |
+|---|---|
+| infrastructure/assembly | 正式 SimModule 对象装配及入口接纳 |
+| infrastructure/compatibility | 兼容原有 SetPrimarySlotId 调用契约 |
+| account | 提供账户、Binding、激活状态和 ICCID |
+| role_assignment | 进行主卡策略决策、角色准入及提交 |
+| device | 提供 Radio 观察和设备执行能力 |
+| infrastructure/request | 管理请求身份、执行步骤及完成责任 |
+
+C0 不需要发起 Radio 切换，但仍需要读取可信的 Radio 观察事实。
+
+### Target 断点
+
+建议依次设置：
+
+| 顺序 | 断点 |
+|---|---|
+| 1 | `SimModule::SetPrimarySlotId` |
+| 2 | `LegacySimFacade::SetPrimarySlotId` |
+| 3 | `AssignmentService::StartPrimarySwitch` |
+| 4 | `AssignmentService::RunTrackedPrimaryParameters` |
+| 5 | `AssignmentStoreAdapter::WriteC0Parameter` |
+| 6 | `LegacyCompletion::CompleteLegacyInt` |
+
+重点观察：
+
+- `BindingRef`：目标卡与账户之间的当前绑定。
+- `SubscriptionId`：目标账户身份。
+- `PrimaryTargetFacts`：主卡操作所需要的账户事实。
+- `RequestId`：当前业务请求身份。
+- `StepRef`：当前请求执行步骤。
+- `AssignmentView`：Primary/Data 最终角色投影。
+- `C0Receipt`：参数写入的原始操作及效果证据。
+
+这些对象不是要求 Legacy 也拥有相同的数据结构，而是帮助开发人员理解新架构如何管理原来由 Controller 集中处理的业务事实。
+
+## 4.5 三个测试的关系
+
+这一点非常重要。
+
+| 测试 | 用途 | 是否进入正式 Target SimModule |
+|---|---|---|
+| `RealSimPrimary.C0CoreToRealManagerAndController` | Legacy 真实业务路径 | 否 |
+| `TargetPrimary.C0AssignmentServiceAlreadyPrimary` | Target 组件业务路径，参与 Both 差分 | 否 |
+| `AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry` | Target 正式模块对象图和兼容入口 | 是 |
+
+当前共同 Scenario：
+
+`SIM028-LEGACY-C0-DUAL-PRIMARY0`
+
+在 `config/backend_capabilities.json` 中映射为：
+
+```text
+Legacy:
+RealSimPrimary.C0CoreToRealManagerAndController
+
+Target:
+TargetPrimary.C0AssignmentServiceAlreadyPrimary
+```
+
+因此：
+
+**Both 执行的是共同业务契约的差分，而不是直接执行上述 Target 正式模块入口测试。**
+
+正式模块入口测试需要另外运行，用于验证真实 Target 对象图和完整入口调用链。
+
+这是测试工程有意区分的两个测试层次，不应该为了让 Both 运行而将两个 Target 用例重复建设成两套 Scenario。
+
+---
+
+# 5. 如何新增测试用例
+
+## 5.1 新增用例之前先做什么
+
+不要直接新建测试文件。
+
+首先检查现有工程中是否已经存在：
+
+1. 相同业务功能的 Legacy 测试；
+2. 对应的 Target 测试；
+3. 可复用的 shared Scenario；
+4. 对应的稳定 Scenario ID；
+5. 是否已经存在正式入口或架构专项测试。
+
+重点查看：
+
+```text
+cases/
+cases/shared/
+cases/target/
+config/backend_capabilities.json
+```
+
+如果现有测试已经覆盖目标行为，应优先补充原测试，而不是新建一套相同的 Fixture 和执行框架。
+
+## 5.2 普通业务测试新增方法
+
+例如新增一个普通 SIM 业务测试。
+
+在已有业务测试文件中增加：
+
+```cpp
+#include "sim_test.h"
+
+using namespace SimGuard;
+
+TEST_F(SimTest, MyNewBusinessCase)
+{
+    auto card = AddCard(
+        "A",
+        CardKind::Usim,
+        State::Ready);
+
+    Start();
+
+    EXPECT_EQ(ReadCardState(card), State::Ready);
+}
+```
+
+开发人员主要完成三个步骤：
+
+**第一步：准备测试环境**
+
+使用 `AddCard()` 等接口准备需要的卡和业务状态。
+
+**第二步：执行业务操作**
+
+调用 `SelectPrimary()`、`UnlockPin()` 等公开测试接口。
+
+**第三步：检查结果**
+
+使用 `EXPECT_EQ()`、`EXPECT_TRUE()` 等 GTest 断言检查业务行为。
+
+不要在普通业务用例中直接操作 Host 线程、内部队列、RIL Mock 或生产对象的私有成员。
+
+## 5.3 新增跨后端业务用例
+
+如果一个业务功能需要在 Legacy 和 Target 上验证，推荐按以下方式组织：
+
+```text
+cases/
+    shared/
+        my_business_scenario.h
+
+    my_business_test.cpp
+
+    target/
+        my_business/
+            my_business_integration_test.cpp
+```
+
+其中：
+
+- shared：定义共同业务场景。
+- Legacy 测试：调用原有生产实现。
+- Target 测试：调用重构后的业务实现。
+- Target Integration：验证正式模块入口和对象图。
+
+共同场景应该使用通用参数和回调，不应该依赖 Legacy 或 Target 的内部类。
+
+例如：
+
+```cpp
+template<class Execute, class Verify>
+void ExerciseMyBusiness(
+    Execute execute,
+    Verify verify)
+{
+    EXPECT_EQ(execute(), ExpectedResult);
+    verify();
+}
+```
+
+Legacy 和 Target 分别传入自己的执行接口和检查接口。
+
+## 5.4 新增 Target 专项用例
+
+如果测试目标是验证正式 Target 模块，应放在：
+
+`cases/target/`
+
+例如：
+
+- 正式 SimModule 入口；
+- Account 和 Binding 的组合；
+- Role Assignment 和 Data 写权冲突；
+- Radio 异步回包；
+- Stop/Drain；
+- 请求晚到结果处理。
+
+这类测试允许使用相应的 Target 专项 Fixture。
+
+但要注意：Target 专项测试不能直接替代普通业务用例，也不能为了测试方便而改变生产对象的职责边界。
+
+## 5.5 需要精确控制协议过程时
+
+例如 Primary B/C1 测试需要验证：
+
+- 请求是否发出；
+- 是否收到正确的响应；
+- 旧 Session 是否被拒绝；
+- 超时后迟到响应是否被拒绝；
+- 重试次数是否正确。
+
+此时使用：
+
+`sim_protocol_test.h`
+
+而不是在普通业务测试中自行编写线程、Future、Sleep 和 Mock RIL。
+
+测试应该使用确定性的协议控制，避免依赖不稳定的时间等待。
+
+## 5.6 新增测试文件是否需要修改 GN
+
+普通业务测试源文件：
+
+- 放入现有测试目录；
+- 使用已有测试接口；
+- 运行统一 Host 构建入口；
+- 构建工具自动发现新增测试源文件并更新 Host 源清单。
+
+通常不需要手动修改测试注册表或新增一套 GN 测试目标。
+
+但是要区分两种情况：
+
+| 修改内容 | 处理方式 |
+|---|---|
+| 新增测试 CPP | 使用现有统一构建入口自动发现 |
+| 新增 Target 生产 CPP | 必须登记所属逻辑 GN Owner，并按生产 Host 接入要求维护 Target 生产源清单 |
+
+不要把测试源自动发现机制理解为生产源码也不需要登记架构归属。
+
+## 5.7 新增 Both 差分场景
+
+当 Legacy 和 Target 两边都具有对应的真实测试，并且共同业务契约已经明确时，才考虑新增 Scenario ID。
+
+需要维护：
+
+| 文件 | 职责 |
+|---|---|
+| `config/backend_capabilities.json` | Scenario ID 与两个后端 GTest 的映射 |
+| `cases/data/primary_inputs.json` | 冻结输入及前置条件 |
+| `cases/data/primary_golden.json` | Legacy 历史行为 Golden |
+| `cases/internal/primary_expectations.py` | Oracle 及业务结果归一化 |
+| `scripts/compare_backends.py` | 实际结果差分 |
+
+不要为了让测试通过而直接修改 Golden。
+
+如果 Target 的新行为与 Legacy 不同，首先判断是：
+
+- Target 实现缺陷；
+- Legacy 历史行为；
+- 已批准的兼容行为差异；
+- 尚未确认的业务决策。
+
+已经批准的 CD-01/CD-02/CD-03 等兼容决策必须独立遵循，不允许通过修改共同 Oracle 隐藏差异。
+
+---
+
+# 6. 如何运行测试用例
+
+## 6.1 环境准备
+
+建议使用 Windows + WSL2 Ubuntu 环境。
+
+从 WSL 进入仓库：
+
+```bash
+cd /mnt/e/github/multisim
+
+TEST=telephony_core_service/services/multisim/test
+```
+
+测试环境需要：
+
+- Python 3；
+- Clang/LLVM；
+- GN/Ninja；
+- GoogleTest；
+- 固定版本的其他 Host 依赖。
+
+具体依赖以：
+
+`test/framework/internal/host/configs/dependency_lock.json`
+
+为准。
+
+建议将构建输出放在 WSL Linux 文件系统，减少 Windows 挂载目录的构建和调试开销。
+
+## 6.2 构建测试程序
+
+首次使用或切换代码后：
+
+```bash
+python3 -B "$TEST/scripts/test.py" build \
+    --backend both \
+    --out /tmp/sim-dev
+```
+
+分别准备 Legacy 和 Target 的 Host 测试程序。
+
+注意：两套程序是独立的，不会将 Legacy 代码链接进 Target 生产测试库。
+
+## 6.3 查询测试用例
+
+查询 Legacy：
+
+```bash
+python3 -B "$TEST/scripts/test.py" list \
+    --backend legacy \
+    --filter RealSimPrimary.C0CoreToRealManagerAndController
+```
+
+查询 Target：
+
+```bash
+python3 -B "$TEST/scripts/test.py" list \
+    --backend target \
+    --filter AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry
+```
+
+开发人员应优先使用完整的 GTest 名称，避免一次执行大量无关用例。
+
+## 6.4 运行 Legacy 用例
+
+以重构前的 SetPrimarySlotId 为例：
+
+```bash
+python3 -B "$TEST/scripts/test.py" run \
+    --backend legacy \
+    --init-model dual-active-primary0 \
+    --filter RealSimPrimary.C0CoreToRealManagerAndController \
+    --out /tmp/sim-primary-legacy
+```
+
+该用例进入 Legacy 的真实生产调用链。
+
+## 6.5 运行 Target 正式入口用例
+
+```bash
+python3 -B "$TEST/scripts/test.py" run \
+    --backend target \
+    --filter AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry \
+    --out /tmp/sim-primary-target
+```
+
+该用例进入正式 Target SimModule 对象图。
+
+它使用自己的 `PrimaryFixture` 完成双卡发现和账户绑定，不依赖 Legacy 初始化模型。
+
+## 6.6 运行 Both 差分用例
+
+```bash
+python3 -B "$TEST/scripts/test.py" run \
+    --backend both \
+    --filter SIM028-LEGACY-C0-DUAL-PRIMARY0 \
+    --out /tmp/sim-primary-both
+```
+
+这个命令会：
+
+1. 根据 Scenario ID 查找 Legacy GTest；
+2. 查找 Target 对应 GTest；
+3. 分别构建和运行两个后端；
+4. 采集实际业务观察结果；
+5. 执行共同 Oracle；
+6. 比较两个后端的业务结果。
+
+最终需要关注：
+
+- Legacy 是否 PASS；
+- Target 是否 PASS；
+- Oracle 是否 PASS；
+- Legacy/Target 是否存在差异；
+- Overall 是否 PASS。
+
+**两边都 PASS 不代表差分一定 PASS。**
+
+## 6.7 查看执行结果
+
+每次执行会产生独立报告目录。
+
+重点查看：
+
+```text
+result.json
+```
+
+以及对应的：
+
+- GTest XML；
+- 测试日志；
+- 构建日志；
+- ELF 身份；
+- 退出码；
+- 执行耗时；
+- 差分结果。
+
+常见结果：
+
+| 状态 | 含义 |
+|---|---|
+| PASS | 测试实际执行并通过 |
+| FAIL | 测试执行失败或断言不满足 |
+| BLOCKED | 缺少执行条件或后端能力 |
+| UNSUPPORTED | 当前场景不支持 |
+
+不能将 BLOCKED 当成 PASS。
+
+---
+
+# 7. 如何调试测试用例
+
+测试运行只能告诉开发人员结果是否正确，断点调试才能帮助开发人员理解代码执行过程。
+
+本工程支持两种方式：
+
+1. VS Code Remote-WSL 图形化断点调试；
+2. LLDB 命令行断点调试。
+
+## 7.1 VS Code 环境准备
+
+在 VS Code 中使用：
+
+`WSL: Reopen Folder in WSL`
+
+在 WSL 扩展环境中安装：
+
+- TestMate C++；
+- CodeLLDB；
+- clangd。
+
+第一次使用时：
+
+```text
+Tasks: Run Task
+    |
+Prepare Testing Panel
+```
+
+该任务负责准备 Legacy 和 Target 的测试程序及源码定位。
+
+## 7.2 在 Testing 面板中运行
+
+1. 打开测试 CPP 文件。
+2. 打开左侧 Testing 面板。
+3. 找到对应的测试用例。
+4. 点击 Run。
+
+例如打开：
+
+`cases/primary_test.cpp`
+
+找到：
+
+`RealSimPrimary.C0CoreToRealManagerAndController`
+
+点击 Run 即可执行。
+
+如果增加或修改了测试用例，先构建对应程序，再刷新 Testing 面板。
+
+## 7.3 在 Testing 面板中断点调试
+
+1. 打开测试用例对应的生产 CPP 文件。
+2. 在目标函数入口设置断点。
+3. 在 Testing 面板找到对应 GTest。
+4. 点击 Debug Test。
+5. 查看 Call Stack 和 Variables。
+6. 使用 Step Into、Step Over、Continue 逐步执行。
+
+注意：测试文件中的断点只能帮助理解测试准备和业务调用，真正理解业务实现，应将断点设置在生产代码中。
+
+## 7.4 Legacy 断点调试
+
+以：
+
+`RealSimPrimary.C0CoreToRealManagerAndController`
+
+为例。
+
+推荐断点：
+
+```text
+CoreServiceSim::SetPrimarySlotId
+
+SimManager::SetPrimarySlotId
+
+MultiSimController::SetPrimarySlotId
+```
+
+Legacy 主卡测试使用原有生产调用链。
+
+需要特别注意：
+
+真实断点文件必须是：
+
+`services/core/src/core_service_sim.cpp`
+
+不能误将：
+
+`test/framework/internal/host/g2a_reference/core_service_sim.cpp`
+
+当作真实 Legacy 生产实现。
+
+后者是独立 G2a 查询参考实现，不属于 Legacy C0 正式调用路径。
+
+如果需要在 GUI 中复现双激活场景，应使用：
+
+`SIM Legacy C0 (dual active)`
+
+运行配置。
+
+## 7.5 Target 断点调试
+
+以：
+
+`AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry`
+
+为例。
+
+第一个断点：
+
+```cpp
+int32_t SimModule::SetPrimarySlotId(
+    int32_t slot,
+    LegacyCallerRef caller)
+```
+
+源文件：
+
+`infrastructure/assembly/sim_module_factory.cpp`
+
+然后依次进入：
+
+```text
+LegacySimFacade::SetPrimarySlotId
+
+AssignmentService::StartPrimarySwitch
+
+AssignmentService::RunTrackedPrimaryParameters
+
+AssignmentStoreAdapter::WriteC0Parameter
+
+LegacyCompletion::CompleteLegacyInt
+```
+
+重点观察：
+
+| 观察对象 | 关注内容 |
+|---|---|
+| SimModule | 原始入口参数、调用准入 |
+| BindingRef | 当前账户与槽位绑定 |
+| PrimaryTargetFacts | 当前账户和卡资格 |
+| RequestId | 请求归属 |
+| StepRef | 请求执行步骤 |
+| PrimarySwitchPlan | C0 决策结果 |
+| AssignmentAggregate | Primary/Data 业务状态 |
+| C0Receipt | 参数操作及证据 |
+| LegacyCompletion | 原同步结果交付 |
+
+## 7.6 LLDB 命令行断点调试
+
+### Legacy
+
+```bash
+python3 -B "$TEST/scripts/test.py" debug \
+    --backend legacy \
+    --init-model dual-active-primary0 \
+    --filter RealSimPrimary.C0CoreToRealManagerAndController \
+    --out /tmp/sim-primary-legacy \
+    --breakpoint 'OHOS::Telephony::CoreServiceSim::SetPrimarySlotId'
+```
+
+### Target
+
+```bash
+python3 -B "$TEST/scripts/test.py" debug \
+    --backend target \
+    --debug-build \
+    --filter AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry \
+    --out /tmp/sim-primary-target-debug \
+    --breakpoint 'OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId'
+```
+
+Target 的 `--debug-build` 会采用独立的无优化、带调试信息且不使用 LTO 的构建。
+
+Legacy 使用普通 Verify 构建，其 ELF 已保留 DWARF；不要给 Legacy 使用 Target 专用的 `--debug-build`。
+
+需要明确：
+
+- `test.py debug` 是自动化 LLDB 断点验证，会记录首次命中、调用栈并继续执行。
+- VS Code 的 Debug Test 才是日常交互式单步调试方式。
+
+---
+
+# 8. 如何理解测试结果和证据
+
+## 8.1 不要把测试通过等同于产品通过
+
+以 SetPrimarySlotId 为例：
+
+| 验证内容 | Legacy Host | Target Host 正式入口 | 产品环境 |
+|---|---|---|---|
+| 真实业务代码执行 | 是 | 是 | 是 |
+| 原业务入口调用 | 是 | Target 兼容入口 | 需要原生接线 |
+| Account/Binding | Legacy 对应实现 | 正式 Target 对象 | 产品真实环境 |
+| 参数持久化 | 受控 Host 边界 | 受控 Host 边界 | 真实系统参数 |
+| Provider | 受控边界 | 受控边界 | 真实 Provider |
+| RIL/HDI | 受控边界 | 受控 Radio 端口 | 真实设备 |
+| SA/IPC | 不等同完整产品 IPC | 不等同完整产品 IPC | 需要原生验证 |
+
+## 8.2 哪些测试结果应该关注
+
+普通业务开发：
+
+- 指定用例 PASS；
+- 必要的相关回归 PASS；
+- 没有意外修改历史 Golden。
+
+涉及 Legacy/Target 行为一致性：
+
+- Both PASS；
+- Oracle PASS；
+- 差分 PASS。
+
+涉及 Target 架构：
+
+- 正式对象图测试 PASS；
+- Account/Binding 等业务事实正确；
+- 角色写权和模块职责符合架构约束；
+- Stop/Drain 和异步请求责任正确；
+- 必要的 ASan/TSan 和架构检查通过。
+
+涉及产品接入：
+
+- 原生 GN 构建；
+- SA/IPC；
+- Provider；
+- RIL/HDI；
+- 真实设备及产品系统测试。
+
+各类证据应分别记录，不允许将某一级测试结果提升为另一级验收结论。
+
+---
+
+# 9. 开发人员日常工作流程
+
+推荐所有普通业务开发按照以下流程开展。
+
+```text
+             领取业务开发任务
+                    |
+                    v
+             查找现有测试用例
+                    |
+                    v
+           确认 Legacy / Target
+                    |
+                    v
+              编写测试用例
+                    |
+                    v
+           复用 sim_test.h 接口
+                    |
+                    v
+              构建测试程序
+                    |
+                    v
+               运行单例
+                    |
+                    v
+              生产代码断点
+                    |
+                    v
+           分析数据流和业务结果
+                    |
+                    v
+          Legacy / Target / Both
+                    |
+                    v
+               回归验证
+                    |
+                    v
+             提交代码和证据
+```
+
+## 9.1 普通缺陷修改
+
+建议：
+
+1. 先找到已有失败用例；
+2. 如果没有，则增加对应业务测试；
+3. 使用生产断点定位根因；
+4. 修复生产代码；
+5. 重新运行单例；
+6. 运行相关回归；
+7. 如果涉及共同业务行为，再执行 Both。
+
+## 9.2 新业务特性开发
+
+建议：
+
+1. 确认新业务的架构 Owner；
+2. 明确业务输入、输出和异常行为；
+3. 先确认是否存在可复用的测试场景；
+4. 设计必要的共同业务契约；
+5. 编写 Legacy/Target 对应测试；
+6. 增加 Target 正式对象图测试（需要时）；
+7. 执行测试和调试；
+8. 根据实际支持能力增加 Both 场景；
+9. 完成架构和回归验证。
+
+## 9.3 开发完成检查表
+
+- [ ] 优先复用了已有测试文件和 Fixture。
+- [ ] 普通业务测试只使用公开测试接口。
+- [ ] 没有重复创建测试框架或 Host 执行程序。
+- [ ] 新增 Target 测试源能够被自动发现。
+- [ ] 如果存在共同业务场景，Legacy 和 Target 使用一致的业务契约。
+- [ ] Both 场景使用稳定 Scenario ID。
+- [ ] 没有未经批准修改历史 Golden。
+- [ ] 单例运行通过。
+- [ ] 相关回归通过。
+- [ ] 必要的生产代码断点已经验证。
+- [ ] 没有将 Host 结果误报为产品设备验收。
+
+---
+
+# 10. 参考资料和入口
+
+以下文档是开发人员日常查阅测试工程的主要入口：
+
+| 文档 | 主要内容 |
+|---|---|
+| `services/multisim/test/README.md` | 测试工程入口、命令及开发方法 |
+| `services/multisim/test/cases/README.md` | 测试用例组织及新增规则 |
+| `services/multisim/test/docs/Host_Usage.md` | WSL、VS Code、Testing 面板和断点调试 |
+| `services/multisim/test/docs/Backend_Architecture.md` | Legacy/Target/Both 测试架构 |
+| `docs/SetPrimarySlotId_系统测试用例设计说明书_v6.0.md` | SetPrimarySlotId 业务测试设计、Scenario、Oracle 和产品门禁 |
+| `docs/SIM_Architecture_Quick_Guide.md` | SIM 重构后的架构快速理解 |
+
+代码入口：
+
+- [SIM 测试工程](../services/multisim/test/)
+- [Legacy 主卡测试](../services/multisim/test/cases/primary_test.cpp)
+- [Target C0 组件测试](../services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp)
+- [Target 正式主卡入口测试](../services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp)
+- [双后端能力矩阵](../services/multisim/test/config/backend_capabilities.json)
+- [统一测试入口](../services/multisim/test/scripts/test.py)
+
+---
+
+# 11. 总结
+
+SIM 重构测试工程的核心价值，不是增加了多少测试代码，而是建立了一套能够伴随业务持续演进的验证机制。
+
+开发人员应掌握三个基本方法：
+
+**第一，使用统一测试接口开发业务用例。**
+
+普通业务测试不需要了解 Host 内部实现，不需要重复搭建模拟平台。
+
+**第二，使用 Legacy/Target/Both 理解和验证重构前后的业务行为。**
+
+Legacy 保留历史业务基线，Target 验证新架构实现，Both 验证共同业务契约。
+
+**第三，通过正式生产代码断点理解业务数据流转。**
+
+测试不仅用于判断功能是否正确，还应该帮助开发人员理解业务职责、模块协作、数据归属和异步执行过程。
+
+最终希望达到的效果是：
+
+> 开发人员能够通过一套统一的测试工程，完成新业务开发、缺陷定位、重构验证和架构学习，而不需要每次开发都重新建设测试框架。
