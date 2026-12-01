@@ -8,12 +8,14 @@
 
 | 基线 | SHA / 结论 |
 | --- | --- |
-| 当前 `origin/main` HEAD | `9a20f41335cd5668f4514724d9bb5929eaae326d`；本轮只完成文档核查，未重跑全量 Host 测试 |
+| Round 1.1 文档核验输入基线 | `50aed35be0bb00ab99a148a2ae696136e74ece49`；本轮开始时 `HEAD == origin/main`，本轮不重跑全量 Host 测试 |
+| Round 1 Developer Onboarding Parent | `9a20f41335cd5668f4514724d9bb5929eaae326d`；历史上是首轮优化提交 `50aed35b` 的 Parent |
 | 最近正式 Architecture Ready 候选 | `c2480eb29b18ec8a214096f9ad120f80e2715a4d`；是当前 main 的祖先，下面结果只属于该候选 |
 | 独立 Legacy 入口审查输入 | `bab197e9573ef9ce9c7c81faf33746b0b4ecf273` |
 
-当前 HEAD 与正式候选并不是同一 SHA。候选证据可以保留和引用，但不能描述为
-当前 HEAD 刚刚执行通过；开发变更需根据实际影响范围重新执行适用测试。
+输入基线、正式候选和历史审查输入用途不同，不能互相替代。Round 1.1
+提交后的新 SHA 不在文档核验开始时预先写入。候选证据可以保留和引用，但不能
+描述为输入基线刚刚执行通过；开发变更需根据实际影响范围重新执行适用测试。
 
 | 维度 | 当前状态 |
 | --- | --- |
@@ -40,8 +42,12 @@ Provider、RIL/HDI、Core/SA/IPC、真实设备、eSIM/vSIM、SO/ABI/CFI、生�
   已进入兼容回归。
 - Legacy/Target 双后端、共享 Scenario、精确 Oracle、架构/GN/迁移护栏、
   ASan/TSan 适用样板、VS Code/LLDB 调试链路已建立。
-- CLI/LLDB、编辑器发现与 Legacy Primary 证据加固专项完成；Windows Testing
-  面板实际 GUI 操作仍为 `GUI_NOT_RUN`，不得从自动化调试推定 GUI PASS。
+- CLI/LLDB、编辑器发现与 Legacy Primary 证据加固专项完成。原始自动化采集
+  保留当时的 `GUI_NOT_RUN`；后续指定场景
+  `RealSimPrimary.C0CoreToRealManagerAndController` 的 Windows VS Code
+  Testing 面板 Debug Test 为 `GUI_MANUAL_VALIDATION = PASS`，来源为
+  `ARCHITECTURE_OWNER_MANUAL_CONFIRMATION`。该结论只覆盖这一 Legacy C0
+  场景，不证明全部 Legacy/Target GUI、产品设备或 HIL 通过。
 - 五组一级目录 `account`、`role_assignment`、`card`、`device`、
   `infrastructure` 及源码/测试导航已固定。
 

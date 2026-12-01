@@ -913,8 +913,13 @@ python3 -B "$TEST/scripts/test.py" debug --backend target --debug-build \
 
 建议使用 WSL Linux 文件系统中的独立构建输出，避免 Windows `/mnt/` 的文件系统开销。断点必须落在真实 production CompileUnit，不能落入 `g2a_reference` 或旧源码副本。新增/改名用例后增量构建所属后端再刷新 Testing。
 
-当前 M9 归档确认 CLI/LLDB 和源码 CompileUnit 定位；Windows Testing 面板的
-实际 GUI 操作仍是 `GUI_NOT_RUN`，其他 GUI 及产品路径不得外推。参考
+原始 GUI 自动化采集记录当时的 `GUI_NOT_RUN` 保持不变。后续工程关闭阶段，
+`RealSimPrimary.C0CoreToRealManagerAndController` 的 Windows VS Code
+Testing 面板 Debug Test 为 `GUI_MANUAL_VALIDATION = PASS`，由架构负责人
+人工确认：
+`GUI_VALIDATION_SOURCE = ARCHITECTURE_OWNER_MANUAL_CONFIRMATION`。该结果只覆盖
+指定 Legacy C0 断点场景，不是 Copilot 自动化执行，也不证明其他 GUI 测试、
+产品设备或 HIL 通过。参考
 [Host 使用说明](../services/multisim/test/docs/Host_Usage.md) 和
 [M3 主卡调试（历史专项）](reference_archive/test_engineering/af2/M3_Primary_Debug.md)；
 后者使用其注明基线，不作当前全量验收依据。

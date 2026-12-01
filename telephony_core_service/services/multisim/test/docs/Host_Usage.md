@@ -18,6 +18,14 @@ Prepare 会自动过滤该重复源码的 clangd 索引，并用 LLDB 核对真�
 CompileUnit 和生产源码行。首次 GUI 调试若仍显示旧源码，可关闭旧编辑器
 标签后按真实路径重新打开并刷新 Testing。
 
+该 Legacy C0 场景已有后续人工验收：
+`RealSimPrimary.C0CoreToRealManagerAndController` 通过 Windows VS Code
+Testing 面板 Debug Test，断点命中 Core → Manager → Controller 调用链。
+`GUI_MANUAL_VALIDATION = PASS`，来源为
+`ARCHITECTURE_OWNER_MANUAL_CONFIRMATION`。原始自动化采集记录仍保留
+当时的 `GUI_NOT_RUN`。此确认仅覆盖指定 C0 场景，不是 Copilot GUI
+自动化结果，也不证明其他 GUI、产品设备或 HIL。
+
 日常 Target 开发优先把输出放在 WSL ext4，使用 `--debug-build`；它独立编译
 `-O0 -g`、无 LTO 的产物，修改生产 CPP 后只重建该 Target ELF。VS Code
 Target 目录固定为 `${HOME}/.cache/multisim/host/debug/build`；Run 与
@@ -231,5 +239,6 @@ python3 -B "$TEST/scripts/test.py" run --backend target --debug-build --out "$SI
 未增删源码时保留 GN 清单的时间戳。七个逻辑 GN 专属单元及其当前职责见
 [归档检查](../scripts/host_build_contract.py)。
 
-受控 Host 卡端口提供路由及版本、原回包、等待结束和资源复用证据。实际 Windows Remote WSL GUI 为
-GUI_NOT_RUN。产品原生设备供证继续独立进行。
+受控 Host 卡端口提供路由及版本、原回包、等待结束和资源复用证据。这里的
+卡安全、ICCID 和独立 EF GUI 场景仍为 `GUI_NOT_RUN`，不受已确认的 Legacy C0
+单场景人工验收影响。产品原生设备供证继续独立进行。

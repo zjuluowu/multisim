@@ -18,7 +18,7 @@ Architecture Ready**，但未完成产品接入、生产写权切换、SO/SA/IPC
 源码导航从
 [`services/multisim/README.md`](../services/multisim/README.md) 进入；
 Primary 和 Account 的文件级阅读路径见
-[开发指导](SIM_Development_Guide.md#源码阅读路径)。
+[开发指导](SIM_Development_Guide.md#source-navigation)。
 部件范围内的长期约束见
 [`telephony_core_service/AGENTS.md`](../AGENTS.md)。
 

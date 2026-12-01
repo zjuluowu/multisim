@@ -17,6 +17,8 @@
 需要定位旧入口、SIM-001～062 或 WU-01～09 时，查
 [功能迁移设计](reference_archive/migration/SIM_Architecture_Refactor_Design.md)。
 
+<a id="source-navigation"></a>
+
 ## 2. 源码阅读路径
 
 ### 2.1 Primary
@@ -25,7 +27,7 @@
 | --- | --- | --- |
 | Legacy 对外入口 | `interfaces/innerkits/include/i_core_service.h`；`frameworks/native/src/core_service_proxy.cpp`；`services/core/src/core_service_stub.cpp`；`services/core/src/core_service.cpp` 的 `CoreService::SetPrimarySlotId`；`services/core/src/core_service_sim.cpp` 的 `CoreServiceSim::SetPrimarySlotId` | 公开/IPC 入口保持旧签名，Stub/Proxy 进入 Core SIM 后转交 Legacy Manager |
 | Legacy 业务入口 | `services/sim/src/sim_manager.cpp` 的 `SimManager::SetPrimarySlotId`；`services/sim/src/multi_sim_controller.cpp` 的 `MultiSimController::SetPrimarySlotId` | 保持现生产输入、错误、计划、重试和通知行为 |
-| Target 兼容入口 | `services/multisim/infrastructure/compatibility/api/legacy_sim_facade.*` 的 `LegacySimFacade::SetPrimarySlotId`；由 `infrastructure/assembly/sim_module_factory.cpp` 的 `SimModule::SetPrimarySlotId` 调用 | 解释旧槽位、调用者、结果和等待；不拥有角色事实 |
+| Target 兼容入口 | `LegacySimFacade::SetPrimarySlotId` 在 `services/multisim/infrastructure/compatibility/api/legacy_sim_facade.h` 声明、`legacy_primary_entry.cpp` 实现；`SimModule::SetPrimarySlotId` 在 `infrastructure/assembly/sim_module.h` 声明、`sim_module_factory.cpp` 实现并调用前者 | 兼容层解释旧槽位、调用者、结果和等待；装配层接纳模块调用并转交，不拥有角色事实 |
 | Target 角色服务 | `role_assignment/assignment_service.*` 的 `AssignmentService::StartPrimarySwitch`、`AcceptRadioStep`、`AcceptPrimarySwitchTimeout` | 固定原请求，组织 Primary 业务步骤、参数、重试和完成 |
 | 计划和状态 | `role_assignment/primary/primary_switch_plan.*` 的 `PlanPrimarySwitch`；`assignment_aggregate.*` 的 `AdmitTransitionWithRoleWriteSet`、`AcceptTransitionPhase` | 选择 C0/B/C1 路径并维护唯一角色转换状态 |
 | Store 与 Port | `assignment_store.h`、`assignment_store_adapter.*`、`primary/primary_topology_port.h`、`primary/radio_execution_port.h` | Account/持久化/Radio 通过窄端口进入业务，不直接暴露具体实现 |
@@ -41,7 +43,7 @@
 | Binding 事实 | `account/binding_index.*` 的 `Find`、`StillMatches`、`PublishBinding`、`RemoveBinding` | 保存槽位到当前账户绑定及代次，拒绝旧绑定 |
 | Store 契约 | `account/account_store.h` 的 `AccountStore::LoadAccounts`、`MatchAccountByIccid`、`WriteDiscoveredAccount` | Account Owner 的持久化、查询和回执窄端口 |
 | Store 适配 | `account/account_store_adapter.*` 的 `AccountStoreAdapter` | 将 Store 契约连接到 Legacy Store/受控 Provider，不成为第二业务 Owner |
-| 对象图入口 | `infrastructure/assembly/sim_module.*` 的 `SimModule::ReadAccount`、`ReloadAccounts` | 提供正式 Target Host 对象图上的账户读取和 Reload 入口 |
+| 对象图入口 | `SimModule::ReadAccount`、`SimModule::ReloadAccounts` 在 `infrastructure/assembly/sim_module.h` 声明，两个实现均位于 `infrastructure/assembly/sim_module_factory.cpp` | 提供正式 Target Host 对象图上的账户读取和 Reload 入口，实际委托给 `TopologyService` |
 | 测试 | `test/cases/target/primary/c0_topology_integration_test.cpp`，含 `TargetTopologyIntegration`、`AF2Discovery`、账户资料/Reload 用例 | 覆盖现有账户发现、Binding、稀疏 ID、资料、号码和 Reload 行为 |
 
 这两条路径只描述当前代码，不表示其中每项能力都已完成产品接入。

@@ -120,8 +120,11 @@ python3 -B "$TEST/scripts/test.py" all --backend legacy --ci
 Testing 面板首次准备使用 `test.py editor`（VS Code 任务 `Prepare Testing Panel`）；源码定位及断点操作见[Host 使用说明](docs/Host_Usage.md#testing-面板源码定位和断点)。
 
 CLI `debug` 是自动化 LLDB 断点验证；VS Code Testing 面板的 Debug Test 是
-交互式单步调试。当前证据验证了 CLI/LLDB 和 CompileUnit 定位，Windows
-Testing 面板实际 GUI 操作仍是 `GUI_NOT_RUN`，不能从 CLI 成功推定 GUI 已通过。
+交互式单步调试。原始自动化采集仍登记 `GUI_NOT_RUN`。后续指定 Legacy C0
+场景 `RealSimPrimary.C0CoreToRealManagerAndController` 的 Windows Testing
+面板 Debug Test 已由架构负责人人工确认 `GUI_MANUAL_VALIDATION = PASS`，
+来源为 `ARCHITECTURE_OWNER_MANUAL_CONFIRMATION`。该确认不覆盖其他
+Legacy/Target GUI、产品设备或 HIL，不能由 CLI 成功或单场景确认扩大结论。
 
 ## 在独立工作区开发
 
@@ -146,8 +149,9 @@ python3 -B "$TEST/scripts/run_architecture.py" --with-gn --migration --output /t
 
 VS Code Remote WSL 的人工验证顺序为打开当前 worktree，执行 Prepare Testing Panel，
 用 `@doc` 定位测试，分别 Run 与 Debug 并确认生产断点命中。增加或修改用例后运行相应
-增量任务，刷新 Testing 面板，核对新用例源码位置。本批自动化枚举和 LLDB 已实测，GUI
-操作尚未执行。
+增量任务，刷新 Testing 面板，核对新用例源码位置。自动化枚举和 LLDB 已实测；
+GUI 人工验收目前只确认上述指定 Legacy C0 Debug Test，其他 GUI 场景仍分别
+保持各自状态，不因该确认而改写。
 
 Legacy 的全业务 Host 调试使用 Verify ELF 携带的 DWARF。独立工作区实测无 LTO 的 Legacy
 全闭包会保留部分只在真实产品中定义的符号，如 Parcel、OS Account、TelProfileUtil 和 Registry。
