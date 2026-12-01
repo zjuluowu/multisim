@@ -8,9 +8,10 @@ Provider/RIL/HDI/设备已验收或 WU 写权已经转移。正式产品写权�
 
 继承 [AD-01～AD-04](../architecture/SIM_Target_Architecture_Design_v1.2.md#architecture-ready-decisions)
 及 [CD-01～CD-04](../architecture/AF2_Compatibility_Decisions_Approved_20261126.md)。
-当前验收结论、源码证据和运行结果分别见
+当前任务和阻塞见[执行状态](../../SIM_Refactor_Execution_State.md#current-status)。
+M9 门禁、阶段实施和运行结果见
 [验收记录](../milestones/AF2_M9_Developer_Handoff_Acceptance_Report.md)、
-[唯一执行状态](../execution/SIM_Refactor_Execution_History_20261130.md#af2-m9-status)和
+[执行历史](../execution/SIM_Refactor_Execution_History_20261130.md#af2-m9-status)和
 [最终候选证据](../../../services/multisim/test/docs/evidence/af2_m9_architecture_ready_20261130/README.md)。
 
 ## 1. 已稳定的架构基础
@@ -51,7 +52,7 @@ Provider/RIL/HDI/设备已验收或 WU 写权已经转移。正式产品写权�
 | Account Reload | `TopologyService` / Store adapter | Current/Historical 独立视图、原账户 ID 与字段隔离 | `AF2Reload.FreshAccountReloadKeepsViewsIndependent` |
 
 开发时从
-`telephony_core_service/services/multisim/test/README.md` 选择入口。精确用例支持
+[测试工程入口](../../../services/multisim/test/README.md)选择命令。精确用例支持
 `test.py list/run/debug`；VS Code 使用现有 Prepare Testing Panel、生产源码定位和
 LLDB。共同场景优先放在 `cases/shared/`；Target 机制专项放在 `cases/target/`。
 
@@ -86,13 +87,13 @@ LLDB。共同场景优先放在 `cases/shared/`；Target 机制专项放在 `cas
 | P2.4 | C | 字符/号码/PLMN/TLV codec；`card/records/codec/` | 现有 codec 样板 | 800 / 6 |
 | P2.5 | C | 透明/线性 EF I/O；`card/records/files/` | ICCID、资源、LoadSession | 1,450 / 8 |
 | P2.6 | C | Records、Refresh、IMSI/SPN/GID/MSISDN；`card/records/` | EF、LoadSession、字段刷新 | 1,560 / 13 |
-| P2.7 | C+H | runtime 接缝随消费者迁出 | P2.1～P2.6 | -620 / 0 |
+| P2.7 | C+H | 逐个迁移消费者，清理已无调用的 runtime 接缝 | P2.1～P2.6 | -620 / 0 |
 | P3.1 | D | 激活/停用/卫星；`account/activation/` | T active、P2.1/P2.2 | 650 / 15 |
 | P3.2 | D | 写集、建行、重载并发；`role_assignment/` | M9 A/T | 50 / 6 |
 | P3.3 | D | B/C1/Product 策略、DSDS；`role_assignment/primary/` | M9 B/C1、P2.2/P3.4 | 500 / 14 |
 | P3.4 | G | 原生成员、路由、交接；`device/radio/` | ResourceRadioRuntime、P2.2 | 700 / 13 |
 | P3.5 | D | Voice/SMS/Data 恢复与通知；`role_assignment/` | M4/M5、P3.2 | 450 / 6 |
-| P4.1 | E | ADN/FDN/PBR；`card/phonebook/` | P2.3/P2.5/P2.6 | 1,900 / 15 |
+| P4.1 | E | ADN/FDN/PBR、ANR/IAP 多 EF 部分写；`card/phonebook/` | P2.3/P2.5/P2.6 | 1,900 / 15 |
 | P4.2 | E | 卡短信；`card/sms_storage/` | P2.5/P2.6 | 400 / 7 |
 | P4.3 | E | STK；`card/stk/` | P2.1、事件端口 | 850 / 10 |
 | P4.4 | E | 运营商配置/APN/能力；`card/carrier/config/` | Records、事件/重连 | 850 / 10 |
@@ -113,7 +114,7 @@ LLDB。共同场景优先放在 `cases/shared/`；Target 机制专项放在 `cas
 14,300～23,800 LOC（中心值 ±25%）和 235～353 个用例。区间反映尚未展开的
 产品协议、卡型矩阵和调用者差异，不是代码填充目标。
 
-### 3.3 当前规模及目录预算
+### 3.3 M9 候选实测与目录预算
 
 | 目录 | 当前文件 / 物理行 / 有效行 | 预计新增净 LOC | 中心最终物理行 | 测试预算 |
 | --- | ---: | ---: | ---: | ---: |
@@ -145,14 +146,24 @@ Target Host 当前真实编译 30 个 CPP；另有 7 个 CPP 只参与逻辑 GN�
 - `EfRecordsRuntime`、`LoadSession` 和字段 Refresh 契约；
 - Legacy/Target shared scenario、Golden、Oracle、compatibility contract。
 
+并行子切片按实际入口或能力族分派，同一子切片记录主负责人、评审者、输入 SHA 和共享修改点。
+各分支或 worktree 使用独立 Host 输出。涉及共同契约时，由负责 Owner 先明确消费者、
+失败/失效及关闭语义，合入公共契约后，各业务分支更新基线并在合入版本上复验。
+
 ## 5. 每项业务验收
+
+从[开发指导](../../SIM_Development_Guide.md)查源码和实施流程，从
+[测试工程开发指导](../../SIM_Test_Engineering_Developer_Guide.md)查场景和回归方法。
+旧入口、兼容行为及写权逐项查[功能台账](SIM_Architecture_Refactor_Design.md#feature-mapping)。
 
 1. 先登记对应 SIM/WU/P 编号、事实 Owner、旧入口及冻结行为。
 2. 复用或建立单个 Target 正式 Host 入口；不以测试替身直接写 Owner 状态。
 3. 共同外部语义优先用一份 Scenario，已批准差异保留独立契约和 Oracle。
 4. 验证原请求/epoch/session/route、失败、部分效果、迟到证据与 Stop/Drain。
 5. 跑精确用例、Target 全量、适用 Legacy/Both、架构护栏及必要 sanitizer。
-6. 只核销本项功能及预算，不把 Host 通过推定为产品切换。
+6. 记录复用和新增的独立用例 ID、实际净增、证据 SHA，以及 Host、产品、切换三项状态。
+   新增用例按共同业务契约、Target 机制和产品专属契约登记。同一语义的后端执行、
+   配置变体与 sanitizer 复跑共用用例 ID。
 
 ## 6. 产品与生产切换门禁
 
@@ -166,8 +177,9 @@ Target Host 当前真实编译 30 个 CPP；另有 7 个 CPP 只参与逻辑 GN�
 - 真实设备/HIL、产品超时与物理资源关系；
 - WU-01～WU-09 的入口、背景、恢复、重试及旧 writer 退出闭包。
 
-全部产品切片必须先满足对应 WU predecessor，再按完整写权单元验收；
-Host Architecture Ready 期间不得提交“multisim 已生产生效”的结论。
+产品切片按[切换顺序和完整写权单元](SIM_Architecture_Refactor_Design.md#writer-cutover)验收。
+P7 核对全部原功能和条件源，完成旧入口、写者、发令者和重试者的退出及未决责任移交后，
+再清理旧生产实现和过渡接缝。离线差分继续引用固定 Legacy 基线。
 
 ## 7. 最终候选边界
 

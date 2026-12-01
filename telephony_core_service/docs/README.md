@@ -32,15 +32,15 @@ Primary 和 Account 的文件级阅读路径见
   文件、接口、GN target 和装配关系。
 - [SetPrimarySlotId 系统测试设计](SetPrimarySlotId_系统测试用例设计说明书_v6.0.md)：
   TC-01～TC-16、共同 Scenario 和产品门禁。
+- [开发指导 v2.3](reference_archive/migration/SIM_Global_Code_Migration_and_Test_Plan_v2.3.md)：
+  M9 之后的业务样板、32 个任务子包及产品边界。
 - 具体业务、迁移或专项调试材料按
   [参考资料索引](reference_archive/README.md) 查找，不需要提前通读。
 
 ## 历史备查
 
-历史架构评审、迁移计划、执行历史、专项反审和旧测试证据都保留在
-`reference_archive/` 与
-[`services/multisim/test/docs/evidence/`](../services/multisim/test/docs/evidence/)。
-这些材料用于追溯和复核，不是普通开发的前置阅读。
+独立评审、验收和执行历史见[参考资料索引](reference_archive/README.md)。原始测试证据见
+[测试证据目录](../services/multisim/test/docs/evidence/)。
 
 ## 状态和证据原则
 
@@ -48,4 +48,4 @@ Primary 和 Account 的文件级阅读路径见
 - 每项测试证据只证明其记录的 SHA、后端、输入、命令和环境。
 - 旧 SHA 的 PASS 不等同当前 HEAD 已重新验证。
 - Host PASS 不等同产品 Provider、RIL/HDI、SA/IPC、真实设备或 WU 写权迁移完成。
-- 原始证据和历史资料保留，不随文档导航调整移动或删除。
+- 原始测试证据原位保存。历史输入可按固定 Git 提交追溯。

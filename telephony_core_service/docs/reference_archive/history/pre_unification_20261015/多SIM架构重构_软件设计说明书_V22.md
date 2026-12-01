@@ -5176,4 +5176,4 @@ John Ousterhout，A Philosophy of Software Design，第 2 版。
 | R104 | P78 | <https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines> |
 | R105 | P80 | <https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/domain-events-design-implementation> |
 
-**文档基准文件：** `多SIM架构重构_问题分析与软件设计_V22.pptx`，81 页。源文件 SHA-256：`e95a076d17ae092d73499902dff92577cf8dd3a3877536a079c0c94fd4d1ebee`。
+**文档基准文件：** [V22 汇报](https://github.com/zjuluowu/multisim/blob/155f9c4c3378f271e5241368bec7616838cb3df1/telephony_core_service/docs/多SIM架构重构_问题分析与软件设计_V22.pptx)，81 页。源文件 SHA-256：`e95a076d17ae092d73499902dff92577cf8dd3a3877536a079c0c94fd4d1ebee`。

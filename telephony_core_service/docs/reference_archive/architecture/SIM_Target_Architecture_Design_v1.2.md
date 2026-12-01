@@ -60,7 +60,7 @@ verification_note: 2026-10-31目录基线为main@5404aefe66decde4e5c5f03a01f355f
 
 本文管理目标技术结构与协议摘要；领域业务契约、公开接口、详细迁移清单和测试用例仍由各自来源维护。**已发布或已批准的业务契约约束行为，固定源码/构建/配置证明现状，本文提出未来方案，历史材料解释背景。** 若现状与已确认契约冲突，记录缺陷及独立行为变更，不把源码缺陷永久化，也不在机械重构中悄然修复。
 
-[开发文档入口](../../README.md#快速入口)登记各篇现行职责。功能/WU 和旧入口由迁移文档维护，五组物理目录由目录方案维护，源码详细设计维护文件和接口。业务批准按具体记录和本章 §1.3 核定；本文的维护地位与设计批准状态分别判断。
+[开发文档入口](../../README.md#必须阅读)登记各篇现行职责。功能/WU 和旧入口由迁移文档维护，五组物理目录由目录方案维护，源码详细设计维护文件和接口。业务批准按具体记录和本章 §1.3 核定；本文的维护地位与设计批准状态分别判断。
 
 ### 1.2 文档关系与实际定位
 
@@ -71,14 +71,14 @@ verification_note: 2026-10-31目录基线为main@5404aefe66decde4e5c5f03a01f355f
 | 领域、统一语言 / SIM-DDD-001 | [DDD 导读](../history/pre_unification_20261015/MultiSIM/04_ddd_target_architecture.md) §2～5；[V3 SAD](../history/pre_unification_20261015/SIM_Refactored_Software_Architecture_Design_Version3.md)，实际 ID 为 SIM-SAD-001；[重构设计](../migration/SIM_Architecture_Refactor_Design.md#target-contexts) | 分类目标、身份/位置分离和单写者作为设计输入；未发现足以批准全部业务不变量的记录，不引用未经核对的 SIM-INV 编号 |
 | 边界、SA、外部契约 / SIM-BND-001、SIM-SA-001 | [边界约束](../knowledge/routing/repo-boundary.md)、[eSIM 专项](../history/MultiSIM/03_esim_slot_and_sa_boundary.md)、[接口说明](../business/SIM管理对外接口说明_源码核实版.md)；本仓 IDL、Core 入口及服务配置 | 区分本仓卡侧接口、66250 任务接口及部署配置；接口声明不证明服务实现、provider 事务或设备运行 |
 | 现状与证据 / SIM-ARCH-001、SIM-EVID-001 | [旧现状基线](../history/MultiSIM/01_sim_subsystem_baseline.md)、[演进分析](../history/MultiSIM/02_current_architecture_and_evolution.md)、[重构设计来源](../migration/SIM_Architecture_Refactor_Design.md#document-sources) | 仅作定位与历史比较；本次结论重新读取固定提交，证据在 §20.2 |
-| 理想、分层、类设计 / SIM-IDEAL-001 | [分层与迁移设计](../history/superseded/SIM_Architecture_Layering_and_Migration_Design.md)、[V3 类设计](../history/pre_unification_20261015/SIM_Layered_Architecture_Class_Design_Version3.md)，实际 ID 为 SIM-CLASS-001；[评估与优化设计](../history/reviews/多SIM架构评估与优化设计.md) §3～5 | 保留有效职责；裁决“四业务 Context”、Coordinator 入 Domain、统一提交与持久日志等冲突。原 supersedes 对 SIM-IDEAL 章节的声明因源缺失撤回为未核实历史引用 |
+| 理想、分层、类设计 / SIM-IDEAL-001 | [分层与迁移设计](https://github.com/zjuluowu/multisim/blob/155f9c4c3378f271e5241368bec7616838cb3df1/telephony_core_service/docs/SIM_Architecture_Layering_and_Migration_Design.md)、[V3 类设计](../history/pre_unification_20261015/SIM_Layered_Architecture_Class_Design_Version3.md)，实际 ID 为 SIM-CLASS-001；[评估与优化设计](../history/reviews/多SIM架构评估与优化设计.md) §3～5 | 保留有效职责；裁决“四业务 Context”、Coordinator 入 Domain、统一提交与持久日志等冲突。原 supersedes 对 SIM-IDEAL 章节的声明因源缺失撤回为未核实历史引用 |
 | 功能及迁移 / SIM-FUNC-001、SIM-MIG-001 | [SIM-001～062 及子项](../migration/SIM_Architecture_Refactor_Design.md#feature-mapping)、[WU-01～09](../migration/SIM_Architecture_Refactor_Design.md#writer-cutover)、[迁移阶段](../migration/SIM_Architecture_Refactor_Design.md#migration-stages) | 沿用稳定功能 ID 和写权单元；本文 §6 / §22 仅给架构映射与门禁摘要，不复制完整迁移计划 |
 | 测试 / SIM-TEST-001 | [当前开发入口](../../../services/multisim/test/README.md)、[全量替换与证据](../test_engineering/Full_Replacement.md)；[初始化闭包](../test_engineering/host/initialization_closure.md)、[历史Oracle](../test_engineering/host/oracle_catalog.md)、[历史执行记录](../test_engineering/host/run_record.md) | 当前唯一执行体系为TEST_F/test.py，旧Scenario/Contract/Oracle执行层已退役，历史预期与原始证据保留。既有Host验证不证明本轮跨形态矩阵或Device通过；本次不重跑业务测试 |
 | 源码组织详细设计 | [源码结构与功能详细设计](SIM_Multisim_Source_Architecture_Detailed_Design.md#target-tree) §3/4/17/21 | 本文定义边界和依赖不变量；详细设计维护唯一完整目标目录树、当前文件清单和生产功能落点。物理目录由五组方案确定；整体业务设计仍draft/pending |
 | 目录评审输入 | [Opus](../history/reviews/SIM_Multisim_Source_Directory_Review_2026-10-30_Opus.md)、[Gemini](../history/reviews/SIM_Multisim_Source_Directory_Review_2026-10-30_Gemini_argon.md) | 同等地位的只读建议；融合裁决见详细设计§4.3，不据模型名称或历史统计决定方案 |
-| 历史冲突与规则 | [2026-10-15 裁决](../history/MultiSIM/08_design_unification_decisions.md)、[历史索引](../history/pre_unification_20261015/README.md)、[仓库约束](../knowledge/expert/constraints.md) | DU 等是历史设计取舍，不自动等于批准；约束中的新增 API/schema 禁止在本次继续遵守 |
+| 历史冲突与规则 | [2026-10-15 裁决](../history/MultiSIM/08_design_unification_decisions.md)、[历史索引](../history/pre_unification_20261015/README.md)、[仓库约束](../../../AGENTS.md) | DU 等是历史设计取舍，不自动等于批准；约束中的新增 API/schema 禁止在本次继续遵守 |
 
-前轮三稿对照读取 [SIM_Target_Architecture_Design_v1.16.md](../history/superseded/SIM_Target_Architecture_Design_v1.16.md) 与 [SIM_Target_Architecture_Design_v1.17.md](../history/superseded/SIM_Target_Architecture_Design_v1.17.md)（下称 v1.16、v1.17 参考稿）。二者的 front matter 均仍为 `document_id: SIM-TGT-001`、`version: "1.2"`、`draft/pending`；文件名不是获批版本号或替代关系。v1.16 指向 6017003e 并声称做过静态复核，本文重新核对采用的结论；v1.17 指向未解析的 00b3faa6，且明示未重读源码，作为历史提案使用。两稿已于 489c88fe 作为保留参考稿提交，本轮核对其 SHA-256 与 §20.4 记录一致，未修改；既有输入摘要及历史取舍见 §20.4，不据其自述继承核验结果。
+前轮三稿对照读取 [SIM_Target_Architecture_Design_v1.16.md](https://github.com/zjuluowu/multisim/blob/155f9c4c3378f271e5241368bec7616838cb3df1/telephony_core_service/docs/SIM_Target_Architecture_Design_v1.16.md) 与 [SIM_Target_Architecture_Design_v1.17.md](https://github.com/zjuluowu/multisim/blob/155f9c4c3378f271e5241368bec7616838cb3df1/telephony_core_service/docs/SIM_Target_Architecture_Design_v1.17.md)（下称 v1.16、v1.17 参考稿）。二者的 front matter 均仍为 `document_id: SIM-TGT-001`、`version: "1.2"`、`draft/pending`；文件名不是获批版本号或替代关系。v1.16 指向 6017003e 并声称做过静态复核，本文重新核对采用的结论；v1.17 指向未解析的 00b3faa6，且明示未重读源码，作为历史提案使用。两稿已于 489c88fe 作为保留参考稿提交，本轮核对其 SHA-256 与 §20.4 记录一致，未修改；既有输入摘要及历史取舍见 §20.4，不据其自述继承核验结果。
 
 ### 1.2.1 本次跨形态专项输入与权威边界（2026-11-17）
 
@@ -679,7 +679,7 @@ C 无独立业务写权，但可调用有副作用的正式查询用例。Legacy
 
 #### 6.4.3 推荐 IDE 阅读路线
 
-从[开发入口](../../README.md#阅读顺序)选择功能、测试或迁移路径。
+从[开发入口](../../README.md#必须阅读)选择功能、测试或迁移路径。
 
 #### 6.4.4 未实现、局部缺口与生产接入边界
 

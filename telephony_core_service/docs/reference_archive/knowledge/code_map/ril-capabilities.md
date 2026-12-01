@@ -43,5 +43,6 @@ RIL Adapter → HDI V1_5 IRilCallback → tel_ril_callback.cpp（按业务分发
       → network_search_handler.cpp 事件注册表（如 :154 RADIO_CHANNEL_CONFIG_UPDATE）
         → 模块处理器（如 NetworkRegister::ProcessChannelConfigInfo）更新缓存 + 通知
 ```
+- HDI 输入在相应 `tel_ril_*` 的 `Build*` 函数中转换成内部数据类型，例如 `TelRilNetwork::BuildChannelConfigInfoList`。
 - 事件 ID 定义：interfaces/innerkits/include/radio_event.h
 - 状态机常驻注册/注销在 handler 的 Init/DeInit（如 network_search_handler.cpp:417/:517 UnRegisterCoreNotify）

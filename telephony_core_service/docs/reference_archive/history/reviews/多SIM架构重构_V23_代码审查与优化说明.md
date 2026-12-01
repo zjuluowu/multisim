@@ -2,7 +2,7 @@
 
 > **Historical · 按原基线追溯。** [现行开发入口](../../README.md) · [迁址前原文](https://github.com/zjuluowu/multisim/blob/155f9c4c3378f271e5241368bec7616838cb3df1/telephony_core_service/docs/多SIM架构重构_V23_代码审查与优化说明.md)
 
-日期：2026-10-15。原稿：`多SIM架构重构_问题分析与软件设计_V22.pptx`。
+日期：2026-10-15。原稿：[V22 汇报](https://github.com/zjuluowu/multisim/blob/155f9c4c3378f271e5241368bec7616838cb3df1/telephony_core_service/docs/多SIM架构重构_问题分析与软件设计_V22.pptx)。
 
 > 状态更新：这是Version3整合前的V23审阅记录，保留当时源码/证据及交付历史。当前目标Owner、三聚合、事件/持久化和实施门禁已由[统一裁决](../MultiSIM/08_design_unification_decisions.md)及[现行入口](../../README.md)取代；本文件下文不作为竞争实施规范。其审阅依据JSON为历史生成时摘要，不回写成当前文件校验。后来核实telephony_trust.json确将4010与66250配置共宿主，仍未做设备运行验收。
 
@@ -14,8 +14,8 @@ V23 保留原有领域设计与技术附录，优化为“当前事实 → 风�
 
 ## 交付与使用方式
 
-- `多SIM架构重构_问题分析与软件设计_V23_代码审阅优化.pptx`：81 页完整可编辑材料，原有页序、目录和返回导航保留。
-- 同名 PDF：用于预览完整材料；最终显示以使用实际字体的 PowerPoint 为准。
+- [V23 代码审阅优化稿](../presentations/多SIM架构重构_问题分析与软件设计_V23_代码审阅优化.pptx)：81 页完整可编辑材料，原有页序、目录和返回导航保留。
+- [当时用于渲染复核的 PDF](https://github.com/zjuluowu/multisim/blob/f00732ac8c1aa1d737a3d690430217eefd9b2bfb/telephony_core_service/docs/reference_archive/history/presentations/多SIM架构重构_问题分析与软件设计_V23_代码审阅优化.pdf)保存在固定 Git 提交。
 - `多SIM架构重构_V23_审阅依据.json`：源码位置、SHA256、结论分类、逐页依据、161 项正文替换及验证记录。
 - 本说明：核心审查意见、设计取舍、迁移门禁及待确认事项。
 

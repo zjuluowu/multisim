@@ -2,7 +2,7 @@
 
 > **Generated · 汇报衍生资料。** [现行开发入口](../../README.md) · [迁址前原文](https://github.com/zjuluowu/multisim/blob/155f9c4c3378f271e5241368bec7616838cb3df1/telephony_core_service/docs/多SIM架构重构_开发讨论版_8页_含演讲词与备注.md)
 
-本文与《多SIM架构重构_开发讨论版_8页.pptx》逐页对应，包含页面要点、完整演讲词和演讲备注。职责图和处理流程使用 Mermaid，表格与文字保留对应业务含义。
+本文与[原 8 页讨论稿](https://github.com/zjuluowu/multisim/blob/155f9c4c3378f271e5241368bec7616838cb3df1/telephony_core_service/docs/多SIM架构重构_开发讨论版_8页.pptx)逐页对应，包含页面要点、完整演讲词和演讲备注。职责图和处理流程使用 Mermaid，表格与文字保留对应业务含义。
 
 适用范围：Core 内 SIM / eSIM 运行管理。目标设计需结合实际代码、产品能力和既有外部契约验证。
 

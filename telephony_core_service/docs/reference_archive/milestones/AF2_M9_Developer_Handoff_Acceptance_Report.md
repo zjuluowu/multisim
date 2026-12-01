@@ -6,7 +6,7 @@
 `c2480eb29b18ec8a214096f9ad120f80e2715a4d`。D06 独立反审未发现
 `ARCHITECTURE_BLOCKER`；H01～H10 的 Host 技术条件已经具备同候选源码和运行
 证据。普通开发人员可按
-[v2.3 开发指导](../migration/SIM_Global_Code_Migration_and_Test_Plan_v2.3.md) 从稳定架构继续领取
+[开发指导 v2.3](../migration/SIM_Global_Code_Migration_and_Test_Plan_v2.3.md) 从稳定架构继续领取
 32 个业务子包。该结论不表示产品 Provider、RIL/HDI、Core/SA/IPC、设备、SO/ABI
 或 WU-01～WU-09 已验收，也不改变正式产品仍使用 Legacy 的事实。
 
@@ -37,8 +37,9 @@ production execution audit 和 `git diff --check` 均通过。
 初次 Radio／工程成果为 `7264a3940595fa206c61583315338caae4ba269b`。
 主体回归和目录实测候选为 `b6f6c25eed8b690da53f5b86ef3e7883cbe46916`。
 后续完成 Submit 结果归属和 C1 同步回包修订。
-[唯一执行状态](../execution/SIM_Refactor_Execution_History_20261130.md#af2-m9-status) ·
-[开发指导 v2.2](../migration/SIM_Global_Code_Migration_and_Test_Plan_v2.3.md) ·
+[当前执行状态](../../SIM_Refactor_Execution_State.md#current-status) ·
+[执行历史](../execution/SIM_Refactor_Execution_History_20261130.md#af2-m9-status) ·
+[开发指导 v2.3](../migration/SIM_Global_Code_Migration_and_Test_Plan_v2.3.md) ·
 [原始命令和证据](../../../services/multisim/test/docs/evidence/af2_m9_20261126/README.md)
 
 | 子阶段 | 实施及核对 | 状态 |
@@ -126,7 +127,7 @@ LoadSession 资格逻辑仍待实际 EF 路径消费。遗漏源码负控另复�
 
 执行 [AD-01～AD-04](../architecture/SIM_Target_Architecture_Design_v1.2.md#architecture-ready-decisions)。
 下表记录当前 Host 技术检查。早期基础工程验证保留在本节末，后续变更见唯一执行状态。
-现行剩余实现和验证顺序见 [M9 实施与测试执行计划](SIM_AF2_M9_Implementation_and_Test_Execution_Plan.md)。
+当前业务任务见[开发指导 v2.3](../migration/SIM_Global_Code_Migration_and_Test_Plan_v2.3.md#32-packages)。当时的施工输入见[历史 M9 实施与测试执行计划](https://github.com/zjuluowu/multisim/blob/f00732ac8c1aa1d737a3d690430217eefd9b2bfb/telephony_core_service/docs/reference_archive/milestones/SIM_AF2_M9_Implementation_and_Test_Execution_Plan.md)。
 
 | 检查 | Host 完成条件 | 当前证据 |
 |---|---|---|

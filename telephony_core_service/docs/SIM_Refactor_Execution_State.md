@@ -93,7 +93,7 @@ Legacy ASan 仍受既有 Host FFRT/产品符号限制，保持 BLOCKED。
 | P7 产品切换与 WU-01～WU-09 | 阻塞/待完整产品门禁 | P1～P6 对应切片、真实产品输入和外仓证据 | 按 WU 逐项冻结全部旧写者、执行者和重试者 | 根 GN/OHOS build、SO/ABI、Provider/RIL/HDI、真实设备 |
 
 完整 P 子包范围、预算和旧功能编号查
-[v2.3 迁移计划](reference_archive/migration/SIM_Global_Code_Migration_and_Test_Plan_v2.3.md)
+[开发指导 v2.3](reference_archive/migration/SIM_Global_Code_Migration_and_Test_Plan_v2.3.md#32-packages)
 与[功能/WU 台账](reference_archive/migration/SIM_Architecture_Refactor_Design.md)。
 
 ## E. 下一步推荐任务：P1.1

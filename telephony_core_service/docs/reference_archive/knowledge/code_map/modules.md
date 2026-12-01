@@ -5,7 +5,8 @@
 | 目录/文件 | 职责 |
 |---|---|
 | `services/core/` | CoreService 主 SA（SAID 4010）入口与 IPC：core_service.cpp（OnStart/Init 组装）、core_service_stub.cpp（2122 行分发 ~172 接口码）、core_service_sim.cpp、core_service_hisysevent.cpp |
-| `services/sim/` | SIM 卡服务：SimManager 聚合状态机/文件/账户/eSIM/STK/短信存储（约 3.4 万行，本仓最大模块） |
+| `services/sim/` | 现行 SIM 卡生产服务：SimManager 聚合状态机、文件、账户、eSIM、STK 和卡内短信 |
+| `services/multisim/` | Target 五组业务目录和 Host 工程，见[开发指导](../../../SIM_Development_Guide.md) |
 | `services/network_search/` | 搜网服务：注册/选网/状态机、信号小区、运营商名、NITZ、EMC 救援、IMS 注册上报 |
 | `services/tel_ril/` | RIL 通信层：TelRilManager + Call/Data/Modem/Network/Sim/Sms 六业务，HDI V1_5 IRil，TaskSchedule 调度 |
 | `services/ims_service_interaction/` | IMS 服务跨 SA 客户端（订阅 TELEPHONY_IMS_SYS_ABILITY_ID） |
@@ -20,7 +21,7 @@
 | `interfaces/kits/` | 对外 API：c/telephony_radio（C API）+ js/*.d.ts |
 | `common/capability_mgr/` | 多卡能力管控（slot3 仅系统应用/原生调用） |
 | `utils/` | common（事件/权限/AES/配置）、log、preferences、vcard（2.1/3.0/4.0）、codec（ASN.1，仅 eSIM） |
-| `test/` | unittest（15 gtest 工程，聚合 target）、fuzztest（41 fuzzer）、mock（ffrt 等）、guard |
+| `test/` | unittest（15 gtest 工程，聚合 target）、fuzztest（41 fuzzer）、mock（ffrt 等） |
 | `sa_profile/` | 4010.json（SAID 4010、libpath libtel_core_service.z.so） |
 | `telephonyres/` | 资源 HAP TelephonyResources |
 | 根文件 | BUILD.gn（聚合 .so）、bundle.json（部件元数据）、hisysevent.yaml（TELEPHONY 事件）、telephony_core_service.gni（构建宏） |
@@ -43,6 +44,6 @@
 
 ## 当前实现与目标设计分开
 
-上表是现有代码定位；数量和行号是历史辅助信息，不作为架构收益指标。目标文档见[统一入口](../../README.md)，采用T/A两个业务上下文，O为用例机制，R/C/I/H分责；services/multisim有testonly骨架，未替代services/sim，不以目录存在宣称生产迁移。
+上表是现有代码定位；数量和行号是历史辅助信息，不作为架构收益指标。架构边界和源码导航见[架构快速指南](../../../SIM_Architecture_Quick_Guide.md)。
 
-CoreManagerInner包含实际消费侧委托与注入契约，不只是可删除的Service Locator。当前防护网在services/multisim/test，使用TEST_F、sim_test.h及sim_protocol_test.h；平台实现在framework/internal，七个Host业务链接切片由test.py统一调度，原生组件与SA/IPC分开。运行结果与已知FAIL见[唯一执行状态](../../execution/SIM_Refactor_Execution_History_20261130.md)和[测试入口](../../../../services/multisim/test/README.md)，不继承早期容量/设施计数。
+CoreManagerInner包含实际消费侧委托与注入契约，不只是可删除的Service Locator。测试方法见[测试工程入口](../../../../services/multisim/test/README.md)，验证状态见[执行状态](../../../SIM_Refactor_Execution_State.md#current-status)。

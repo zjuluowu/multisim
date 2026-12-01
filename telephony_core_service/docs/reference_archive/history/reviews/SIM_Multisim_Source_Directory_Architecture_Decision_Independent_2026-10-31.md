@@ -623,72 +623,72 @@ Controller、Monitor、StateManager/Handle、EsimManager/File、Loader、Detect�
 | --- | --- |
 | product 51基础SIM源与3个eSIM条件源 | [根源表起点](../../../../BUILD.gn#L67)、[Feature条件源](../../../../BUILD.gn#L139) |
 | 检查器target/classification/public与环 | [allowed_edge](../../../../services/multisim/test/cases/architecture/check_structure.py#L64)、[testonly](../../../../services/multisim/test/cases/architecture/check_structure.py#L146)、[target检查](../../../../services/multisim/test/cases/architecture/check_structure.py#L158) |
-| Detect先构造、Controller后创建、weak捕获 | [OnInit](../../../../services/sim/src/sim_manager.cpp#L46)、[InitSingleSimObject](../../../../services/sim/src/sim_manager.cpp#L133)、[构造](../../../../services/sim/src/card_file_detect_manager.cpp#L26) |
+| Detect先构造、Controller后创建、weak捕获 | [OnInit](../../../../services/sim/src/sim_manager.cpp#L46)、[InitSingleSimObject](../../../../services/sim/src/sim_manager.cpp#L133)、[构造](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/card_file_detect_manager.cpp#L26) |
 | Detect独立Insert/Update及刷新 | [InsertCardFileDetectData](../../../../services/sim/src/card_file_detect_manager.cpp#L98)、[UpdateCardFileDetectData](../../../../services/sim/src/card_file_detect_manager.cpp#L113)、[SaveCardFileDetectData](../../../../services/sim/src/card_file_detect_manager.cpp#L127) |
 | ICCID匹配/建行与一次字段计划 | [InitIccId](../../../../services/sim/src/multi_sim_controller.cpp#L421)、[SimDataBuilder](../../../../services/sim/src/multi_sim_helper.cpp#L144) |
 | current/all独立加载与不同排序 | [GetListFromDataBase](../../../../services/sim/src/multi_sim_controller.cpp#L733)、[GetAllListFromDataBase](../../../../services/sim/src/multi_sim_controller.cpp#L759)、[排序区段](../../../../services/sim/src/multi_sim_controller.cpp#L786) |
 | Unknown/缺卡分支及账户加载资格 | [RefreshData](../../../../services/sim/src/multi_sim_monitor.cpp#L345)、[ResetSimLoadAccount](../../../../services/sim/src/multi_sim_monitor.cpp#L775) |
 | StateHandle账户/Primary副作用 | [HandleSimAbsent](../../../../services/sim/src/sim_state_handle.cpp#L448)、[ProcessNewSimStatus](../../../../services/sim/src/sim_state_handle.cpp#L459)、[SenseSwitch卡态过滤](../../../../services/sim/src/sim_state_handle.cpp#L634) |
-| 普通force、卫星不同激活轨迹 | [SetActiveCommonSim](../../../../services/sim/src/multi_sim_controller.cpp#L976)、[SetActiveSimSatellite](../../../../services/sim/src/multi_sim_controller.cpp#L1041) |
-| Voice/SMS/Data不同提交轨迹 | [Voice](../../../../services/sim/src/multi_sim_controller.cpp#L1280)、[SMS](../../../../services/sim/src/multi_sim_controller.cpp#L1339)、[Data](../../../../services/sim/src/multi_sim_controller.cpp#L1406)、[Data参数节点](../../../../services/sim/src/multi_sim_controller.cpp#L1701) |
-| Primary分支、参数恢复与专用执行 | [SetPrimarySlotId](../../../../services/sim/src/multi_sim_controller.cpp#L1483)、[SetPrimarySlotIdWithoutModemReboot](../../../../services/sim/src/multi_sim_controller.cpp#L2071) |
-| 查询/写号码、DB/两缓存、IMPU回写 | [GetShowNumber](../../../../services/sim/src/multi_sim_controller.cpp#L1720)、[SetShowNumber](../../../../services/sim/src/multi_sim_controller.cpp#L1757)、[SetShowNumberToDB](../../../../services/sim/src/multi_sim_controller.cpp#L1774)、[GetSimTelephoneNumber](../../../../services/sim/src/multi_sim_controller.cpp#L1861) |
+| 普通force、卫星不同激活轨迹 | [SetActiveCommonSim](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/multi_sim_controller.cpp#L976)、[SetActiveSimSatellite](../../../../services/sim/src/multi_sim_controller.cpp#L1041) |
+| Voice/SMS/Data不同提交轨迹 | [Voice](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/multi_sim_controller.cpp#L1280)、[SMS](../../../../services/sim/src/multi_sim_controller.cpp#L1339)、[Data](../../../../services/sim/src/multi_sim_controller.cpp#L1406)、[Data参数节点](../../../../services/sim/src/multi_sim_controller.cpp#L1701) |
+| Primary分支、参数恢复与专用执行 | [SetPrimarySlotId](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/multi_sim_controller.cpp#L1483)、[SetPrimarySlotIdWithoutModemReboot](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/multi_sim_controller.cpp#L2071) |
+| 查询/写号码、DB/两缓存、IMPU回写 | [GetShowNumber](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/multi_sim_controller.cpp#L1720)、[SetShowNumber](../../../../services/sim/src/multi_sim_controller.cpp#L1757)、[SetShowNumberToDB](../../../../services/sim/src/multi_sim_controller.cpp#L1774)、[GetSimTelephoneNumber](../../../../services/sim/src/multi_sim_controller.cpp#L1861) |
 | MSISDN真正缓存写点与LOADED输出顺序 | [ProcessSetMsisdnDone](../../../../services/sim/src/sim_file.cpp#L688)、[OnAllFilesFetched](../../../../services/sim/src/sim_file.cpp#L244) |
-| PIN直调RIL及卡态恢复 | [Handle::UnlockPin](../../../../services/sim/src/sim_state_handle.cpp#L204)、[Manager::UnlockPin](../../../../services/sim/src/sim_state_manager.cpp#L197) |
-| Records/Phonebook低层复用与static关联 | [IccFile包含Handler](../../../../services/sim/include/icc_file.h#L27)、[Handler包含FileController](../../../../services/sim/include/icc_dialling_numbers_handler.h#L23)、[static requestMap](../../../../services/sim/src/icc_dialling_numbers_handler.cpp#L32) |
-| STK到eSIM专属命令/延时关闭 | [ProcessEventExt](../../../../services/sim/src/stk_controller.cpp#L326)、[OnSendRilProactiveCommand](../../../../services/sim/src/stk_controller.cpp#L426)、[EsimController::ProcessCommandMessage](../../../../services/sim/src/esim_controller.cpp#L68) |
-| carrier资料Update与芯片/Primary观察 | [InsertOpkeyToSimDb](../../../../services/sim/src/operator_config_loader.cpp#L102)、[UpdateImsCapFromChip](../../../../services/sim/src/operator_config_cache.cpp#L503) |
-| 权限通道开通/超时/关闭 | [OpenChannel](../../../../services/sim/src/icc_operator_privilege_controller.cpp#L297)、[ProcessOpenLogicalChannelDone](../../../../services/sim/src/icc_operator_privilege_controller.cpp#L314)、[ProcessCloseLogicalChannelDone](../../../../services/sim/src/icc_operator_privilege_controller.cpp#L398) |
+| PIN直调RIL及卡态恢复 | [Handle::UnlockPin](../../../../services/sim/src/sim_state_handle.cpp#L204)、[Manager::UnlockPin](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/sim_state_manager.cpp#L197) |
+| Records/Phonebook低层复用与static关联 | [IccFile包含Handler](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/include/icc_file.h#L27)、[Handler包含FileController](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/include/icc_dialling_numbers_handler.h#L23)、[static requestMap](../../../../services/sim/src/icc_dialling_numbers_handler.cpp#L32) |
+| STK到eSIM专属命令/延时关闭 | [ProcessEventExt](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/stk_controller.cpp#L326)、[OnSendRilProactiveCommand](../../../../services/sim/src/stk_controller.cpp#L426)、[EsimController::ProcessCommandMessage](../../../../services/sim/src/esim_controller.cpp#L68) |
+| carrier资料Update与芯片/Primary观察 | [InsertOpkeyToSimDb](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/operator_config_loader.cpp#L102)、[UpdateImsCapFromChip](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/operator_config_cache.cpp#L503) |
+| 权限通道开通/超时/关闭 | [OpenChannel](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/icc_operator_privilege_controller.cpp#L297)、[ProcessOpenLogicalChannelDone](../../../../services/sim/src/icc_operator_privilege_controller.cpp#L314)、[ProcessCloseLogicalChannelDone](../../../../services/sim/src/icc_operator_privilege_controller.cpp#L398) |
 | eSIM开关通道、本地清理与迟到处理 | [SyncCloseChannel](../../../../services/sim/src/esim_file.cpp#L133)、[ProcessEsimOpenChannel](../../../../services/sim/src/esim_file.cpp#L369)、[OpenDone](../../../../services/sim/src/esim_file.cpp#L390)、[CloseDone](../../../../services/sim/src/esim_file.cpp#L437) |
-| eSIM普通/低优先级实例与不同副作用节点 | [OnInit](../../../../services/sim/src/esim_manager.cpp#L36)、[Manager::DisableProfile](../../../../services/sim/src/esim_manager.cpp#L115)、[SwitchToProfile](../../../../services/sim/src/esim_manager.cpp#L318)、[File::DisableProfile](../../../../services/sim/src/esim_file.cpp#L826) |
+| eSIM普通/低优先级实例与不同副作用节点 | [OnInit](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/esim_manager.cpp#L36)、[Manager::DisableProfile](../../../../services/sim/src/esim_manager.cpp#L115)、[SwitchToProfile](../../../../services/sim/src/esim_manager.cpp#L318)、[File::DisableProfile](../../../../services/sim/src/esim_file.cpp#L826) |
 | 外部66250与OSU调用边界 | [服务ID](../../../../frameworks/native/src/esim_service_client.cpp#L29)、[StartOsu委托](../../../../frameworks/native/src/esim_service_client.cpp#L168) |
-| Radio双槽限制/错误回包/单份激活响应 | [Init](../../../../services/sim/src/radio_protocol_controller.cpp#L32)、[ProcessResponseInfoOfEvent](../../../../services/sim/src/radio_protocol_controller.cpp#L403)、[SetActiveSimToRil](../../../../services/sim/src/radio_protocol_controller.cpp#L471)、[ProcessActiveSimToRilResponse](../../../../services/sim/src/radio_protocol_controller.cpp#L492) |
+| Radio双槽限制/错误回包/单份激活响应 | [Init](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/radio_protocol_controller.cpp#L32)、[ProcessResponseInfoOfEvent](../../../../services/sim/src/radio_protocol_controller.cpp#L403)、[SetActiveSimToRil](../../../../services/sim/src/radio_protocol_controller.cpp#L471)、[ProcessActiveSimToRilResponse](../../../../services/sim/src/radio_protocol_controller.cpp#L492) |
 | 卡应用会话按应用索引并保留代次 | [Current](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/runtime/session/session_registry.cpp#L36)、[PublishVerifiedSession](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/runtime/session/session_registry.cpp#L61)、[EndExpectedWait](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/runtime/session/session_registry.cpp#L107) |
 | 资源真正释放需结束/可复用/效果证据 | [Complete](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/runtime/resource/resource_barrier.cpp#L142)、[AcceptRecoveryEvidence](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/runtime/resource/resource_barrier.cpp#L171) |
-| TelRilSim回传SIM控制消息/错误 | [ErrorIccIoResponse](../../../../services/tel_ril/src/tel_ril_sim.cpp#L84)、[ProcessIccIoInfo](../../../../services/tel_ril/src/tel_ril_sim.cpp#L117) |
+| TelRilSim回传SIM控制消息/错误 | [ErrorIccIoResponse](https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/tel_ril/src/tel_ril_sim.cpp#L84)、[ProcessIccIoInfo](../../../../services/tel_ril/src/tel_ril_sim.cpp#L117) |
 
-[E01]: ../../../BUILD.gn#L30
-[E02]: ../../../services/multisim/BUILD.gn#L7
-[E03]: ../../../services/core/src/core_service.cpp#L92
-[E04]: ../../../services/sim/src/sim_manager.cpp#L41
+[E01]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/BUILD.gn#L30
+[E02]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/BUILD.gn#L7
+[E03]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/core/src/core_service.cpp#L92
+[E04]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/sim_manager.cpp#L41
 [E05]: ../services/sim/src/multi_sim_controller.cpp#L231
-[E06]: ../../../services/sim/src/multi_sim_monitor.cpp#L281
-[E07]: ../../../services/sim/src/multi_sim_controller.cpp#L976
-[E08]: ../../../services/sim/src/multi_sim_controller.cpp#L1483
-[E09]: ../../../services/sim/src/multi_sim_controller.cpp#L1280
-[E10]: ../../../services/sim/src/multi_sim_controller.cpp#L1720
-[E11]: ../../../services/sim/src/sim_state_manager.cpp#L197
-[E12]: ../../../services/sim/src/sim_file.cpp#L150
-[E13]: ../../../services/sim/src/sim_state_handle.cpp#L403
-[E14]: ../../../services/sim/src/icc_dialling_numbers_manager.cpp#L35
-[E15]: ../../../services/sim/src/sim_sms_controller.cpp#L134
-[E16]: ../../../services/sim/src/stk_controller.cpp#L326
+[E06]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/multi_sim_monitor.cpp#L281
+[E07]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/multi_sim_controller.cpp#L976
+[E08]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/multi_sim_controller.cpp#L1483
+[E09]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/multi_sim_controller.cpp#L1280
+[E10]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/multi_sim_controller.cpp#L1720
+[E11]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/sim_state_manager.cpp#L197
+[E12]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/sim_file.cpp#L150
+[E13]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/sim_state_handle.cpp#L403
+[E14]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/icc_dialling_numbers_manager.cpp#L35
+[E15]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/sim_sms_controller.cpp#L134
+[E16]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/stk_controller.cpp#L326
 [E17]: ../services/sim/src/sim_account_manager.cpp#L42
-[E18]: ../../../services/sim/src/operator_config_loader.cpp#L102
-[E19]: ../../../services/sim/src/icc_operator_privilege_controller.cpp#L297
-[E20]: ../../../services/sim/src/esim_manager.cpp#L36
-[E21]: ../../../services/sim/src/esim_file.cpp#L77
-[E22]: ../../../services/sim/src/radio_protocol_controller.cpp#L103
+[E18]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/operator_config_loader.cpp#L102
+[E19]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/icc_operator_privilege_controller.cpp#L297
+[E20]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/esim_manager.cpp#L36
+[E21]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/esim_file.cpp#L77
+[E22]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/radio_protocol_controller.cpp#L103
 [E23]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/runtime/session/session_registry.h#L28
 [E24]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/foundation/sim_identity.h#L44
 [E25]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/runtime/resource/resource_barrier.cpp#L142
-[E26]: ../../../services/tel_ril/src/tel_ril_sim.cpp#L84
-[E27]: ../../../services/network_search/src/network_search_handler.cpp#L590
+[E26]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/tel_ril/src/tel_ril_sim.cpp#L84
+[E27]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/network_search/src/network_search_handler.cpp#L590
 [E28]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/foundation/slot_catalog.h#L27
-[E29]: ../../../services/sim/src/sim_rdb_helper.cpp#L585
-[E30]: ../../../services/sim/src/card_file_detect_manager.cpp#L26
-[E31]: ../../../services/sim/include/icc_dialling_numbers_handler.h#L23
-[E32]: ../../../services/sim/src/multi_sim_controller.cpp#L2071
+[E29]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/sim_rdb_helper.cpp#L585
+[E30]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/card_file_detect_manager.cpp#L26
+[E31]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/include/icc_dialling_numbers_handler.h#L23
+[E32]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/multi_sim_controller.cpp#L2071
 [E33]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/runtime/card_runtime.h#L70
 [E34]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/topology/topology_service.h#L48
 [E35]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/assignment/assignment_service.h#L35
 [E36]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/runtime/euicc/local_card_requests.cpp#L23
-[E37]: ../../../interfaces/innerkits/include/telephony_types.h#L30
+[E37]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/interfaces/innerkits/include/telephony_types.h#L30
 [E38]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/test/multisim_architecture_rules/check_structure.py#L32
-[E39]: ../../../telephony_core_service.gni#L21
+[E39]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/telephony_core_service.gni#L21
 [E40]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/multisim/foundation/orchestration/runtime_operation_store.h#L27
-[E41]: ../../../services/sim/src/telephony_data_helper.cpp#L26
-[E42]: ../../../services/sim/src/start_osu_result_callback.cpp#L27
-[E43]: ../../../services/sim/src/operator_config_cache.cpp#L503
-[E44]: ../../../services/sim/include/icc_file.h#L27
-[E45]: ../../../services/sim/src/radio_protocol_controller.cpp#L32
+[E41]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/telephony_data_helper.cpp#L26
+[E42]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/start_osu_result_callback.cpp#L27
+[E43]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/operator_config_cache.cpp#L503
+[E44]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/include/icc_file.h#L27
+[E45]: https://github.com/zjuluowu/multisim/blob/6c98e170c6d95a3a39fcdfa1a192a6927cbfd783/telephony_core_service/services/sim/src/radio_protocol_controller.cpp#L32

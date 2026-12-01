@@ -46,12 +46,12 @@
 ### 7. so 体积（7bd88cb53 fix libradio.z.so size）
 - 约束：ANI/Rust 层改动注意依赖不膨胀 so 体积
 
-## 知识映射（问题 → 四类形态）
+## 其他源码定位线索
 
-- 架构边界 → expert（constraints.md）+ routing（repo-boundary.md）
-- 高风险入口 → code_map（modules.md 关键文件索引）
-- 隐式约束/失效模式 → expert（constraints.md 失败模式表）
-- 验证回归 → verify（build-test.md）
+- 列表长度校验可参考 `network_register.cpp` 中的 `MAX_SIZE`。
+- 修改 NAPI 注册与注销时，检查 JS 回调的持有与释放，可从 `napi_ims_reg_info_callback_manager` 定位。
+
+长期规则见[部件开发约束](../../../../AGENTS.md)，验证入口见[构建与测试](../verify/build-test.md)。
 
 ## 历史线索的适用范围
 

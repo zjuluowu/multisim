@@ -66,4 +66,4 @@ capability_mgr:28–41对非SLOT_3_INDEX返回false，随后检查token类型或
 
 ## 9. 当前与目标的使用规则
 
-[SAD](../pre_unification_20261015/SIM_Refactored_Software_Architecture_Design_Version3.md)和[类设计](../pre_unification_20261015/SIM_Layered_Architecture_Class_Design_Version3.md)是目标，不覆盖上述现状；[统一裁决](08_design_unification_decisions.md)规定如何迁移。旧功能/API全量资料保存在[历史01](../pre_unification_20261015/MultiSIM/01_sim_subsystem_baseline.md)，使用时必须复核源码与契约。
+[SAD](../pre_unification_20261015/SIM_Refactored_Software_Architecture_Design_Version3.md)和[类设计](../pre_unification_20261015/SIM_Layered_Architecture_Class_Design_Version3.md)是目标，不覆盖上述现状；[统一裁决](08_design_unification_decisions.md)规定如何迁移。旧功能/API全量资料保存在[历史01](https://github.com/zjuluowu/multisim/blob/f00732ac8c1aa1d737a3d690430217eefd9b2bfb/telephony_core_service/docs/reference_archive/history/pre_unification_20261015/MultiSIM/01_sim_subsystem_baseline.md)，使用时必须复核源码与契约。

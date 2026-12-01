@@ -1,10 +1,10 @@
-# 多 SIM 重构执行状态
+# 多 SIM 重构执行历史
 
 <a id="current-status"></a>
 
-## 当前基线、验收与下一批任务
+## 2026-11-30 基线、验收与交接
 
-本页是实施状态的唯一维护来源。[开发文档入口](../../README.md)按任务指向相应设计和测试资料。本文历史章节中的「当前」指各节记载的输入和日期。
+本页保存阶段时间线和固定基线的验收事实。现行任务和阻塞查[执行状态](../../SIM_Refactor_Execution_State.md#current-status)。各节中的「当前」指当节记载的输入和日期。
 
 **2026-11-30 · `AF2_M9_ARCHITECTURE_READY`。** 最终固定候选为
 `c2480eb29b18ec8a214096f9ad120f80e2715a4d`，main 与 origin/main 对齐，恢复检查、
@@ -290,7 +290,7 @@ ASan 和 TSan 各 128/128、B/C1 组件执行审计通过。正式图仍需补 A
 真实成员／路由规划、卡安全与 EF 样板，以及 H 的全图关闭契约。该批 GUI 和
 扩展演练均未执行。最新验收口径见本节末。
 [实施与验证证据](../../../services/multisim/test/docs/evidence/af2_m9_20261126/README.md) ·
-[开发指导 v2.2](../migration/SIM_Global_Code_Migration_and_Test_Plan_v2.3.md) ·
+[开发指导 v2.3](../migration/SIM_Global_Code_Migration_and_Test_Plan_v2.3.md) ·
 [交接检查点](../milestones/AF2_M9_Developer_Handoff_Acceptance_Report.md)
 
 **架构基础交付续批。** 输入 `411b10672f8e119daa1ad21c9afd9984da99fe44`。Host 完整
@@ -511,7 +511,7 @@ R 的未知 Owner 投递保留原收据及未投批次，待平台确认静止�
 [原始反例和实测范围](../../../services/multisim/test/docs/evidence/af2_m9_ir_20261129/README.md)
 
 两项 D05 已从同一 `dbc15f720` 独立实现并保留独立分支。PUK 已有错误码差异证据，IMSI 已有 Legacy 1/1、Target 4/4；
-业务兼容映射、缓存与刷新策略均已收敛到具体实现和测试条件。按[剩余施工与 Copilot 入口](../milestones/SIM_AF2_M9_Implementation_and_Test_Execution_Plan.md)
+业务兼容映射、缓存与刷新策略均已收敛到具体实现和测试条件。按[当时的 M9 施工计划](https://github.com/zjuluowu/multisim/blob/f00732ac8c1aa1d737a3d690430217eefd9b2bfb/telephony_core_service/docs/reference_archive/milestones/SIM_AF2_M9_Implementation_and_Test_Execution_Plan.md)
 执行 WP-02～04，随后合入、重跑双端 CD、全量、sanitizer、负控与独立反审。上一候选的 sanitizer 仍按其原范围记录。
 产品门禁、GUI_NOT_RUN 和 WU 切换条件继续各自验收。
 
@@ -1710,7 +1710,7 @@ Target实际StartPrimarySwitch、SwitchPrimaryRadio仍仅声明/流程注释，�
 
 原始观测26条中25条相同；双槽逆序枚举的初始status调用记录从0;1变为1;0，部分/最终公开状态及调用槽集合相同，原用例没有跨槽发令顺序断言。差异原文保留，不新增Oracle归一化或业务顺序裁决。181条历史索引仍180匹配/同一classifier-tests.log旧漂移，旧索引不改写。Target实际BLOCKED/exit2、差分NOT_RUN；真实Primary因固定OpenSSL/native runtime未配置而BLOCKED，本批没有继承历史7/7；产品/hb/SA/IPC/HDI/设备/eSIM及新ASan/TSan仍NOT_RUN/BLOCKED。
 
-[审计](../test_engineering/Test_Architecture_Current_Analysis.md)、[设计](../test_engineering/Test_Architecture_Refactor_Design.md)、[逐文件映射](../../../services/multisim/test/docs/Test_Architecture_Migration.json)、[移动前基线](../test_engineering/Test_Architecture_Baseline.md)、[最终验收与限制](../test_engineering/Test_Architecture_Validation.md)及其仓内原始证据包/逐成员SHA构成完整交付，不依赖/tmp作为唯一证据。后续优先处理真实Target与固定产品环境；本批目录验收不授权生产迁移或旧缺陷修复。
+[原审计](https://github.com/zjuluowu/multisim/blob/f00732ac8c1aa1d737a3d690430217eefd9b2bfb/telephony_core_service/docs/reference_archive/test_engineering/Test_Architecture_Current_Analysis.md)、[原设计](https://github.com/zjuluowu/multisim/blob/f00732ac8c1aa1d737a3d690430217eefd9b2bfb/telephony_core_service/docs/reference_archive/test_engineering/Test_Architecture_Refactor_Design.md)、[逐文件映射](../../../services/multisim/test/docs/Test_Architecture_Migration.json)、[移动前基线](https://github.com/zjuluowu/multisim/blob/f00732ac8c1aa1d737a3d690430217eefd9b2bfb/telephony_core_service/docs/reference_archive/test_engineering/Test_Architecture_Baseline.md)、[最终验收与限制](../test_engineering/Test_Architecture_Validation.md)及其仓内原始证据包/逐成员SHA构成完整交付，不依赖/tmp作为唯一证据。后续优先处理真实Target与固定产品环境；本批目录验收不授权生产迁移或旧缺陷修复。
 
 
 <a id="test-architecture-publication-20261113"></a>

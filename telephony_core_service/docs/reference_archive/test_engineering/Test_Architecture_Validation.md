@@ -6,7 +6,7 @@
 
 ## 交付与结构
 
-[审计](Test_Architecture_Current_Analysis.md)、[全量盘点](../../../services/multisim/test/docs/Test_Architecture_Inventory.json)、[目标设计及映射规则](Test_Architecture_Refactor_Design.md)、[943项逐文件映射](../../../services/multisim/test/docs/Test_Architecture_Migration.json)、[移动前冻结](Test_Architecture_Baseline.md)构成设计和来源证据；[统一入口](../README.md)提供使用方法。
+[审计](https://github.com/zjuluowu/multisim/blob/f00732ac8c1aa1d737a3d690430217eefd9b2bfb/telephony_core_service/docs/reference_archive/test_engineering/Test_Architecture_Current_Analysis.md)、[全量盘点](../../../services/multisim/test/docs/Test_Architecture_Inventory.json)、[目标设计及映射规则](https://github.com/zjuluowu/multisim/blob/f00732ac8c1aa1d737a3d690430217eefd9b2bfb/telephony_core_service/docs/reference_archive/test_engineering/Test_Architecture_Refactor_Design.md)、[943项逐文件映射](../../../services/multisim/test/docs/Test_Architecture_Migration.json)、[移动前冻结](https://github.com/zjuluowu/multisim/blob/f00732ac8c1aa1d737a3d690430217eefd9b2bfb/telephony_core_service/docs/reference_archive/test_engineering/Test_Architecture_Baseline.md)构成设计和来源证据；[统一入口](../README.md)提供使用方法。
 
 四个历史工程目录改为cases/framework/scripts/docs。943项原文件全部登记，939项迁址；无业务文件删除。Case包含具体场景、Oracle、Golden和专属Fixture；Framework保留公开端口、Fake、Legacy/Target Adapter、Host Stub及独立GN支持；Scripts统一准备、驱动与结果采集。Python技术测试也归cases。Primary说明从兼容性README提取到Shared_Contract.md，随场景和Oracle放置。
 
