@@ -1,43 +1,51 @@
 # SIM 多卡重构开发入口
 
-本项目将逐步由 `services/multisim/` 完整替代成熟的 `services/sim/`
-实现。当前已达到 **AF-2 M9 Host Architecture Ready**；这不代表产品接入、
-生产写权切换、SO/SA/IPC、真实设备或 RIL/HDI 验收已经完成。
+当前 SIM 生产业务位于 `services/sim/`；`services/multisim/` 保存 Target
+实现和 Legacy/Target Host 测试工程。当前已达到 **AF-2 M9 Host
+Architecture Ready**，但未完成产品接入、生产写权切换、SO/SA/IPC、真实设备
+或 RIL/HDI 验收。
 
-## 快速入口
+## 必须阅读
 
-| 文档 | 唯一职责 |
-| --- | --- |
-| [架构快速理解](SIM_Architecture_Quick_Guide.md) | 重构目标、五组目录、核心业务对象、模块关系、关键机制和硬约束 |
-| [开发与测试指导](SIM_Development_Guide.md) | 代码导航、新功能开发方法、常用测试命令和完成标准 |
-| [唯一执行状态](SIM_Refactor_Execution_State.md) | 当前阶段、已完成、剩余任务、依赖、下一步和产品边界 |
-| [备查资料](reference_archive/README.md) | 详细设计、功能/WU 清单、专项分析、里程碑和历史评审 |
-| [SetPrimarySlotId 系统测试设计](SetPrimarySlotId_系统测试用例设计说明书_v6.0.md) | SIM-028 的 TC-01～TC-16、共同 Scenario、Host 结果和产品门禁 |
-| [Legacy 入口修改必要性审查](SetPrimarySlotId_Legacy入口代码修改必要性审查报告.md) | Proxy/Stub 生产抽取、测试真实性、行为等价和最小修复结论 |
+| 文档 | 何时阅读 | 回答的问题 |
+| --- | --- | --- |
+| [架构快速指南](SIM_Architecture_Quick_Guide.md) | 开始任何 MultiSIM 修改前 | 五组目录、Owner、核心对象、依赖和禁止跨越的边界是什么 |
+| [开发指导](SIM_Development_Guide.md) | 定位功能、编写代码或增加回归时 | 业务放在哪里，复用什么机制，如何追踪源码、测试和验证 |
+| [测试工程开发指导](SIM_Test_Engineering_Developer_Guide.md) | 编写测试、运行双后端或调试时 | Fixture、Scenario、Mock、Legacy/Target、Oracle 和调试如何使用 |
+| [测试工程入口](../services/multisim/test/README.md) | 实际构建或执行测试时 | 可直接执行的帮助、查找、单例、全量和断点命令 |
+| [当前执行状态](SIM_Refactor_Execution_State.md#current-status) | 领取任务和报告结果前 | 当前基线、证据 SHA、已关闭内容、阻塞项和下一批任务 |
 
-## 阅读顺序
+源码导航从
+[`services/multisim/README.md`](../services/multisim/README.md) 进入；
+Primary 和 Account 的文件级阅读路径见
+[开发指导](SIM_Development_Guide.md#源码阅读路径)。
+部件范围内的长期约束见
+[`telephony_core_service/AGENTS.md`](../AGENTS.md)。
 
-1. 开发人员：先读架构快速理解，再按开发指导定位目录和测试。
-2. AI Agent：先读根 `AGENTS.md` 和部件 `AGENTS.md`，再读本页、唯一执行状态和架构快速理解。
-3. 处理具体业务时：从开发指导进入源码和测试；只有需要完整契约、逐文件映射或历史依据时才进入备查资料。
-4. 每次开始前核对 Git SHA、工作区、当前任务状态、依赖和验收标准，不从历史 PASS 推定当前实现或产品验收。
+## 按需查阅
 
-## 当前源码
+- [Host 使用说明](../services/multisim/test/docs/Host_Usage.md)：WSL、
+  VS Code Testing、LLDB、CLI 调试和生产断点。
+- [双后端测试架构](../services/multisim/test/docs/Backend_Architecture.md)：
+  Legacy、Target、Both、Host/Device 边界和 Oracle。
+- [Target 源码详细设计](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md)：
+  文件、接口、GN target 和装配关系。
+- [SetPrimarySlotId 系统测试设计](SetPrimarySlotId_系统测试用例设计说明书_v6.0.md)：
+  TC-01～TC-16、共同 Scenario 和产品门禁。
+- 具体业务、迁移或专项调试材料按
+  [参考资料索引](reference_archive/README.md) 查找，不需要提前通读。
 
-生产业务仍主要在
-[`services/sim/`](../services/sim/)；目标实现位于
-[`services/multisim/`](../services/multisim/)。
-目标一级目录固定为 `account`、`role_assignment`、`card`、`device` 和
-`infrastructure`。源码和测试导航见
-[`services/multisim/README.md`](../services/multisim/README.md)和
-[`services/multisim/test/README.md`](../services/multisim/test/README.md)。
+## 历史备查
 
-## 权威关系
+历史架构评审、迁移计划、执行历史、专项反审和旧测试证据都保留在
+`reference_archive/` 与
+[`services/multisim/test/docs/evidence/`](../services/multisim/test/docs/evidence/)。
+这些材料用于追溯和复核，不是普通开发的前置阅读。
 
-- 本目录的四篇文档回答日常开发、架构和当前状态问题。
-- 备查资料保留完整推导和固定历史输入，不与主体文档争夺当前权威性。
-- 已批准契约约束行为；源码与 GN 证明当前装配；带基线的证据证明对应验证。
-- 只有完成任务相关状态变化时才更新唯一执行状态，不为每次开发新增长期报告。
-- 原始测试证据继续保留在
-  [`services/multisim/test/docs/evidence/`](../services/multisim/test/docs/evidence/)
-  和对应 archive 目录，不随本次文档治理移动。
+## 状态和证据原则
+
+- 已批准契约约束兼容行为；当前源码与 GN 证明现有装配。
+- 每项测试证据只证明其记录的 SHA、后端、输入、命令和环境。
+- 旧 SHA 的 PASS 不等同当前 HEAD 已重新验证。
+- Host PASS 不等同产品 Provider、RIL/HDI、SA/IPC、真实设备或 WU 写权迁移完成。
+- 原始证据和历史资料保留，不随文档导航调整移动或删除。

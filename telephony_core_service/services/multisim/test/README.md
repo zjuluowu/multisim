@@ -1,6 +1,54 @@
-# SIM 业务测试
+# SIM 业务测试入口
 
-新建 Target 专属测试 CPP 可放在 `cases/target/`。下一次 Host 构建自动更新 GN 源表。可移植业务序列从 `cases/shared/` 复用，两个后端保持独立装配。参见 [M9 架构基础记录](../../../docs/reference_archive/milestones/AF2_M9_Developer_Handoff_Acceptance_Report.md)。
+从本页开始可以找到测试代码、Fixture、Mock、共享 Scenario、Legacy/Target
+后端、Both/Oracle 和调试入口。完整使用方法见
+[测试工程开发指导](../../../docs/SIM_Test_Engineering_Developer_Guide.md)，
+CLI/GUI 与 LLDB 操作见 [Host 使用说明](docs/Host_Usage.md)。
+
+## 五条基本命令
+
+从仓库根执行。先读帮助并以当前脚本参数为准：
+
+```sh
+TEST=telephony_core_service/services/multisim/test
+
+python3 -B "$TEST/scripts/test.py" --help
+python3 -B "$TEST/scripts/test.py" list --backend target
+python3 -B "$TEST/scripts/test.py" run \
+  --backend target \
+  --filter 'AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry'
+python3 -B "$TEST/scripts/test.py" all --backend legacy
+python3 -B "$TEST/scripts/test.py" all --backend target
+```
+
+`--ci` 只允许完整 Legacy admission：
+
+```sh
+python3 -B "$TEST/scripts/test.py" all --backend legacy --ci
+```
+
+脚本会拒绝 `all --backend target --ci`、Both、过滤后的 `--ci` 或其他
+action。Target 的 `--debug-build` 仅用于本地构建、编辑器、运行、列表和调试；
+Legacy 调试使用普通 Verify 构建保留的 DWARF。
+
+## 代码在哪里
+
+| 位置 | 内容 |
+| --- | --- |
+| `cases/` | 普通 Legacy/跨后端业务测试 |
+| `cases/shared/` | Legacy/Target 共用业务 Scenario |
+| `cases/target/` | Target 对象图、机制和独有入口测试 |
+| `cases/architecture/` | 架构与构建边界测试 |
+| `cases/internal/` | 内部平台、协议、入口和生命周期专项 |
+| `framework/sim_test.h` | 普通业务 Fixture |
+| `framework/sim_protocol_test.h` | 可控请求、回包和状态协议 |
+| `framework/internal/host/` | Host Fixture、Mock、Stub 和后端装配 |
+| `config/backend_capabilities.json` | Scenario 与 Legacy/Target GTest 映射 |
+| `docs/evidence/` | 按阶段、SHA 和输入保留的证据摘要 |
+
+新建 Target 专属测试 CPP 可放在 `cases/target/`。下一次 Host 构建自动更新
+Target 测试源表。可移植业务序列从 `cases/shared/` 复用，两个后端保持独立
+装配。参见 [M9 架构基础记录](../../../docs/reference_archive/milestones/AF2_M9_Developer_Handoff_Acceptance_Report.md)。
 
 ## Legacy / Target 双后端
 
@@ -41,9 +89,11 @@ TEST_F(SimTest, MyPinCase)
 ```sh
 TEST=telephony_core_service/services/multisim/test
 python3 -B "$TEST/scripts/test.py" build
-python3 -B "$TEST/scripts/test.py" list --filter SimTest.MyPinCase
-python3 -B "$TEST/scripts/test.py" run --filter SimTest.MyPinCase
-python3 -B "$TEST/scripts/test.py" debug --filter SimTest.MyPinCase
+python3 -B "$TEST/scripts/test.py" list --backend target
+python3 -B "$TEST/scripts/test.py" run --backend target \
+  --filter AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry
+python3 -B "$TEST/scripts/test.py" debug --backend target --debug-build \
+  --filter AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry
 python3 -B "$TEST/scripts/test.py" all --backend legacy --ci
 ```
 
@@ -56,11 +106,22 @@ python3 -B "$TEST/scripts/test.py" all --backend legacy --ci
 
 只读业务参考 cases/query_test.cpp，不要求双卡或 HIL。设备变更才按需检查资源、权限与安全恢复；缺能力是 BLOCKED/UNSUPPORTED。Host 与原生组件目标共用同一源清单，运行中服务的 SA/IPC 目标单独验证。原生调度使用 `test.py device --ohos-root <完整产品树>`，已有原生程序用 `--device-binary`；控制资源用私有 --resource-file。当前产品树/工具链/设备阻塞见验收记录。
 
-每个运行目录保存 `result.json`、单例 XML、日志、退出码和计时。精确单例的默认开发报告保存 ELF 文件身份；`--full-evidence` 额外计算 ELF 和源码内容哈希。完整回归、双后端对比及 CI 保留完整内容证据。已发布的业务结果和本次开发效率实测分别见 [唯一执行状态](../../../docs/SIM_Refactor_Execution_State.md)及[专项报告](../../../docs/reference_archive/test_engineering/SIM_Host_Development_Efficiency_Optimization_Report.md)。
+每个运行目录保存 `result.json`、单例 XML、日志、退出码和计时。精确单例的默认开发报告保存 ELF 文件身份；`--full-evidence` 额外计算 ELF 和源码内容哈希。完整回归、双后端对比及 CI 保留完整内容证据。
+
+已发布的业务结果对应固定候选 SHA
+`c2480eb29b18ec8a214096f9ad120f80e2715a4d`：Legacy 152/152、Target
+281/281、Both 24/24、12 个冻结 Scenario、Oracle 差异为 0。它们不自动证明
+当前 HEAD 已重跑。参见
+[唯一执行状态](../../../docs/SIM_Refactor_Execution_State.md)和
+[正式证据](docs/evidence/af2_m9_architecture_ready_20261130/README.md)。
 
 [完整依赖审计、前后对比、原始证据与设备限制](../../../docs/reference_archive/test_engineering/Full_Replacement.md)。
 
 Testing 面板首次准备使用 `test.py editor`（VS Code 任务 `Prepare Testing Panel`）；源码定位及断点操作见[Host 使用说明](docs/Host_Usage.md#testing-面板源码定位和断点)。
+
+CLI `debug` 是自动化 LLDB 断点验证；VS Code Testing 面板的 Debug Test 是
+交互式单步调试。当前证据验证了 CLI/LLDB 和 CompileUnit 定位，Windows
+Testing 面板实际 GUI 操作仍是 `GUI_NOT_RUN`，不能从 CLI 成功推定 GUI 已通过。
 
 ## 在独立工作区开发
 

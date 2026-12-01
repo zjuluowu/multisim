@@ -4,8 +4,16 @@
 
 ## A. 当前项目状态
 
-最近核实日期：**2026-12-01**。独立 Legacy 入口审查输入：
-`bab197e9573ef9ce9c7c81faf33746b0b4ecf273`，审查前 `origin/main == main`。
+最近核实日期：**2026-12-01**。
+
+| 基线 | SHA / 结论 |
+| --- | --- |
+| 当前 `origin/main` HEAD | `9a20f41335cd5668f4514724d9bb5929eaae326d`；本轮只完成文档核查，未重跑全量 Host 测试 |
+| 最近正式 Architecture Ready 候选 | `c2480eb29b18ec8a214096f9ad120f80e2715a4d`；是当前 main 的祖先，下面结果只属于该候选 |
+| 独立 Legacy 入口审查输入 | `bab197e9573ef9ce9c7c81faf33746b0b4ecf273` |
+
+当前 HEAD 与正式候选并不是同一 SHA。候选证据可以保留和引用，但不能描述为
+当前 HEAD 刚刚执行通过；开发变更需根据实际影响范围重新执行适用测试。
 
 | 维度 | 当前状态 |
 | --- | --- |
@@ -32,7 +40,8 @@ Provider、RIL/HDI、Core/SA/IPC、真实设备、eSIM/vSIM、SO/ABI/CFI、生�
   已进入兼容回归。
 - Legacy/Target 双后端、共享 Scenario、精确 Oracle、架构/GN/迁移护栏、
   ASan/TSan 适用样板、VS Code/LLDB 调试链路已建立。
-- GUI Debug 与 Legacy Primary 证据加固专项完成；不再作为待办重复开启。
+- CLI/LLDB、编辑器发现与 Legacy Primary 证据加固专项完成；Windows Testing
+  面板实际 GUI 操作仍为 `GUI_NOT_RUN`，不得从自动化调试推定 GUI PASS。
 - 五组一级目录 `account`、`role_assignment`、`card`、`device`、
   `infrastructure` 及源码/测试导航已固定。
 
@@ -101,7 +110,7 @@ Legacy ASan 仍受既有 Host FFRT/产品符号限制，保持 BLOCKED。
 
 - 已关闭的 AF-1 架构设计收敛、AF-2 M1～M9 Architecture Ready。
 - 已批准的 AD-01～AD-04、CD-01～CD-04。
-- 已关闭的 Legacy C0 失败修复、GUI Debug、Legacy Primary 证据加固、
+- 已关闭的 Legacy C0 失败修复、CLI/LLDB Debug、Legacy Primary 证据加固、
   M9 分支收敛和测试导航整理。
 - 发现新缺陷时只建立针对该缺陷的最小修复与验证，不重开整个专项。
 

@@ -874,7 +874,7 @@ python3 -B "$TEST/scripts/test.py" run --backend target \
 
 # 完整后端门禁
 python3 -B "$TEST/scripts/test.py" all --backend legacy --ci
-python3 -B "$TEST/scripts/test.py" all --backend target --ci
+python3 -B "$TEST/scripts/test.py" all --backend target
 
 # 架构/GN/迁移/完整性检查
 python3 -B "$TEST/scripts/run_architecture.py" \
@@ -884,7 +884,9 @@ python3 -B "$TEST/scripts/test.py" integrity
 
 单个 Legacy GTest 日常默认可使用 single-active；验证冻结双激活业务 Oracle 时必须使用 `dual-active-primary0`（Both 按场景映射运行；必要时显式指定）。精确测试失败先查 `result.json`、XML、实际 GTest/ELF；全量、差分和正式证据使用显式 backend，精确用例需要内容哈希时使用 `--full-evidence`。
 
-命令规范以 [SIM Development Guide](https://github.com/zjuluowu/multisim/blob/3cf42a2b3e9b4e53b8e073ef12cd0429a9150877/telephony_core_service/docs/SIM_Development_Guide.md) 为准。
+`--ci` 仅支持完整 Legacy admission；Target、Both、过滤后的执行或非
+`all` action 会被脚本拒绝。命令规范以
+[SIM Development Guide](SIM_Development_Guide.md) 为准。
 
 ### 8.2 单步调试建议
 
@@ -911,7 +913,11 @@ python3 -B "$TEST/scripts/test.py" debug --backend target --debug-build \
 
 建议使用 WSL Linux 文件系统中的独立构建输出，避免 Windows `/mnt/` 的文件系统开销。断点必须落在真实 production CompileUnit，不能落入 `g2a_reference` 或旧源码副本。新增/改名用例后增量构建所属后端再刷新 Testing。
 
-当前 M9 归档只确认指定 GUI C0 场景，其他 GUI 及产品路径不得外推。参考 [Host 使用说明](https://github.com/zjuluowu/multisim/blob/3cf42a2b3e9b4e53b8e073ef12cd0429a9150877/telephony_core_service/services/multisim/test/docs/Host_Usage.md) 和 [M3 主卡调试（历史专项）](https://github.com/zjuluowu/multisim/blob/3cf42a2b3e9b4e53b8e073ef12cd0429a9150877/telephony_core_service/docs/reference_archive/test_engineering/af2/M3_Primary_Debug.md)；后者使用其注明基线，不作当前全量验收依据。
+当前 M9 归档确认 CLI/LLDB 和源码 CompileUnit 定位；Windows Testing 面板的
+实际 GUI 操作仍是 `GUI_NOT_RUN`，其他 GUI 及产品路径不得外推。参考
+[Host 使用说明](../services/multisim/test/docs/Host_Usage.md) 和
+[M3 主卡调试（历史专项）](reference_archive/test_engineering/af2/M3_Primary_Debug.md)；
+后者使用其注明基线，不作当前全量验收依据。
 
 ### 8.3 每次执行至少保存
 

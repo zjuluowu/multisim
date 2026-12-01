@@ -1,18 +1,42 @@
-# OpenHarmony 多 SIM 工程
+# OpenHarmony MultiSIM 工程
 
-本仓包含telephony_core_service fork。成熟生产业务仍在services/sim；services/multisim是testonly目标骨架，尚未替代生产。设计、代码、Host测试及产品设备验收分别判断。
+本仓用于 `telephony_core_service` 中 SIM 卡管理能力的多卡架构重构。
+当前保持两类实现分离：
 
-- [开发文档入口](telephony_core_service/docs/README.md) 汇集业务开发、源码定位、测试和迁移的阅读路径。
-- [唯一执行状态](telephony_core_service/docs/SIM_Refactor_Execution_State.md#current-status) 记录当前基线、验证、阻塞与下一批任务。
-- [源码导航](telephony_core_service/services/multisim/README.md)：五组物理目录、Owner及GN边界。
-- [测试开发](telephony_core_service/services/multisim/test/README.md)：复制TEST_F、构建、单例运行与调试。
+| 目录 | 当前含义 |
+| --- | --- |
+| [`telephony_core_service/services/sim/`](telephony_core_service/services/sim/) | 现有生产 SIM 业务代码，当前生产写权和运行入口仍主要在此 |
+| [`telephony_core_service/services/multisim/`](telephony_core_service/services/multisim/) | Target 五组业务目录、Host 可执行框架及测试工程；尚未完成产品写权切换 |
 
-从仓库根使用统一入口：
+`services/multisim/` 的 Host 验证通过，不代表 `services/sim/` 已被生产替换，
+也不代表真实 Provider、RIL/HDI、SA/IPC、设备或产品生命周期已经验收。
+
+## 五分钟入口
+
+1. 先读[开发文档入口](telephony_core_service/docs/README.md)，按“必须阅读 / 按需查阅 / 历史备查”选择资料。
+2. 读[架构快速指南](telephony_core_service/docs/SIM_Architecture_Quick_Guide.md)，了解五组目录、Owner 和边界。
+3. 从[开发指导](telephony_core_service/docs/SIM_Development_Guide.md)定位源码、公共机制和新增测试位置。
+4. 在[测试工程入口](telephony_core_service/services/multisim/test/README.md)中构建、查找和运行单个用例。
+5. 开工前核对[当前执行状态](telephony_core_service/docs/SIM_Refactor_Execution_State.md#current-status)；历史 PASS
+   只证明其记录 SHA 的输入，不自动证明当前 HEAD 或产品环境。
+
+代码协作约束以
+[`telephony_core_service/AGENTS.md`](telephony_core_service/AGENTS.md)
+为准。根目录没有额外 `AGENTS.md`。
+
+## 开始后续业务开发
+
+新功能先确定所属业务 Owner，再复用现有 Account、Assignment、Session、
+ResourceBarrier、Request 和生命周期机制。不要为 Target 测试便利修改 Legacy，
+不要由 Host 测试结果推定生产迁移已完成。
+
+测试统一入口：
 
 ```sh
-python3 -B telephony_core_service/services/multisim/test/scripts/test.py all --ci
+TEST=telephony_core_service/services/multisim/test
+python3 -B "$TEST/scripts/test.py" --help
+python3 -B "$TEST/scripts/test.py" list --backend target
 ```
 
-依赖准备见测试README。已发布Host验收为124/124 PASS、CI准入PASS，修复前的原始失败证据保留。完整入口将架构产物保存在本次报告的architecture/。不能以CI退出或Host结果推定产品通过；产品原生组件和真实SA/IPC测试另行构建执行。
-
-协作及发布遵循[仓库AGENTS](AGENTS.md)和[部件指引](telephony_core_service/AGENTS.md)，保护未提交文件和历史证据。
+依赖、单例运行、Legacy/Target 全量和调试方式见
+[`services/multisim/test/README.md`](telephony_core_service/services/multisim/test/README.md)。

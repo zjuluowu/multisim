@@ -1,6 +1,7 @@
 # 核心服务<a name="ZH-CN_TOPIC_0000001152064913"></a>
 
 -   [简介](#section117mcpsimp)
+-   [MultiSIM 开发导航](#multisim-development-navigation)
 -   [目录](#section129mcpsimp)
 -   [约束](#section133mcpsimp)
 -   [接口说明](#section139mcpsimp)
@@ -30,6 +31,18 @@
 -   搜网服务：主要是网络注册，网络状态获取，包括网络注册、网络模式查询、IMS网络状态上报、Radio状态查询、搜网管理、信号强度查询、小区管理、驻网管理、时间时区更新。
 -   RIL管理：提供主动回调服务，查询结果回调服务等。
 
+## MultiSIM 开发导航<a name="multisim-development-navigation"></a>
+
+当前 SIM 生产实现仍位于 `services/sim/`。重构后的目标架构和 Host
+测试工程位于 `services/multisim/`。Target Host 实现尚未完成生产替换，
+不得由此推定 Provider、RIL/HDI、SA/IPC、设备或产品环境已经验收。
+
+开发人员从 [MultiSIM 文档入口](docs/README.md) 开始，再阅读
+[架构快速指南](docs/SIM_Architecture_Quick_Guide.md)、
+[开发指导](docs/SIM_Development_Guide.md) 和
+[测试入口](services/multisim/test/README.md)。涉及本部件的修改同时遵循
+[部件开发约束](AGENTS.md)。
+
 ## 目录<a name="section129mcpsimp"></a>
 
 ```sh
@@ -48,6 +61,7 @@
 |   ├── ims_service_interaction   # IMS网络状态上报实现代码目录
 │   ├── network_search            # 搜网服务代码目录
 │   ├── sim                       # SIM卡服务代码目录
+│   ├── multisim                  # SIM目标架构与Host测试工程
 │   └── tel_ril                   # 核心服务与RIL Adapter通信代码目录
 ├── test                          # 核心服务测试代码目录
 │   ├── fuzztest                  # 模糊测试相关代码

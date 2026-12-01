@@ -1,5 +1,12 @@
 # Legacy / Target 双后端测试架构
 
+> 本文包含阶段性实现说明。下方“基于 bcb7ff742”的数量和“阶段二现状”
+> 是对应当时基线的历史快照，不代表当前总用例数。当前入口和正式统计见
+> [测试 README](../README.md) 与
+> [执行状态](../../../../docs/SIM_Refactor_Execution_State.md#current-status)；
+> 固定 Architecture Ready 证据为
+> [`c2480eb2`](evidence/af2_m9_architecture_ready_20261130/README.md)。
+
 AF-2 M4 独立默认数据卡走正式 SimModule、实时卡发现和真实 AssignmentStoreAdapter。
 Primary 与 Data 共用 Data 槽及订阅投影、参数证据和写权。差分用例
 `SIM027-LEGACY-DATA-INDEPENDENT-DUAL-PRIMARY0` 核对两边实测的写入、通知顺序和身份关系。

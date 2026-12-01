@@ -890,7 +890,12 @@ Legacy 和 Target 分别传入自己的执行接口和检查接口。
 cd /mnt/e/github/multisim
 
 TEST=telephony_core_service/services/multisim/test
+python3 -B "$TEST/scripts/test.py" --help
 ```
+
+命令和参数以当前 `test.py --help` 及脚本校验为准。`--ci` 只允许完整
+Legacy admission，即 `all --backend legacy --ci`；Target 和 Both 不接受
+`--ci`。
 
 测试环境需要：
 
