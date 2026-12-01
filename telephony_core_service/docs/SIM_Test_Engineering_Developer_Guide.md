@@ -1362,7 +1362,7 @@ Legacy 使用普通 Verify 构建，其 ELF 已保留 DWARF；不要给 Legacy �
 | `services/multisim/test/cases/README.md` | 测试用例组织及新增规则 |
 | `services/multisim/test/docs/Host_Usage.md` | WSL、VS Code、Testing 面板和断点调试 |
 | `services/multisim/test/docs/Backend_Architecture.md` | Legacy/Target/Both 测试架构 |
-| `docs/SetPrimarySlotId_系统测试用例设计说明书_v6.0.md` | SetPrimarySlotId 业务测试设计、Scenario、Oracle 和产品门禁 |
+| [SetPrimarySlotId 系统测试用例设计说明书 v6.0](reference_archive/test_engineering/SetPrimarySlotId_系统测试用例设计说明书_v6.0.md) | SetPrimarySlotId 业务测试设计、Scenario、Oracle 和产品门禁 |
 | `docs/SIM_Architecture_Quick_Guide.md` | SIM 重构后的架构快速理解 |
 
 代码入口：

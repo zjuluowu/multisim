@@ -102,7 +102,7 @@ python3 -B "$TEST/scripts/test.py" all --backend legacy --ci
 在 VS Code Remote-WSL 打开仓库，首次运行 **Prepare Testing Panel**。打开测试 CPP，在 Testing 面板找到对应程序的用例，点击 Run 或 Debug Test。每个程序绑定自己的增量任务。添加用例后构建所属程序，再刷新 Testing 面板。使用 `@doc` 按当前 CPP 筛选。参见 [Host 使用说明](docs/Host_Usage.md#testing-面板源码定位和断点)。
 
 
-常规 Primary 参考 cases/primary_test.cpp，同样只用 sim_test.h。精确阶段、迟到回包或错误恢复参考 cases/primary_protocol_test.cpp，额外用 sim_protocol_test.h 的 PrimaryProtocol；它只暴露请求事实与应答控制。TC-01～TC-16、入口证据边界和产品门禁见 [SetPrimarySlotId 系统测试设计](../../../docs/SetPrimarySlotId_系统测试用例设计说明书_v6.0.md)，本轮结果见 [专项证据](docs/evidence/set_primary_special_20261130/README.md)。卡状态竞态和生命周期参考 cases/lifecycle_test.cpp、cases/response_test.cpp，同样只用公开协议头的 StateProtocol。其他 internal 是平台、ABI/入口或对象图专项，普通业务测试不依赖其中头文件。cases/architecture 保留既有生产 testonly 可见性标签，不参与普通用例编写。
+常规 Primary 参考 cases/primary_test.cpp，同样只用 sim_test.h。精确阶段、迟到回包或错误恢复参考 cases/primary_protocol_test.cpp，额外用 sim_protocol_test.h 的 PrimaryProtocol；它只暴露请求事实与应答控制。TC-01～TC-16、入口证据边界和产品门禁见 [SetPrimarySlotId 系统测试设计](../../../docs/reference_archive/test_engineering/SetPrimarySlotId_系统测试用例设计说明书_v6.0.md)，本轮结果见 [专项证据](docs/evidence/set_primary_special_20261130/README.md)。卡状态竞态和生命周期参考 cases/lifecycle_test.cpp、cases/response_test.cpp，同样只用公开协议头的 StateProtocol。其他 internal 是平台、ABI/入口或对象图专项，普通业务测试不依赖其中头文件。cases/architecture 保留既有生产 testonly 可见性标签，不参与普通用例编写。
 
 只读业务参考 cases/query_test.cpp，不要求双卡或 HIL。设备变更才按需检查资源、权限与安全恢复；缺能力是 BLOCKED/UNSUPPORTED。Host 与原生组件目标共用同一源清单，运行中服务的 SA/IPC 目标单独验证。原生调度使用 `test.py device --ohos-root <完整产品树>`，已有原生程序用 `--device-binary`；控制资源用私有 --resource-file。当前产品树/工具链/设备阻塞见验收记录。
 

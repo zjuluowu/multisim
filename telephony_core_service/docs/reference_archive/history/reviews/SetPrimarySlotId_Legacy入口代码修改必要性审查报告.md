@@ -1,5 +1,8 @@
 # SetPrimarySlotId Legacy 入口代码修改必要性审查报告
 
+> 历史专项审查。修复已通过 `412bd6faad0d83072c2fb7613b71b9c6b7668a08` 落地。
+> 下文保留当时的审查、修复与验收要求。后续用例设计见 [SetPrimarySlotId 系统测试设计](../../test_engineering/SetPrimarySlotId_系统测试用例设计说明书_v6.0.md)，该轮结果见[专项证据](../../../../services/multisim/test/docs/evidence/set_primary_special_20261130/README.md)。
+
 ## 1. 审查结论
 
 **结论：不必要修改 Legacy 生产代码。**

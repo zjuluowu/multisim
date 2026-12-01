@@ -13,7 +13,7 @@
 
 ### 0.1 设计结论
 
-本说明书以当前 `main` 的 Legacy 实现、Target 正式 Host 模块、双后端 Scenario/Oracle 以及 AF-2 M9 Architecture Ready 证据为依据。v6.0 继承已经建立的架构防护网和 TC-01～TC-16 编号，按整理后的文档职责、源码及测试配置重新组织专项依据。独立审查发现 `6172c7adb`/`d6b895cb1` 新增的 helper 测试没有进入真实 Proxy/Stub；本次已恢复 Legacy 生产字节，并将真实入口断言转入现有原生测试设施。
+v6.0 依据 Legacy 实现、Target 正式 Host 模块、双后端 Scenario/Oracle 和 AF-2 M9 Architecture Ready 证据，沿用 TC-01～TC-16 编号。[Legacy 入口历史审查](../history/reviews/SetPrimarySlotId_Legacy入口代码修改必要性审查报告.md)发现，`6172c7adb` 和 `d6b895cb1` 新增的 helper 测试未进入真实 Proxy/Stub。修复提交 `412bd6fa` 恢复了 Legacy 生产实现，并将真实入口断言转入现有 OHOS 原生测试目标。
 
 当前已经具备：
 
@@ -42,15 +42,15 @@
 
 ### 0.3 当前文档体系与本说明书的定位
 
-最新文档治理提交为 `3cf42a2b3e9b4e53b8e073ef12cd0429a9150877`（`docs(multisim): consolidate architecture knowledge base`）；与 `00f381dcdf8ef347a1d62f115c804c80a0116e2a` 比较，记录 122 个 rename、19 个 modified、12 个 removed、4 个 added，未涉及生产或测试可执行源码变更。文档整理不是新的业务实现或产品验收。
+本文用于查阅 SIM-028 主卡业务的专项测试用例、覆盖映射和产品验收要求。
 
 | 依据 | 用途 | 本说明书如何使用 |
 |---|---|---|
-| [docs/README.md](https://github.com/zjuluowu/multisim/blob/3cf42a2b3e9b4e53b8e073ef12cd0429a9150877/telephony_core_service/docs/README.md) | 主体文档入口及权威关系 | 按任务选择资料，不全量扫描历史 |
-| [SIM_Architecture_Quick_Guide.md](https://github.com/zjuluowu/multisim/blob/3cf42a2b3e9b4e53b8e073ef12cd0429a9150877/telephony_core_service/docs/SIM_Architecture_Quick_Guide.md) | 五组目录、对象、Owner 和架构硬约束 | 将约束转换为可验证的 Primary 断言 |
-| [SIM_Development_Guide.md](https://github.com/zjuluowu/multisim/blob/3cf42a2b3e9b4e53b8e073ef12cd0429a9150877/telephony_core_service/docs/SIM_Development_Guide.md) | 开发和测试工程方法 | 复用真实模块、共享 Scenario、精确测试与门禁 |
-| [SIM_Refactor_Execution_State.md](https://github.com/zjuluowu/multisim/blob/3cf42a2b3e9b4e53b8e073ef12cd0429a9150877/telephony_core_service/docs/SIM_Refactor_Execution_State.md) | 唯一执行状态、剩余任务和产品边界 | 只引用，不建立平行项目状态 |
-| [reference_archive/README.md](https://github.com/zjuluowu/multisim/blob/3cf42a2b3e9b4e53b8e073ef12cd0429a9150877/telephony_core_service/docs/reference_archive/README.md) | 详细设计、正式裁决、功能/WU 台账与历史 | 按需查询具体契约，历史结论不自动升级为现状 |
+| [开发文档入口](../../README.md) | 主体文档入口及权威关系 | 按任务选择资料 |
+| [架构快速指南](../../SIM_Architecture_Quick_Guide.md) | 五组目录、对象、Owner 和架构硬约束 | 将约束转换为可验证的 Primary 断言 |
+| [开发指导](../../SIM_Development_Guide.md)与[测试工程开发指导](../../SIM_Test_Engineering_Developer_Guide.md) | 开发和测试工程方法 | 复用真实模块、共享 Scenario、精确测试与门禁 |
+| [当前执行状态](../../SIM_Refactor_Execution_State.md#current-status) | 剩余任务和产品边界 | 查询当前基线和进度 |
+| [参考资料索引](../README.md) | 详细设计、正式裁决、功能/WU 台账与历史 | 按需查询具体契约 |
 | 源码、GN、测试配置与固定证据 | 当前实现、编译闭包、实际验证 | 具体断言以对应实现和已批准契约为准 |
 
 本说明书是 SIM-028 主卡业务的专项测试设计，不是新的主架构文档、执行状态或迁移计划。仍独立呈现业务路径、输入、预期、覆盖及验收，不要求开发人员先阅读历史长稿。执行状态发生变化时，只更新现行状态文档；本说明书仅在业务契约、测试映射或专项范围变化时刷新。
@@ -130,7 +130,7 @@ flowchart TD
 
 关键源码：
 
-- [CoreServiceProxy::SetPrimarySlotId](https://github.com/zjuluowu/multisim/blob/3cf42a2b3e9b4e53b8e073ef12cd0429a9150877/telephony_core_service/frameworks/native/src/core_service_proxy.cpp#L1256-L1281)：Native Proxy 先调用 `IsValidSlotId`，失败时不会发起 IPC。
+- [CoreServiceProxy::SetPrimarySlotId](https://github.com/zjuluowu/multisim/blob/3cf42a2b3e9b4e53b8e073ef12cd0429a9150877/telephony_core_service/frameworks/native/src/core_service_proxy.cpp#L1256-L1281)：Native Proxy 先调用 `IsValidSlotId` 查询 SIM 数量。槽位无效时返回 `TELEPHONY_ERR_SLOTID_INVALID`，不发送 `SET_PRIMARY_SLOTID` 请求。
 - [CoreServiceStub::OnSetPrimarySlotId](https://github.com/zjuluowu/multisim/blob/3cf42a2b3e9b4e53b8e073ef12cd0429a9150877/telephony_core_service/services/core/src/core_service_stub.cpp#L1016-L1023)：读取 slotId 并转发服务端。
 - [CoreServiceSim::SetPrimarySlotId](https://github.com/zjuluowu/multisim/blob/3cf42a2b3e9b4e53b8e073ef12cd0429a9150877/telephony_core_service/services/core/src/core_service_sim.cpp#L516-L548)：服务准入、系统身份、权限、Manager、卡能力、卡状态、激活及用户偏好写入。
 - [SimManager::SetPrimarySlotId](https://github.com/zjuluowu/multisim/blob/3cf42a2b3e9b4e53b8e073ef12cd0429a9150877/telephony_core_service/services/sim/src/sim_manager.cpp#L469-L484)：校验 Manager 内部 slot、调用 Controller；成功后通知 SIM 账户变化。
@@ -886,7 +886,7 @@ python3 -B "$TEST/scripts/test.py" integrity
 
 `--ci` 仅支持完整 Legacy admission；Target、Both、过滤后的执行或非
 `all` action 会被脚本拒绝。命令规范以
-[SIM Development Guide](SIM_Development_Guide.md) 为准。
+[SIM Development Guide](../../SIM_Development_Guide.md) 为准。
 
 ### 8.2 单步调试建议
 
@@ -920,8 +920,8 @@ Testing 面板 Debug Test 为 `GUI_MANUAL_VALIDATION = PASS`，由架构负责�
 `GUI_VALIDATION_SOURCE = ARCHITECTURE_OWNER_MANUAL_CONFIRMATION`。该结果只覆盖
 指定 Legacy C0 断点场景，不是 Copilot 自动化执行，也不证明其他 GUI 测试、
 产品设备或 HIL 通过。参考
-[Host 使用说明](../services/multisim/test/docs/Host_Usage.md) 和
-[M3 主卡调试（历史专项）](reference_archive/test_engineering/af2/M3_Primary_Debug.md)；
+[Host 使用说明](../../../services/multisim/test/docs/Host_Usage.md) 和
+[M3 主卡调试（历史专项）](af2/M3_Primary_Debug.md)；
 后者使用其注明基线，不作当前全量验收依据。
 
 ### 8.3 每次执行至少保存

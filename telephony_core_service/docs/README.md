@@ -30,7 +30,7 @@ Primary 和 Account 的文件级阅读路径见
   Legacy、Target、Both、Host/Device 边界和 Oracle。
 - [Target 源码详细设计](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md)：
   文件、接口、GN target 和装配关系。
-- [SetPrimarySlotId 系统测试设计](SetPrimarySlotId_系统测试用例设计说明书_v6.0.md)：
+- [SetPrimarySlotId 系统测试设计](reference_archive/test_engineering/SetPrimarySlotId_系统测试用例设计说明书_v6.0.md)：
   TC-01～TC-16、共同 Scenario 和产品门禁。
 - [开发指导 v2.3](reference_archive/migration/SIM_Global_Code_Migration_and_Test_Plan_v2.3.md)：
   M9 之后的业务样板、32 个任务子包及产品边界。
