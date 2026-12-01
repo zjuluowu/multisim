@@ -8,7 +8,7 @@
 |---|---|
 |[唯一历史检查点](AF1_Architecture_Design_Convergence_20261123.md)、[Part 24](AF1_Part24_B1_P0_Design_Revision_20261123.md)、[Part 25](AF1_Part25_P0_2_Membership_Reaffirmation_Design_20261123.md)、[Part 26](AF1_Part26_Reload_Causal_Coverage_Design_20261124.md)|保留每轮证据。解释顺序为本包定向裁定 → P26 读覆盖 → P25 资格 → P24 发布与关闭 → P23 原票。后件仅替代明确指出的旧规则。|
 |[独立最终 Gate 记录](../history/reviews/AF1_Final_Independent_Gate_20261124.md)|独立输入、反例、复核结果和最终可提交性。历史 Gate 的 SHA 和结论保留。|
-|[权威文档候选差异](../../AF1_Authoritative_Docs_Candidate_20261124.patch)、[AF-2 交接](AF1_AF2_Implementation_Handoff_20261124.md)|前者供逐篇审阅，后者给出获准后可实施的切片、用例和否决条件。|
+|[权威文档候选差异](../history/patches/AF1_Authoritative_Docs_Candidate_20261124.patch)、[AF-2 交接](AF1_AF2_Implementation_Handoff_20261124.md)|前者供逐篇审阅，后者给出获准后可实施的切片、用例和否决条件。|
 
 ## 2. 固定基线与证据范围
 

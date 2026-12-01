@@ -11,7 +11,7 @@ Git 根为 multisim；审查开始时本地 main、origin/main 和直接查询 o
 |关键输入|SHA-256 或固定位置|
 |---|---|
 |[本轮签收包](../../milestones/AF1_Architecture_Final_Signoff_Package_20261124.md) §§3–13、14–19|84047e5a882aaeaf116dc3a8112f784d53b8b5c401b1ea1f2085a128ffdc74c7|
-|[A/B/C/D 候选差异](../../../AF1_Authoritative_Docs_Candidate_20261124.patch)|e489418fcd807842e821a30e0c619db9620b4c713f9ab8c0dd6045a7fdae3cac|
+|[A/B/C/D 候选差异](../patches/AF1_Authoritative_Docs_Candidate_20261124.patch)|e489418fcd807842e821a30e0c619db9620b4c713f9ab8c0dd6045a7fdae3cac|
 |[AF-2/AF-3 交接](../../milestones/AF1_AF2_Implementation_Handoff_20261124.md) §§1–6|505e85442cb4a30c0d23024682add0ff2548c8644ba7ad00f9eb6885c0f0d66c|
 |[前序主包](../../milestones/AF1_Architecture_Design_Convergence_20261123.md) 1336–1483、1484–1657、1658–1913、1914–2113|0e1dd3ebfe75e86becbcea13477902b93427973bbd7f31da2b8b33ec23fbecf2|
 |[Part 24](../../milestones/AF1_Part24_B1_P0_Design_Revision_20261123.md) 33–123、210–256；[Part 25](../../milestones/AF1_Part25_P0_2_Membership_Reaffirmation_Design_20261123.md) 36–117、134–173|a4402511ee997d9c0a63f6527e9363cfcc176bdefc074f5cbafbd4a59ae05164；4ff376e7adfae7ef1f475ebc8cb411030293c8c1a47bedc6780ea1289f753418|
