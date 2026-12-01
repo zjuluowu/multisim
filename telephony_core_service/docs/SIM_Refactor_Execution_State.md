@@ -4,11 +4,13 @@
 
 ## A. 当前项目状态
 
-最近核实日期：**2026-12-01**。
+最近核实日期：**2026-12-02**。
 
 | 基线 | SHA / 结论 |
 | --- | --- |
-| Round 1.1 文档核验输入基线 | `50aed35be0bb00ab99a148a2ae696136e74ece49`；本轮开始时 `HEAD == origin/main`，本轮不重跑全量 Host 测试 |
+| 最新官方上游 | GitCode `master` `26ab42bff524c23a080609d730ac750e97a47fae` |
+| 上游同步与适配代码提交 | `9a9d4f9e2d9cc22e506b87f3d3899aac5fa03633`，Legacy Admission 155/155 |
+| Round 1.1 文档核验输入基线 | `50aed35be0bb00ab99a148a2ae696136e74ece49`。该文档核验轮开始时 `HEAD == origin/main`，未重跑全量 Host 测试。 |
 | Round 1 Developer Onboarding Parent | `9a20f41335cd5668f4514724d9bb5929eaae326d`；历史上是首轮优化提交 `50aed35b` 的 Parent |
 | 最近正式 Architecture Ready 候选 | `c2480eb29b18ec8a214096f9ad120f80e2715a4d`；是当前 main 的祖先，下面结果只属于该候选 |
 | 独立 Legacy 入口审查输入 | `bab197e9573ef9ce9c7c81faf33746b0b4ecf273` |
@@ -136,7 +138,7 @@ Host ASan/TSan、Oracle 或 GUI 的通过结论只覆盖已记录的输入、二
 | Git 可达性 | 审查输入 `bab197e9573ef9ce9c7c81faf33746b0b4ecf273`；历史恢复块已重新核对 |
 | SetPrimarySlotId | Legacy Host 恢复原入口后 152/152 + CI Admission；Target 281/281、Both 24/24、12 个 Oracle 场景 differences=0。Proxy/Stub helper 用例被独立审查判为非生产入口测试并删除 |
 | Legacy 入口审查 | `6172c7adb`、`d6b895cb1` 的 Legacy 生产 helper 已撤销；真实 Proxy/Stub 测试移入既有 OHOS 原生 gtest，当前环境不将其标为已运行 |
-| 本次验收范围 | 保护 Legacy 基准；只修正测试真实性和测试设施边界，不构成产品/设备/业务写权切换 |
+| 上游同步验收 | Legacy 实装官方增量，Target 适配调用方可见槽数。Legacy CI Admission 155/155，Target 282/282，Both 26/26，13 个 Oracle 场景零差异。原生产品验收 BLOCKED。 [测试 SHA 与证据](../services/multisim/test/docs/evidence/upstream_sync_20261202/README.md) |
 | 下一任务 | P1.1 Account 查询/CRUD 与未知身份恢复 |
 
 ## I. 历史 G2a 恢复检查点

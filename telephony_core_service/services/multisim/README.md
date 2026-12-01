@@ -36,7 +36,7 @@ multisim/
 | 号码 | account/number 的查询/用例和窄运行端口 | Account：账户号码；Card：卡缓存及EF效果 |
 | PIN/EF、Profile/Port、会话/加载 | card/security、records、esim、state/SessionRegistry、LoadSession | Card：卡协议、库存、会话代次；Profile绑定归Account、偏好归Role Assignment |
 | Radio/资源结束/恢复 | device/resource/ResourceBarrier；primary/radio_execution_port.h为消费端契约 | Device：真实共享设备域与执行资格；不接管账户绑定或角色事实 |
-| GetRealSimCount | infrastructure/compatibility/api/real_sim_count_query.*；test/framework/internal/host/g2a_reference中的Core/legacy_sim_query_binding.*测试参考 | 旧Manager/EXT读源投影，无新账户缓存 |
+| GetRealSimCount | infrastructure/compatibility/api/real_sim_count_query.*；test/framework/internal/host/g2a_reference中的Core/legacy_sim_query_binding.*测试参考 | 读取原 Manager/EXT 结果并按调用方投影第三槽可见性。Target Host 独立验证 |
 | 宿主/静态槽描述/发布 | infrastructure/assembly 的SlotCatalog、SimHostPorts、ManagerPublicationSequence、SimModule/Factory | Assembly构建只读描述并注入，同一Core RIL及原对象控制块；不持动态业务事实 |
 | 请求关联及旧结果交付 | infrastructure/request、compatibility/events | 请求由各Owner实例化；完成/回调登记是技术状态，无业务写权 |
 

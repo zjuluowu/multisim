@@ -13,6 +13,6 @@
 | U09 `e77df89df` | ASN.1 不完整输入仍返回空。诊断用终点替代差值，避免在错误分支记录无符号下溢值。 | Card / P5 | 同步共享 codec 原代码。Target 现有 Host 不执行 eSIM ASN.1 原生路径。 |
 | U10 `886e1f4f9` | `GetBundleName` 查找和 UID/PID 回退改用 IPC 调用应用 UID。 | Infrastructure / P6 | 同步平台 API 与 Host 声明。需产品验证代理调用和真实应用 UID。 |
 | U11 `1ab2608f6` | JS State Registry 错槽错误映射到参数类错误。 | Infrastructure / P6 | 同步外部 JS 适配。Host 没有 NAPI 执行入口。 |
-| U12 `26ab42bff` | EF CPHS/短 CPHS 通往运营商名展示。遇首个 FF 停止，保留扩展转义、重复 ESC 和奇数输入处理。 | Card / P4 | Legacy `CphsNameTerminatesAtFirstPaddingByte` 覆盖纯解码和边界。Target 现有 EF 字段不含 CPHS 名称，待同一 Records Owner 引入。 |
+| U12 `26ab42bff` | EF CPHS/短 CPHS 通往运营商名展示。遇首个 FF 停止，保留扩展转义、重复 ESC 和奇数输入处理。 | Card / P4 | Legacy `SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte` 覆盖纯解码和边界。Target 现有 EF 字段不含 CPHS 名称，待同一 Records Owner 引入。 |
 
 CD-01～CD-04 涉及标签、无 Binding 的 IMS、号码晚到和稀疏 simId。净增量没有变更这些接口的批准语义。历史冻结的 G2a 原始读入口继续用于原附件验证，新的调用方投影在 Target Host 独立链接。生产主卡及默认角色业务仍由 Legacy 执行。
