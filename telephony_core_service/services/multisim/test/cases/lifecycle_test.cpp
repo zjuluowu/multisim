@@ -97,7 +97,13 @@ TEST_F(SessionLifecycle, RECREATE_001_DualCardReenumeration)
     protocol.Change(0, {State::Ready, CardKind::Usim, "restart-A"});
     protocol.Change(1, {State::Locked, CardKind::Sim, "restart-B", Lock::Pin});
     protocol.Recreate(); ObservePending(2); protocol.Observe("new-real-SUT-before-enumeration");
-    protocol.Notify(1); protocol.Notify(0); protocol.Complete(); protocol.Observe("reenumerated-device-facts");
+    // Observe the first request before notifying the other slot. Both replies
+    // remain pending until Complete, while the fixture fixes the request order.
+    protocol.Notify(1);
+    protocol.Settle();
+    ASSERT_EQ(protocol.Pending(), 1u);
+    protocol.Notify(0);
+    protocol.Complete(); protocol.Observe("reenumerated-device-facts");
     auto actual = protocol.Observe();
     ExpectCard(actual.cards.at(0), 0, State::Ready, CardKind::Usim);
     ExpectCard(actual.cards.at(1), 1, State::Locked, CardKind::Sim);

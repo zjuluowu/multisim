@@ -1,0 +1,130 @@
+--- upstream/test/unittest/core_service_gtest/core_service_native_branch_test.cpp
++++ main/test/unittest/core_service_gtest/core_service_native_branch_test.cpp
+@@ -16,8 +16,11 @@
+ #define private public
+ #define protected public
+
++#include <algorithm>
++
+ #include "global_guard_init.h"
+ #include "gtest/gtest.h"
++#include "core_service.h"
+ #include "core_manager_inner.h"
+ #include "core_service_proxy.h"
+ #include "network_search_manager.h"
+@@ -68,6 +71,11 @@
+ public:
+     uint32_t requestCode_ = -1;
+     int32_t result_ = 0;
++    int32_t realSimCount_ = 0;
++    int32_t maxSimCount_ = 0;
++    int32_t primarySlot_ = -1;
++    std::u16string primaryDescriptor_;
++    std::vector<uint32_t> requestCodes_;
+     bool sendRequestSuccess = true;
+
+ public:
+@@ -84,7 +92,18 @@
+     {
+         TELEPHONY_LOGI("Mock SendRequest");
+         requestCode_ = code;
+-        reply.WriteInt32(result_);
++        requestCodes_.push_back(code);
++        if (code == uint32_t(CoreServiceInterfaceCode::GET_REAL_SIM_COUNT)) {
++            reply.WriteInt32(realSimCount_);
++        } else if (code == uint32_t(CoreServiceInterfaceCode::GET_MAX_SIM_COUNT)) {
++            reply.WriteInt32(maxSimCount_);
++        } else {
++            if (code == uint32_t(CoreServiceInterfaceCode::SET_PRIMARY_SLOTID)) {
++                primaryDescriptor_ = data.ReadInterfaceToken();
++                primarySlot_ = data.ReadInt32();
++            }
++            reply.WriteInt32(result_);
++        }
+
+         if (sendRequestSuccess) {
+             return ERR_NONE;
+@@ -133,6 +152,20 @@
+         std::u16string descriptor = std::u16string();
+         return descriptor;
+     }
++};
++
++class RecordingPrimaryCoreService : public CoreService {
++public:
++    int32_t SetPrimarySlotId(int32_t slotId) override
++    {
++        ++primaryCalls_;
++        primarySlot_ = slotId;
++        return primaryResult_;
++    }
++
++    int32_t primaryResult_ = TELEPHONY_ERR_RIL_CMD_FAIL;
++    int32_t primarySlot_ = -1;
++    unsigned primaryCalls_ = 0;
+ };
+
+ HWTEST_F(CoreServiceNativeBranchTest, Telephony_ResourceUtils, Function | MediumTest | Level1)
+@@ -266,6 +299,62 @@
+     EXPECT_EQ(coreServiceProxy.RegisterImsRegInfoCallback(INVALID_SLOTID, imsSrvType, callback),
+         TELEPHONY_ERR_ARGUMENT_NULL);
+     EXPECT_EQ(coreServiceProxy.UnregisterImsRegInfoCallback(INVALID_SLOTID, imsSrvType), TELEPHONY_ERR_SLOTID_INVALID);
++}
++
++HWTEST_F(CoreServiceNativeBranchTest, CoreServiceProxyRejectsPrimaryBeforeSetterIpc, Function | MediumTest | Level1)
++{
++    sptr<TestIRemoteObject> remote = new (std::nothrow) TestIRemoteObject();
++    ASSERT_NE(remote, nullptr);
++    remote->realSimCount_ = 2;
++    remote->maxSimCount_ = 2;
++    CoreServiceProxy proxy(remote);
++
++    for (const int32_t slotId : std::vector<int32_t> {-1, 100}) {
++        const auto before = remote->requestCodes_.size();
++        EXPECT_EQ(proxy.SetPrimarySlotId(slotId), TELEPHONY_ERR_SLOTID_INVALID);
++        EXPECT_GT(remote->requestCodes_.size(), before);
++        EXPECT_EQ(std::count(remote->requestCodes_.begin() + before,
++            remote->requestCodes_.end(), uint32_t(CoreServiceInterfaceCode::SET_PRIMARY_SLOTID)), 0);
++    }
++}
++
++HWTEST_F(CoreServiceNativeBranchTest, CoreServiceProxySendsValidatedPrimaryThroughRealParcel,
++    Function | MediumTest | Level1)
++{
++    sptr<TestIRemoteObject> remote = new (std::nothrow) TestIRemoteObject();
++    ASSERT_NE(remote, nullptr);
++    remote->realSimCount_ = 2;
++    remote->maxSimCount_ = 2;
++    remote->result_ = TELEPHONY_ERR_SUCCESS;
++    CoreServiceProxy proxy(remote);
++
++    EXPECT_EQ(proxy.SetPrimarySlotId(1), TELEPHONY_ERR_SUCCESS);
++    EXPECT_EQ(std::count(remote->requestCodes_.begin(), remote->requestCodes_.end(),
++        uint32_t(CoreServiceInterfaceCode::SET_PRIMARY_SLOTID)), 1);
++    EXPECT_EQ(remote->primarySlot_, 1);
++    EXPECT_EQ(remote->primaryDescriptor_, CoreServiceProxy::GetDescriptor());
++}
++
++HWTEST_F(CoreServiceNativeBranchTest, CoreServiceStubDispatchesRealPrimaryParcelAndReply,
++    Function | MediumTest | Level1)
++{
++    RecordingPrimaryCoreService service;
++    unsigned expectedCalls = 0;
++    for (const int32_t slotId : std::vector<int32_t> {-1, 100}) {
++        MessageParcel data;
++        MessageParcel reply;
++        MessageOption option;
++        ASSERT_TRUE(data.WriteInterfaceToken(CoreServiceStub::GetDescriptor()));
++        ASSERT_TRUE(data.WriteInt32(slotId));
++        data.RewindRead(0);
++
++        EXPECT_EQ(service.OnRemoteRequest(
++            uint32_t(CoreServiceInterfaceCode::SET_PRIMARY_SLOTID), data, reply, option), NO_ERROR);
++        EXPECT_EQ(service.primaryCalls_, ++expectedCalls);
++        EXPECT_EQ(service.primarySlot_, slotId);
++        reply.RewindRead(0);
++        EXPECT_EQ(reply.ReadInt32(), service.primaryResult_);
++    }
+ }
+
+ HWTEST_F(CoreServiceNativeBranchTest, Telephony_CoreServiceProxy_004, Function | MediumTest | Level1)

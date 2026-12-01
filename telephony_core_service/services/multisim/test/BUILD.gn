@@ -174,7 +174,7 @@ sim_native_component("sim_test_device_capacity") {
             [ "framework/internal/host/probes/capacity_probe.cpp" ]
 }
 sim_native_component("sim_test_device_primary_entry") {
-  sources = sim_primary_entry_case_sources + [
+  sources = sim_primary_entry_case_sources + sim_parameter_model_sources + [
               "$sim_core_root/common/capability_mgr/src/multi_sims_capability_manager.cpp",
               "$sim_core_root/services/core/src/core_service_sim.cpp",
               "$sim_core_root/utils/common/src/telephony_permission.cpp",
@@ -205,8 +205,11 @@ sim_native_component("sim_test_device_query") {
   deps = [ ":sim_test_device_query_vendor" ]
 }
 sim_native_component("sim_test_device_query_upstream") {
-  sources = sim_upstream_case_sources + sim_native_common +
-            [ "$sim_core_root/services/core/src/core_service_sim.cpp" ]
+  sources = sim_upstream_case_sources + sim_native_common + [
+              "$sim_core_root/common/capability_mgr/src/multi_sims_capability_manager.cpp",
+              "$sim_core_root/services/core/src/core_service_sim.cpp",
+              "framework/internal/host/primary/security_boundary.cpp",
+            ]
   deps = [ ":sim_test_device_query_vendor" ]
 }
 ohos_shared_library("sim_test_device_query_vendor") {

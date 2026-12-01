@@ -1,0 +1,627 @@
+--- upstream/services/core/src/core_service_sim.cpp
++++ main/services/core/src/core_service_sim.cpp
+@@ -24,8 +24,54 @@
+
+ namespace OHOS {
+ namespace Telephony {
+-void CoreServiceSim::AsyncSimGeneralExecute(const std::function<void()> task)
+-{
++CoreServiceSim::Admission::Admission(CoreServiceSim &owner) : owner_(owner), accepted_(owner_.TryBeginCall()) {}
++CoreServiceSim::Admission::Admission(Admission &&other) noexcept : owner_(other.owner_), accepted_(other.accepted_)
++{
++    other.accepted_ = false;
++}
++CoreServiceSim::Admission::~Admission()
++{
++    if (accepted_) { owner_.EndCall(); }
++}
++
++bool CoreServiceSim::TryBeginCall()
++{
++    std::lock_guard<ffrt::mutex> lock(admissionMutex_);
++    if (!accepting_) { return false; }
++    ++acceptedCalls_;
++    return true;
++}
++
++void CoreServiceSim::EndCall()
++{
++    std::lock_guard<ffrt::mutex> lock(admissionMutex_);
++    if (acceptedCalls_ != 0) { --acceptedCalls_; }
++    if (acceptedCalls_ == 0) { admissionChanged_.notify_all(); }
++}
++
++void CoreServiceSim::StopAccepting()
++{
++    std::lock_guard<ffrt::mutex> lock(admissionMutex_);
++    accepting_ = false;
++    ++stopRevision_;
++}
++
++bool CoreServiceSim::AcceptedCallsDrained() const
++{
++    std::lock_guard<ffrt::mutex> lock(admissionMutex_);
++    return acceptedCalls_ == 0;
++}
++
++bool CoreServiceSim::WaitForAcceptedCallsDrained(std::chrono::milliseconds timeout)
++{
++    std::unique_lock<ffrt::mutex> lock(admissionMutex_);
++    return admissionChanged_.wait_for(lock, timeout, [this] { return acceptedCalls_ == 0; });
++}
++
++bool CoreServiceSim::AsyncSimGeneralExecute(const std::function<void()> task)
++{
++    Admission admission(*this);
++    if (!admission) { return false; }
+     if (simGeneralHandler_ == nullptr) {
+         std::unique_lock<ffrt::mutex> lock(handlerInitMutex_);
+         if (simGeneralHandler_ == nullptr) {
+@@ -34,11 +80,15 @@
+             simGeneralHandler_ = std::make_shared<AppExecFwk::EventHandler>(simManagerRunner);
+         }
+     }
+-    simGeneralHandler_->PostTask(task);
+-}
+-
+-void CoreServiceSim::AsyncSimPinExecute(const std::function<void()> task)
+-{
++    auto completion = std::shared_ptr<Admission>(new Admission(std::move(admission)));
++    if (!simGeneralHandler_->PostTask([task, completion] { task(); })) { return false; }
++    return true;
++}
++
++bool CoreServiceSim::AsyncSimPinExecute(const std::function<void()> task)
++{
++    Admission admission(*this);
++    if (!admission) { return false; }
+     if (simPinHandler_ == nullptr) {
+         std::unique_lock<ffrt::mutex> lock(handlerInitMutex_);
+         if (simPinHandler_ == nullptr) {
+@@ -47,16 +97,24 @@
+             simPinHandler_ = std::make_shared<AppExecFwk::EventHandler>(simManagerRunner);
+         }
+     }
+-    simPinHandler_->PostTask(task);
++    auto completion = std::shared_ptr<Admission>(new Admission(std::move(admission)));
++    if (!simPinHandler_->PostTask([task, completion] { task(); })) { return false; }
++    return true;
+ }
+
+ void CoreServiceSim::SetSimManager(const std::shared_ptr<ISimManager> &simManager)
+ {
++    std::unique_lock<ffrt::mutex> admission(admissionMutex_);
++    const uint64_t observedStopRevision = stopRevision_;
++    accepting_ = false;
++    admissionChanged_.wait(admission, [this] { return acceptedCalls_ == 0; });
+     simManager_ = simManager;
+-}
+-
+-const std::shared_ptr<ISimManager> &CoreServiceSim::GetSimManager() const
+-{
++    accepting_ = stopRevision_ == observedStopRevision;
++}
++
++std::shared_ptr<ISimManager> CoreServiceSim::GetSimManager() const
++{
++    std::lock_guard<ffrt::mutex> admission(admissionMutex_);
+     return simManager_;
+ }
+
+@@ -70,7 +128,7 @@
+         TELEPHONY_LOGE("HasSimCard slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
++    if (!AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
+         bool hasSimCard = false;
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -84,7 +142,7 @@
+                 data.WriteBool(hasSimCard);
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -98,7 +156,7 @@
+         TELEPHONY_LOGE("GetSimState slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
++    if (!AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
+         SimState simState = SimState::SIM_STATE_UNKNOWN;
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -112,7 +170,7 @@
+                 data.WriteInt32(static_cast<int32_t>(simState));
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -244,7 +302,7 @@
+         TELEPHONY_LOGE("IsCTSimCard slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
++    if (!AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
+         bool isCTSimCard = false;
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -258,7 +316,7 @@
+                 data.WriteBool(isCTSimCard);
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -272,7 +330,7 @@
+         TELEPHONY_LOGE("IsSimActive slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
++    if (!AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
+         bool isSimActive = false;
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -282,7 +340,7 @@
+         callback->Transfer([=](MessageParcel &data) {
+             data.WriteBool(isSimActive);
+             }, dataTmp);
+-    });
++    })) { return false; }
+     return true;
+ }
+
+@@ -393,6 +451,8 @@
+
+ int32_t CoreServiceSim::SetDefaultVoiceSlotId(int32_t slotId)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+         TELEPHONY_LOGE("Non-system applications use system APIs!");
+         return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+@@ -435,7 +495,7 @@
+         TELEPHONY_LOGE("simManager_ is null or GetDefaultVoiceSimId no callback");
+         return TELEPHONY_ERR_LOCAL_PTR_NULL;
+     }
+-    AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), callback]() {
++    if (!AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), callback]() {
+         int32_t simId = 0;
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -449,12 +509,14 @@
+                 data.WriteInt32(simId);
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+ int32_t CoreServiceSim::SetPrimarySlotId(int32_t slotId)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+         TELEPHONY_LOGE("Non-system applications use system APIs!");
+         return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+@@ -518,7 +580,7 @@
+         TELEPHONY_LOGE("SetShowNumber slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, number, callback]() {
++    if (!AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, number, callback]() {
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+         int32_t ret = TELEPHONY_ERR_IPC_CONNECT_STUB_FAIL;
+@@ -528,7 +590,7 @@
+         callback->Transfer([=](MessageParcel &data) {
+             data.WriteInt32(ret);
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -550,7 +612,7 @@
+         TELEPHONY_LOGE("GetShowNumber slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
++    if (!AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
+         std::u16string showNumber = u"";
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -564,7 +626,7 @@
+                 data.WriteString16(showNumber);
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -587,7 +649,7 @@
+         TELEPHONY_LOGE("SetShowName slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, name, callback]() {
++    if (!AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, name, callback]() {
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+         int32_t ret = TELEPHONY_ERR_IPC_CONNECT_STUB_FAIL;
+@@ -597,7 +659,7 @@
+         callback->Transfer([=](MessageParcel &data) {
+             data.WriteInt32(ret);
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -623,7 +685,7 @@
+         TELEPHONY_LOGE("GetShowName slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
++    if (!AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
+         std::u16string showName = u"";
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -637,7 +699,7 @@
+                 data.WriteString16(showName);
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -708,7 +770,7 @@
+         TELEPHONY_LOGE("UnlockPin slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimPinExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, pin, callback]() {
++    if (!AsyncSimPinExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, pin, callback]() {
+         LockStatusResponse response = { UNLOCK_FAIL, TELEPHONY_ERROR };
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -723,7 +785,7 @@
+                 data.WriteInt32(response.remain);
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -752,7 +814,7 @@
+         TELEPHONY_LOGE("UnlockPuk slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimPinExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, newPin, puk, callback]() {
++    if (!AsyncSimPinExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, newPin, puk, callback]() {
+         LockStatusResponse response = { UNLOCK_FAIL, TELEPHONY_ERROR };
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -767,7 +829,7 @@
+                 data.WriteInt32(response.remain);
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -796,7 +858,7 @@
+         TELEPHONY_LOGE("AlterPin slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimPinExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, newPin, oldPin, callback]() {
++    if (!AsyncSimPinExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, newPin, oldPin, callback]() {
+         LockStatusResponse response = { UNLOCK_FAIL, TELEPHONY_ERROR };
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -811,7 +873,7 @@
+                 data.WriteInt32(response.remain);
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -840,7 +902,7 @@
+         TELEPHONY_LOGE("UnlockPin2 slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimPinExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, pin2, callback]() {
++    if (!AsyncSimPinExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, pin2, callback]() {
+         LockStatusResponse response = { UNLOCK_FAIL, TELEPHONY_ERROR };
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -855,7 +917,7 @@
+                 data.WriteInt32(response.remain);
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -884,7 +946,7 @@
+         TELEPHONY_LOGE("UnlockPuk2 slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimPinExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, newPin2, puk2, callback]() {
++    if (!AsyncSimPinExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, newPin2, puk2, callback]() {
+         LockStatusResponse response = { UNLOCK_FAIL, TELEPHONY_ERROR };
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -899,7 +961,7 @@
+                 data.WriteInt32(response.remain);
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -928,7 +990,7 @@
+         TELEPHONY_LOGE("AlterPin2 slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimPinExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, newPin2, oldPin2, callback]() {
++    if (!AsyncSimPinExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, newPin2, oldPin2, callback]() {
+         LockStatusResponse response = { UNLOCK_FAIL, TELEPHONY_ERROR };
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -943,7 +1005,7 @@
+                 data.WriteInt32(response.remain);
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -975,7 +1037,7 @@
+         TELEPHONY_LOGE("SetLockState slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, options, callback]() {
++    if (!AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, options, callback]() {
+         LockStatusResponse response = { UNLOCK_FAIL, TELEPHONY_ERROR };
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -990,7 +1052,7 @@
+                 data.WriteInt32(response.remain);
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -1017,7 +1079,7 @@
+         TELEPHONY_LOGE("GetLockState slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, lockType, callback]() {
++    if (!AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, lockType, callback]() {
+         LockState lockState = LockState::LOCK_ERROR;
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -1031,12 +1093,14 @@
+                 data.WriteInt32(static_cast<int32_t>(lockState));
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+ int32_t CoreServiceSim::RefreshSimState(int32_t slotId)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+         TELEPHONY_LOGE("Non-system applications use system APIs!");
+         return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+@@ -1050,6 +1114,8 @@
+
+ int32_t CoreServiceSim::SetActiveSim(int32_t slotId, int32_t enable)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+         TELEPHONY_LOGE("Non-system applications use system APIs!");
+         return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+@@ -1072,6 +1138,8 @@
+
+ int32_t CoreServiceSim::SetActiveSimSatellite(int32_t slotId, int32_t enable)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+         TELEPHONY_LOGE("Non-system applications use system APIs!");
+         return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+@@ -1188,6 +1256,8 @@
+
+ int32_t CoreServiceSim::SetVoiceMailCount(int32_t slotId, int32_t voiceMailCount)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckPermission(Permission::SET_TELEPHONY_STATE)) {
+         TELEPHONY_LOGE("permission denied!");
+         return TELEPHONY_ERR_PERMISSION_ERR;
+@@ -1202,6 +1272,8 @@
+
+ int32_t CoreServiceSim::SetVoiceCallForwarding(int32_t slotId, bool enable, const std::string &number)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckPermission(Permission::SET_TELEPHONY_STATE)) {
+         TELEPHONY_LOGE("permission denied!");
+         return TELEPHONY_ERR_PERMISSION_ERR;
+@@ -1239,6 +1311,8 @@
+ int32_t CoreServiceSim::AddIccDiallingNumbers(
+     int slotId, int type, const std::shared_ptr<DiallingNumbersInfo> &diallingNumber)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+         TELEPHONY_LOGE("Non-system applications use system APIs!");
+         return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+@@ -1261,6 +1335,8 @@
+ int32_t CoreServiceSim::DelIccDiallingNumbers(
+     int slotId, int type, const std::shared_ptr<DiallingNumbersInfo> &diallingNumber)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+         TELEPHONY_LOGE("Non-system applications use system APIs!");
+         return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+@@ -1283,6 +1359,8 @@
+ int32_t CoreServiceSim::UpdateIccDiallingNumbers(
+     int slotId, int type, const std::shared_ptr<DiallingNumbersInfo> &diallingNumber)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+         TELEPHONY_LOGE("Non-system applications use system APIs!");
+         return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+@@ -1305,6 +1383,8 @@
+ int32_t CoreServiceSim::SetVoiceMailInfo(
+     const int32_t slotId, const std::u16string &mailName, const std::u16string &mailNumber)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+         TELEPHONY_LOGE("Non-system applications use system APIs!");
+         return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+@@ -1361,6 +1441,8 @@
+
+ int32_t CoreServiceSim::SendEnvelopeCmd(int32_t slotId, const std::string &cmd)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+         TELEPHONY_LOGE("Non-system applications use system APIs!");
+         return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+@@ -1382,6 +1464,8 @@
+
+ int32_t CoreServiceSim::SendTerminalResponseCmd(int32_t slotId, const std::string &cmd)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+         TELEPHONY_LOGE("Non-system applications use system APIs!");
+         return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+@@ -1403,6 +1487,8 @@
+
+ int32_t CoreServiceSim::SendCallSetupRequestResult(int32_t slotId, bool accept)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+         TELEPHONY_LOGE("Non-system applications use system APIs!");
+         return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+@@ -1424,6 +1510,8 @@
+
+ int32_t CoreServiceSim::UnlockSimLock(int32_t slotId, const PersoLockInfo &lockInfo, LockStatusResponse &response)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+         TELEPHONY_LOGE("Non-system applications use system APIs!");
+         return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+@@ -1459,7 +1547,7 @@
+         TELEPHONY_LOGE("HasOperatorPrivileges slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
++    if (!AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
+         bool hasOperatorPrivileges = false;
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -1473,13 +1561,15 @@
+                 data.WriteBool(hasOperatorPrivileges);
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+ int32_t CoreServiceSim::SimAuthentication(
+     int32_t slotId, AuthType authType, const std::string &authData, SimAuthenticationResponse &response)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckPermission(Permission::GET_TELEPHONY_STATE)) {
+         TELEPHONY_LOGE("Failed because no permission:GET_TELEPHONY_STATE");
+         return TELEPHONY_ERR_PERMISSION_ERR;
+@@ -1498,6 +1588,8 @@
+ int32_t CoreServiceSim::GetSimIO(int32_t slotId, int32_t command,
+     int32_t fileId, const std::string &data, const std::string &path, SimAuthenticationResponse &response)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckPermission(Permission::GET_TELEPHONY_STATE)) {
+         TELEPHONY_LOGE("Failed because no permission:GET_TELEPHONY_STATE");
+         return TELEPHONY_ERR_PERMISSION_ERR;
+@@ -1542,7 +1634,7 @@
+         TELEPHONY_LOGE("GetSimLabel slotId %{public}d is not supported", slotId);
+         return TELEPHONY_ERR_SLOTID_INVALID;
+     }
+-    AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
++    if (!AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), slotId, callback]() {
+         SimLabel simLabel;
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+@@ -1557,7 +1649,7 @@
+                 data.WriteInt32(simLabel.index);
+             }
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+
+@@ -1576,6 +1668,8 @@
+
+ int32_t CoreServiceSim::SetSimLabelIndex(int32_t simId, int32_t simLabelIndex, const sptr<IRawParcelCallback> &callback)
+ {
++    Admission admission(*this);
++    if (!admission) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     if (!TelephonyPermission::CheckCallerIsSystemApp()) {
+         TELEPHONY_LOGE("Non-system applications use system APIs!");
+         return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+@@ -1588,7 +1682,7 @@
+         TELEPHONY_LOGE("simManager_ is null || SetSimLabelIndex no callback");
+         return TELEPHONY_ERR_LOCAL_PTR_NULL;
+     }
+-    AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), simId, simLabelIndex, callback]() {
++    if (!AsyncSimGeneralExecute([wp = std::weak_ptr<ISimManager>(simManager_), simId, simLabelIndex, callback]() {
+         MessageParcel dataTmp;
+         auto simManager = wp.lock();
+         int32_t ret = TELEPHONY_ERR_IPC_CONNECT_STUB_FAIL;
+@@ -1598,7 +1692,7 @@
+         callback->Transfer([=](MessageParcel &data) {
+             data.WriteInt32(ret);
+             }, dataTmp);
+-    });
++    })) { return TELEPHONY_ERR_LOCAL_PTR_NULL; }
+     return TELEPHONY_ERR_SUCCESS;
+ }
+ } // namespace Telephony

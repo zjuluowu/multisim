@@ -1,0 +1,7 @@
+{
+  "baseline": "8fa96905403412d1a764382c9b9148a9ebd201a3",
+  "files": {
+    "infrastructure/compatibility/api/real_sim_count_query.h": "3d89bdf9fb66912cfc704186d6dfa3b7c876cb64a92917f45d6eb19f17ea1cb6",
+    "infrastructure/compatibility/api/real_sim_count_query.cpp": "b45e12150086daf12da7e09d34343be37746778590a21389b23e54f31ff53770"
+  }
+}

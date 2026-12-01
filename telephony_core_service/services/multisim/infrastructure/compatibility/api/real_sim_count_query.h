@@ -30,7 +30,9 @@ public:
 class RealSimCountQuery final {
 public:
     explicit RealSimCountQuery(RealSimCountHostPort &host) : host_(host) {}
+    // Raw read used by the historical G2a attachment.
     int32_t Read();
+    int32_t ReadForCaller(bool mayAccessThirdSlot);
 
 private:
     RealSimCountHostPort &host_;

@@ -107,6 +107,7 @@ executable("sim_primary_slot_entry_test") {
   ]
   deps = [
     ":googlemock",
+    ":platform_boundaries",
     ":primary_slot_entry_production",
     ":test_entry",
   ]
@@ -484,15 +485,23 @@ static_library("sim_state_production") {
 # SIM-OC-013 PIN memory external-hook contract closure.
 # Separate executable: the unmodified upstream Core is never linked with reference Core.
 source_set("upstream_query_core") {
-  sources = [ "$production_root/services/core/src/core_service_sim.cpp" ]
+  sources = [
+    "$production_root/common/capability_mgr/src/multi_sims_capability_manager.cpp",
+    "$production_root/services/core/src/core_service_sim.cpp",
+  ]
   configs += [
+    ":primary_slot_headers",
     ":production_headers",
     ":production_execution_evidence",
   ]
 }
 executable("sim_upstream_query_test") {
-  sources = sim_upstream_case_sources
-  configs += [ ":production_headers" ]
+  sources = sim_upstream_case_sources +
+            [ "$test_root/framework/internal/host/primary/security_boundary.cpp" ]
+  configs += [
+    ":primary_slot_headers",
+    ":production_headers",
+  ]
   include_dirs = [
     "$test_root/framework",
     "$test_root/framework/internal/host/stubs",

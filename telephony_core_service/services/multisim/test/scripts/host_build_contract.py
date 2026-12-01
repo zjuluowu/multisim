@@ -18,7 +18,6 @@ TARGET_LOGICAL_ONLY = {
     'card/esim/local_card_requests.cpp': 'Local card/profile scaffold awaits the R adapter',
     'card/runtime/card_runtime.cpp': 'Logical production bridge scaffold; Host uses narrow observation and MSISDN runtimes',
     'infrastructure/compatibility/api/legacy_sim_facade.cpp': 'Logical future compatibility facade; Host uses named H/C entries',
-    'infrastructure/compatibility/api/real_sim_count_query.cpp': 'Executed by the historical G2a reference executable',
     'infrastructure/compatibility/events/legacy_output_adapter.cpp': 'Logical production event adapter; Host injects output ports',
 }
 

@@ -1,7 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "internal/host/primary_entry_fixture.h"
+#include "../shared/real_sim_count_scenario.h"
 #include <future>
 namespace PrimarySlotHost {
+TEST_F(PrimaryEntry, ThirdSlotVisibilityFollowsCaller)
+{
+    SimGuard::ExerciseRealSimCountForCaller([&](int32_t count, bool mayAccessThirdSlot) {
+        EXPECT_CALL(*manager, GetRealSimCount()).WillOnce(Return(count));
+        if (count == SLOT_3_INDEX) {
+            EXPECT_CALL(identity, TokenType(101)).WillOnce(Return(mayAccessThirdSlot ? TOKEN_NATIVE : TOKEN_HAP));
+            if (!mayAccessThirdSlot) {
+                EXPECT_CALL(identity, SystemApp(0x100000065ULL)).WillOnce(Return(false));
+            }
+        }
+        return core.GetRealSimCount();
+    });
+}
+
 TEST_F(PrimaryEntry, StopSealsOldHandleBeforeParameterAndManagerWrite)
 {
     core.StopAccepting();

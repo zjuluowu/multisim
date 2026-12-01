@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "baseline": "37be229d4816824c7931a1c2050f13012f8d1061",
-  "upstream": "43ac8ae7df5b9c17c4efb3433415693d925b98c7",
+  "upstream": "26ab42bff524c23a080609d730ac750e97a47fae",
   "remote": "https://gitcode.com/openharmony/telephony_core_service.git",
   "branch": "master",
   "files": {
@@ -84,11 +84,11 @@
       "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
     },
     "services/sim/include/icc_file.h": {
-      "upstream_sha256": "e97892738668f2fb56fac5e6ecb60f742012d602f68870f45d2f6cbb713957bd",
-      "repaired_sha256": "ad275ee9e5e7374ae6ca3a6af255cb2f374139fe4aeff2b6419c871540988a97",
-      "patch": "docs/archive/remaining_failures_20261118/phase_b/source_patches/services__sim__include__icc_file.h.patch",
-      "patch_sha256": "83365e1c52d9d6662684a305c5dbc79ffeac7a6027e2bd1cc621c084d92e8f35",
-      "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
+      "upstream_sha256": "0b966ac4767815ec1a405ac9c2dfa4ed4e3972ce8dec4b30a63833aa8c6953d2",
+      "repaired_sha256": "dda92f322176cd608f39500ddb5512a04fd7cac4c5dc0d64559eeff73efdb3b6",
+      "patch": "docs/evidence/upstream_sync_20261202/local_overrides/services__sim__include__icc_file.h.diff",
+      "patch_sha256": "9c15e5078de70f7fc568af0748dbca924d6e58183d32f4fa408e76190110aa03",
+      "reason": "Retained ICC File lifetime responsibility alongside the upstream serial boundary."
     },
     "services/sim/include/multi_sim_controller.h": {
       "upstream_sha256": "bc0e1edd8fbb0916bcbdb2f8e82ba9a289cac022ca691e926da817bea3288b8c",
@@ -119,11 +119,11 @@
       "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
     },
     "services/sim/include/sim_file.h": {
-      "upstream_sha256": "20986741e662bdd808c936dfdb43ec34b82029fc07832211a4e86b13bce3cfa9",
-      "repaired_sha256": "5bf83a108cceafcc00738390bb84dc44a600b8f9d115b6b083a949e53e7a1722",
-      "patch": "docs/archive/remaining_failures_20261118/phase_b/source_patches/services__sim__include__sim_file.h.patch",
-      "patch_sha256": "20dab76010a58e1ef80b3b9e46e956e3027d06f92d2fddf6edf6f462ce5445ec",
-      "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
+      "upstream_sha256": "53476872dda844cc4484b43465c5bc0914722718f366a5ce7863a03562d211fc",
+      "repaired_sha256": "1f18811d52736ac024e6bb904bdabb81423ea057b022e8bde43201e391a3b74f",
+      "patch": "docs/evidence/upstream_sync_20261202/local_overrides/services__sim__include__sim_file.h.diff",
+      "patch_sha256": "b44f7f9fcabeebd58332979b7ecc22025c82e72c060770f634e50858fbec9fe4",
+      "reason": "Retained the shutdown and parameter watcher while importing the upstream voicemail split."
     },
     "services/sim/include/sim_file_manager.h": {
       "upstream_sha256": "6e949021392d5086410737735220b44adedd0f153fe8da29ff21c9efc87f6910",
@@ -182,11 +182,11 @@
       "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
     },
     "services/sim/src/icc_file.cpp": {
-      "upstream_sha256": "23eaea110b04d9a98e66b1ce1f169ed4fd485c509ae8ee0ced9bf28f508f3aff",
-      "repaired_sha256": "a0eeae62b1ca174bd74f8cf89bc66b549a1bc2f892d4b9d1055aeab657fe4865",
-      "patch": "docs/archive/remaining_failures_20261118/phase_b/source_patches/services__sim__src__icc_file.cpp.patch",
-      "patch_sha256": "1f4bd209facf8dcbe902900ffadec5f8712eb589c105d62172c9d940b7556dbc",
-      "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
+      "upstream_sha256": "61a3598792f63a14409f7a4dcce82afbacebd0cfba9188ffc88843f5a6bb1d9b",
+      "repaired_sha256": "e1c30b3e72795a6b0e6eb28f63f4ceb3f2e01114be98ec08a9b6ad98cb024c06",
+      "patch": "docs/evidence/upstream_sync_20261202/local_overrides/services__sim__src__icc_file.cpp.diff",
+      "patch_sha256": "85388a83c893a08ae1caeae51caea3eae14f7631c8c5606aee16660e4032bc14",
+      "reason": "Retained ICC File lifecycle and imported the upstream serial accessor."
     },
     "services/sim/src/multi_sim_controller.cpp": {
       "upstream_sha256": "55a5e3f7eadd6fc03bc23f6e27a12d9b59767cc2aab8642364c477169cf8d76b",
@@ -196,11 +196,11 @@
       "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
     },
     "services/sim/src/multi_sim_monitor.cpp": {
-      "upstream_sha256": "4e0aa67c746d9d8f7d9d3a5a0c15bf5e6bad3966bd422b1bf6837788f6eda722",
-      "repaired_sha256": "4e787194c12fb28c3f4b61de7d17cea44bee227f6239d727b4ed8d20ddc67826",
-      "patch": "docs/archive/remaining_failures_20261118/phase_b/source_patches/services__sim__src__multi_sim_monitor.cpp.patch",
-      "patch_sha256": "00c95f7aabc7fa3427c0a65fbd69564ca0068d2044a62bf26cfb3704b989b50c",
-      "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
+      "upstream_sha256": "5e511e0538956ac23c2b7281c1d2a913b152f930c31abf53b7ef02a94d67d708",
+      "repaired_sha256": "2e6ec39576a5b6535eee65f01b871264447d62b6cf7119ee0fde1f63883682f5",
+      "patch": "docs/evidence/upstream_sync_20261202/local_overrides/services__sim__src__multi_sim_monitor.cpp.diff",
+      "patch_sha256": "42b639ca8ea8ccb084836c7a826876fe650bad4b6be9938f49fc0a1238783036",
+      "reason": "Retained callback leases while applying upstream user-switch checks."
     },
     "services/sim/src/operator_config_cache.cpp": {
       "upstream_sha256": "aaeb4948aea08376bd86db3277917ecd579e10476a949885719474f25f2948a9",
@@ -224,11 +224,11 @@
       "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
     },
     "services/sim/src/sim_file.cpp": {
-      "upstream_sha256": "a6798b25077350f348b461dd025f3699aaa6dd61b52ff9f94a4cd8816bbd6224",
-      "repaired_sha256": "0cecb53bb80c878558f9667cfab247415882d6487caf4d9725d859e75e81ccbe",
-      "patch": "docs/archive/remaining_failures_20261118/phase_b/source_patches/services__sim__src__sim_file.cpp.patch.gz",
-      "patch_sha256": "912a7bc7d931879159e6d51a05d06a5beeb65ae07846225261a928946566f8d0",
-      "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
+      "upstream_sha256": "d07dc866221ba2c458688125db15c2ac21db2162877c93fe566679f17e3537bb",
+      "repaired_sha256": "20f83d63843661f49d18492f85cacf22b23bff3ff6ddfa91365de1ec335f4798",
+      "patch": "docs/evidence/upstream_sync_20261202/local_overrides/services__sim__src__sim_file.cpp.diff",
+      "patch_sha256": "8ec277d4c0912416f1acc3feb9db2e8b8219fb54efbd938bf48e644a72941831",
+      "reason": "Retained Stop and watcher ownership while importing the upstream Records and voicemail changes."
     },
     "services/sim/src/sim_file_manager.cpp": {
       "upstream_sha256": "12045e75e5299fda095155cb8aa2358f62a43f936df9d55aadbf4d95fb47752a",
@@ -280,11 +280,11 @@
       "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
     },
     "services/tel_ril/include/tel_ril_base.h": {
-      "upstream_sha256": "8d31fa118ef9101a2358e08c6519b40fbba6afc2f8db3dc0d8f14328dfb47072",
-      "repaired_sha256": "1b93b939241be045a6686d6cadce5ec3e27259f996f3eaaa92c28198b27ca645",
-      "patch": "docs/archive/remaining_failures_20261118/phase_b/source_patches/services__tel_ril__include__tel_ril_base.h.patch",
-      "patch_sha256": "8e297899a60c8c6d28992842cafc19601332b2e7797cb650ef06fdd304a62608",
-      "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
+      "upstream_sha256": "e129122a2c6e9f66e6d66b412a054de40f52517904b199c2862c2de1dc7de397",
+      "repaired_sha256": "ddd08b9f7d002818dc1a82295c198a825437a688fa989e6fe404fbdb8b0dd0b6",
+      "patch": "docs/evidence/upstream_sync_20261202/local_overrides/services__tel_ril__include__tel_ril_base.h.diff",
+      "patch_sha256": "02e8a99974b26c72c0065ec429066fc67abc7d040b994d4c1a05a47561b4fe44",
+      "reason": "Retained local request retirement alongside the upstream serial query."
     },
     "services/tel_ril/src/observer_handler.cpp": {
       "upstream_sha256": "422b74aeb92ee66367a37dfd88ea47e3878b221ef52597a72c38994748f764e4",
@@ -294,11 +294,11 @@
       "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
     },
     "services/tel_ril/src/tel_ril_base.cpp": {
-      "upstream_sha256": "818f9e8e57eb8ee3c4e8c68f7927f8c8dce35ecf932873de7ca50e94da581782",
-      "repaired_sha256": "8585a701ac0587d8eaeb56344ebea11c5fdef88e16e7136c6a84cb40089706b2",
-      "patch": "docs/archive/remaining_failures_20261118/phase_b/source_patches/services__tel_ril__src__tel_ril_base.cpp.patch",
-      "patch_sha256": "2fe28f12ddcf42341f88cbbd7afaaf071f6b28536b962e2a5872bb36cdf85ba8",
-      "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
+      "upstream_sha256": "caa2f84af8b1acb44fb6206f0694431c995e96f0c479ad251eecfad139a21e62",
+      "repaired_sha256": "5a96585d7683a0933f20d4402267cb5a44d8b7c92921f9f827e75e9518408e65",
+      "patch": "docs/evidence/upstream_sync_20261202/local_overrides/services__tel_ril__src__tel_ril_base.cpp.diff",
+      "patch_sha256": "5143775c11af68cd964409ad75b81d8cb43a11e53a49eb21fdd85254555b38dc",
+      "reason": "Retained local request retirement alongside the upstream serial query."
     },
     "utils/common/include/tel_event_handler.h": {
       "upstream_sha256": "590cdd39dcc3b28263332c8dce97dfcb088e4534233ad5cf137c652a80dc83bc",
@@ -327,6 +327,48 @@
       "patch": "docs/archive/remaining_failures_20261118/phase_b/source_patches/utils__common__src__tel_event_queue.cpp.patch",
       "patch_sha256": "ca02066f975aa2d056558ab40318ab60089dd56ba6ad9685ee4f7c2ad2c66d71",
       "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
+    },
+    "BUILD.gn": {
+      "upstream_sha256": "f4528bcca72a39511d110f9357321a0cbe679b308c58905718bd18cbfe0b6112",
+      "repaired_sha256": "5941287cad70e2283f50a3a100b9c68239b2e8831d506aad31c1e04da14f5f27",
+      "patch": "docs/evidence/upstream_sync_20261202/local_overrides/BUILD.gn.diff",
+      "patch_sha256": "96416d8418407cf0dcd301f36bf38104c18810e428dcf6d3ca38924be7580ec7",
+      "reason": "The work repository has a shared Legacy GN source manifest that now lists SimFileVoiceMail."
+    },
+    "README.md": {
+      "upstream_sha256": "7d8482a44bdfdff4ad4ac2d10795625b65f7f9653db0099c599f079ae1260a46",
+      "repaired_sha256": "4daa0cc9866ae41356fe4977bd9eac1d5042690ee6e33ca375aac466b8882bdc",
+      "patch": "docs/evidence/upstream_sync_20261202/local_overrides/README.md.diff",
+      "patch_sha256": "3a5b9e1bdd4cb40cb075a2003b0804353615d365296637b6b3fbb43be8be3769",
+      "reason": "Retained development entry points for the work repository."
+    },
+    "README_zh.md": {
+      "upstream_sha256": "300fe6cb475c0bf936ad08d2aa39e15fc5e95e01356091439452763b9714024a",
+      "repaired_sha256": "299f54f4703ecf0c1db5fb2786877bd6fc0773303f6a949e07965cabb153f621",
+      "patch": "docs/evidence/upstream_sync_20261202/local_overrides/README_zh.md.diff",
+      "patch_sha256": "db76681b6b251a47425acc7245b51f8fe1a8408ef0e76993984bf3b0fc90c7cc",
+      "reason": "Retained development entry points for the work repository."
+    },
+    "services/core/include/core_service_sim.h": {
+      "upstream_sha256": "0ae36e5495d879e172c8485b61d6bd486c597486b047b9a70f943c14c78e6559",
+      "repaired_sha256": "45de9cee9ee6a6ca0c5f8253038b3758eeb8489c2229a479c2e3ed735fe59736",
+      "patch": "docs/evidence/upstream_sync_20261202/local_overrides/services__core__include__core_service_sim.h.diff",
+      "patch_sha256": "1ea23d0083138a1984f3d54061d2063d769680ce9b47b14c21b2cb5a520ec0cb",
+      "reason": "Retained the work repository Core admission, snapshot and drain contract."
+    },
+    "services/core/src/core_service_sim.cpp": {
+      "upstream_sha256": "2aef88e82377db3660440531e8074b9e4b1744db261773b5e4d9ad8384da5162",
+      "repaired_sha256": "c879f68bc1650f6f952cc16efcd6ab1bce219bde79811020974c1d145d47a6f1",
+      "patch": "docs/evidence/upstream_sync_20261202/local_overrides/services__core__src__core_service_sim.cpp.diff",
+      "patch_sha256": "b26ffec4cf0a8a83aea5cc6a162b568f0acbaed31833396f9501c790bb0aad92",
+      "reason": "Retained Core admission and drain and applied the upstream caller-specific count at the existing entry."
+    },
+    "test/unittest/core_service_gtest/core_service_native_branch_test.cpp": {
+      "upstream_sha256": "07fc6fbc1185846184c69f67dd97624776c083e2cabd14b7e7e18ef95fc865a6",
+      "repaired_sha256": "5dff38f8ff6562885823e238608e3f64ec7bb348aed18c5e5d9c3639a1fe5791",
+      "patch": "docs/evidence/upstream_sync_20261202/local_overrides/test__unittest__core_service_gtest__core_service_native_branch_test.cpp.diff",
+      "patch_sha256": "27649be72f89d6829495aced16b1036fab1ce5388ed70fa78b8377373106e290",
+      "reason": "Retained the work repository native SetPrimarySlotId entry regression."
     }
   },
   "local_additions": {
@@ -337,6 +379,11 @@
     "utils/common/include/tel_parameter_watcher.h": {
       "sha256": "cbab7a42742f244c0bd4147d59e93af522b414e69380353b492623e0032f00ee",
       "reason": "Owned lifecycle admission/drain and tokenized parameter watcher barriers for reviewed Stop repair."
+    },
+    "sim_legacy_sources.gni": {
+      "sha256": "79f9b69d9758135bc02e88031a67ccaff711f2c0109d7bf1035392dc81e972b8",
+      "reason": "Shared work-repository Legacy compile list includes the upstream voicemail implementation."
     }
-  }
+  },
+  "previous_upstream": "43ac8ae7df5b9c17c4efb3433415693d925b98c7"
 }

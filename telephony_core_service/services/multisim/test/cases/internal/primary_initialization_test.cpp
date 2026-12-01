@@ -8,6 +8,7 @@
 #include "../shared/account_reload_scenario.h"
 #include "../shared/imsi_records_scenario.h"
 #include "sim_file.h"
+#include "sim_utils.h"
 #include "sim_manager.h"
 #include "core_service_sim.h"
 #include "parameter_mock.h"
@@ -31,6 +32,7 @@ void ExpectNoRilCallsDuringReload(
     EXPECT_CALL(*ril, UnRegisterCoreNotify(testing::_, testing::_, testing::_)).Times(0);
     EXPECT_CALL(*ril, SetActiveSim(testing::_, testing::_, testing::_, testing::_)).Times(0);
     EXPECT_CALL(*ril, GetSimIO(testing::_, testing::_, testing::_)).Times(0);
+    EXPECT_CALL(*ril, GetCurrentSerialId()).Times(0);
     EXPECT_CALL(*ril, SimStkIsReady(testing::_, testing::_)).Times(0);
     EXPECT_CALL(*ril, GetSimStatus(testing::_, testing::_)).Times(0);
 }
@@ -50,6 +52,61 @@ void ExpectRilReloadTeardown(
 {
     EXPECT_CALL(*ril, UnRegisterCoreNotify(testing::_, testing::_, testing::_))
         .Times(2).WillRepeatedly(testing::Return(0));
+}
+
+TEST_F(RealSimPrimary, ReopenedRecordsRejectPriorGid1Responses)
+{
+    Sim028Host::PrimaryEnvironment rig;
+    auto state = std::make_shared<SimStateManager>(rig.ril);
+    state->Init(0);
+    ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+    const bool stateInitialized = state->IsModemInitDone() && SimHost::AwaitSchedulerReadyIdle(3s);
+    testing::Test::RecordProperty("initialization_ready_idle", stateInitialized ? "PASS" : "FAIL");
+    ASSERT_TRUE(stateInitialized);
+    auto file = std::make_shared<SimFile>(state);
+    file->SetRilAndFileController(rig.ril, nullptr, nullptr);
+    std::weak_ptr<SimFile> retiringFile = file;
+    std::weak_ptr<SimStateManager> retiringState = state;
+    EXPECT_CALL(*rig.ril, GetCurrentSerialId()).WillOnce(testing::Return(100));
+    file->ClearData();
+
+    auto deliver = [&](int32_t serial, const char *raw) {
+        IccFileData data;
+        data.serialId = serial;
+        data.resultData = raw;
+        auto response = std::make_unique<ControllerToFileMsg>(nullptr, &data);
+        file->ProcessEvent(OHOS::AppExecFwk::InnerEvent::Get(MSG_SIM_OBTAIN_GID1_DONE, response));
+    };
+    deliver(100, "A0");
+    EXPECT_TRUE(file->ObtainGid1().empty());
+    deliver(101, "B0");
+    EXPECT_EQ(file->ObtainGid1(), "B0");
+    deliver(99, "C0");
+    EXPECT_EQ(file->ObtainGid1(), "B0");
+
+    testing::Test::RecordProperty("business_assertions_before_cleanup",
+        testing::Test::HasFailure() ? "FAIL" : "PASS");
+    EXPECT_CALL(*rig.ril, GetCurrentSerialId()).WillOnce(testing::Return(102));
+    EXPECT_TRUE(file->Shutdown());
+    EXPECT_TRUE(state->Shutdown());
+    const bool strictRil = testing::Mock::VerifyAndClearExpectations(rig.ril.get());
+    testing::Test::RecordProperty("strict_ril_expectations_verified", strictRil ? "PASS" : "FAIL");
+    EXPECT_TRUE(strictRil);
+    file.reset();
+    state.reset();
+    const bool componentLifetime = retiringFile.expired() && retiringState.expired() &&
+        SimHost::AwaitSchedulerReadyIdle(3s);
+    testing::Test::RecordProperty("component_object_lifetime", componentLifetime ? "PASS" : "FAIL");
+    EXPECT_TRUE(componentLifetime);
+}
+
+TEST(SimRecordsCodec, CphsNameTerminatesAtFirstPaddingByte)
+{
+    EXPECT_EQ(SIMUtils::Cphs7bitConvertToString("41FF0042"), "A");
+    EXPECT_EQ(SIMUtils::Cphs7bitConvertToString("FF41"), "");
+    EXPECT_EQ(SIMUtils::Cphs7bitConvertToString("1B6542"), "€B");
+    EXPECT_EQ(SIMUtils::Cphs7bitConvertToString("1B1B42"), " B");
+    EXPECT_EQ(SIMUtils::Cphs7bitConvertToString("410"), "A");
 }
 
 TEST_F(RealSimPrimary, ImsiRecordsValueContract)

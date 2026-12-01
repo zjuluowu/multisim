@@ -526,7 +526,7 @@ def check_migration():
         before = blobs[entry["source_commit"]][entry["source_path"]]
         if hashlib.sha256(before).hexdigest() != entry["source_sha256"]:
             raise ValueError("G2a historical input digest differs")
-        if token_sequence(before.decode()) != token_sequence((SOURCE / entry["target"]).read_text()):
+        if token_sequence(before.decode()) != token_sequence(migration_text(entry["target"])):
             raise ValueError("G2a query semantics differ from historical source")
     # A directory move must preserve sources/public/deps and the complete GN policy.
     before_build = blobs[revision["baseline"]]["BUILD.gn"].decode()

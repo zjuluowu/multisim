@@ -72,6 +72,7 @@ int32_t Telephony::ImsCoreServiceClient::GetPhoneNumberFromIMPU(int32_t, std::st
     return TELEPHONY_ERR_IPC_CONNECT_STUB_FAIL;
 }
 int32_t IPCSkeleton::GetCallingUid() { return 1001; }
+int32_t IPCSkeleton::GetCallingAppUid() { return 1001; }
 int32_t IPCSkeleton::GetCallingPid() { return 101; }
 SystemAbilityManagerClient &SystemAbilityManagerClient::GetInstance()
 { static SystemAbilityManagerClient instance; return instance; }

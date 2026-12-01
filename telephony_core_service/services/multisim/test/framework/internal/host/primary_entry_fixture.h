@@ -16,6 +16,7 @@ using testing::DoAll;
 using testing::SetArgReferee;
 class ManagerSeam : public UnscriptedSimManager {
 public:
+    MOCK_METHOD(int32_t, GetRealSimCount, (), (override));
     MOCK_METHOD(int32_t, HasSimCard, (int32_t, bool &), (override));
     MOCK_METHOD(bool, IsSimActive, (int32_t), (override));
     MOCK_METHOD(int32_t, SetPrimarySlotId, (int32_t, bool), (override));

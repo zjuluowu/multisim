@@ -185,7 +185,6 @@ HWTEST_F(BranchTest, Telephony_SimFile_001, Function | MediumTest | Level1)
     simFile->lengthOfMnc_ = UNINITIALIZED_MNC;
     simFile->CheckMncLengthForAdDone();
     simFile->CheckMncLengthForImsiDone();
-    EXPECT_FALSE(simFile->CphsVoiceMailAvailable());
     EXPECT_FALSE(simFile->ProcessIccReady(event));
     EXPECT_TRUE(simFile->ProcessGetAdDone(event));
     EXPECT_TRUE(simFile->ProcessVoiceMailCphs(event));
@@ -1940,6 +1939,13 @@ HWTEST_F(BranchTest, Telephony_SIMUtils_004, Function | MediumTest | Level1)
     auto simUtils = std::make_shared<SIMUtils>();
     std::string str1 = "544553541B141B281B291B2F1B3C1B3D1B3E1B4054455354";
     EXPECT_EQ(simUtils->Cphs7bitConvertToString(str1), "TEST^{}\\[~]|TEST");
+}
+
+HWTEST_F(BranchTest, Telephony_SIMUtils_005, Function | MediumTest | Level1)
+{
+    auto simUtils = std::make_shared<SIMUtils>();
+    std::string str1 = "FFFFFFFFFFBFFFFF00F7FFFF00FFFFFF";
+    EXPECT_EQ(simUtils->Cphs7bitConvertToString(str1), "");
 }
 
 /**

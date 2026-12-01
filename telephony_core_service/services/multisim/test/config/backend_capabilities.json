@@ -2,6 +2,22 @@
   "schema_version": 2,
   "scenarios": [
     {
+      "id": "SIM-GET-REAL-COUNT-CALLER-VISIBILITY",
+      "legacy": {
+        "test": "PrimaryEntry.ThirdSlotVisibilityFollowsCaller",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Host exercises the Core service and production capability rule with injected caller identity."
+      },
+      "target": {
+        "test": "TargetRealSimCount.ThirdSlotVisibilityFollowsCaller",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Host exercises the Target caller projection with an injected raw count and caller capability."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
       "id": "SIM028-LEGACY-C0-DUAL-PRIMARY0",
       "legacy": {
         "test": "RealSimPrimary.C0CoreToRealManagerAndController",

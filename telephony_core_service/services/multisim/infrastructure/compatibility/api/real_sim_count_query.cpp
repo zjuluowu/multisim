@@ -20,4 +20,11 @@ int32_t RealSimCountQuery::Read()
 {
     return host_.ReadLegacyRealSimCount();
 }
+
+int32_t RealSimCountQuery::ReadForCaller(bool mayAccessThirdSlot)
+{
+    constexpr int32_t THREE_SLOT_COUNT = 3;
+    const auto count = Read();
+    return count == THREE_SLOT_COUNT && !mayAccessThirdSlot ? THREE_SLOT_COUNT - 1 : count;
+}
 } // namespace OHOS::Telephony::MultiSim

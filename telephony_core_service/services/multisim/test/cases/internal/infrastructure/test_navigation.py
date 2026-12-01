@@ -30,7 +30,7 @@ class LiveNavigation(unittest.TestCase):
                  TEST/'cases/README.md', TEST/'docs/Host_Usage.md',
                  ARCHIVE/'architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md',
                  ARCHIVE/'knowledge/code_map/modules.md', ARCHIVE/'knowledge/verify/build-test.md',
-                 ARCHIVE/'knowledge/expert/constraints.md']
+                 CORE/'AGENTS.md']
         for path in paths:
             with self.subTest(path=path):
                 self.assertEqual(missing_links(path, path.read_text()), [])

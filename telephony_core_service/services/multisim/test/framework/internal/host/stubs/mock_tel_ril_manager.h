@@ -1,5 +1,5 @@
 // Generated from current production ITelRilManager; no test implementation copied.
-// Interface SHA256: e4d6f790e91abf92981ed61460b4a7fd3d876936f67bd6b60878c028b30c60c6
+// Interface SHA256: e319cbf88d45ef4a05e20a5c50653a62100fcf8b92290b3aaae5541155a540f1
 #pragma once
 #include <gmock/gmock.h>
 #include "i_tel_ril_manager.h"
@@ -133,6 +133,7 @@ public:
     MOCK_METHOD(int32_t, GetNrSsbId, (int32_t, const AppExecFwk::InnerEvent::Pointer &), (override));
     MOCK_METHOD(int32_t, GetPrimarySlot, (int32_t, const AppExecFwk::InnerEvent::Pointer &), (override));
     MOCK_METHOD(int32_t, SetPrimarySlot, (int32_t, const AppExecFwk::InnerEvent::Pointer &), (override));
+    MOCK_METHOD(int32_t, GetCurrentSerialId, (), (override));
     MockTelRilManager()
     {
         ON_CALL(*this, OnInit()).WillByDefault(testing::Return(false));
@@ -261,6 +262,7 @@ public:
         ON_CALL(*this, GetNrSsbId(testing::_, testing::_)).WillByDefault(testing::Return(TELEPHONY_ERR_RIL_CMD_FAIL));
         ON_CALL(*this, GetPrimarySlot(testing::_, testing::_)).WillByDefault(testing::Return(TELEPHONY_ERR_RIL_CMD_FAIL));
         ON_CALL(*this, SetPrimarySlot(testing::_, testing::_)).WillByDefault(testing::Return(TELEPHONY_ERR_RIL_CMD_FAIL));
+        ON_CALL(*this, GetCurrentSerialId()).WillByDefault(testing::Return(TELEPHONY_ERR_RIL_CMD_FAIL));
     }
 };
 }

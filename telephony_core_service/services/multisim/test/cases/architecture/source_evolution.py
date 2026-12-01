@@ -26,7 +26,11 @@ def migration_inputs(source, repo):
     wp05 = load_manifest('af2_m9_wp05')
     wp02_shared = set(wp02['files']) | set(imsi['files']) | set(wp03['files']) | set(wp05['files']) | {'BUILD.gn'}
     prefix = 'telephony_core_service/services/multisim'
-    before_m9 = {}
+    upstream_sync = load_manifest('upstream_sync_20261202')
+    for name, expected in upstream_sync['files'].items():
+        if hashlib.sha256((source / name).read_bytes()).hexdigest() != expected:
+            raise ValueError('Upstream slot-count compatibility input differs: ' + name)
+    before_m9 = committed_inputs(repo, upstream_sync['baseline'], prefix, sorted(upstream_sync['files']))
     for manifest, stage in (
         ('af2_m9_ir_original_receipts', 'AF2 M9 Implementation Ready original receipts'),
         ('af2_m9_wp02_puk', 'AF2 M9 WP-02 PUK'),

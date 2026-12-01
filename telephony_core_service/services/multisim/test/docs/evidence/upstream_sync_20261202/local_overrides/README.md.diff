@@ -1,0 +1,38 @@
+--- upstream/README.md
++++ main/README.md
+@@ -1,6 +1,7 @@
+ # Telephony Core Service<a name="EN-US_TOPIC_0000001152064913"></a>
+
+ -   [Introduction](#section117mcpsimp)
++-   [MultiSIM Development Navigation](#multisim-development-navigation)
+ -   [Directory Structure](#section129mcpsimp)
+ -   [Constraints](#section133mcpsimp)
+ -   [Available APIs](#section139mcpsimp)
+@@ -29,6 +30,19 @@
+ -   SimManager: provides services including SIM card initialization, file read/write, loading status notification, and single-SIM/dual-SIM control. These services implement functions such as SIM card status query, SIM card management, SIM card control, STK, contact storage, and SMS storage.
+ -   NetworkSearchManager: provides services including network registration and network status acquisition. These services offer functions such as network registration, network mode query, IMS network status reporting, radio service status query, radio service management, signal strength query, cell management, registration status management, and time and time zone setting.
+ -   TelRilManager: provides the proactive callback service and query result callback service.
++
++## MultiSIM Development Navigation<a name="multisim-development-navigation"></a>
++
++The current SIM production implementation remains under `services/sim/`.
++The refactoring workspace and Host test engineering are under `services/multisim/`.
++The Target Host implementation is not a completed production replacement and
++does not imply Provider, RIL/HDI, SA/IPC, device, or product acceptance.
++
++Start with the [MultiSIM documentation index](docs/README.md), then use the
++[architecture quick guide](docs/SIM_Architecture_Quick_Guide.md),
++[development guide](docs/SIM_Development_Guide.md), and
++[test entry](services/multisim/test/README.md). MultiSIM work must also follow
++the [component development constraints](AGENTS.md).
+
+ ## Directory Structure<a name="section129mcpsimp"></a>
+
+@@ -49,6 +63,7 @@
+ │   ├── include
+ │   ├── network_search            # Network search service
+ │   ├── sim                       # SIM card service
++│   ├── multisim                  # SIM target architecture and Host test engineering
+ │   ├── src
+ │   └── tel_ril                   # Telephony core service and RIL Adapter communication
+ ├─ test                            # Test code

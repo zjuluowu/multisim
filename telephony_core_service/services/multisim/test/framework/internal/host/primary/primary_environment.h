@@ -236,6 +236,9 @@ public:
     PrimaryEnvironment(bool directRil = false)
     {
         EXPECT_TRUE(StartExternalRunner());
+        // This fixture's RIL responses carry no transport serial. The read-only
+        // counter reports the initial serial until a test supplies a boundary.
+        EXPECT_CALL(*ril, GetCurrentSerialId()).Times(testing::AnyNumber()).WillRepeatedly(testing::Return(1));
         const testing::Matcher<int> cardSlot = dual ? testing::Matcher<int>(testing::AnyOf(0, 1)) :
             testing::Matcher<int>(testing::Eq(1));
         if (dual) {
@@ -285,7 +288,7 @@ public:
         EXPECT_CALL(services, CreateDataShare(_, _, _, _, _)).WillRepeatedly([this](const auto &token,
             const auto &uri, const auto &ext, int, bool) -> std::shared_ptr<DataShare::DataShareHelper> {
             EXPECT_NE(token, nullptr);
-            if (uri != "datashare:///com.ohos.simability") return nullptr; // other providers explicitly absent
+            if (uri != "datashare:///com.ohos.simability?user=100") return nullptr; // other providers explicitly absent
             EXPECT_TRUE(ext.empty()); return provider;
         });
         EXPECT_CALL(*provider, Release()).WillRepeatedly(testing::Return(true));

@@ -35,6 +35,7 @@ sim_legacy_core_sources = [
   "$sim_legacy_root/services/sim/src/sim_file_init.cpp",
   "$sim_legacy_root/services/sim/src/sim_file_manager.cpp",
   "$sim_legacy_root/services/sim/src/sim_file_parse.cpp",
+  "$sim_legacy_root/services/sim/src/sim_file_voicemail.cpp",
   "$sim_legacy_root/services/sim/src/sim_manager.cpp",
   "$sim_legacy_root/services/sim/src/sim_number_decode.cpp",
   "$sim_legacy_root/services/sim/src/sim_rdb_helper.cpp",
