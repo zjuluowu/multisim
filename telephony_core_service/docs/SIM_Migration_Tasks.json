@@ -11132,7 +11132,7 @@
       ],
       "suggested_target_case": "MigrationP21T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_1_t01_test.cpp",
-      "test_status": "HOST_LEGACY_13_DISTINCT_PASS; HOST_TARGET_4_DISTINCT_PASS; PHYSICAL_PROJECTION_BOTH_ORACLE_18_STEP_MATCH; T4_COMPONENT_AND_ORACLE_COVERAGE_BLOCKED; PUBLIC_API_AND_PRODUCT_NOT_RUN",
+      "test_status": "HOST_FIX_REGRESSION_PASS; PHYSICAL_PROJECTION_BOTH_ORACLE_18_STEP_MATCH_WITH_PENDING_NEIGHBOR; AWAIT_INDEPENDENT_T4_REVIEW; PUBLIC_API_AND_PRODUCT_NOT_RUN",
       "product_gate": "真实 eSIM 能力、ATR、RIL 回包版本、公开 Parcel 和 Registry/Observer；个性化 raw 进入日志表的行为与适配裁决。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -11280,12 +11280,12 @@
           "symbol": "LegacyCompletion::PublishPinStateChange"
         }
       ],
-      "claim_notes": "T4 已审查，Card Owner 边界及单会话投影样板可复用。g1 解锁后换入同 raw 的 g2 会继承 NOT_READY，须由本任务修复。Both 18 步匹配，冻结时轨的首步邻槽断言待恢复。可信观察、公开查询和通知分别由 P2.1-T02、P6.3-T02、P6.4-T01 接续。阶段准入按证据记录。 [T4](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md)",
+      "claim_notes": "同 raw 换代已恢复独立建态及原请求凭据归属。Both 保留原 18 步并恢复首步邻槽 pending 和零输出。候选等待独立复审，原 T4 BLOCKED 结论留在历史证据。可信观察、公开查询和通知分别由 P2.1-T02、P6.3-T02、P6.4-T01 接续。 [候选证据](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-fix.md)",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
-        "T3": "CARD_OWNER_IMPLEMENTED; SAME_RAW_REPLACEMENT_FIX_REQUIRED",
-        "T4": "BLOCKED"
+        "T3": "CARD_OWNER_FIX_VERIFIED; AWAIT_INDEPENDENT_T4_REVIEW",
+        "T4": "NOT_RUN"
       },
       "test_observations": {
         "SimTest.LIFE_001": {
@@ -11929,6 +11929,17 @@
             "发现 1 · 同 raw 换卡继承原 Session 的解锁过渡态。修复后验证新应用锁、同代重复及跨代输出去重。",
             "发现 2 · Oracle 来源真实，冻结时轨的首步邻槽未取样。恢复 pending 快照及零输出检查。"
           ]
+        },
+        "t4_fix_candidate": {
+          "baseline": "bf3850f014a2b193a75488f7c2875a7d145d569a",
+          "candidate_commit": "70fa0031e1beb49f057549e1a47cbf8c9fe5e317",
+          "report": "../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-fix.md",
+          "reproduction_before_fix": "3_PROBE_ASSERTIONS_AND_2_TARGET_TESTS_FAILED",
+          "target_fix_regressions": "PASS",
+          "both_host_replay": "PASS_2_OF_2; 18_STEPS_WITH_PENDING_NEIGHBOR_MATCH",
+          "status": "AWAIT_INDEPENDENT_T4_REVIEW",
+          "public_api": "NOT_RUN",
+          "product": "NOT_RUN"
         }
       }
     },
