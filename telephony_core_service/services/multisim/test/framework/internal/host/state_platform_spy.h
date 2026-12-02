@@ -9,6 +9,7 @@ struct PlatformSpy {
     std::mutex mutex;
     std::vector<StateNotification> notifications;
     unsigned commonEvents = 0;
+    bool failNextRegistryUpdate = false;
 };
 void BindPlatformSpy(PlatformSpy *spy);
 class ScopedPlatformSpy {

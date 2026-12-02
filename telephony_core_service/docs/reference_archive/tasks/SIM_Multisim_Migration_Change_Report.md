@@ -373,6 +373,92 @@ T1 为 `BASELINE_CAPTURED_WITH_GAPS`，T2 的物理 UNKNOWN、无卡/非法槽/�
 
 复查 `python3 -B /tmp/sim-migration-b1/audit.py`、`python3 -B /tmp/sim-migration-b2f1/check.py` 和 `git diff --check` 均通过。专项校验覆盖 51 个 Legacy 与 13 个 Target 固定锚点、8 条矩阵、6 个未注册提案、11 份逐例 XML、归档编译标志和 3 个 ELF 哈希。开工与收口状态对照仍仅三份成果未暂存，P2.1-T02 记录和此前批次执行证据保留。
 
+<a id="batch-2d-final-closure"></a>
+
+## Batch 2D Final Closure and Parallel Audit Launch
+
+开工工作区干净，`git fetch --no-tags origin main` 得到本地及远端 `de265c5061c9ec60b19375de00d3c6dc53e7df93`。原分析基线继续使用 `7e4b665bea670307cc7f2d709302cc86cc9a7519`。上次构建输入 `baf5e8f4cc94e8f5d83a6ac0d48e817089c0adc9` 至本轮开工 SHA 只有三份文档变化，按 ELF 哈希继承旧归档；新增测试注明开工提交和实际源码哈希。产品写权维持 Legacy。
+
+### 并行审计证据
+
+- **P2.2-T01 · SOURCE_CONFIRMED。** Legacy `radio_protocol_controller.cpp:41/68/104/271` 在原两槽协议组内处理 modemId/phase/session，`radioProtocolMutex_` 和 `isCommunicating_` 限制同控制器轮次。由此不足以推导卡应用、四端点或物理资源独占。Target `device/resource/resource_barrier.h:33` 以 verifiedPhysicalDomain 为键，`resource_barrier.cpp:54` 校验全组后在锁内发布同一不可变租约；重复域、未知或非 Available 成员导致整组拒绝。实际 Radio 在 `resource_radio_runtime.cpp:199–250`（等成员/原路由、组许可）通过已注册物理组发令，多应用的 PIN/EF 同用屏障。Host 证明已声明的共享组竞争与原生协议成员选择，产品四端点/双栈和共享物理域证据 BLOCKED。组申请原子性与已开始发令后的部分设备效果是两个验收点。
+- **P2.2-T02 · SOURCE_CONFIRMED。** Legacy `radio_protocol_controller.cpp:104/251/421` 的同步等待会先结束，协议超时按原 session 清上下文，再走 COMPLETE；`multi_sim_controller.cpp:1531/1547` 另有业务失败处理和重试。Target `resource_barrier.cpp:144/159/176/190` 按原持有者/fence 区分未发送、真实结束、隔离及回收；`resource_radio_runtime.cpp:400/646/714/735/770/793` 保留原传输、投递和设备责任，Stop 可先封入口。取消或调用方超时不能证明真实设备可复用。产品完结证据仍 BLOCKED，最终资源判断继承 P2.2-T01 的真实共享身份，DAG 保持现状。
+- **P6.3-T01 · SOURCE_CONFIRMED。** Legacy `core_service_sim.cpp:1656` 在无 Manager 时从默认槽数读起；有 Manager 时 `sim_manager.cpp:1735` 经 Read lease 和厂商输出取原值。仅原值等于 3 且本调用者无第三槽权限才投影 2，Stub :2003 单整数回复。Target `infrastructure/compatibility/api/real_sim_count_query.cpp:19/24` 每次读 Host port 并使用本调用者布尔权，未接真实默认值/EXT/调用者权限。Host 对照中的计数序列为 `2,3,2,0,2,-31,5`；真实无 Manager、厂商返回、原生 IPC 与权限切换仍须产品证明。
+- **P6.4-T01 · SOURCE_CONFIRMED。** `multi_sim_monitor.cpp:725/764/794/800` 以远端对象判重，AddDeathRecipient 失败后仍可登记，死亡从 `sim_account_callback_death_recipient.cpp:23` 回原 unregister。通知在锁下复制登记再锁外逐个回调，随后 UpdateIccAccount。复制后反注册无法撤回该份快照，Registry 重连由 monitor :499/897 从状态重发。Target `legacy_completion.cpp:64/95/110/132/142/152` 分路由转原结果、账户及卡输出，未见承接整个远端登记/死亡及六类输出组合的产品接线。Watcher Host 只证明晚到、解绑失败保留 stopping 后重试，不能作为 Binder 静默死亡或 Registry/Observer 顺序的通过证据。
+- **P6.5-T01 · SOURCE_CONFIRMED。** Legacy `core_service_sim.cpp:71–85` PostTask 失败退回准入，回调持已接纳帧直到交还；`frameworks/native/src/raw_parcel_callback_stub.cpp:41/48` 在原回调上等待，形参叫 timeoutMs 但实现构造 microseconds，单位与调用方实际超时需原生实测和裁决。Target `resource_radio_runtime.cpp:400/419/646/683` 早回按原传输暂存，提交归类后再投递，迟到/重复不新开执行；投递失败归原责任。设备结束及租约释放由 ResourceBarrier 核原证据，业务重试由原 Assignment 用例承担，不能由 H 或回调另发。FFRT/Binder 和真实设备停止仍 BLOCKED。
+
+### H / E 并行轨道源码与 Host 证据
+
+轨道以三份文档现行分析 SHA 7e4b665bea670307cc7f2d709302cc86cc9a7519 取证。当前 HEAD / 执行报告 head 为 de265c5061c9ec60b19375de00d3c6dc53e7df93，实际测试源码归档与 ELF 构建 SHA 为 baf5e8f4cc94e8f5d83a6ac0d48e817089c0adc9。以生产、测试、utils 和 GN 路径 diff 为空继承 ELF；脚本执行前后校验冻结归档及 ELF，未启动新增测试。Legacy `sim_primary_slot_real_test` SHA-256 `3e38a6e518e5dc48431693ade91b4a92fab5e8402cd9510a47bd830c230934e3`，Target `sim_test_target_host` `81974efd2ad87dd60419c12b7020478fa3efb99525a4cf94d6a8dcde2e091c9b`。精确 list/run 带 `--full-evidence --no-incremental-build`，注册 Scenario 再执行 Both/Oracle。实际 14/14 例次。 [命令](/tmp/sim-2d-final-tracks/replay.sh) · [双 ELF 校验](/tmp/sim-2d-final-tracks/elf-check.log)
+
+| 任务 | Legacy → Target 双向源码证据 | 实测及待续 |
+|---|---|---|
+| P2.4-T01 | Legacy `services/sim/src/sim_file.cpp:1591/1610` 首先处理原 RIL CPHS 长/短名回包，`sim_file_parse.cpp:30` 的普通 SPN 先读状态并跳过首标识字节，复用 `sim_utils.cpp:273` 的 UCS80/81/82 或 CPHS 回落，`sim_utils.cpp:212/234` 为逐字符 CPHS 解码。CPHS 空入为空，首 FF 截断，扩展 ESC 查表且未命中回落，连续 ESC 变空格，奇数尾半字节丢弃，非法 hex 字符由 :28 转 0。压缩 GSM7 用 :168 的位级处理和末尾位数裁剪，消费者包括 PNN :84/95。ADN/扩展号码从 `icc_dialling_numbers_handler.cpp:504/538` 到 `sim_number_decode.cpp:154/177/201/242`，低半字节先于高半字节，末字节高 F 为填充；无国际前缀路径忽略 section 的 false，坏码可留部分号码，不能直接改成全失败。Target 编译源表 `sim_target_sources.gni` 与 Target ELF 未见这组消费/算法，EF Records ICCID/IMSI 属另外机制。 | Legacy `SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte` （`test/cases/internal/primary_initialization_test.cpp:103`）5 个向量 PASS。明确已执行向量 41FF0042→A、FF41→空、1B6542→€B、1B1B42→空格+B、410→A。空串、非法码、压缩 GSM7、UCS、ADN 十六进制/结果关联继续准备。Target / Both/Oracle NOT_RUN。 |
+| P2.4-T02 | Legacy `sim_file.cpp:732/1529/1560/1629` 分别消费设备 SPDI/PNN/OPL/OPL5G；`sim_file_parse.cpp:59/103/142/180/195` 先按原调用入口清对应缓存，再处理完整记录。PNN 按 tag 与有效记录长度判 long/short name；足够长但未识别的记录仍可能保留空名条目。OPL/5G 先验固定 16/20 hex 字符，截断记录跳过。BcdPlmnConvertToString（`sim_utils.cpp:152`）依半字节次序重排，首位大写 F 跳过该记录、末 MNC 的大写 F 省略，大小写行为须保留。SPDI 处理 A3/80，只有完整 6 字符 PLMN；`tag_service.cpp:31/71/89/110` 一字节 tag，00/FF 终止，长度支持单字节和 81+单字节，边界检查后取值。ASN.1 沿 `esim_file.cpp:514/604/3036` 到公共 `utils/codec/src/asn1_decoder.cpp:26/47/83`，检查 tag/长长度/节点窗口，未知 tag 可作为普通节点；`asn1_node.cpp:188` 懒解析子节点，遇坏子项断开但返回成功、保留已接纳前缀。公共工具链接归 `utils/BUILD.gn:84`，`utils_codec_gtest` 是另一个原生目标。Target 未发现上述解析消费者或可直接做对照的 Target ELF 用例。 | NOT_RUN。任务现有 CPHS test/command 属 P2.4-T01，不能当 PLMN/TLV/ASN.1。原生 `Asn1DecoderTest.Asn1NextNode_001～006` 与 `BranchTest.Telephony_TagService_001` 有源码但未在本轮 CLI 目标构建执行。无双后端已注册场景。先为 PNN 空名条目、SPDI 截断及 ASN.1 子项前缀分别固定 Oracle，严格拒绝或保持部分结果须单独决策，公共 utils 维持链接归属。 |
+| P1.3-T01 | `frameworks/native/src/core_manager_inner.cpp:2742/2751/3086` 分别进 ICCID 标签、eSIM 资料插入和占位展示。Legacy `services/sim/src/sim_manager.cpp:1589` 先校验标签范围/空 ICCID，Controller :616 持锁向 Provider 写单列标签，成功后扫描历史及当前缓存；未知 ICCID 可按 Provider 0 得到成功和通知。simId 入口 Controller :598 另限定 eSIM 历史记录。Target `infrastructure/assembly/sim_module_factory.cpp:439` → `legacy_account_entry.cpp:97` → `topology_metadata.cpp:34/135/247`，历史 ICCID 足以固定原账户 ID，未找到拒绝并零 Provider，已知写入只动原字段与可用视图。Provider 写/返回边界 :198/225，后台角色任务走独立入口。Legacy 展示使用 `INVALID_ICCID+slot`，已知占位用 EqualTo，清理用 Contains 批量匹配；Controller :2191、`sim_rdb_helper.cpp:677`。建占位行用 slot=-1、非 eSIM、有 active、预置 role 默认（`multi_sim_helper.cpp:192`）；eSIM 库存插入 :550/:569 用未挂槽 ICCID、保留 operatorName、label 和单/双槽 role 初始化默认，区别于单字段更新。未发现 Target 两个 CoreManagerInner 对等桥。P5.2 继续核对 `esim_file.cpp:832` 命令前两个槽键、`esim_manager.cpp:108` File 返回后无后缀键、`multi_sim_controller.cpp:647` 历史标签读者。Profile/Port 与路由事实独立于展示标签。 | CD-01 Legacy + Target 差异实测，Target 历史标签 1 Provider 写、1 通知，未知和空 ICCID 无额外写。SIM023 Both/Oracle PASS，字段/行隔离和卡替换样板 PASS，产品 Provider `Contains`、真实 Profile/Port、旧标签键前后缀和公开 simId 入口仍 BLOCKED；保留 P1.1-T02 硬前置。 |
+| P1.3-T02 | Legacy CMI `core_manager_inner.cpp:2589/2598` → `sim_manager.cpp:1408/1418` 准入/无效槽 → Controller :1902 在锁内取 Current 槽 ICCID，释放锁后 :1956 按原 ICCID 只写 IMS_SWITCH，:1970 查 Provider，读失败/空值沿用 UNKNOWN 默认并返回 0；缓存槽缺行与槽内空 ICCID 应分开，后者旧路径可能地址为空。Target `sim_module_factory.cpp:401/410` → `legacy_account_entry.cpp:69/76` 核槽 → `topology_metadata.cpp:41/46/135/247` 在原 Binding/当前 Account 上冻结 ICCID、身份和请求；无 Binding 返回 save=-1 和 read=(-1,-1)、零 Provider。执行成功后仅在原 Binding/身份仍有效时接受字段版本，保留原 raw 返回；不会把值写入 Current/Historical 值缓存（`account_registry.cpp:273`）。查询在换卡后仍回原 ICCID 原结果；无通知。Unknown 原票的效果须靠精确 evidence 结清，不能从新槽或一次读值补造。 | SIM024 Both/Oracle PASS，Target CD-02 缺 Binding 实测、原 query/in-flight write/Unknown 证据隔离 PASS。真实 Provider 部分失败/未知效果和原业务链尚属产品输入，不声明产品通过。保留 P1.1-T02 硬前置。 |
+
+其余 PASS 用例位置见逐例报告。Legacy 精确 `RealSimPrimary.UnknownIccidLabelCanSucceedWithoutChangingAccount`、`SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte`。Target 精确 `AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding`、`FieldAndRowIsolationWhileOriginalWriteIsInFlight`、`ReplacementDoesNotReceiveTheOriginalSlotWrite`、`AF2ImsPreference.MissingBindingDoesNotAddressEmptyIccid`、`FieldIsolationAndStopDuringOriginalWrite`、`ReplacementDuringQueryKeepsOriginalIccidAndOpenCall`、`UnknownKeepsTheExactOriginalWriteUntilEvidenceAfterStop`、`ConfirmedWriteAfterReplacementKeepsRawReturnWithoutAdvancingVersions`。 [Legacy 2/2](/tmp/sim-2d-final-tracks/legacy/sim-99ws05v5/result.json) · [Target 8/8](/tmp/sim-2d-final-tracks/target/sim-acloh21i/result.json) · [SIM023 Both/Oracle 2/2](/tmp/sim-2d-final-tracks/both-meta/sim-k_fqdtfi/result.json) · [SIM024 Both/Oracle 2/2](/tmp/sim-2d-final-tracks/both-ims/sim-qnhmhfl1/result.json)
+
+### D1–D5 收口结果
+
+| 项 | 实测与结论 | 仍开放的边界 |
+|---|---|---|
+| D1 | `MigrationP21T02.PreservesCharacterizedBehavior` PASS。Target 同 ICCID 的槽 1 快照为 `(77,1,3)`，换 ICCID 为 `(101,1,3)`。两者保存原来源与当前 Session `(epoch 5/9,slot 1,USIM,g2)` 和 Locked；槽 0 一直为 `(49,0,1)`、原来源/Session `(5/9,0,USIM,g1)`、NotReady。重放原 g1 失效序号 3，再送序号更大的旧 Session 6，完整两槽、两视图字段版本、Provider 行和写数 3 均不动；Ledger 保留 g2。 | 真实设备来源、Registry/Observer 产品桥 BLOCKED。 |
+| D2 | `MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding` PASS。槽 1 `(77,1,3)/g2/Locked` 首次可信撤销后 Binding、原来源、Session/锁态读均为空；旧 g1 与重复 g2 无进一步效果。Current/Historical 按 ID 仍读同记录，槽 0 `(49,0,1)/g1/Locked` 全程不变。Store 写次数 `3→3→4`，最后一次属于正常接纳 g3，`(77,1,5)/g3/Unknown`，印证空位 revision 4。 | Legacy 真拔卡后 Monitor 可清旧位置并重读。Target 本用例只撤 Binding，产品账户清理与通知须另对照。 |
+| D3 | `SimAdvancedTest.MappingAbsentDoesNotAdvanceDeviceStatusWatermark` PASS，**旧 READY 可重新覆盖软件 ABSENT。** 槽 1 k=2 已挂起，软件 ABSENT 无新设备请求，ICC=0、公开 ABSENT、ICCID 空、类型 Unknown、modemReady=1。释放 k 后 ICC=1、READY、原 ICCID/USIM 恢复，Registry `2→3`、状态 Observer `1→2`、类型 Observer `1→2`、全局 CommonEvent `3→4`。对照先交付 k+1=3 的设备 ABSENT，再交付 k，两次后均保持 ABSENT，三类通知均无增量。邻槽 SIM/PIN 锁定、ICC=2，按槽 Registry/Observer 不变。 | 水位按受控序号行为验证，未读私有 `appliedStatus_`。StateManager 组件没有 Monitor/Provider，D4 另验完整图清理，尚无二者与 k 同一交错的证据。改外部晚回行为须 **DECISION_REQUIRED**。 |
+| D4 | `RealSimPrimary.MappingFlagAndCleanupExposePartialEffects` 双活与单活均 PASS。双活观察在位邻槽；单活另触发合法空槽。非法槽/受控无卡时未触发清理写或账户通知，后续 GetSimState 在 Provider Update 回调内已是 ABSENT。模拟 Update -1 加两次查询失败时，Current/Historical 仍为槽 1，Provider 行保持原值，账户通知仍尝试 1 次；成功对照两视图均为 -1，旧标签保留。值桶断言 SLOT_INDEX=-1、IS_ACTIVE=1、无标签列；双活邻槽状态和账户视图保持。 | 过程标志置位/消耗由源码顺序与桶的分支效果取证。后置 Handle 缺失未造假注入，仍 `PRODUCT_REACHABILITY_OPEN`。独立的卡文件/账户 loaded 截面、MEP/vSIM/TSTS 和独立参数组合未全跑。 |
+| D5 | `SimAdvancedTest.UnknownFilteredAndRepeatedAbsentKeepSeparateEffects` PASS。SenseSwitch/指定 ICCID 拒绝维持过滤前的 READY 快照和通知计数。真 ABSENT 写公开/接受 ICC，常规重复零额外输出。首次 Registry IPC 失败累计 4 次，下一重复仅该计数至 5，状态 Observer=3、CommonEvent=5 保持。物理 raw UNKNOWN 为有卡、ICC=-1、modemReady=false，Radio unavailable 另清 ICCID/类型且不发新状态请求；邻槽不变。 | 真实主卡切换窗口 UNKNOWN、独立 Monitor 消费/Provider/loaded 链及真正两槽并行消费尚未实测。Observer 的入队和消费只在 fixture 可控范围内度量。 |
+
+**固定源码对应。** Legacy `sim_state_handle.cpp:404–449/640–701/1161/1206`、`sim_state_manager.cpp:632`、`sim_manager.cpp:1608`，Monitor `multi_sim_monitor.cpp:388/800/842` 和 Controller `multi_sim_controller.cpp:151–177`。Target `card_observation_runtime.cpp:13–50/144–150`、`topology_service.cpp:447–473`、`discovery_observation_ledger.cpp:51–65`、`binding_index.cpp:99–129` 及 `topology_metadata.cpp:69–73`。Target Fixture 使用实际 R/T/A 组件和可控 Store，BindingRef 三个实际字段外另比来源与完整 SessionRef。全量快照保存在逐例 XML 和任务 JSON。Logger 的全局 CommonEvent 次数不能归因邻槽。本批没有 D 项已注册 Both。
+
+### F 取证及后续门禁
+
+Host 可重跑真实 Manager 输出哨兵、物理 UNKNOWN、PIN→PUK（公开均 LOCKED、ICC 2→3、Registry 锁因变化，重复无新增）、同 raw READY 类型改变与单独 CardType observer，以及 Target 原 Session 锁态隔离。测试仅真设备边界注入，保留原 GN 和业务规则。初次 Manager UNKNOWN 尝试因 READY 触发 Fixture 未声明的 IMSI/EF 调用失败，保留报告；最终重跑显式声明这些真实请求并返回设备不可用，以隔离待测查询。 [初次 Fixture 失败](/tmp/sim-final-2d/F/sim-4nrgyg5u/result.json)
+
+产品要求分别保留。eSIM 需真实能力/ATR 和同 raw 配对；RIL/HDI 需实际映射原因、发起关联、共享物理域和路由；IPC/Parcel 需真实 Caller、超时单位、死亡/断连和结果读游标；Provider/Registry/Observer 需真实写效果、加载前后截面和调用/消费次序；设备回收须真实命令、eUICC 通道结束及组可复用证据。Host、Both 或源码均不替代这些门禁。
+
+### 隔离问题与接续
+
+| 编号 | Legacy / Target 影响 | 决策与承接 |
+|---|---|---|
+| D2D-01 | Legacy 软件 ABSENT 后 k 可恢复 READY 并补通知；Target 原 Session 校验保护新绑定，尚缺原生映射观察接线。外在状态和回调次数可能不同。 | P2.1-T02 与 P6.4-T01 补真实桥及覆盖。兼容性裁决前保持原行为。 |
+| D2D-02 | Legacy 清理可在 ABSENT/账户通知均已发生时留旧 Provider/缓存；Target 的原 Session 失效保留账户记录，不发 Store 更新。 | P2.1-T02 联 P1.2-T01 等原硬前置满足后取产品清理因果。部分失败和回滚策略需裁决。 |
+| D2D-03 | Legacy 协议等待退出与设备结束分开，Target 保留租约直到原证据。潜在后续请求时延/可用性不同。 | P2.2-T01 先补产品物理域，P2.2-T02／P6.5-T01 用原协议完结和等待单位收口；禁止第二重试人。 |
+| D2D-04 | Legacy ADN/ASN.1 可保留部分解码，PNN 可能产空名项；Target 对应消费者待接。 | P2.4-T01/T02 先固定边界 Oracle，丢弃部分结果需要兼容裁决，公共 utils 维持归属。 |
+| D2D-05 | Legacy Binder 登记、死亡与快照交付各有独立行为，Target 只见分支输出端口。 | P6.4-T01 取得六类通知和横跨死亡/重连的偏序证据。 |
+| D2D-06 | Legacy 占位/eSIM 资料走独立 Provider 入口，Target 历史标签/IMS 样板覆盖既有字段契约，未见完整占位/库存桥。 | P1.3-T01 联 P5.2 在各自硬前置满足后确认身份映射、标签键与角色列边界。CD-01/02 保持原裁决。 |
+| D2D-07 | Target 先 Acquire 再插入 Radio group（`resource_radio_runtime.cpp:218–223`）；最低反例为组注册分配抛异常，屏障已 InFlight 而组尚未登记。Assignment :1655 只能按 HandoffUnknown 回原责任，Drain :793 仍查屏障。Legacy 协议控制器没有这个租约/组双登记点。 | SOURCE_CONFIRMED 顺序、NOT_RUN 异常注入。P2.2-T01/T02 定向复现后，再裁定未发送前的回收和 Stop 责任。可能影响后续可用性；本轮未改行为。 |
+
+DAG 校验保留 67 个叶任务的原边。P1.3 两项仍依赖 P1.1-T02。P2.2-T02 与 T01 可以并行取证，最终资源结论引用 T01。P1.2、P2.3、P1.4、P2.7、P5.2–P5.4 和 P7.3 未提前进入实现/验收。下一批优先并行补 **P2.1-T02/P6.4-T01** 的同轨产品通知，**P2.2-T01/T02** 的真实物理域和完结证据，以及无新增硬前置的 **P2.4-T01/T02** 窄边界 Oracle。P2.1-T01 的真实 eSIM/IPC 可独立补证，P1.3 仍按原硬前置推进。
+
+### 执行证据索引
+
+| 组 | 发现并执行 | 结果 | 报告 |
+|---|---|---|---|
+| G | 7 | PASS 7 | [JSON](/tmp/sim-final-2d/G/sim-kg_97_tb/result.json)。ELF SHA-256 sim_test_target_host 81974efd2ad87dd60419c12b7020478fa3efb99525a4cf94d6a8dcde2e091c9b |
+| Klegacy | 4 | PASS 4 | [JSON](/tmp/sim-final-2d/Klegacy/sim-n25dsmgc/result.json)。ELF SHA-256 sim_primary_slot_real_test 3e38a6e518e5dc48431693ade91b4a92fab5e8402cd9510a47bd830c230934e3 |
+| Ktarget | 3 | PASS 3 | [JSON](/tmp/sim-final-2d/Ktarget/sim-debmge41/result.json)。ELF SHA-256 sim_test_target_host 81974efd2ad87dd60419c12b7020478fa3efb99525a4cf94d6a8dcde2e091c9b |
+| Kobs | 2 | PASS 2 | [JSON](/tmp/sim-final-2d/Kobs/sim-8fs2pgpy/result.json)。ELF SHA-256 sim_primary_slot_real_test 3e38a6e518e5dc48431693ade91b4a92fab5e8402cd9510a47bd830c230934e3 |
+| Count | 2 | PASS 2 | [JSON](/tmp/sim-final-2d/count/sim-1ahqs2s6/result.json)。ELF SHA-256 sim_primary_slot_entry_test eb6ae017f735707199339f6dce4bf9eb3b650fcc320da82c81eb22fe5feb3439；sim_test_target_host 81974efd2ad87dd60419c12b7020478fa3efb99525a4cf94d6a8dcde2e091c9b |
+| Timeout | 2 | PASS 2 | [JSON](/tmp/sim-final-2d/timeout/sim-ttk0ur59/result.json)。ELF SHA-256 sim_primary_slot_real_test 3e38a6e518e5dc48431693ade91b4a92fab5e8402cd9510a47bd830c230934e3；sim_test_target_host 81974efd2ad87dd60419c12b7020478fa3efb99525a4cf94d6a8dcde2e091c9b |
+| Ftarget | 2 | PASS 2 | [JSON](/tmp/sim-final-2d/Ftarget/sim-ungdew29/result.json)。ELF SHA-256 sim_test_target_host 81974efd2ad87dd60419c12b7020478fa3efb99525a4cf94d6a8dcde2e091c9b |
+| F | 2 | PASS 2 | [JSON](/tmp/sim-final-2d/F/sim-sxxjq3j4/result.json)。ELF SHA-256 sim_primary_slot_real_test 0edc286e764e5670e6897624adbde421929c69051ae57e3a75f81e065ca6d808 |
+| H/E Legacy | 2 | PASS 2 | [JSON](/tmp/sim-2d-final-tracks/legacy/sim-99ws05v5/result.json)。ELF SHA-256 sim_primary_slot_real_test 3e38a6e518e5dc48431693ade91b4a92fab5e8402cd9510a47bd830c230934e3 |
+| H/E Target | 8 | PASS 8 | [JSON](/tmp/sim-2d-final-tracks/target/sim-acloh21i/result.json)。ELF SHA-256 sim_test_target_host 81974efd2ad87dd60419c12b7020478fa3efb99525a4cf94d6a8dcde2e091c9b |
+| CD01 Both | 2 | PASS 2 | [JSON](/tmp/sim-2d-final-tracks/both-meta/sim-k_fqdtfi/result.json)。ELF SHA-256 sim_primary_slot_real_test 3e38a6e518e5dc48431693ade91b4a92fab5e8402cd9510a47bd830c230934e3；sim_test_target_host 81974efd2ad87dd60419c12b7020478fa3efb99525a4cf94d6a8dcde2e091c9b |
+| CD02 Both | 2 | PASS 2 | [JSON](/tmp/sim-2d-final-tracks/both-ims/sim-qnhmhfl1/result.json)。ELF SHA-256 sim_primary_slot_real_test 3e38a6e518e5dc48431693ade91b4a92fab5e8402cd9510a47bd830c230934e3；sim_test_target_host 81974efd2ad87dd60419c12b7020478fa3efb99525a4cf94d6a8dcde2e091c9b |
+| D Target | 2 | PASS 2 | [JSON](/tmp/sim-final-d1d2/target-results/sim-yyq5rbj3/result.json)。ELF SHA-256 sim_test_target_host b6950e88fe67cc9100b9c502864b0b61cd1cb74e388e21b1f35280c37251e507 |
+| D Legacy component | 4 | PASS 4 | [JSON](/tmp/sim-2d-final-legacy/component/sim-88fx6pu6/result.json)。ELF SHA-256 sim_test_host 99fbed6af26574c2242192375165dd1b1b6aa43580f3e70d8ab3c2a3fb1b7885 |
+| D Legacy manager | 1 | PASS 1 | [JSON](/tmp/sim-2d-final-legacy/real/sim-lmg57py6/result.json)。ELF SHA-256 sim_primary_slot_real_test 9c7a3abd8d86e969cfa91ba0ec44eb39d4facac03ec9cba432e5c3bce5a54101 |
+| D4 single-active | 1 | PASS 1 | [JSON](/tmp/sim-final-2d/single-active/sim-thg495f1/result.json)。ELF SHA-256 sim_primary_slot_real_test 0edc286e764e5670e6897624adbde421929c69051ae57e3a75f81e065ca6d808 |
+
+实际测试例次 46，按上表区分重复运行、Both 和未执行项。逐例的测试源哈希、开工基点、报告和 XML 已同步到任务 JSON。
+
+[资源及横切命令](/tmp/sim-final-2d/parallel.sh) · [槽数 Both](/tmp/sim-final-2d/count.sh) · [超时 Both](/tmp/sim-final-2d/timeout.sh) · [补充命令](/tmp/sim-final-2d/supplement.sh) · [Target D1/D2](/tmp/sim-final-d1d2/replay.sh) · [Legacy Manager F](/tmp/sim-final-2d/replay-f.sh) · [Legacy D3/D4/D5 精确过滤](/tmp/sim-final-2d/replay-legacy-d.sh)
+
+开工/收口检查仅涉及三份成果和定向测试。既有三文件审计、专项 DAG/证据/XML 校验以及 `git diff --check` 均通过。首次构建与 Fixture 失败保留独立报告，未计作本表通过例次。
+
 ## 原分析记录
 
 原分析在 2026-12-02 核实的主线为 [`7e4b665bea670307cc7f2d709302cc86cc9a7519`](https://github.com/zjuluowu/multisim/commit/7e4b665bea670307cc7f2d709302cc86cc9a7519)。

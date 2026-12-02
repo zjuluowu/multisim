@@ -28,4 +28,10 @@ bool StateProtocol::AwaitStatusAfter(unsigned){SkipCapability("UNSUPPORTED: this
 bool StateProtocol::AwaitHeldPin(){SkipCapability("UNSUPPORTED: this material has no controlled card-RIL injection boundary");}
 void StateProtocol::ReleasePin(){SkipCapability("UNSUPPORTED: this material has no controlled card-RIL injection boundary");}
 void StateProtocol::SetPukRemaining(int){SkipCapability("UNSUPPORTED: this material has no controlled card-RIL injection boundary");}
+StateCheckpoint StateProtocol::Checkpoint(int){SkipCapability("UNSUPPORTED: no controlled card-state observation");}
+int StateProtocol::NotifyMapping(int){SkipCapability("UNSUPPORTED: no controlled software mapping input");}
+void StateProtocol::SetSenseSwitch(int,bool){SkipCapability("UNSUPPORTED: no controlled SenseSwitch input");}
+void StateProtocol::SpecifyIccid(int,std::string){SkipCapability("UNSUPPORTED: no controlled ICCID filter");}
+void StateProtocol::FailNextRegistryUpdate(){SkipCapability("UNSUPPORTED: no controlled Registry boundary");}
+void StateProtocol::RadioUnavailable(int){SkipCapability("UNSUPPORTED: no controlled radio status boundary");}
 }

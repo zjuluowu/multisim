@@ -4,8 +4,10 @@
 #include "telephony_state_registry_client.h"
 #include "core_service_errors.h"
 #include "iservice_registry.h"
+#include "tel_ril_base_parcel.h"
 #include <atomic>
 #include <stdexcept>
+#include <utility>
 
 namespace { std::atomic<SimGuard::PlatformSpy *> active{nullptr}; }
 namespace SimGuard {
@@ -46,6 +48,12 @@ sptr<ISystemAbilityManager> SystemAbilityManagerClient::GetSystemAbilityManager(
 sptr<IRemoteObject> ISystemAbilityManager::GetSystemAbility(int32_t) { return nullptr; }
 }
 namespace OHOS::Telephony {
+// The in-process radio observation carries a typed parcel pointer. This
+// component slice does not link or exercise native parcel serialization.
+const char *TelRilBaseParcel::ToString() const
+{
+    throw std::logic_error("native parcel formatting is outside the state component");
+}
 TelephonyStateRegistryClient::TelephonyStateRegistryClient() = default;
 TelephonyStateRegistryClient::~TelephonyStateRegistryClient() = default;
 int32_t TelephonyStateRegistryClient::UpdateSimState(int32_t slot, CardType kind, SimState state, LockReason reason)
@@ -59,7 +67,8 @@ int32_t TelephonyStateRegistryClient::UpdateSimState(int32_t slot, CardType kind
     std::lock_guard<std::mutex> guard(spy->mutex);
     spy->notifications.push_back({slot, SimGuard::NormalizeState(static_cast<int>(state)),
         SimGuard::NormalizeKind(static_cast<int>(kind)), lockReason});
-    return TELEPHONY_ERR_SUCCESS;
+    return std::exchange(spy->failNextRegistryUpdate, false) ?
+        TELEPHONY_ERR_IPC_CONNECT_STUB_FAIL : TELEPHONY_ERR_SUCCESS;
 }
 void CoreServiceHiSysEvent::WriteSimStateBehaviorEvent(int32_t, int32_t) {}
 }

@@ -1039,6 +1039,7 @@ python3 -B -c 'import json, sys; from pathlib import Path; print(json.loads(Path
 - 依赖。硬前置 P1.1-T02。接口 P5.2 的 ICCID/Port 与历史资料键；Profile 卡事实交 Card。 后继 P7.3。同 Wave 同层其他 Owner 候选 P2.3-T01、P2.3-T02、P2.5-T01、P3.4-T01、P4.3-T01、P4.3-T02、P5.1-T01、P6.6-T01。
 - 验收状态。`PLANNED`。具体允许、禁止范围和命令见对应提示词。拟新增文件及接口需先经过 T1 核实行为。
 
+- 最终收口。历史标签与 CD-01 的 Host 证据已复跑。占位 Provider、eSIM/Profile 与 P5.2 标签键交界待核，正式推进保留 P1.1-T02。 [实际结果](SIM_Multisim_Migration_Change_Report.md#batch-2d-final-closure)。
 
 <a id="p1.3-t01-t1"></a>
 
@@ -1068,6 +1069,7 @@ python3 -B -c 'import json, sys; from pathlib import Path; print(json.loads(Path
 - 依赖。硬前置 P1.1-T02。接口 P5.2 的 ICCID/Port 与历史资料键；Profile 卡事实交 Card。 后继 P7.3。同 Wave 同层其他 Owner 候选 P2.3-T01、P2.3-T02、P2.5-T01、P3.4-T01、P4.3-T01、P4.3-T02、P5.1-T01、P6.6-T01。
 - 验收状态。`REUSE_HOST_SAMPLE_PRODUCT_OPEN`。具体允许、禁止范围和命令见对应提示词。拟新增文件及接口需先经过 T1 核实行为。
 
+- 最终收口。CD-02、原 ICCID/Binding 的资料投影与 Unknown 收据已有 Host 证据。产品 Provider 仍待核，正式推进保留 P1.1-T02。 [实际结果](SIM_Multisim_Migration_Change_Report.md#batch-2d-final-closure)。
 
 <a id="p1.3-t02-t1"></a>
 
@@ -1172,7 +1174,10 @@ T1 `BASELINE_CAPTURED_WITH_GAPS`。T2 `READY_FOR_HOST_CHARACTERIZATION`。T3 需
 - `SimAdvancedTest.RawCardTypeSwitchKeepsIndependentStateSnapshot` 核同态类型更新、换卡及邻槽。
 - `MigrationP21T01.PreservesCharacterizedBehavior` 核 Target 会话和内部锁态。
 
-六项均为未注册提案，命令见任务 JSON 的 `t2_proposals[].commands_after_registration`。
+上述为 2F 第一段提案。已注册名称和实测命令以本轮证据为准。
+
+- 最终收口。Host 的物理 UNKNOWN、输出哨兵、锁因/类型与 Target 原会话测试按实际结果可重跑。eSIM 配对、原生 Parcel 与个性化锁接纳仍待产品或裁决。 [实际结果](SIM_Multisim_Migration_Change_Report.md#batch-2d-final-closure)。
+- 本轮新执行入口。`ShutdownExtra.StateQueriesPreserveCallerOutputOnUnavailableSlot`、`RealStateQueries.RawUnknownWithPhysicalCard`、`SimAdvancedTest.RawLockChangesAndRepeatedObservations`、`SimAdvancedTest.RawCardTypeSwitchKeepsIndependentStateSnapshot`。按任务 JSON 的 `batch_2d_final_evidence.exact_commands` 复跑。
 
 <a id="p2.1-t01-t1"></a>
 
@@ -1211,13 +1216,16 @@ T1 `BASELINE_CAPTURED_WITH_GAPS`。T2 `READY_FOR_HOST_CHARACTERIZATION`。T3 等
 | R3 软件 ABSENT 后设备旧响应 | 先置标志再转 ABSENT。该路径不推进设备序号；后置失败可保留前缀 | 挂住 k 后先映射再释放的组合、产品来源与映射输出 |
 | R4 UNKNOWN／过滤／重复与换卡 | 原状态、公开状态、独立卡型、loaded、Registry 重发分别有写点 | 过滤和重复的零副作用、只重发 Registry、UNKNOWN 三类清理 |
 
-T2 提案如下，实现并注册后使用任务 JSON 的 `t2_proposals[].commands_after_registration`。Legacy fixture 由现有测试维护人接续。
+以下是初轮 T2 验证项。本轮注册名称和命令见任务 JSON 的批次证据。Legacy fixture 由现有测试维护人接续。
 
 - `MigrationP21T02.PreservesCharacterizedBehavior` 捕获两槽 g2 原引用及旧失效拒绝。
 - `MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding` 捕获可信当前失效、空位置和邻槽。
 - `SimAdvancedTest.MappingAbsentDoesNotAdvanceDeviceStatusWatermark` 捕获人工 ABSENT 的请求水位窗口。
 - `RealSimPrimary.MappingFlagAndCleanupExposePartialEffects` 捕获全图映射标志与后续失败。
 - `SimAdvancedTest.UnknownFilteredAndRepeatedAbsentKeepSeparateEffects` 捕获UNKNOWN、过滤和重复通知的差异。
+
+- 最终收口。两槽原票与 Binding 验收按 D1–D5 分列。软件映射/真实路由、Monitor/Provider 及输出剩余证据见变化报告。 [实际结果](SIM_Multisim_Migration_Change_Report.md#batch-2d-final-closure)。
+- 本轮新执行入口。`MigrationP21T02.PreservesCharacterizedBehavior`、`MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding`、`SimAdvancedTest.MappingAbsentDoesNotAdvanceDeviceStatusWatermark`、`SimAdvancedTest.UnknownFilteredAndRepeatedAbsentKeepSeparateEffects`、`RealSimPrimary.MappingFlagAndCleanupExposePartialEffects`。按任务 JSON 的 `batch_2d_final_evidence.exact_commands` 复跑。
 
 <a id="p2.1-t02-t1"></a>
 
@@ -1247,6 +1255,7 @@ T2 提案如下，实现并注册后使用任务 JSON 的 `t2_proposals[].comman
 - 依赖。硬前置 已完成的 Architecture Ready。接口 复用现有契约，新增共享接口先由相应维护者冻结。 后继 P2.3-T01、P2.3-T02、P2.5-T01、P2.5-T02、P3.4-T01、P3.4-T02、P7.3。同 Wave 同层其他 Owner 候选 P1.1-T01、P1.1-T02、P2.1-T01、P2.1-T02、P2.4-T01、P2.4-T02、P6.3-T01、P6.4-T01、P6.5-T01。
 - 验收状态。`PLANNED`。具体允许、禁止范围和命令见对应提示词。拟新增文件及接口需先经过 T1 核实行为。
 
+- 最终收口。已启动 Legacy 协议组与 Target 共享物理域定向审计。四端点/双栈的产品路由和资源同域证据待核。 [实际结果](SIM_Multisim_Migration_Change_Report.md#batch-2d-final-closure)。
 
 <a id="p2.2-t01-t1"></a>
 
@@ -1276,6 +1285,7 @@ T2 提案如下，实现并注册后使用任务 JSON 的 `t2_proposals[].comman
 - 依赖。硬前置 已完成的 Architecture Ready。接口 复用现有契约，新增共享接口先由相应维护者冻结。 后继 P3.1-T01、P3.1-T02、P3.3-T01、P3.3-T02、P5.1-T01、P5.1-T02、P7.3。同 Wave 同层其他 Owner 候选 P1.1-T01、P1.1-T02、P2.1-T01、P2.1-T02、P2.4-T01、P2.4-T02、P6.3-T01、P6.4-T01、P6.5-T01。
 - 验收状态。`PLANNED`。具体允许、禁止范围和命令见对应提示词。拟新增文件及接口需先经过 T1 核实行为。
 
+- 最终收口。已启动等待、隔离与复用取证。最终产品资源结论继承 P2.2-T01 的物理域证据，图不改。 [实际结果](SIM_Multisim_Migration_Change_Report.md#batch-2d-final-closure)。
 
 <a id="p2.2-t02-t1"></a>
 
@@ -1364,6 +1374,7 @@ T2 提案如下，实现并注册后使用任务 JSON 的 `t2_proposals[].comman
 - 依赖。硬前置 已完成的 Architecture Ready。接口 复用现有契约，新增共享接口先由相应维护者冻结。 后继 P2.6-T04、P7.3。同 Wave 同层其他 Owner 候选 P1.1-T01、P1.1-T02、P2.2-T01、P2.2-T02、P6.3-T01、P6.4-T01、P6.5-T01。
 - 验收状态。`T1_T2_READY`。具体允许、禁止范围和命令见对应提示词。拟新增文件及接口需先经过 T1 核实行为。
 
+- 最终收口。CPHS 五个确定向量以 Legacy 实测固定。GSM7/UCS 与号码坏码前缀尚缺字节级样本及 Target 消费实现。 [实际结果](SIM_Multisim_Migration_Change_Report.md#batch-2d-final-closure)。
 
 <a id="p2.4-t01-t1"></a>
 
@@ -1389,10 +1400,11 @@ T2 提案如下，实现并注册后使用任务 JSON 的 `t2_proposals[].comman
 - 旧代码。[SIMUtils::Cphs7bitDecodeChar](https://github.com/zjuluowu/multisim/blob/7e4b665bea670307cc7f2d709302cc86cc9a7519/telephony_core_service/services/sim/src/sim_utils.cpp#L212) · [SIMUtils::Cphs7bitConvertToString](https://github.com/zjuluowu/multisim/blob/7e4b665bea670307cc7f2d709302cc86cc9a7519/telephony_core_service/services/sim/src/sim_utils.cpp#L234) · [SimFile::ProcessGetSpnCphsDone](https://github.com/zjuluowu/multisim/blob/7e4b665bea670307cc7f2d709302cc86cc9a7519/telephony_core_service/services/sim/src/sim_file.cpp#L1591) · [SimFile::ProcessGetSpnShortCphsDone](https://github.com/zjuluowu/multisim/blob/7e4b665bea670307cc7f2d709302cc86cc9a7519/telephony_core_service/services/sim/src/sim_file.cpp#L1610) · [SimFileParse::ParseSpn](https://github.com/zjuluowu/multisim/blob/7e4b665bea670307cc7f2d709302cc86cc9a7519/telephony_core_service/services/sim/src/sim_file_parse.cpp#L30) · [EsimFile::ProcessAuthenticateServer](https://github.com/zjuluowu/multisim/blob/7e4b665bea670307cc7f2d709302cc86cc9a7519/telephony_core_service/services/sim/src/esim_file.cpp#L3036) · [EsimFile::ProcessLoadBoundProfilePackage](https://github.com/zjuluowu/multisim/blob/7e4b665bea670307cc7f2d709302cc86cc9a7519/telephony_core_service/services/sim/src/esim_file.cpp#L2114)
 - 优先核对文件。该切片的生产实现待取证，预期目录见上。
 - 验收断言。截断、填充、长度边界与未知 tag；公共 utils 维持原链接归属。产品线索 原生编译/平台差异（如适用）。
-- 测试。已核对名称 SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte。以下提案实现并注册后可运行，建议名称 `MigrationP24T02.PreservesCharacterizedBehavior`。建议文件 `services/multisim/test/cases/target/migration/p2_4_t02_test.cpp`。新增测试文件登记交构建维护人，必要共享用例交双后端维护人。
+- 测试。PLMN/TLV/ASN.1 尚未在统一 Host 路径执行，原生解析用例及缺口见报告。
 - 依赖。硬前置 已完成的 Architecture Ready。接口 复用现有契约，新增共享接口先由相应维护者冻结。 后继 P4.5-T01、P4.5-T02、P4.6-T01、P4.6-T02、P5.3-T01、P5.3-T02、P7.3。同 Wave 同层其他 Owner 候选 P1.1-T01、P1.1-T02、P2.2-T01、P2.2-T02、P6.3-T01、P6.4-T01、P6.5-T01。
 - 验收状态。`T1_T2_READY`。具体允许、禁止范围和命令见对应提示词。拟新增文件及接口需先经过 T1 核实行为。
 
+- 最终收口。PLMN/TLV/ASN.1 已启动源码取证，移除误指 CPHS 的可执行入口；先固定截断和部分接纳 Oracle，保留公共 utils 归属。 [实际结果](SIM_Multisim_Migration_Change_Report.md#batch-2d-final-closure)。
 
 <a id="p2.4-t02-t1"></a>
 
@@ -2582,6 +2594,7 @@ T2 提案如下，实现并注册后使用任务 JSON 的 `t2_proposals[].comman
 - 依赖。硬前置 已完成的 Architecture Ready。接口 由每个 Owner 冻结接口行为；实际接线按已完结能力逐入口联验。 后继 P7.3。同 Wave 同层其他 Owner 候选 P1.1-T01、P1.1-T02、P2.1-T01、P2.1-T02、P2.2-T01、P2.2-T02、P2.4-T01、P2.4-T02。
 - 验收状态。`REUSE_HOST_SAMPLE_PRODUCT_OPEN`。具体允许、禁止范围和命令见对应提示词。拟新增文件及接口需先经过 T1 核实行为。
 
+- 最终收口。可见槽范围的 Both 已按实际 Caller 对照，真实无 Manager、EXT 与 IPC 权限证据仍开放。 [实际结果](SIM_Multisim_Migration_Change_Report.md#batch-2d-final-closure)。
 
 <a id="p6.3-t01-t1"></a>
 
@@ -2640,6 +2653,7 @@ T2 提案如下，实现并注册后使用任务 JSON 的 `t2_proposals[].comman
 - 依赖。硬前置 已完成的 Architecture Ready。接口 STK、Account、eSIM 等 Owner 固定事件形状与偏序；平台桥归 Infrastructure。 后继 P7.3。同 Wave 同层其他 Owner 候选 P1.1-T01、P1.1-T02、P2.1-T01、P2.1-T02、P2.2-T01、P2.2-T02、P2.4-T01、P2.4-T02。
 - 验收状态。`PLANNED`。具体允许、禁止范围和命令见对应提示词。拟新增文件及接口需先经过 T1 核实行为。
 
+- 最终收口。Observer、watcher 与登记快照定向核对。真实 Binder 死亡、Registry 重连和六类输出偏序待补。 [实际结果](SIM_Multisim_Migration_Change_Report.md#batch-2d-final-closure)。
 
 <a id="p6.4-t01-t1"></a>
 
@@ -2698,6 +2712,7 @@ T2 提案如下，实现并注册后使用任务 JSON 的 `t2_proposals[].comman
 - 依赖。硬前置 已完成的 Architecture Ready。接口 复用现有契约，新增共享接口先由相应维护者冻结。 后继 P7.3。同 Wave 同层其他 Owner 候选 P1.1-T01、P1.1-T02、P2.1-T01、P2.1-T02、P2.2-T01、P2.2-T02、P2.4-T01、P2.4-T02。
 - 验收状态。`PLANNED`。具体允许、禁止范围和命令见对应提示词。拟新增文件及接口需先经过 T1 核实行为。
 
+- 最终收口。队列拒绝、接纳帧与原票收据已获部分 Host 证据。等待实际单位、Binder 及设备退出须独立验收。 [实际结果](SIM_Multisim_Migration_Change_Report.md#batch-2d-final-closure)。
 
 <a id="p6.5-t01-t1"></a>
 

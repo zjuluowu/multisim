@@ -13,6 +13,8 @@
 #include "ffrt_runtime.h"
 #include "radio_event.h"
 #include "tel_ril_sim_parcel.h"
+#include "telephony_types.h"
+#include <atomic>
 #include <chrono>
 #include <map>
 
@@ -23,6 +25,21 @@ using OHOS::AppExecFwk::EventHandler;
 using testing::_;
 
 namespace {
+class StateChangeObserver final : public TelEventHandler {
+public:
+    StateChangeObserver() : TelEventHandler("host-state-observer") {}
+    void ProcessEvent(const InnerEvent::Pointer &event) override
+    {
+        if (event->GetInnerEventId() == RadioEvent::RADIO_SIM_STATE_CHANGE) {
+            ++stateCalls;
+        } else if (event->GetInnerEventId() == RadioEvent::RADIO_CARD_TYPE_CHANGE) {
+            ++typeCalls;
+        }
+    }
+    std::atomic<unsigned> stateCalls{0};
+    std::atomic<unsigned> typeCalls{0};
+};
+
 int WireState(const DeviceCard &card)
 {
     switch (card.state) {
@@ -75,6 +92,7 @@ public:
             std::weak_ptr<EventHandler> owner = event->GetOwner();
             auto id = event->GetInnerEventId();
             const auto correlation = event->GetParam();
+            lastStatusRequests_.at(slot) = correlation;
             const auto fault = faults_ ? faults_->TakeStatusFault() : StatusFault::None;
             device_.RequestStatus(slot, [owner, id, fault, correlation](const DeviceCard &card, bool error) {
                 if (fault == StatusFault::Drop) return;
@@ -156,6 +174,8 @@ public:
         if (!states_.empty() || physicalSlots < 1 || physicalSlots > 2)
             throw std::invalid_argument("legacy state host supports one or two physical slots");
         configuredSlots_ = physicalSlots;
+        lastStatusRequests_.assign(physicalSlots, 0);
+        stateObservers_.resize(physicalSlots);
         if (resetDevice) device_.Configure(physicalSlots);
         device_.BindNotify([this](int slot) {
             auto handler = std::dynamic_pointer_cast<TelEventHandler>(handlers_.at({slot, RadioEvent::RADIO_SIM_STATE_CHANGE}).lock());
@@ -199,6 +219,7 @@ public:
         device_.ClearTransport();
         std::vector<std::weak_ptr<SimStateManager>> retiring(states_.begin(), states_.end());
         states_.clear(); // real destructors unregister RIL handlers
+        stateObservers_.clear();
         for (const auto &instance : retiring) {
             if (!instance.expired()) throw std::runtime_error("Real state instance not destroyed");
             ++retiredInstances_;
@@ -269,6 +290,8 @@ public:
     std::shared_ptr<testing::StrictMock<MockTelRilManager>> ril_;
     std::map<std::pair<int, int>, std::weak_ptr<EventHandler>> handlers_;
     std::vector<std::shared_ptr<SimStateManager>> states_;
+    std::vector<std::shared_ptr<StateChangeObserver>> stateObservers_;
+    std::vector<int64_t> lastStatusRequests_;
 };
 
 SimTest::SimTest() = default;
@@ -400,6 +423,59 @@ bool StateProtocol::AwaitStatusAfter(unsigned revision){return test_.environment
 bool StateProtocol::AwaitHeldPin(){return test_.environment_->ownedFaults_.AwaitHeldPin();}
 void StateProtocol::ReleasePin(){test_.environment_->ownedFaults_.ReleasePin();}
 void StateProtocol::SetPukRemaining(int remaining){test_.environment_->ownedFaults_.SetPukRemaining(remaining);}
+
+StateCheckpoint StateProtocol::Checkpoint(int slot)
+{
+    auto &environment = *test_.environment_;
+    const auto card = environment.Observe().cards.at(slot);
+    const auto &state = environment.states_.at(slot);
+    auto &observer = environment.stateObservers_.at(slot);
+    if (!observer) {
+        observer = std::make_shared<StateChangeObserver>();
+        state->RegisterCoreNotify(observer, RadioEvent::RADIO_SIM_STATE_CHANGE);
+        state->RegisterCoreNotify(observer, RadioEvent::RADIO_CARD_TYPE_CHANGE);
+    }
+    std::lock_guard<std::mutex> guard(environment.spy_.mutex);
+    std::vector<StateNotification> registry;
+    for (const auto &notification : environment.spy_.notifications) {
+        if (notification.slot == slot) {
+            registry.push_back(notification);
+        }
+    }
+    return {card, static_cast<int>(state->GetSimIccStatus()), state->IsModemInitDone(),
+        std::move(registry), observer->stateCalls.load(), observer->typeCalls.load(),
+        environment.spy_.commonEvents, environment.lastStatusRequests_.at(slot)};
+}
+
+int StateProtocol::NotifyMapping(int slot)
+{
+    return test_.environment_->states_.at(slot)->NotifySimSlotsMapping(slot);
+}
+
+void StateProtocol::SetSenseSwitch(int slot, bool active)
+{
+    test_.environment_->states_.at(slot)->SetInSenseSwitchPhase(active);
+}
+
+void StateProtocol::SpecifyIccid(int slot, std::string iccid)
+{
+    test_.environment_->states_.at(slot)->SetSpecifiedIccidBySlotId(iccid);
+}
+
+void StateProtocol::FailNextRegistryUpdate()
+{
+    auto &spy = test_.environment_->spy_;
+    std::lock_guard<std::mutex> guard(spy.mutex);
+    spy.failNextRegistryUpdate = true;
+}
+
+void StateProtocol::RadioUnavailable(int slot)
+{
+    auto owner = test_.environment_->handlers_.at({slot, RadioEvent::RADIO_STATE_CHANGED});
+    auto state = std::make_shared<OHOS::Telephony::Int32Parcel>();
+    state->data = ModemPowerState::CORE_SERVICE_POWER_NOT_AVAILABLE;
+    Deliver(owner, RadioEvent::RADIO_STATE_CHANGED, state);
+}
 
 void SimTest::StartPrimary(const Card &){SkipCapability("UNSUPPORTED: Primary requires the real Core/Manager/Controller material");}
 int SimTest::SelectPrimary(const Card &){SkipCapability("UNSUPPORTED: Primary requires the real Core/Manager/Controller material");}

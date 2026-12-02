@@ -53,6 +53,16 @@ class PrimaryProtocol
 };
 
 // Exact card-wire control. No Fake, Host type or scheduler escapes this API.
+struct StateCheckpoint {
+    CardObservation card;
+    int acceptedIccStatus;
+    bool modemReady;
+    std::vector<StateNotification> registry;
+    unsigned stateObserverCalls;
+    unsigned cardTypeObserverCalls;
+    unsigned commonEvents;
+    int64_t lastStatusRequest;
+};
 class StateProtocol {
 public:
     explicit StateProtocol(SimTest &test):test_(test) {}
@@ -83,6 +93,12 @@ public:
     bool AwaitHeldPin();
     void ReleasePin();
     void SetPukRemaining(int remaining);
+    StateCheckpoint Checkpoint(int slot);
+    int NotifyMapping(int slot);
+    void SetSenseSwitch(int slot, bool active);
+    void SpecifyIccid(int slot, std::string iccid);
+    void FailNextRegistryUpdate();
+    void RadioUnavailable(int slot);
 private:
     SimTest &test_;
     std::string trace_;

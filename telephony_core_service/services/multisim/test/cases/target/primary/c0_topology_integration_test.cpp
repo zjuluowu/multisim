@@ -15,6 +15,8 @@
 #include "core_service_errors.h"
 
 #include <algorithm>
+#include <atomic>
+#include <tuple>
 #include <condition_variable>
 #include <deque>
 #include <future>
@@ -24,6 +26,7 @@
 #include <vector>
 #include "account/account_store_adapter.h"
 #include "account/topology_service.h"
+#include "card/runtime/card_observation_runtime.h"
 #include "infrastructure/assembly/sim_module.h"
 #include "role_assignment/assignment_service.h"
 #include "role_assignment/assignment_store_adapter.h"
@@ -61,6 +64,7 @@ public:
     std::function<AccountDiscoveryStoreResult(const AccountDiscoveryWritePlan &)> produceStore;
     unsigned matches {0};
     unsigned writes {0};
+    std::atomic<unsigned> otherWrites {0};
     std::function<AccountLoadResult(const AccountLoadRequest &)> load;
     std::atomic<unsigned> loads {0};
     std::optional<AccountDiscoveryWritePlan> lastPlan;
@@ -107,10 +111,10 @@ public:
         originalEvidence.insert_or_assign(plan.call.admission, AccountDiscoveryStoreResult {
             0, assigned, true, true, EffectKnowledge::ConfirmedApplied, DiscoveryWriteEvidence {plan.call, plan.Columns(), 0}});
     }
-    AccountStoreWriteResult WriteDisplayNumber(const AccountNumberPatch &) override { return {-1,false,true}; }
-    AccountStoreWriteResult WriteActiveProjection(const AccountActivePatch &) override { return {-1,false,true}; }
-    AccountStoreWriteResult WriteDisplayName(const AccountNamePatch &) override { return {-1,false,true}; }
-    AccountStoreWriteResult WriteLabel(const AccountLabelPatch &) override { return {-1,false,true}; }
+    AccountStoreWriteResult WriteDisplayNumber(const AccountNumberPatch &) override { return CountUnsupportedWrite(); }
+    AccountStoreWriteResult WriteActiveProjection(const AccountActivePatch &) override { return CountUnsupportedWrite(); }
+    AccountStoreWriteResult WriteDisplayName(const AccountNamePatch &) override { return CountUnsupportedWrite(); }
+    AccountStoreWriteResult WriteLabel(const AccountLabelPatch &) override { return CountUnsupportedWrite(); }
     AccountLoadResult LoadAccounts(const AccountLoadRequest &r) override
     {
         ++loads;
@@ -144,7 +148,13 @@ public:
         }
         return result;
     }
-    AccountStoreWriteResult WriteRemoval(const AccountRemovalPatch &) override { return {-1,false,true}; }
+    AccountStoreWriteResult WriteRemoval(const AccountRemovalPatch &) override { return CountUnsupportedWrite(); }
+private:
+    AccountStoreWriteResult CountUnsupportedWrite()
+    {
+        ++otherWrites;
+        return {-1, false, true};
+    }
 };
 
 class Parameters final : public AssignmentParameterPort {
@@ -346,6 +356,232 @@ SwitchPrimaryCommand Command(const BindingRef &binding, bool withBinding = true)
         withBinding ? std::optional<BindingRef>{binding} : std::nullopt};
 }
 } // namespace
+
+namespace {
+constexpr SubscriptionId kAdjacentSubscription {49};
+constexpr SubscriptionId kOriginalSubscription {77};
+constexpr SubscriptionId kReplacementSubscription {101};
+constexpr SlotId kSubjectSlot {1};
+constexpr SlotId kAdjacentSlot {0};
+constexpr auto kReplacementIccid = "8900000000000000002";
+
+auto BindingFields(const std::optional<BindingRef> &binding)
+{
+    using Fields = std::tuple<int32_t, int32_t, uint64_t>;
+    return binding ? std::optional<Fields> {{binding->subscription.legacySimId, binding->slot.legacySlotId,
+                         binding->bindingRevision}} : std::nullopt;
+}
+
+auto SessionFields(const std::optional<SessionRef> &session)
+{
+    using Fields = std::tuple<RuntimeEpoch, int32_t, std::string, uint64_t>;
+    return session ? std::optional<Fields> {{session->epoch, session->application.slot.legacySlotId,
+                         session->application.applicationKey, session->bindingGeneration}} : std::nullopt;
+}
+
+auto AccountFields(const std::optional<AccountView> &account)
+{
+    using Fields = std::tuple<int32_t, AccountReadView, std::u16string, std::u16string, bool, uint64_t,
+        std::array<uint64_t, 6>, std::optional<int32_t>>;
+    if (!account) { return std::optional<Fields> {}; }
+    const auto &fields = account->fields;
+    return std::optional<Fields> {{account->subscription.legacySimId, account->view, account->displayName,
+        account->displayNumber, account->activeProjection, account->identityRevision,
+        {fields.name, fields.number, fields.active, fields.label, fields.imsPreference, fields.position},
+        account->legacyLabel}};
+}
+
+struct VerifiedCardIsolationGraph {
+    DiscoveryFixture graph;
+    SessionRegistry sessions {{5, 9}};
+    CardObservationRuntime card {graph.catalog, sessions, graph.topology, {5, 9}};
+
+    VerifiedCardIsolationGraph()
+    {
+        EXPECT_TRUE(graph.topology.AcceptSlotAssembly(kAdjacentSlot, true));
+        graph.accountStore.persistRows = true;
+        graph.accountStore.rows.emplace(kRaw0,
+            AccountStorageRow {kAdjacentSubscription, kRaw0, kAdjacentSlot, u"adjacent", u"10", true, 1, 0});
+        graph.accountStore.rows.emplace(kRaw1,
+            AccountStorageRow {kOriginalSubscription, kRaw1, kSubjectSlot, u"original", u"20", true, 2, 1});
+        graph.accountStore.rows.emplace(kReplacementIccid,
+            AccountStorageRow {kReplacementSubscription, kReplacementIccid, std::nullopt, u"replacement",
+                u"30", true, 3, 0});
+        graph.accountStore.produceStore = [](const AccountDiscoveryWritePlan &plan) {
+            EXPECT_TRUE(plan.existingSubscription);
+            return plan.existingSubscription ? Stored(*plan.existingSubscription) : AccountDiscoveryStoreResult {
+                -1, std::nullopt, false, true, EffectKnowledge::Rejected};
+        };
+    }
+
+    auto ReadSlot(const SessionRef &session)
+    {
+        const auto &application = session.application;
+        return std::make_tuple(BindingFields(graph.topology.FindBinding(application.slot)),
+            SessionFields(graph.topology.ReadNumberSession(application.slot)),
+            SessionFields(card.ReadCurrentApplication(application)), card.ReadLockState(session));
+    }
+
+    auto ReadAccounts()
+    {
+        return std::make_tuple(
+            AccountFields(graph.topology.ReadAccount(kOriginalSubscription)),
+            AccountFields(graph.topology.ReadAccount(kOriginalSubscription, AccountReadView::Historical)),
+            AccountFields(graph.topology.ReadAccount(kReplacementSubscription)),
+            AccountFields(graph.topology.ReadAccount(kReplacementSubscription, AccountReadView::Historical)),
+            AccountFields(graph.topology.ReadAccount(kAdjacentSubscription)),
+            AccountFields(graph.topology.ReadAccount(kAdjacentSubscription, AccountReadView::Historical)));
+    }
+
+    auto ReadProvider()
+    {
+        using RowFields = std::tuple<int32_t, std::string, int32_t, std::u16string, std::u16string, bool,
+            std::optional<int32_t>, std::optional<int32_t>, uint8_t>;
+        std::vector<RowFields> rows;
+        for (const auto &[key, row] : graph.accountStore.rows) {
+            EXPECT_EQ(key, row.iccid);
+            rows.emplace_back(row.subscription.legacySimId, row.iccid,
+                row.legacyPosition ? row.legacyPosition->legacySlotId : -1, row.name, row.number, row.active,
+                row.legacyLabel, row.imsPreference, row.validReloadFields);
+        }
+        return std::make_tuple(graph.accountStore.matches, graph.accountStore.writes, graph.accountStore.inserts,
+            graph.accountStore.otherWrites.load(), rows);
+    }
+
+    auto ReadSnapshot(const SessionRef &subject, const SessionRef &adjacent)
+    {
+        return std::make_tuple(ReadSlot(subject), ReadSlot(adjacent), ReadAccounts(), ReadProvider());
+    }
+};
+} // namespace
+
+TEST(MigrationP21T02, PreservesCharacterizedBehavior)
+{
+    for (const bool sameIccid : {true, false}) {
+        SCOPED_TRACE(sameIccid ? "same identity" : "different identity");
+        VerifiedCardIsolationGraph f;
+        const auto adjacent = f.card.ObserveVerifiedCard({kAdjacentSlot, "USIM"}, 1, kRaw0);
+        ASSERT_TRUE(adjacent);
+        const auto adjacentBinding = f.graph.topology.FindBinding(kAdjacentSlot);
+        ASSERT_TRUE(adjacentBinding);
+        ASSERT_EQ(adjacentBinding->subscription, kAdjacentSubscription);
+        ASSERT_EQ(adjacentBinding->slot, kAdjacentSlot);
+        ASSERT_TRUE(f.card.ObservePinLocked(*adjacent));
+        ASSERT_EQ(f.card.AcceptPinUnlock(*adjacent), std::optional<bool> {true});
+        const auto g1 = f.card.ObserveVerifiedCard({kSubjectSlot, "USIM"}, 1, kRaw1);
+        ASSERT_TRUE(g1);
+        const auto initial = f.graph.topology.FindBinding(kSubjectSlot);
+        ASSERT_TRUE(initial);
+        ASSERT_EQ(initial->subscription, kOriginalSubscription);
+        ASSERT_EQ(f.graph.topology.ReadNumberSession(kSubjectSlot), g1);
+        ASSERT_TRUE(f.graph.accountStore.lastPlan);
+        const auto original = f.graph.accountStore.lastPlan->observation;
+
+        const auto *newIccid = sameIccid ? kRaw1 : kReplacementIccid;
+        const auto expected = sameIccid ? kOriginalSubscription : kReplacementSubscription;
+        const auto g2 = f.card.ObserveVerifiedCard({kSubjectSlot, "USIM"}, 2, newIccid);
+        ASSERT_TRUE(g2);
+        ASSERT_TRUE(f.card.ObservePinLocked(*g2));
+        const auto admitted = f.graph.topology.FindBinding(kSubjectSlot);
+        ASSERT_TRUE(admitted);
+        EXPECT_EQ(admitted->subscription, expected);
+        EXPECT_EQ(admitted->bindingRevision, initial->bindingRevision + 2);
+        EXPECT_EQ(f.graph.topology.ReadNumberSession(kSubjectSlot), g2);
+        EXPECT_EQ(f.graph.topology.ReadNumberSession(kAdjacentSlot), adjacent);
+        EXPECT_EQ(f.card.ReadLockState(*g2), CardLockState::Locked);
+        EXPECT_EQ(f.card.ReadLockState(*adjacent), CardLockState::NotReady);
+
+        const auto before = f.ReadSnapshot(*g2, *adjacent);
+        for (const auto id : {expected, kAdjacentSubscription}) {
+            ASSERT_TRUE(f.graph.topology.ReadAccount(id, AccountReadView::Current));
+            ASSERT_TRUE(f.graph.topology.ReadAccount(id, AccountReadView::Historical));
+        }
+        EXPECT_FALSE(f.card.InvalidateVerifiedCard(*g1));
+        f.graph.topology.AcceptCardSessionInvalidation({original.session, original.observationSequence});
+        EXPECT_EQ(f.ReadSnapshot(*g2, *adjacent), before);
+        // A larger sequence also cannot authorize a different session to revoke g2.
+        const auto higher = f.graph.accountStore.lastPlan->observation.observationSequence + 1;
+        f.graph.topology.AcceptCardSessionInvalidation({original.session, higher});
+        const auto after = f.ReadSnapshot(*g2, *adjacent);
+        EXPECT_EQ(after, before);
+        EXPECT_EQ(f.graph.topology.MatchesObservedIdentity(*g2, newIccid), std::optional<bool> {true});
+        EXPECT_FALSE(f.graph.topology.MatchesObservedIdentity(*g1, kRaw1));
+        EXPECT_FALSE(f.card.ReadLockState(*g1));
+        EXPECT_EQ(f.graph.accountStore.writes, 3u);
+        EXPECT_EQ(f.graph.accountStore.otherWrites.load(), 0u);
+        EXPECT_EQ(f.graph.accountStore.inserts, 0u);
+        RecordProperty(sameIccid ? "same_before" : "different_before", testing::PrintToString(before));
+        RecordProperty(sameIccid ? "same_after" : "different_after", testing::PrintToString(after));
+        RecordProperty(sameIccid ? "same_stale_sequence" : "different_stale_sequence",
+            std::to_string(original.observationSequence) + "," + std::to_string(higher));
+    }
+}
+
+TEST(MigrationP21T02, TrustedCurrentInvalidationClearsOnlyItsBinding)
+{
+    VerifiedCardIsolationGraph f;
+    const auto adjacent = f.card.ObserveVerifiedCard({kAdjacentSlot, "USIM"}, 1, kRaw0);
+    ASSERT_TRUE(adjacent);
+    const auto adjacentBinding = f.graph.topology.FindBinding(kAdjacentSlot);
+    ASSERT_TRUE(adjacentBinding);
+    ASSERT_EQ(adjacentBinding->subscription, kAdjacentSubscription);
+    ASSERT_EQ(adjacentBinding->slot, kAdjacentSlot);
+    ASSERT_TRUE(f.card.ObservePinLocked(*adjacent));
+    const auto g1 = f.card.ObserveVerifiedCard({kSubjectSlot, "USIM"}, 1, kRaw1);
+    ASSERT_TRUE(g1);
+    const auto g2 = f.card.ObserveVerifiedCard({kSubjectSlot, "USIM"}, 2, kRaw1);
+    ASSERT_TRUE(g2);
+    ASSERT_TRUE(f.card.ObservePinLocked(*g2));
+    const auto admitted = f.graph.topology.FindBinding(kSubjectSlot);
+    ASSERT_TRUE(admitted);
+    ASSERT_EQ(f.graph.topology.ReadNumberSession(kSubjectSlot), g2);
+    ASSERT_EQ(f.graph.topology.ReadNumberSession(kAdjacentSlot), adjacent);
+    ASSERT_EQ(f.graph.accountStore.writes, 3u);
+    ASSERT_TRUE(f.graph.topology.ReadAccount(kOriginalSubscription, AccountReadView::Historical));
+    ASSERT_TRUE(f.graph.accountStore.lastPlan);
+    const auto g2Sequence = f.graph.accountStore.lastPlan->observation.observationSequence;
+
+    const auto before = f.ReadSnapshot(*g2, *adjacent);
+    ASSERT_TRUE(f.card.InvalidateVerifiedCard(*g2));
+    const auto absent = f.ReadSnapshot(*g2, *adjacent);
+    EXPECT_FALSE(f.graph.topology.FindBinding(kSubjectSlot));
+    EXPECT_FALSE(f.graph.topology.ReadNumberSession(kSubjectSlot));
+    EXPECT_FALSE(f.card.ReadCurrentApplication(g2->application));
+    EXPECT_FALSE(f.card.ReadLockState(*g2));
+    EXPECT_EQ(f.graph.topology.MatchesObservedIdentity(*g2, kRaw1), std::optional<bool> {false});
+    EXPECT_EQ(f.ReadSlot(*adjacent), std::get<1>(before));
+    EXPECT_EQ(f.ReadAccounts(), std::get<2>(before));
+    EXPECT_EQ(f.ReadProvider(), std::get<3>(before));
+
+    EXPECT_FALSE(f.card.InvalidateVerifiedCard(*g2));
+    EXPECT_FALSE(f.card.InvalidateVerifiedCard(*g1));
+    // No card observation intervened between the g2 publication and its trusted invalidation.
+    f.graph.topology.AcceptCardSessionInvalidation({*g2, g2Sequence + 1});
+    f.graph.topology.AcceptCardSessionInvalidation({*g1, g2Sequence + 2});
+    const auto replay = f.ReadSnapshot(*g2, *adjacent);
+    EXPECT_EQ(replay, absent);
+
+    const auto g3 = f.card.ObserveVerifiedCard({kSubjectSlot, "USIM"}, 3, kRaw1);
+    ASSERT_TRUE(g3);
+    const auto rebound = f.graph.topology.FindBinding(kSubjectSlot);
+    ASSERT_TRUE(rebound);
+    EXPECT_EQ(rebound->subscription, kOriginalSubscription);
+    EXPECT_EQ(rebound->slot, kSubjectSlot);
+    EXPECT_EQ(rebound->bindingRevision, admitted->bindingRevision + 2);
+    EXPECT_EQ(f.graph.topology.ReadNumberSession(kSubjectSlot), g3);
+    EXPECT_EQ(f.card.ReadLockState(*g3), CardLockState::Unknown);
+    EXPECT_EQ(f.ReadSlot(*adjacent), std::get<1>(before));
+    const auto viewsAfterRebind = f.ReadAccounts();
+    EXPECT_EQ(std::get<4>(viewsAfterRebind), std::get<4>(std::get<2>(before)));
+    EXPECT_EQ(std::get<5>(viewsAfterRebind), std::get<5>(std::get<2>(before)));
+    EXPECT_EQ(f.graph.accountStore.writes, 4u);
+    EXPECT_EQ(f.graph.accountStore.otherWrites.load(), 0u);
+    EXPECT_EQ(f.graph.accountStore.inserts, 0u);
+    RecordProperty("before_g2_invalidation", testing::PrintToString(before));
+    RecordProperty("g2_absent", testing::PrintToString(absent));
+    RecordProperty("after_repeat_and_stale", testing::PrintToString(replay));
+    RecordProperty("after_g3_rebind", testing::PrintToString(f.ReadSnapshot(*g3, *adjacent)));
+}
 
 TEST(TargetTopologyIntegration, T1NewDiscoveryExecutesOneProviderWriteAndAcceptsTARoles)
 {

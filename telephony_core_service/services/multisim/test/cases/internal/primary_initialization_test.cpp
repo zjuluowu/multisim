@@ -17,6 +17,7 @@
 #include "external_services_mock.h"
 #include "ffrt_runtime.h"
 #include "internal/host/primary/primary_environment.h"
+#include <atomic>
 #include <future>
 #include <optional>
 namespace {
@@ -52,6 +53,122 @@ void ExpectRilReloadTeardown(
 {
     EXPECT_CALL(*ril, UnRegisterCoreNotify(testing::_, testing::_, testing::_))
         .Times(2).WillRepeatedly(testing::Return(0));
+}
+
+TEST_F(RealSimPrimary, MappingFlagAndCleanupExposePartialEffects)
+{
+    using Sim028Host::ProviderRow;
+    using testing::_;
+    for (const bool providerFails : {true, false}) {
+        SCOPED_TRACE(providerFails ? "provider_failure" : "provider_success");
+        Sim028Host::PrimaryEnvironment rig;
+        ASSERT_TRUE(rig.StartLockedCard());
+        auto &manager = *rig.manager;
+        IccAccountInfo original;
+        ASSERT_EQ(manager.GetSimAccountInfo(1, false, original), TELEPHONY_ERR_SUCCESS);
+        ASSERT_EQ(manager.GetSlotId(original.simId), 1);
+        bool neighborPresent = false;
+        SimState neighborState = SimState::SIM_STATE_UNKNOWN;
+        EXPECT_EQ(manager.HasSimCard(0, neighborPresent), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(manager.GetSimState(0, neighborState), TELEPHONY_ERR_SUCCESS);
+        IccAccountInfo neighborOriginal;
+        if (neighborPresent) {
+            ASSERT_EQ(manager.GetSimAccountInfo(0, false, neighborOriginal), TELEPHONY_ERR_SUCCESS);
+        }
+
+        auto attempts = std::make_shared<std::atomic<unsigned>>(0);
+        Sim028Host::SetInitializationAccountProbe([attempts] { ++(*attempts); });
+        struct RestoreProbe {
+            ~RestoreProbe() { Sim028Host::SetInitializationAccountProbe({}); }
+        } restoreProbe;
+
+        const auto rowSlotBefore = ProviderRow::Text(rig.row.cells.at(SimData::SLOT_INDEX));
+        const auto updateCallsBefore = rig.updates;
+        EXPECT_EQ(manager.NotifySimSlotsMapping(-1), TELEPHONY_ERR_NO_SIM_CARD);
+        if (!neighborPresent) {
+            EXPECT_EQ(manager.NotifySimSlotsMapping(0), TELEPHONY_ERR_NO_SIM_CARD);
+        }
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        EXPECT_EQ(rig.updates, updateCallsBefore);
+        EXPECT_EQ(attempts->load(), 0u);
+        EXPECT_EQ(ProviderRow::Text(rig.row.cells.at(SimData::SLOT_INDEX)), rowSlotBefore);
+
+        unsigned mappingUpdates = 0;
+        EXPECT_CALL(*rig.provider, Update(_, _, _)).WillOnce([&](auto &uri, const auto &predicate, const auto &bucket) {
+            EXPECT_EQ(uri.ToString(), SIM_INFO_URI);
+            EXPECT_TRUE(rig.row.Matches(predicate));
+            if (rig.companionRow) {
+                EXPECT_FALSE(rig.companionRow->Matches(predicate));
+            }
+            EXPECT_EQ(bucket.valuesMap.count(SimData::SIM_LABEL_INDEX), 0u);
+            EXPECT_EQ(ProviderRow::Text(bucket.valuesMap.at(SimData::SLOT_INDEX)), "-1");
+            EXPECT_EQ(ProviderRow::Text(bucket.valuesMap.at(SimData::IS_ACTIVE)), "1");
+            SimState stateAtStore = SimState::SIM_STATE_UNKNOWN;
+            EXPECT_EQ(manager.GetSimState(1, stateAtStore), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(stateAtStore, SimState::SIM_STATE_NOT_PRESENT);
+            EXPECT_EQ(attempts->load(), 0u);
+
+            std::lock_guard<std::mutex> guard(rig.mutex);
+            ++mappingUpdates;
+            if (!providerFails) {
+                for (const auto &[key, value] : bucket.valuesMap) {
+                    rig.row.cells[key] = value;
+                }
+            }
+            return providerFails ? -1 : 0;
+        }).RetiresOnSaturation();
+        if (providerFails) {
+            EXPECT_CALL(*rig.provider, Query(_, _, _, _)).Times(2)
+                .WillRepeatedly([](auto &, const auto &, auto &, auto *) {
+                    return std::shared_ptr<OHOS::DataShare::DataShareResultSet>();
+                }).RetiresOnSaturation();
+        }
+
+        EXPECT_EQ(manager.NotifySimSlotsMapping(1), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        EXPECT_EQ(mappingUpdates, 1u);
+        EXPECT_EQ(attempts->load(), 1u);
+        SimState state = SimState::SIM_STATE_UNKNOWN;
+        IccSimStatus icc = IccSimStatus::ICC_CONTENT_UNKNOWN;
+        EXPECT_EQ(manager.GetSimState(1, state), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(manager.GetSimIccStatus(1, icc), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(state, SimState::SIM_STATE_NOT_PRESENT);
+        EXPECT_EQ(icc, IccSimStatus::ICC_CARD_ABSENT);
+        EXPECT_EQ(ProviderRow::Text(rig.row.cells.at(SimData::SLOT_INDEX)), providerFails ? rowSlotBefore : "-1");
+
+        const auto slotFromCurrentCache = manager.GetSlotId(original.simId);
+        if (providerFails) {
+            EXPECT_EQ(slotFromCurrentCache, 1);
+        } else {
+            EXPECT_NE(slotFromCurrentCache, 1);
+        }
+        std::vector<IccAccountInfo> historical;
+        ASSERT_EQ(manager.GetAllSimAccountInfoList(false, historical), TELEPHONY_ERR_SUCCESS);
+        const auto history = std::find_if(historical.begin(), historical.end(),
+            [&](const auto &entry) { return entry.simId == original.simId; });
+        ASSERT_NE(history, historical.end());
+        EXPECT_EQ(history->iccId, original.iccId);
+        EXPECT_EQ(history->simLabelIndex, original.simLabelIndex);
+        EXPECT_EQ(history->slotIndex, providerFails ? original.slotIndex : -1);
+
+        SimState neighborAfter = SimState::SIM_STATE_UNKNOWN;
+        EXPECT_EQ(manager.GetSimState(0, neighborAfter), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(neighborAfter, neighborState);
+        if (neighborPresent) {
+            IccAccountInfo neighbor;
+            ASSERT_EQ(manager.GetSimAccountInfo(0, false, neighbor), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(neighbor.simId, neighborOriginal.simId);
+            EXPECT_EQ(neighbor.iccId, neighborOriginal.iccId);
+            EXPECT_EQ(neighbor.slotIndex, neighborOriginal.slotIndex);
+            EXPECT_EQ(neighbor.simLabelIndex, neighborOriginal.simLabelIndex);
+            EXPECT_EQ(neighbor.isActive, neighborOriginal.isActive);
+        }
+        testing::Test::RecordProperty(providerFails ? "provider_failure" : "provider_success",
+            "state=ABSENT currentSlot=" + std::to_string(slotFromCurrentCache) +
+            " historicalSlot=" + std::to_string(history->slotIndex) +
+            " accountNotifyAttempts=" + std::to_string(attempts->load()) +
+            " neighborState=" + std::to_string(static_cast<int>(neighborAfter)));
+    }
 }
 
 TEST_F(RealSimPrimary, ReopenedRecordsRejectPriorGid1Responses)

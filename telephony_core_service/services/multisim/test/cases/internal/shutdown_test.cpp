@@ -504,6 +504,89 @@ TEST(ShutdownExtra, CorePostTaskFailureReturnsNoCompletionOwnership)
     });
 }
 
+TEST(RealStateQueries, RawUnknownWithPhysicalCard)
+{
+    WithRealGraph([](auto &environment, auto &manager, const auto &baseline) {
+        using testing::_;
+        const auto check = [&](int slot, SimState expectedState, IccSimStatus expectedIcc, CardType expectedType) {
+            bool present = false;
+            SimState state = SimState::SIM_STATE_NOT_PRESENT;
+            IccSimStatus icc = IccSimStatus::ICC_CARD_ABSENT;
+            CardType type = CardType::UNKNOWN_CARD;
+            EXPECT_EQ(manager->HasSimCard(slot, present), TELEPHONY_ERR_SUCCESS);
+            EXPECT_TRUE(present);
+            EXPECT_EQ(manager->GetSimState(slot, state), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(state, expectedState);
+            EXPECT_EQ(manager->GetSimIccStatus(slot, icc), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(icc, expectedIcc);
+            EXPECT_EQ(manager->GetCardType(slot, type), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(type, expectedType);
+        };
+        // READY starts real Records loading. Keep the device boundary strict and
+        // explicitly return unavailable for the unrelated IMSI and EF reads.
+        EXPECT_CALL(*environment.ril, GetImsi(1, _)).WillRepeatedly(testing::Return(TELEPHONY_ERR_RIL_CMD_FAIL));
+        EXPECT_CALL(*environment.ril, GetSimIO(1, _, _)).WillRepeatedly([](int slot, const auto &info, const auto &event) {
+            EXPECT_THAT(info.fileId, testing::AnyOf(ELEMENTARY_FILE_ICCID, ELEMENTARY_FILE_LI, ELEMENTARY_FILE_PBR,
+                ELEMENTARY_FILE_AD, ELEMENTARY_FILE_SST, ELEMENTARY_FILE_GID1, ELEMENTARY_FILE_GID2,
+                ELEMENTARY_FILE_CFIS, ELEMENTARY_FILE_CFF_CPHS, ELEMENTARY_FILE_VOICE_MAIL_INDICATOR_CPHS));
+            EXPECT_EQ(info.command, 0xc0);
+            auto request = event->template GetUniqueObject<IccToRilMsg>();
+            if (!request) { throw std::logic_error("Missing Records I/O holder"); }
+            auto reply = std::make_shared<IccFromRilMsg>(request->controlHolder);
+            auto error = std::make_shared<RadioResponseInfo>();
+            error->error = ErrType::ERR_GENERIC_FAILURE;
+            reply->fileData.exception = error;
+            PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId()}, reply);
+            return TELEPHONY_ERR_SUCCESS;
+        });
+        std::atomic<int32_t> rawStatus {ICC_CONTENT_READY};
+        EXPECT_CALL(*environment.ril, GetSimStatus(1, _))
+            .WillRepeatedly(testing::Invoke([&](int slot, const auto &event) {
+                auto response = PrimaryEnvironment::CardStatus(slot);
+                response->simState = rawStatus.load();
+                PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()},
+                    response);
+                return TELEPHONY_ERR_SUCCESS;
+            }));
+        ASSERT_EQ(manager->RefreshSimState(1), TELEPHONY_ERR_SUCCESS);
+        check(1, SimState::SIM_STATE_READY, IccSimStatus::ICC_CONTENT_READY, CardType::SINGLE_MODE_USIM_CARD);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(5s));
+        rawStatus = ICC_CONTENT_UNKNOWN;
+        ASSERT_EQ(manager->RefreshSimState(1), TELEPHONY_ERR_SUCCESS);
+        check(1, SimState::SIM_STATE_UNKNOWN, IccSimStatus::ICC_CONTENT_UNKNOWN, CardType::SINGLE_MODE_USIM_CARD);
+        EXPECT_TRUE(manager->Stop());
+        VerifyStopped(environment, manager, baseline);
+    });
+}
+
+TEST(ShutdownExtra, StateQueriesPreserveCallerOutputOnUnavailableSlot)
+{
+    WithRealGraph([](auto &environment, auto &manager, const auto &baseline) {
+        const auto check = [&](int slot, int32_t presenceResult, bool stopped) {
+            bool present = true;
+            SimState state = SimState::SIM_STATE_LOCKED;
+            IccSimStatus icc = IccSimStatus::ICC_CONTENT_PUK;
+            CardType type = CardType::SINGLE_MODE_ISIM_CARD;
+            EXPECT_EQ(manager->HasSimCard(slot, present), presenceResult);
+            EXPECT_TRUE(present); // Direct Manager keeps a true sentinel even when no card is found.
+            const auto stateResult = stopped ? TELEPHONY_ERR_LOCAL_PTR_NULL : TELEPHONY_ERR_SUCCESS;
+            EXPECT_EQ(manager->GetSimState(slot, state), stateResult);
+            EXPECT_EQ(state, stopped ? SimState::SIM_STATE_LOCKED : SimState::SIM_STATE_NOT_PRESENT);
+            EXPECT_EQ(manager->GetSimIccStatus(slot, icc), stateResult);
+            EXPECT_EQ(icc, stopped ? IccSimStatus::ICC_CONTENT_PUK : IccSimStatus::ICC_CARD_ABSENT);
+            EXPECT_EQ(manager->GetCardType(slot, type),
+                stopped ? TELEPHONY_ERR_LOCAL_PTR_NULL : TELEPHONY_ERR_NO_SIM_CARD);
+            EXPECT_EQ(type, CardType::SINGLE_MODE_ISIM_CARD);
+        };
+        check(1, TELEPHONY_ERR_SUCCESS, false); // Valid manager slot with no initialized Handle.
+        check(-1, TELEPHONY_ERR_LOCAL_PTR_NULL, false);
+        check(99, TELEPHONY_ERR_LOCAL_PTR_NULL, false);
+        EXPECT_TRUE(manager->Stop());
+        check(1, TELEPHONY_ERR_LOCAL_PTR_NULL, true);
+        VerifyStopped(environment, manager, baseline);
+    }, false);
+}
+
 TEST(ShutdownExtra, WatcherLateCallbackAfterOwnerDestruction)
 {
     std::vector<WatchedCallback> callbacks;
