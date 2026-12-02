@@ -1,5 +1,7 @@
 # SIM 多卡迁移本轮变化报告
 
+最新取证与任务重排见 [批次 2E～2G 状态审计](SIM_Migration_Batch_2E_2G_Status_Audit.md)。下文保留开发入口调整和外部维护路径迁移记录。
+
 2026-12-02，基线 `8df301b0d47055ebc4e2672e4c58b419ca642088`。上一轮的任务完整性检查、P2.4-T01 领取走查、已知证据边界可从[固定报告](https://github.com/zjuluowu/multisim/blob/8df301b0d47055ebc4e2672e4c58b419ca642088/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Change_Report.md)追溯。
 
 - [统一入口](../../README.md)按架构师、开发负责人和开发人员导航。总览增加阶段路线、并行分工、直接后续任务较多的前置，以及 Host 与产品环境的验收边界。

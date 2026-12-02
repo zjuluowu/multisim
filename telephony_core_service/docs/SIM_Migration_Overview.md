@@ -1,6 +1,6 @@
 # SIM 多卡迁移与开发总览
 
-更新于 2026-12-02。任务台账沿用开发指导基线 `8df301b0d47055ebc4e2672e4c58b419ca642088`。各项测试以其记录的实际执行 SHA 为准。
+更新于 2026-12-02。最近任务审计输入为 `c05e9f84ed8b3c160c43210257b7450229d5f709`。各项测试以其记录的实际执行 SHA 为准。
 
 ## 项目目标
 
@@ -41,9 +41,9 @@ flowchart LR
 | --- | --- |
 | 架构基础 | AF-1 已签收，AF-2 M9 已达到 Host Architecture Ready。五组业务目录、Host 对象装配和回归样板已建立，可供后续迁移复用。 |
 | Legacy 行为分析 | 已映射 62 个 SIM 行为项。其中 33 项有代表性源码片段确认，29 项保留推断标记。逐分支分析完成比例未统计。 |
-| 测试用例建设 | 已有 Legacy、Target 和 Both 测试入口及 Oracle 对照。67 张卡中有 13 张在本卡记录了 Host 通过证据。测试建设的整体完成率未统计。 |
+| 测试用例建设 | 已有 Legacy、Target 和 Both 测试入口及 Oracle 对照。67 张卡中有 17 张记录了任务内 Host 通过或可复用样板证据。测试建设的整体完成率未统计。 |
 | Target 生产代码迁移 | 已有账户、角色和卡操作等实现切片，可在 Host 验证。迁入的生产功能占比未统计。 |
-| 单任务整体验收 | 67 张卡中有 14 张登记阶段进展，53 张尚无开工记录。整卡完成记录为 0。 |
+| 单任务整体验收 | 67 张卡中有 20 张登记阶段进展，47 张尚无开工记录。整卡完成记录为 0。 |
 | 产品接入与生产切换 | 9 个写权单元均由 Legacy 承担生产写入。真实环境联验及逐单元切换仍受产品门禁约束。 |
 
 里程碑以[执行状态](SIM_Refactor_Execution_State.md#current-status)为准。行为、测试和任务进展分别取自[任务台账](SIM_Migration_Tasks.json)的 `behavior_facts`、`test_status` 和 `stage_status`。每项通过证据只覆盖所记录的后端、输入与环境。
@@ -95,8 +95,8 @@ flowchart LR
 
 | 业务领域 | 任务数 | 已验收 | 有阶段记录 | 无开工记录 | 当前交付门禁 |
 | --- | ---: | ---: | ---: | ---: | --- |
-| [账户、绑定、资料与 IMS 偏好](SIM_Development_Guide.md#account-tasks) | 9 | 0 | 5 | 4 | 原生入口、写后返回裁决、Provider 与发现原票证据 |
-| [卡状态、安全、EF 与 Records](SIM_Development_Guide.md#card-tasks) | 13 | 0 | 4 | 9 | 同轨通知与产品卡态，解码边界 Oracle，EF 和会话前置 |
+| [账户、绑定、资料与 IMS 偏好](SIM_Development_Guide.md#account-tasks) | 9 | 0 | 9 | 0 | 原生入口、写后返回裁决、Provider 与发现原票证据 |
+| [卡状态、安全、EF 与 Records](SIM_Development_Guide.md#card-tasks) | 13 | 0 | 6 | 7 | 同轨通知与产品卡态，解码边界 Oracle，EF 和会话前置 |
 | [设备资源与 Radio](SIM_Development_Guide.md#device-tasks) | 4 | 0 | 2 | 2 | 真实物理域、路由与设备完结 |
 | [账户激活与主卡](SIM_Development_Guide.md#primary-tasks) | 6 | 0 | 0 | 6 | 卡态、资源、角色写集与厂商拓扑 |
 | [默认语音、短信与数据角色](SIM_Development_Guide.md#role-tasks) | 2 | 0 | 0 | 2 | 角色写集、原参数与恢复顺序验证 |
@@ -105,7 +105,7 @@ flowchart LR
 | [eSIM 卡侧与 vSIM/外仓协作](SIM_Development_Guide.md#esim-tasks) | 8 | 0 | 0 | 8 | 通道和设备资源前置，外仓协议及真实产品证据 |
 | [生命周期、异步机制与公开兼容](SIM_Development_Guide.md#integration-tasks) | 9 | 0 | 3 | 6 | 真实 FFRT/Binder、Caller、Registry、装配及 ABI |
 | [产品验收与生产切换](SIM_Development_Guide.md#product-tasks) | 4 | 0 | 0 | 4 | 原生产品组合、逐 WU 验收和切换授权 |
-| **合计** | **67** | **0** | **14** | **53** | |
+| **合计** | **67** | **0** | **20** | **47** | |
 
 ## 开始开发
 
@@ -120,16 +120,13 @@ flowchart LR
 
 ## 当前开发重点与并行分工
 
-可先把账户查询 **P1.1-T01**、卡名称解码 **P2.4-T01**、设备资源核证 **P2.2-T01** 分给三个成员。三者均无新增硬前置，且在彼此的 `parallel_candidates` 中。前两项可做 T1/T2，设备组可续做定向取证。共享源表、共同 Scenario 和装配文件由 `shared_file_ownership` 指定维护者统一合入。
-
-| 可以开展的工作 | 领取边界与接续 |
+| 批次 | 当前进度与领取条件 |
 | --- | --- |
-| [P2.4-T01](SIM_Development_Guide.md#p24-t01)、[P2.4-T02](SIM_Development_Guide.md#p24-t02) | 可并行做 T1/T2。T01 的 CPHS 五个 Legacy 向量已有证据，接续 GSM7/UCS 和号码边界。T02 已做源码取证，接续截断和部分接纳 Oracle。进入 T3 前核实证据及共享文件约束。 |
-| [P1.1-T01](SIM_Development_Guide.md#p11-t01)、[P1.1-T02](SIM_Development_Guide.md#p11-t02)、[P1.1-T03](SIM_Development_Guide.md#p11-t03) | T01 补精确入口行为，T02 补同一次稀疏身份写后的返回与效果。T03 已有部分 Host 证据，正式推进仍依赖 T02，产品 Provider 和旧原票接续另验。 |
-| [P2.1-T01](SIM_Development_Guide.md#p21-t01)、[P2.1-T02](SIM_Development_Guide.md#p21-t02)、[P6.4-T01](SIM_Development_Guide.md#p64-t01) | T01 可独立准备 eSIM、IPC 补证。T02 与 P6.4-T01 组合同轨通知、Registry/Observer 和账户清理证据，继续已定位的产品缺口。 |
-| [P2.2-T01](SIM_Development_Guide.md#p22-t01)、[P2.2-T02](SIM_Development_Guide.md#p22-t02)、[P6.5-T01](SIM_Development_Guide.md#p65-t01) | 已有定向 Host 证据。物理域和设备完结可并行取证，最终复用结论需要 T01 的真实物理域证据。FFRT/Binder 与设备退出分别验证。 |
+| 2E · 账户 | P1.3 已有 CD-01/CD-02、常规双端 Oracle 和原票隔离。P1.2 与 P1.4 分别复用发现/Reload、号码回退/CD-03 样板。可先做窄取证，实施分别等 P1.2 的查询及失效契约、P1.3 的 P1.1-T02、P1.4 的 P2.6-T02。 |
+| 2F · 卡态与安全 | **优先 P2.1-T01**。Legacy 物理卡态和 Target 原 Session 各有定向 Host，先修既有状态测试的头文件完整性失败，再接续公开状态、锁因、卡型及返回/out 的同输入 Oracle。P2.3 可并行做 Legacy T1，实施等 P2.1-T01 和 P2.2-T01。 |
+| 2G · 双槽与产品门禁 | D1～D5 和回调/资源的 Host 单项可复用。P2.1-T02 与 P6.4-T01 并行准备，合成一条双槽时轨，核对六类通知的次数、载荷、顺序和快照。P2.2-T01/T02 可分别取物理域与真实结束凭据。 |
 
-优先并行补解码 Oracle、卡态通知与设备完结证据。账户继续按 T01/T02 的现有缺口推进。按各任务硬前置进入实现和联验，P1.3 与 P6.3-T01 的既有 Host 样板按其覆盖范围复用。存在行为冲突时保留双方证据并提交裁决。见[现有隔离问题与承接](reference_archive/execution/SIM_Refactor_Execution_History_20261130.md#batch-2d-final-closure)。
+P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立补解码 Oracle。共享 Session、装配、卡命令、测试源表与 Scenario 由台账指定维护人协调。设备、真实 Provider/通知、原生 SA/IPC、eSIM/vSIM 和产品 ABI/CFI 仍受产品环境门禁。P7.3 汇合产品证据后才办理试切。 [审计矩阵、依赖与验收条件](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md)
 
 <a id="ai-task-prompt"></a>
 

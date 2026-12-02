@@ -9373,29 +9373,30 @@
       ],
       "acceptance_assertions": "有行/无行/可信 ABSENT，区分占位展示与已接纳绑定",
       "target_directory": "services/multisim/account/discovery",
-      "target_existing_files": [],
+      "target_existing_files": [
+        "services/multisim/account/discovery/discovery_observation_ledger.cpp",
+        "services/multisim/account/topology_service.cpp",
+        "services/multisim/account/account_registry.cpp",
+        "services/multisim/account/binding_index.cpp"
+      ],
       "permitted_scope": [
         "services/multisim/account/discovery/",
         "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp"
       ],
       "mechanism": "`account/discovery/`，复用根部 Registry/Store 与 DiscoveryObservationLedger",
       "shared_interface": "P4.5 的运营商观察格式；Account 接纳与 Card 产出分别开发。",
-      "status": "PLANNED",
+      "status": "T1_T2_AFTER_PREDECESSOR",
       "existing_tests": [
-        "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding",
         "RealSimPrimary.SparseAccountReloadPreservesLegacyObservation",
-        "AF2Reload.SparseAccountReloadKeepsPersistedIdentity",
-        "AF2Reload.LiveAccountsAndRolesSurviveStaleReload",
         "RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind",
-        "AF2Reload.SparseAccountsRebindToTheObservedApplications",
-        "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
-        "RealSimPrimary.FreshAccountReloadKeepsViewsIndependent",
-        "AF2Reload.FreshAccountReloadKeepsViewsIndependent"
+        "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding",
+        "AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource",
+        "AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP12T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "HOST_SAMPLE_PASS; DISCOVERY_PLACEHOLDER_AND_PRODUCT_NOT_RUN; BOTH_NOT_RUN; PROPOSAL_NOT_RUN",
       "product_gate": "DataShare 查询因果、探测调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -9430,19 +9431,15 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding\"",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding\"",
         "target": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2Reload.SparseAccountReloadKeepsPersistedIdentity\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2Reload.LiveAccountsAndRolesSurviveStaleReload\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.SparseAccountsRebindToTheObservedApplications\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.FreshAccountReloadKeepsViewsIndependent\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding\" --full-evidence"
         ],
         "legacy": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"RealSimPrimary.SparseAccountReloadPreservesLegacyObservation\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.FreshAccountReloadKeepsViewsIndependent\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.SparseAccountReloadPreservesLegacyObservation\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind\" --full-evidence"
         ],
         "both": [],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding\" --debug-build --breakpoint \"{target_symbol}\"",
@@ -9467,7 +9464,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP12T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP12T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP12T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_STARTED",
+        "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "可做定向 T1。复用 AF2 建行、重插和旧来源样板。按 P1.1-T01 查询语义和 P2.1-T02 的失效输出契约进入实施。再补新行、匹配、占位与可信缺卡同轨。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account)"
     },
     "P1.2-T02": {
       "title": "当前/历史 Reload 原子接纳",
@@ -9657,29 +9661,36 @@
       ],
       "acceptance_assertions": "乱序读、源用户切换、探测写与快照竞争，保留合法新字段/角色",
       "target_directory": "services/multisim/account/discovery",
-      "target_existing_files": [],
+      "target_existing_files": [
+        "services/multisim/account/topology_service.cpp",
+        "services/multisim/account/account_registry.cpp",
+        "services/multisim/account/account_store_adapter.cpp"
+      ],
       "permitted_scope": [
         "services/multisim/account/discovery/",
         "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp"
       ],
       "mechanism": "`account/discovery/`，复用根部 Registry/Store 与 DiscoveryObservationLedger",
       "shared_interface": "P4.5 的运营商观察格式；Account 接纳与 Card 产出分别开发。",
-      "status": "PLANNED",
+      "status": "T1_T2_AFTER_PREDECESSOR",
       "existing_tests": [
-        "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding",
-        "RealSimPrimary.SparseAccountReloadPreservesLegacyObservation",
-        "AF2Reload.SparseAccountReloadKeepsPersistedIdentity",
-        "AF2Reload.LiveAccountsAndRolesSurviveStaleReload",
-        "RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind",
-        "AF2Reload.SparseAccountsRebindToTheObservedApplications",
-        "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
         "RealSimPrimary.FreshAccountReloadKeepsViewsIndependent",
-        "AF2Reload.FreshAccountReloadKeepsViewsIndependent"
+        "RealSimPrimary.SparseAccountReloadPreservesLegacyObservation",
+        "RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind",
+        "AF2Reload.FreshAccountReloadKeepsViewsIndependent",
+        "AF2Reload.SparseAccountReloadKeepsPersistedIdentity",
+        "AF2Reload.SparseAccountsRebindToTheObservedApplications",
+        "AF2Reload.LiveAccountsAndRolesSurviveStaleReload",
+        "AF2Reload.IndependentViewsValidateCompleteMembershipAndExactRoleIdentity",
+        "AF2Reload.AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance",
+        "AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing",
+        "AF2Reload.RoleReceiptCanBeReadAgainWithoutReapplying",
+        "AF2Reload.ReadWhileMetadataWriteIsUnresolved"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP12T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "HOST_SAMPLE_PASS; LEGACY_PARTIAL_READ_AND_USER_SWITCH_OPEN; BOTH_NOT_RUN; PROPOSAL_NOT_RUN",
       "product_gate": "DataShare 查询因果、探测调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -9715,19 +9726,22 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding\"",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"AF2Reload.FreshAccountReloadKeepsViewsIndependent\"",
         "target": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2Reload.SparseAccountReloadKeepsPersistedIdentity\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2Reload.LiveAccountsAndRolesSurviveStaleReload\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.FreshAccountReloadKeepsViewsIndependent\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.SparseAccountReloadKeepsPersistedIdentity\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.SparseAccountsRebindToTheObservedApplications\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.FreshAccountReloadKeepsViewsIndependent\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.LiveAccountsAndRolesSurviveStaleReload\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.IndependentViewsValidateCompleteMembershipAndExactRoleIdentity\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.RoleReceiptCanBeReadAgainWithoutReapplying\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.ReadWhileMetadataWriteIsUnresolved\" --full-evidence"
         ],
         "legacy": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"RealSimPrimary.SparseAccountReloadPreservesLegacyObservation\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.FreshAccountReloadKeepsViewsIndependent\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.FreshAccountReloadKeepsViewsIndependent\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.SparseAccountReloadPreservesLegacyObservation\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind\" --full-evidence"
         ],
         "both": [],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding\" --debug-build --breakpoint \"{target_symbol}\"",
@@ -9752,7 +9766,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP12T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP12T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP12T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_STARTED",
+        "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "可先盘点 Legacy 两次读及失败重试。正式实施等 P1.1-T01、P2.1-T02 和 P1.2-T01。复用独立视图、原 LoadAttempt、字段版本与 RoleReloadDelivery。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account)"
     },
     "P1.3-T01": {
       "title": "在位、历史标签和 eSIM 资料",
@@ -9893,21 +9914,21 @@
       ],
       "mechanism": "`account/profile/`（按实际职责从现有根部实现迁出，根部预算为净值）",
       "shared_interface": "P5.2 的 ICCID/Port 与历史资料键；Profile 卡事实交 Card。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
+        "RealSimPrimary.UnknownIccidLabelCanSucceedWithoutChangingAccount",
         "RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches",
-        "AF2AccountMetadata.LegacyFieldContract",
         "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
-        "RealSimPrimary.ImsPreferencePreservesProviderReturnAndReadSource",
-        "AF2ImsPreference.LegacyProviderContract"
+        "AF2AccountMetadata.FieldAndRowIsolationWhileOriginalWriteIsInFlight",
+        "AF2AccountMetadata.ReplacementDoesNotReceiveTheOriginalSlotWrite",
+        "AF2AccountMetadata.LegacyFieldContract"
       ],
       "existing_both": [
-        "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
-        "SIM024-LEGACY-IMS-PREFERENCE-BOUND"
+        "SIM023-LEGACY-ACCOUNT-METADATA-DUAL"
       ],
       "suggested_target_case": "MigrationP13T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
-      "test_status": "HOST_PASS_6; PRODUCT_BLOCKED",
+      "test_status": "HOST_PASS_6; REGISTERED_BOTH_ORACLE_PASS; PRODUCT_BLOCKED",
       "product_gate": "Provider、P5.2 原标签键",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -9940,19 +9961,19 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"AF2AccountMetadata.LegacyFieldContract\"",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding\"",
         "target": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2AccountMetadata.LegacyFieldContract\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2ImsPreference.LegacyProviderContract\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2AccountMetadata.FieldAndRowIsolationWhileOriginalWriteIsInFlight\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2AccountMetadata.ReplacementDoesNotReceiveTheOriginalSlotWrite\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2AccountMetadata.LegacyFieldContract\" --full-evidence"
         ],
         "legacy": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"RealSimPrimary.ImsPreferencePreservesProviderReturnAndReadSource\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.UnknownIccidLabelCanSucceedWithoutChangingAccount\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches\" --full-evidence"
         ],
         "both": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM023-LEGACY-ACCOUNT-METADATA-DUAL\" --compare-with-oracle --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM024-LEGACY-IMS-PREFERENCE-BOUND\" --compare-with-oracle --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --target sim_primary_slot_real_test sim_test_target_host --filter \"SIM023-LEGACY-ACCOUNT-METADATA-DUAL\" --compare-with-oracle --full-evidence"
         ],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"AF2AccountMetadata.LegacyFieldContract\" --debug-build --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -10093,7 +10114,8 @@
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "HOST_EVIDENCE_CAPTURED"
-      }
+      },
+      "claim_notes": "复用 CD-01 和历史标签、字段隔离、常规 SIM023 Host 断言。实施保留 P1.1-T02 硬前置；P5.2 提供真实 Profile/Port，补占位、标签键及角色列。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account)"
     },
     "P1.3-T02": {
       "title": "IMS 偏好接口回归",
@@ -10236,19 +10258,20 @@
       "shared_interface": "P5.2 的 ICCID/Port 与历史资料键；Profile 卡事实交 Card。",
       "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
-        "RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches",
-        "AF2AccountMetadata.LegacyFieldContract",
-        "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
         "RealSimPrimary.ImsPreferencePreservesProviderReturnAndReadSource",
+        "AF2ImsPreference.MissingBindingDoesNotAddressEmptyIccid",
+        "AF2ImsPreference.FieldIsolationAndStopDuringOriginalWrite",
+        "AF2ImsPreference.ReplacementDuringQueryKeepsOriginalIccidAndOpenCall",
+        "AF2ImsPreference.UnknownKeepsTheExactOriginalWriteUntilEvidenceAfterStop",
+        "AF2ImsPreference.ConfirmedWriteAfterReplacementKeepsRawReturnWithoutAdvancingVersions",
         "AF2ImsPreference.LegacyProviderContract"
       ],
       "existing_both": [
-        "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
         "SIM024-LEGACY-IMS-PREFERENCE-BOUND"
       ],
       "suggested_target_case": null,
       "suggested_test_file": null,
-      "test_status": "HOST_PASS_7; PRODUCT_BLOCKED",
+      "test_status": "HOST_PASS_7; REGISTERED_BOTH_ORACLE_PASS; PRODUCT_BLOCKED",
       "product_gate": "Provider、P5.2 原标签键",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -10281,19 +10304,20 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"AF2AccountMetadata.LegacyFieldContract\"",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"AF2ImsPreference.MissingBindingDoesNotAddressEmptyIccid\"",
         "target": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2AccountMetadata.LegacyFieldContract\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2ImsPreference.LegacyProviderContract\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ImsPreference.MissingBindingDoesNotAddressEmptyIccid\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ImsPreference.FieldIsolationAndStopDuringOriginalWrite\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ImsPreference.ReplacementDuringQueryKeepsOriginalIccidAndOpenCall\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ImsPreference.UnknownKeepsTheExactOriginalWriteUntilEvidenceAfterStop\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ImsPreference.ConfirmedWriteAfterReplacementKeepsRawReturnWithoutAdvancingVersions\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ImsPreference.LegacyProviderContract\" --full-evidence"
         ],
         "legacy": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"RealSimPrimary.ImsPreferencePreservesProviderReturnAndReadSource\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.ImsPreferencePreservesProviderReturnAndReadSource\" --full-evidence"
         ],
         "both": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM023-LEGACY-ACCOUNT-METADATA-DUAL\" --compare-with-oracle --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM024-LEGACY-IMS-PREFERENCE-BOUND\" --compare-with-oracle --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --target sim_primary_slot_real_test sim_test_target_host --filter \"SIM024-LEGACY-IMS-PREFERENCE-BOUND\" --compare-with-oracle --full-evidence"
         ],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"AF2AccountMetadata.LegacyFieldContract\" --debug-build --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -10443,7 +10467,8 @@
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "HOST_EVIDENCE_CAPTURED"
-      }
+      },
+      "claim_notes": "复用 CD-02 和 SIM024 已绑定 Oracle。实施保留 P1.1-T02 硬前置；有实际 Provider 和调用身份时补部分失败、读 UNKNOWN、回执与已绑定原账户。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account)"
     },
     "P1.4-T01": {
       "title": "初始化号码与顺序回退",
@@ -10502,7 +10527,10 @@
       "acceptance_assertions": "EF/MSISDN/IMPU/库值用不同值，断言被读分支、优先级和空串行为",
       "target_directory": "services/multisim/account/number",
       "target_existing_files": [
-        "services/multisim/account/number/set_show_number_use_case.cpp"
+        "services/multisim/account/number/show_number_query.cpp",
+        "services/multisim/account/number/set_show_number_use_case.cpp",
+        "services/multisim/account/topology_metadata.cpp",
+        "services/multisim/card/runtime/msisdn_runtime.cpp"
       ],
       "permitted_scope": [
         "services/multisim/account/number/",
@@ -10510,17 +10538,18 @@
       ],
       "mechanism": "`account/number/`：已有 ShowNumber 用例、查询和 RuntimePort；卡侧写入归 P2",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "T1_T2_AFTER_PREDECESSOR",
       "existing_tests": [
-        "RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches",
-        "AF2AccountMetadata.LegacyFieldContract"
+        "RealSimPrimary.ShowNumberReadsAccountAfterMsisdnFailure",
+        "AF2ShowNumber.QueryUsesRealSourcesAndBackwritePinsOriginalAccount",
+        "AF2ShowNumber.ProviderAccountFallbackAfterOriginalCardFailure"
       ],
       "existing_both": [
-        "SIM023-LEGACY-ACCOUNT-METADATA-DUAL"
+        "SIM023-LEGACY-SHOW-NUMBER-AFTER-CARD-FAILURE"
       ],
       "suggested_target_case": "MigrationP14T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_4_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "HOST_SAMPLE_PASS; CARD_FAILURE_FALLBACK_BOTH_ORACLE_PASS; PRODUCT_BLOCKED; PROPOSAL_NOT_RUN",
       "product_gate": "EF/RIL/IMPU/Provider",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -10564,15 +10593,16 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"AF2AccountMetadata.LegacyFieldContract\"",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"AF2ShowNumber.QueryUsesRealSourcesAndBackwritePinsOriginalAccount\"",
         "target": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2AccountMetadata.LegacyFieldContract\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ShowNumber.QueryUsesRealSourcesAndBackwritePinsOriginalAccount\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ShowNumber.ProviderAccountFallbackAfterOriginalCardFailure\" --full-evidence"
         ],
         "legacy": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.ShowNumberReadsAccountAfterMsisdnFailure\" --full-evidence"
         ],
         "both": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM023-LEGACY-ACCOUNT-METADATA-DUAL\" --compare-with-oracle --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --target sim_primary_slot_real_test sim_test_target_host --filter \"SIM023-LEGACY-SHOW-NUMBER-AFTER-CARD-FAILURE\" --compare-with-oracle --full-evidence --init-model dual-active-primary0"
         ],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"AF2AccountMetadata.LegacyFieldContract\" --debug-build --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -10593,7 +10623,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP14T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP14T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP14T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_STARTED",
+        "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "先区分 InitShowNumber 的只读卡初始化和公开查询三来源。P2.6-T02 衔接真实 MSISDN 数据与原票后才迁初始化；共用查询端口与 P1.4-T02。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account)"
     },
     "P1.4-T02": {
       "title": "后台号码回写",
@@ -10652,7 +10689,10 @@
       "acceptance_assertions": "任务实际执行时冻结目标，卡写失败和原独立回写分别观察；按 CD-03 拒绝污染新 Binding",
       "target_directory": "services/multisim/account/number",
       "target_existing_files": [
-        "services/multisim/account/number/set_show_number_use_case.cpp"
+        "services/multisim/account/number/show_number_query.cpp",
+        "services/multisim/account/number/set_show_number_use_case.cpp",
+        "services/multisim/account/topology_metadata.cpp",
+        "services/multisim/card/runtime/msisdn_runtime.cpp"
       ],
       "permitted_scope": [
         "services/multisim/account/number/",
@@ -10660,17 +10700,26 @@
       ],
       "mechanism": "`account/number/`：已有 ShowNumber 用例、查询和 RuntimePort；卡侧写入归 P2",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "T1_T2_AFTER_PREDECESSOR",
       "existing_tests": [
-        "RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches",
-        "AF2AccountMetadata.LegacyFieldContract"
+        "RealSimPrimary.ShowNumberReadsAccountAfterMsisdnFailure",
+        "AF2ShowNumber.QueryUsesRealSourcesAndBackwritePinsOriginalAccount",
+        "AF2ShowNumber.ProviderAccountFallbackAfterOriginalCardFailure",
+        "AF2ShowNumber.BackwriteRejectsStaleNumberRevisionOnSameBinding",
+        "AF2ShowNumber.ReplacementBeforeCardSendPermissionDoesNotIssueOriginalCommand",
+        "AF2ShowNumber.LiveCardNumberWriteUpdatesAccountAndCompletes",
+        "AF2ShowNumber.EarlyReplyAndStoreFailurePreserveSeparateEffects",
+        "AF2ShowNumber.TimeoutQuarantinesOriginalResourcesUntilCorrelatedProofAfterStop",
+        "AF2ShowNumber.CardFailureAndReplacementDoNotPersist",
+        "AF2ShowNumber.UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence",
+        "AF2ShowNumber.QueueAdmissionAndExecutionPointUseLegacyOrder"
       ],
       "existing_both": [
-        "SIM023-LEGACY-ACCOUNT-METADATA-DUAL"
+        "SIM023-LEGACY-SHOW-NUMBER-AFTER-CARD-FAILURE"
       ],
       "suggested_target_case": "MigrationP14T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_4_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "HOST_SAMPLE_PASS; CARD_FAILURE_FALLBACK_BOTH_ORACLE_PASS; PRODUCT_BLOCKED; PROPOSAL_NOT_RUN",
       "product_gate": "EF/RIL/IMPU/Provider",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -10714,15 +10763,24 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"AF2AccountMetadata.LegacyFieldContract\"",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"AF2ShowNumber.QueryUsesRealSourcesAndBackwritePinsOriginalAccount\"",
         "target": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2AccountMetadata.LegacyFieldContract\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ShowNumber.QueryUsesRealSourcesAndBackwritePinsOriginalAccount\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ShowNumber.ProviderAccountFallbackAfterOriginalCardFailure\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ShowNumber.BackwriteRejectsStaleNumberRevisionOnSameBinding\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ShowNumber.ReplacementBeforeCardSendPermissionDoesNotIssueOriginalCommand\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ShowNumber.LiveCardNumberWriteUpdatesAccountAndCompletes\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ShowNumber.EarlyReplyAndStoreFailurePreserveSeparateEffects\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ShowNumber.TimeoutQuarantinesOriginalResourcesUntilCorrelatedProofAfterStop\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ShowNumber.CardFailureAndReplacementDoNotPersist\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ShowNumber.UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2ShowNumber.QueueAdmissionAndExecutionPointUseLegacyOrder\" --full-evidence"
         ],
         "legacy": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.ShowNumberReadsAccountAfterMsisdnFailure\" --full-evidence"
         ],
         "both": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM023-LEGACY-ACCOUNT-METADATA-DUAL\" --compare-with-oracle --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --target sim_primary_slot_real_test sim_test_target_host --filter \"SIM023-LEGACY-SHOW-NUMBER-AFTER-CARD-FAILURE\" --compare-with-oracle --full-evidence --init-model dual-active-primary0"
         ],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"AF2AccountMetadata.LegacyFieldContract\" --debug-build --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -10743,7 +10801,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP14T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP14T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP14T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_STARTED",
+        "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "保留 P2.6-T02 硬前置及 CD-03。复用原 Binding、Session、字段版本和写回样板；补晚 Records、新值、队列拒绝和产品 Provider 回执交错。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account)"
     },
     "P2.1-T01": {
       "title": "卡状态、锁因与卡型查询",
@@ -11054,12 +11119,16 @@
         "ShutdownExtra.CorePostTaskFailureReturnsNoCompletionOwnership",
         "AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding",
         "AF2UnlockPin.PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady",
-        "AF2UnlockPin.ReplacedApplicationKeepsItsOwnLockedState"
+        "AF2UnlockPin.ReplacedApplicationKeepsItsOwnLockedState",
+        "ShutdownExtra.StateQueriesPreserveCallerOutputOnUnavailableSlot",
+        "RealStateQueries.RawUnknownWithPhysicalCard",
+        "SimAdvancedTest.RawLockChangesAndRepeatedObservations",
+        "SimAdvancedTest.RawCardTypeSwitchKeepsIndependentStateSnapshot"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP21T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_1_t01_test.cpp",
-      "test_status": "HOST_PASS_6; PRODUCT_BLOCKED",
+      "test_status": "HOST_LEGACY_12_DISTINCT_PASS; HOST_TARGET_3_DISTINCT_PASS; BOTH_NOT_RUN; PRODUCT_BLOCKED; EXISTING_TEST_INTEGRITY_FAIL",
       "product_gate": "真实 eSIM 能力、ATR、RIL 回包版本、公开 Parcel 和 Registry/Observer；个性化 raw 进入日志表的行为与适配裁决。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -11095,7 +11164,7 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding\"",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"AF2UnlockPin.PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady\"",
         "target": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2UnlockPin.PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady\" --full-evidence",
@@ -11109,10 +11178,14 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SessionLifecycle.INIT_DUAL_002_ReversedEnumeration\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SessionLifecycle.DEFECT_002_ReadyReplyFromReplacedCard\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"ShutdownExtra.CoreEntrySealDrainsAcceptedIpcBeforeLegacyStop\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"ShutdownExtra.CorePostTaskFailureReturnsNoCompletionOwnership\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"ShutdownExtra.CorePostTaskFailureReturnsNoCompletionOwnership\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"ShutdownExtra.StateQueriesPreserveCallerOutputOnUnavailableSlot\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealStateQueries.RawUnknownWithPhysicalCard\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.RawLockChangesAndRepeatedObservations\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.RawCardTypeSwitchKeepsIndependentStateSnapshot\" --full-evidence"
         ],
-        "both": "",
-        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --target sim_test_target_host --filter \"AF2UnlockPin.PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady\" --debug-build --breakpoint \"OHOS::Telephony::MultiSim::SessionRegistry::AcceptPinUnlock\"",
+        "both": [],
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_test_host --filter \"SimAdvancedTest.RawLockChangesAndRepeatedObservations\" --breakpoint \"OHOS::Telephony::SimStateHandle::ProcessIccCardState\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
@@ -11199,7 +11272,7 @@
           "symbol": "LegacyCompletion::PublishPinStateChange"
         }
       ],
-      "claim_notes": "M9 仍为唯一硬前置。可先做物理 UNKNOWN、哨兵、正常 PIN/PUK、类型观察和 Target 窄锁态的 Host 测试。eSIM、4–11 raw 状态摄入和公开兼容输出按缺口取证，映射晚回保持 P2.1-T02。",
+      "claim_notes": "本轮第一优先。物理 UNKNOWN、哨兵、同公开态 PIN/PUK 和同 raw 卡型已有 Legacy 入口，Target 仅有原 Session 窄锁态。补公开输出与同输入 Oracle；eSIM/ATR、个性化 raw 和原生 IPC/Registry 另验。 优先修复现有状态用例的公开头文件完整性缺口，保持原断言。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#security)",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
@@ -12051,12 +12124,17 @@
         "SimAdvancedTest.DEFECT_001_StaleReadyAfterRemoval",
         "SessionLifecycle.DEFECT_002_ReadyReplyFromReplacedCard",
         "SessionLifecycle.DUAL_002_PinWhileOtherCardRemoved",
-        "SimAdvancedTest.RIL_001_DuplicateAndError"
+        "SimAdvancedTest.RIL_001_DuplicateAndError",
+        "SimAdvancedTest.MappingAbsentDoesNotAdvanceDeviceStatusWatermark",
+        "SimAdvancedTest.UnknownFilteredAndRepeatedAbsentKeepSeparateEffects",
+        "RealSimPrimary.MappingFlagAndCleanupExposePartialEffects",
+        "MigrationP21T02.PreservesCharacterizedBehavior",
+        "MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding"
       ],
       "existing_both": [],
-      "suggested_target_case": "MigrationP21T02.PreservesCharacterizedBehavior",
-      "suggested_test_file": "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp",
-      "test_status": "HOST_PASS_6; PRODUCT_BLOCKED",
+      "suggested_target_case": null,
+      "suggested_test_file": null,
+      "test_status": "HOST_D1_D5_PASS; TWO_SLOT_CROSS_MODULE_NOT_RUN; BOTH_NOT_RUN; PRODUCT_BLOCKED; EXISTING_TEST_INTEGRITY_FAIL",
       "product_gate": "真实卡态/映射协议的来源、发起关联与重查；实际公开状态、Registry/Observer、后置失败、产品卡型及参数。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -12092,22 +12170,28 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource\"",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"MigrationP21T02.PreservesCharacterizedBehavior\"",
         "target": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Iccid.ReplacedApplicationCannotPublishOldIdentity\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.SparseAccountsRebindToTheObservedApplications\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Module.AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.PreservesCharacterizedBehavior\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding\" --full-evidence"
         ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.DEFECT_001_StaleReadyAfterRemoval\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SessionLifecycle.DEFECT_002_ReadyReplyFromReplacedCard\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SessionLifecycle.DUAL_002_PinWhileOtherCardRemoved\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.RIL_001_DuplicateAndError\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.RIL_001_DuplicateAndError\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.MappingAbsentDoesNotAdvanceDeviceStatusWatermark\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.UnknownFilteredAndRepeatedAbsentKeepSeparateEffects\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MappingFlagAndCleanupExposePartialEffects\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MappingFlagAndCleanupExposePartialEffects\" --init-model dual-active-primary0 --full-evidence"
         ],
-        "both": "",
+        "both": [],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --target sim_test_target_host --filter \"AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource\" --debug-build --breakpoint \"OHOS::Telephony::MultiSim::CardObservationRuntime::InvalidateVerifiedCard\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -12122,12 +12206,6 @@
         "T4": "执行 P2.1-T02，阶段 T4。基线 7e4b665bea670307cc7f2d709302cc86cc9a7519。状态 T1_T2_READY。\n任务 可信拔卡与映射代次。Owner Card。SIM SIM-005、SIM-006、SIM-012、SIM-031。\n硬前置 无新增硬前置，复用 M9 Architecture Ready。对照实际工作 SHA 和工作区差异；Wave 1 表示排期。\n独立审查 Diff、重跑适用门禁并记录证据。\nLegacy 入口 RIL 状态变化 → SimStateHandle::ObtainIccStatus/GetSimCardData → ProcessIccCardState/HandleSimAbsent；推进原请求水位、公开态、Observer 和 Registry；CoreManagerInner/SimManager::NotifySimSlotsMapping → SimStateManager::NotifySimSlotsMapping → SetIccCardState 的软件 ABSENT；Monitor::RefreshData → Controller/SimRdbHelper::ForgetAllData(slot) → 两视图与账户通知；SimManager::HasSimCard/GetSimState/GetSimIccStatus/GetCardType 与 IccFile::NotifyRegistrySimState 的文件回写；完整查询与卡型/Records 矩阵分别交 P2.1-T01、P2.4-T01。源码锚点 telephony_core_service/services/sim/src/sim_manager.cpp:208 SimManager::GetSimState；telephony_core_service/services/sim/src/sim_manager.cpp:219 SimManager::GetSimIccStatus；telephony_core_service/services/sim/src/sim_manager.cpp:230 SimManager::GetCardType；telephony_core_service/services/sim/src/sim_manager.cpp:186 SimManager::HasSimCard；telephony_core_service/services/sim/src/sim_state_handle.cpp:404 SimStateHandle::ProcessIccCardState；telephony_core_service/services/sim/src/sim_state_handle.cpp:640 SimStateHandle::GetSimCardData；telephony_core_service/services/sim/src/sim_state_handle.cpp:453 SimStateHandle::HandleSimAbsent；telephony_core_service/services/sim/src/icc_file.cpp:777 IccFile::NotifyRegistrySimState；telephony_core_service/services/sim/src/sim_file_manager.cpp:113 SimFileManager::InitSimFile；telephony_core_service/services/sim/src/sim_file_manager.cpp:154 SimFileManager::InitIccFileController；telephony_core_service/services/sim/src/sim_file_manager.cpp:927 SimFileManager::ChangeSimFileByCardType；telephony_core_service/services/sim/src/sim_file_manager.cpp:60 SimFileManager::Init；telephony_core_service/services/sim/src/icc_file_controller.cpp:338 IccFileController::ObtainBinaryFile；telephony_core_service/services/sim/src/icc_file_controller.cpp:358 IccFileController::ObtainBinaryFile；telephony_core_service/services/sim/src/multi_sim_controller.cpp:598 MultiSimController::SetSimLabelIndex；telephony_core_service/services/sim/src/multi_sim_controller.cpp:550 MultiSimController::InsertEsimData；telephony_core_service/services/sim/src/multi_sim_controller.cpp:2191 MultiSimController::UpdateSimPresent；telephony_core_service/services/sim/src/multi_sim_controller.cpp:2181 MultiSimController::IsEsim；telephony_core_service/services/sim/src/sim_manager.cpp:1608 SimManager::NotifySimSlotsMapping；telephony_core_service/services/sim/src/multi_sim_controller.cpp:235 MultiSimController::InitData；telephony_core_service/services/sim/src/multi_sim_controller.cpp:1220 MultiSimController::GetSimAccountInfo；telephony_core_service/services/sim/src/sim_state_manager.cpp:632 SimStateManager::NotifySimSlotsMapping；telephony_core_service/services/sim/src/sim_state_handle.cpp:1206 SimStateHandle::SetIccCardState；telephony_core_service/frameworks/native/src/core_manager_inner.cpp:2760 CoreManagerInner::NotifySimSlotsMapping；telephony_core_service/services/sim/src/sim_state_handle.cpp:537 SimStateHandle::ObtainIccStatus；telephony_core_service/services/sim/src/sim_state_handle.cpp:483 SimStateHandle::UpdateSimStateToStateRegistry；telephony_core_service/services/sim/src/sim_state_handle.cpp:1161 SimStateHandle::ProcessRadioStateUnavailable；telephony_core_service/services/sim/src/sim_state_manager.cpp:712 SimStateManager::Shutdown；telephony_core_service/services/sim/src/multi_sim_monitor.cpp:388 MultiSimMonitor::RefreshData；telephony_core_service/services/sim/src/multi_sim_monitor.cpp:800 MultiSimMonitor::NotifySimAccountChanged；telephony_core_service/services/sim/src/multi_sim_monitor.cpp:842 MultiSimMonitor::ResetSimLoadAccount；telephony_core_service/services/sim/src/multi_sim_controller.cpp:151 MultiSimController::ForgetAllData；telephony_core_service/services/sim/src/sim_rdb_helper.cpp:600 SimRdbHelper::ForgetAllData；telephony_core_service/services/sim/src/icc_file.cpp:804 IccFile::ClearData。\nTarget 目录 telephony_core_service/services/multisim/card/state。复用 CardObservationRuntime 持锁接纳并更新 SessionRegistry。Account 在自身提交域消费原 Session 与序号，BindingIndex 按原来源和 revision 撤销。接口冻结 复用 CardObservationSink。来源连续性或 MappingTransition 涉及 Card、Account 共同维护，P6.3-T02 接生产桥，P6.4-T01 接真实对外输出；现有写权不变。\n允许范围 services/multisim/card/state/、services/multisim/test/cases/target/migration/p2_1_t02_test.cpp。共享文件见 shared_file_ownership。装配、共同 Scenario、源表的维护入口依次为 P6.1-T01 P7.3 指定测试维护人 P6.2-T01 指定构建维护人。\n当前契约线索 设备状态回复先按请求序号、SenseSwitch、载荷、指定 ICCID 过滤。状态变化和卡型变化独立。ABSENT 重置账户 loaded 并驱动观察/Registry，重复只在既有重发或卡型条件下另有输出；UNKNOWN 清理取决于 modem ready 和主卡切换。 软件映射先置每槽标志，再发软件 ABSENT；后置指针失败不回滚，正常生命周期的可达性待证。软件输入不推进请求序号，旧设备 READY 在未收到更高状态回复时可能重新写入，组合待复现。清理按原槽解除位置，条件下清标签或写 ACTIVE。 Target 已确认的规则为 Card 原 Session 与代次判定，T 以原同应用 Session、序号判定，提交锁下按原 Binding 来源删除。无 Provider 或账户资料清理；邻槽、历史和无关应用保持各自资格。映射来源、设备回调和公开输出桥需产品取证。AF-1 的软件来源和旧外部行为分别验证。。验收断言 用两槽 g1/g2 验证晚到旧 Session 保留 g2 完整 BindingRef 和邻槽、可信当前失效只撤对应 Binding。分别确认映射人工 ABSENT、过期设备回复、标志部分失败、UNKNOWN、过滤与重复状态的可观察副作用及通知偏序。。产品门禁 真实卡态/映射协议的来源、发起关联与重查；实际公开状态、Registry/Observer、后置失败、产品卡型及参数。。\n限制 保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。 应用只写本 Owner 的业务事实。跨 Owner 通过现有窄端口，涉及新增共享接口交指定维护任务。 仅在当前授权范围内产生工作区 Diff。本文生成任务没有授权提交、推送、产品接线或切换写权。\n现有测试 AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource、AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding、AF2Iccid.ReplacedApplicationCannotPublishOldIdentity、AF2Reload.SparseAccountsRebindToTheObservedApplications、AF2Module.AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap、AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding、SimAdvancedTest.DEFECT_001_StaleReadyAfterRemoval、SessionLifecycle.DEFECT_002_ReadyReplyFromReplacedCard、SessionLifecycle.DUAL_002_PinWhileOtherCardRemoved、SimAdvancedTest.RIL_001_DuplicateAndError。本场景无适用的已登记 Both/Oracle。\n新增提案 MigrationP21T02.PreservesCharacterizedBehavior，拟用 services/multisim/test/cases/target/migration/p2_1_t02_test.cpp。实现并注册后才使用 proposal_commands。\n从根目录设置 TEST=telephony_core_service/services/multisim/test。构建和报告使用独立 --out 与 --output。\npython3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource\"\npython3 -B \"$TEST/scripts/test.py\" list --backend legacy --target sim_test_host --filter \"SimAdvancedTest.RIL_001_DuplicateAndError\"\npython3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.DEFECT_001_StaleReadyAfterRemoval\" --full-evidence\npython3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SessionLifecycle.DEFECT_002_ReadyReplyFromReplacedCard\" --full-evidence\npython3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SessionLifecycle.DUAL_002_PinWhileOtherCardRemoved\" --full-evidence\npython3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.RIL_001_DuplicateAndError\" --full-evidence\npython3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource\" --full-evidence\npython3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding\" --full-evidence\npython3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Iccid.ReplacedApplicationCannotPublishOldIdentity\" --full-evidence\npython3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.SparseAccountsRebindToTheObservedApplications\" --full-evidence\npython3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Module.AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap\" --full-evidence\npython3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding\" --full-evidence\npython3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci\npython3 -B \"$TEST/scripts/test.py\" all --backend target\npython3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch\npython3 -B \"$TEST/scripts/test.py\" integrity\n产品验证按实际后端和配置单独取证。commands.native 是 Legacy 原生入口，Target 原生仍受链接/接入限制。\n独立复核。按本 SHA 和实际待审 Diff 双向追踪所有变更方法与 Legacy/已批准来源，审查写、执行和重试的唯一权属、请求关联、文件冲突和 DAG 前置。复核精确实际入口与原始证据，审查 Stop/Drain、重建、乱序回包和邻卡。按 Host 与产品实际范围分别输出 PASS、BLOCKED 或 NEEDS_DECISION，并引用路径和行号。\n记录实际执行 SHA、后端、环境、命令、原始报告和未覆盖分支。\n批次 2D 证据 reference_archive/execution/SIM_Refactor_Execution_History_20261130.md#batch-2d-p2-1-t02。阶段 NOT_RUN。M9 是当前唯一硬前置。Host 代次/失效和 Legacy 过滤刻画可先开工，完整查询另交 P2.1-T01。没有真实来源或通知端口的场景仍 BLOCKED；T3 前须复现软件 ABSENT 的旧回复窗口、取得两槽反向证据和产品映射/输出契约。"
       },
       "task_kind": "BUSINESS_MIGRATION",
-      "proposal_commands": {
-        "status": "RUN_AFTER_IMPLEMENTATION_AND_REGISTRATION",
-        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"MigrationP21T02.PreservesCharacterizedBehavior\"",
-        "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.PreservesCharacterizedBehavior\" --full-evidence",
-        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --target sim_test_target_host --filter \"MigrationP21T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"OHOS::Telephony::MultiSim::CardObservationRuntime::InvalidateVerifiedCard\""
-      },
       "target_audit_sources": [
         {
           "path": "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
@@ -12230,7 +12308,7 @@
           "symbol": "ResourceRadioRuntime::ReadPrimaryRadioObservation"
         }
       ],
-      "claim_notes": "M9 是当前唯一硬前置。Host 代次/失效和 Legacy 过滤刻画可先开工，完整查询另交 P2.1-T01。没有真实来源或通知端口的场景仍 BLOCKED；T3 前须复现软件 ABSENT 的旧回复窗口、取得两槽反向证据和产品映射/输出契约。",
+      "claim_notes": "D1～D5 均已注册。与 P6.4-T01 并行复用现有 Fixture，合成双槽同轨及 D3+D4 同次 Rx/清理；D2D-01/02 保留分端观察。该组合是 P1.2 的失效契约输入。 优先修复现有状态用例的公开头文件完整性缺口，保持原断言。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#combination)",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
@@ -12909,15 +12987,19 @@
       ],
       "mechanism": "`device/resource/`：ResourceBarrier、ResourceRadioRuntime 现有机制",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [
         "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound",
-        "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult"
+        "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
+        "TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount",
+        "TargetPrimaryB.ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit",
+        "AF2Module.SharedResourceAllowsOnlyOneCompetingOwner",
+        "AF2CardComposition.PinAndEfUseSharedResourceAndOriginalRequestNamespace"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP22T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_2_t01_test.cpp",
-      "test_status": "HOST_PASS_4; PRODUCT_BLOCKED",
+      "test_status": "HOST_TARGET_4_PASS; LEGACY_AND_BOTH_NOT_RUN; PRODUCT_BLOCKED",
       "product_gate": "RIL/HDI 真实共享资源",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -12955,13 +13037,17 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound\"",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount\"",
         "target": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"TargetPrimaryB.ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Module.SharedResourceAllowsOnlyOneCompetingOwner\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2CardComposition.PinAndEfUseSharedResourceAndOriginalRequestNamespace\" --full-evidence"
         ],
         "legacy": [],
-        "both": "",
+        "both": [],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound\" --debug-build --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -13060,7 +13146,8 @@
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "HOST_EVIDENCE_CAPTURED"
-      }
+      },
+      "claim_notes": "先复用已声明共享域和组准入的 Host 证据。P2.3 和 EF 消费已核实的物理域与原 route，真拓扑由 RIL/HDI 提供。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#dependencies)"
     },
     "P2.2-T02": {
       "title": "结束、隔离及资源复用",
@@ -13156,15 +13243,22 @@
       ],
       "mechanism": "`device/resource/`：ResourceBarrier、ResourceRadioRuntime 现有机制",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [
         "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound",
-        "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult"
+        "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
+        "RealSimPrimary.BRealTimeoutKeepsPreviousPrimary",
+        "TargetPrimaryB.ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine",
+        "TargetPrimaryB.ResourceBarrierBTimeoutQuarantinesUntilRealRecovery",
+        "TargetPrimaryB.ResourceBarrierStopSeparatesOwnerAndDeviceDrain",
+        "TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM028-LEGACY-B-TIMEOUT-DUAL-PRIMARY0"
+      ],
       "suggested_target_case": "MigrationP22T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_2_t02_test.cpp",
-      "test_status": "HOST_PASS_5; PRODUCT_BLOCKED",
+      "test_status": "HOST_LEGACY_1_PASS; HOST_TARGET_4_PASS; PRIMARY_TIMEOUT_BOTH_ORACLE_PASS; PRODUCT_BLOCKED",
       "product_gate": "RIL/HDI 真实共享资源",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -13202,13 +13296,21 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound\"",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"TargetPrimaryB.ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine\"",
         "target": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"TargetPrimaryB.ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"TargetPrimaryB.ResourceBarrierBTimeoutQuarantinesUntilRealRecovery\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"TargetPrimaryB.ResourceBarrierStopSeparatesOwnerAndDeviceDrain\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply\" --full-evidence"
         ],
-        "legacy": [],
-        "both": "",
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.BRealTimeoutKeepsPreviousPrimary\" --full-evidence"
+        ],
+        "both": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --target sim_primary_slot_real_test sim_test_target_host --filter \"SIM028-LEGACY-B-TIMEOUT-DUAL-PRIMARY0\" --compare-with-oracle --full-evidence"
+        ],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound\" --debug-build --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -13334,7 +13436,8 @@
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "HOST_EVIDENCE_CAPTURED"
-      }
+      },
+      "claim_notes": "可与 P2.2-T01 并行取证，最终设备复用引用 T01 已核实物理域及 P6.5-T01 等待与设备结束凭据。继续核 D2D-07 未登记租约的错误收口。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#dependencies)"
     },
     "P2.3-T01": {
       "title": "PIN2/PUK2 与改 PIN/锁状态",
@@ -13460,7 +13563,8 @@
       "acceptance_assertions": "独立于 PIN1，校验剩余次数、错误顺序、乱序回包及无 simId",
       "target_directory": "services/multisim/card/security",
       "target_existing_files": [
-        "services/multisim/card/security/pin_requests.h"
+        "services/multisim/card/security/pin_requests.h",
+        "services/multisim/card/runtime/card_command_transport.h"
       ],
       "permitted_scope": [
         "services/multisim/card/security/",
@@ -13468,7 +13572,7 @@
       ],
       "mechanism": "`card/security/`，复用卡会话、原请求及设备资源",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "T1_T2_AFTER_PREDECESSOR",
       "existing_tests": [
         "AF2UnlockPin.WrongThenSuccessfulUsesOriginalApiContract",
         "AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract"
@@ -13476,7 +13580,7 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP23T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_3_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "HOST_NOT_RUN_FOR_TASK_OPERATIONS; EXISTING_PIN1_PUK1_SAMPLES_ONLY; PROPOSAL_NOT_RUN; PRODUCT_BLOCKED",
       "product_gate": "真实卡安全结果、状态通知",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -13537,7 +13641,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP23T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP23T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP23T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_STARTED",
+        "T2": "NOT_RUN",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "可先做只读 Legacy 基线。厘清 PIN2/PUK2、改码、PIN/FDN、剩余次数和公开卡态零变化。P2.1-T01 与 P2.2-T01 为实施硬前置，现有 PIN1/PUK1 用例只作夹具样板。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#security)"
     },
     "P2.3-T02": {
       "title": "个性化锁、认证及 SIM IO",
@@ -13663,7 +13774,8 @@
       "acceptance_assertions": "锁类型与 AID，保留 sw1/sw2 和包装返回，禁止诊断持久化认证数据",
       "target_directory": "services/multisim/card/security",
       "target_existing_files": [
-        "services/multisim/card/security/pin_requests.h"
+        "services/multisim/card/security/pin_requests.h",
+        "services/multisim/card/runtime/card_command_transport.h"
       ],
       "permitted_scope": [
         "services/multisim/card/security/",
@@ -13671,7 +13783,7 @@
       ],
       "mechanism": "`card/security/`，复用卡会话、原请求及设备资源",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "T1_T2_AFTER_PREDECESSOR",
       "existing_tests": [
         "AF2UnlockPin.WrongThenSuccessfulUsesOriginalApiContract",
         "AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract"
@@ -13679,7 +13791,7 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP23T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_3_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "HOST_NOT_RUN_FOR_TASK_OPERATIONS; EXISTING_PIN1_PUK1_SAMPLES_ONLY; PROPOSAL_NOT_RUN; PRODUCT_BLOCKED",
       "product_gate": "真实卡安全结果、状态通知",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -13738,7 +13850,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP23T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP23T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP23T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_STARTED",
+        "T2": "NOT_RUN",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "可先做只读 Legacy 基线。核对个性化 raw 枚举可达性、认证 AID、SIM IO 参数及包装返回。P2.1-T01 与 P2.2-T01 为实施硬前置，协调两卡共用的 CardCommandKind 和卡请求票。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#security)"
     },
     "P2.4-T01": {
       "title": "GSM/CPHS/号码纯解码",
@@ -21496,12 +21615,17 @@
       ],
       "mechanism": "`infrastructure/compatibility/events/`",
       "shared_interface": "STK、Account、eSIM 等 Owner 固定事件形状与偏序；平台桥归 Infrastructure。",
-      "status": "PLANNED",
-      "existing_tests": [],
+      "status": "T1_T2_READY",
+      "existing_tests": [
+        "ShutdownExtra.WatcherLateCallbackAfterOwnerDestruction",
+        "ShutdownExtra.FailedWatcherRemovalKeepsStoppingAndRetries",
+        "PairingReview.IccidObserverUnregisterReleasesSubscriber",
+        "PairingReview.PartialInitializationAndRepeatedUnregister"
+      ],
       "existing_both": [],
       "suggested_target_case": "MigrationP64T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_4_t01_test.cpp",
-      "test_status": "HOST_PASS_4; PRODUCT_BLOCKED",
+      "test_status": "HOST_LEGACY_4_PASS; TARGET_AND_BOTH_NOT_RUN; PRODUCT_BLOCKED",
       "product_gate": "Registry/CES/Hub/SA",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -21532,10 +21656,15 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend legacy --target sim_primary_slot_real_test --filter \"ShutdownExtra.WatcherLateCallbackAfterOwnerDestruction\"",
         "target": [],
-        "legacy": [],
-        "both": "",
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"ShutdownExtra.WatcherLateCallbackAfterOwnerDestruction\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"ShutdownExtra.FailedWatcherRemovalKeepsStoppingAndRetries\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"PairingReview.IccidObserverUnregisterReleasesSubscriber\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"PairingReview.PartialInitializationAndRepeatedUnregister\" --full-evidence"
+        ],
+        "both": [],
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -21634,7 +21763,8 @@
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "HOST_EVIDENCE_CAPTURED"
-      }
+      },
+      "claim_notes": "复用 watcher、注销、登记快照的 Host 夹具。与 P2.1-T02 合一条两槽时轨，覆盖六类通知次数、负载、调用/入队顺序与快照；产品另验实际消费、死亡和重连。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#combination)"
     },
     "P6.4-T02": {
       "title": "用户切换、重连和诊断",
@@ -22640,8 +22770,9 @@
         "T3": "执行 P7.3，阶段 T3。基线 7e4b665bea670307cc7f2d709302cc86cc9a7519。状态 PRODUCT_GATED。\n任务 真实产品组合回归。Owner 跨 Owner。SIM SIM-001、SIM-002、SIM-003、SIM-004、SIM-005、SIM-006、SIM-007、SIM-008、SIM-009、SIM-010、SIM-011、SIM-012、SIM-013、SIM-014、SIM-015、SIM-016、SIM-017、SIM-018、SIM-019、SIM-020、SIM-021、SIM-022、SIM-023、SIM-024、SIM-025、SIM-026、SIM-027、SIM-028、SIM-029、SIM-030、SIM-031、SIM-032、SIM-033、SIM-034、SIM-035、SIM-036、SIM-037、SIM-038、SIM-039、SIM-040、SIM-041、SIM-042、SIM-043、SIM-044、SIM-045、SIM-046、SIM-047、SIM-048、SIM-049、SIM-050、SIM-051、SIM-052、SIM-053、SIM-054、SIM-055、SIM-056、SIM-057、SIM-058、SIM-059、SIM-060、SIM-061、SIM-062。\n硬前置 P7.1、P1.1-T01、P1.1-T02、P1.1-T03、P1.2-T01、P1.2-T02、P1.3-T01、P1.3-T02、P1.4-T01、P1.4-T02、P2.1-T01、P2.1-T02、P2.2-T01、P2.2-T02、P2.3-T01、P2.3-T02、P2.4-T01、P2.4-T02、P2.5-T01、P2.5-T02、P2.6-T01、P2.6-T02、P2.6-T03、P2.6-T04、P2.7-T01、P3.1-T01、P3.1-T02、P3.2-T01、P3.2-T02、P3.3-T01、P3.3-T02、P3.4-T01、P3.4-T02、P3.5-T01、P3.5-T02、P4.1-T01、P4.1-T02、P4.2-T01、P4.2-T02、P4.3-T01、P4.3-T02、P4.4-T01、P4.4-T02、P4.5-T01、P4.5-T02、P4.6-T01、P4.6-T02、P5.1-T01、P5.1-T02、P5.2-T01、P5.2-T02、P5.3-T01、P5.3-T02、P5.4-T01、P5.4-T02、P6.1-T01、P6.1-T02、P6.2-T01、P6.3-T01、P6.3-T02、P6.4-T01、P6.4-T02、P6.5-T01、P6.6-T01。对照实际工作 SHA 和工作区差异；Wave 4 表示排期。\n当前领取只允许准备产品证据。产品变更和写权操作需独立授权。\nLegacy 入口 功能和 WU 台账。源码锚点 沿关联 SIM 台账查固定锚点。\nTarget 目录 telephony_core_service/services/multisim/。复用 现有 GN/产品接入与各业务 Owner。接口冻结 各 WU 唯一维护者及产品接口\n允许范围 当前仅收集证据；产品变更等明确授权。。共享文件见 shared_file_ownership。装配、共同 Scenario、源表的维护入口依次为 P6.1-T01 P7.3 指定测试维护人 P6.2-T01 指定构建维护人。\n当前契约线索 逐 WU 的写者、执行者、重试责任和退出要求见 writer_units。。验收断言 通过 OHOS/ABI/CFI、Provider、RIL/HDI、SA/IPC、HIL、外仓联验；提供配置和逐 WU 证据。。产品门禁 通过 OHOS/ABI/CFI、Provider、RIL/HDI、SA/IPC、HIL、外仓联验；提供配置和逐 WU 证据。。\n限制 保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。 应用只写本 Owner 的业务事实。跨 Owner 通过现有窄端口，涉及新增共享接口交指定维护任务。 仅在当前授权范围内产生工作区 Diff。本文生成任务没有授权提交、推送、产品接线或切换写权。\n现有测试 待从正式入口确认。已注册 Both 场景 待核实适用的已注册场景。\n切换前先完成原生影子或候选联验并签出逐 WU 证据供 P7.2。试切后的真实路径、写权与回退记录进入 P7.2 退出证据。\n从根目录设置 TEST=telephony_core_service/services/multisim/test。构建和报告使用独立 --out 与 --output。\npython3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci\npython3 -B \"$TEST/scripts/test.py\" all --backend target\npython3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch\npython3 -B \"$TEST/scripts/test.py\" integrity\n产品验证按实际后端和配置单独取证。commands.native 是 Legacy 原生入口，Target 原生仍受链接/接入限制。\n记录实际执行 SHA、后端、环境、命令、原始报告和未覆盖分支。",
         "T4": "执行 P7.3，阶段 T4。基线 7e4b665bea670307cc7f2d709302cc86cc9a7519。状态 PRODUCT_GATED。\n任务 真实产品组合回归。Owner 跨 Owner。SIM SIM-001、SIM-002、SIM-003、SIM-004、SIM-005、SIM-006、SIM-007、SIM-008、SIM-009、SIM-010、SIM-011、SIM-012、SIM-013、SIM-014、SIM-015、SIM-016、SIM-017、SIM-018、SIM-019、SIM-020、SIM-021、SIM-022、SIM-023、SIM-024、SIM-025、SIM-026、SIM-027、SIM-028、SIM-029、SIM-030、SIM-031、SIM-032、SIM-033、SIM-034、SIM-035、SIM-036、SIM-037、SIM-038、SIM-039、SIM-040、SIM-041、SIM-042、SIM-043、SIM-044、SIM-045、SIM-046、SIM-047、SIM-048、SIM-049、SIM-050、SIM-051、SIM-052、SIM-053、SIM-054、SIM-055、SIM-056、SIM-057、SIM-058、SIM-059、SIM-060、SIM-061、SIM-062。\n硬前置 P7.1、P1.1-T01、P1.1-T02、P1.1-T03、P1.2-T01、P1.2-T02、P1.3-T01、P1.3-T02、P1.4-T01、P1.4-T02、P2.1-T01、P2.1-T02、P2.2-T01、P2.2-T02、P2.3-T01、P2.3-T02、P2.4-T01、P2.4-T02、P2.5-T01、P2.5-T02、P2.6-T01、P2.6-T02、P2.6-T03、P2.6-T04、P2.7-T01、P3.1-T01、P3.1-T02、P3.2-T01、P3.2-T02、P3.3-T01、P3.3-T02、P3.4-T01、P3.4-T02、P3.5-T01、P3.5-T02、P4.1-T01、P4.1-T02、P4.2-T01、P4.2-T02、P4.3-T01、P4.3-T02、P4.4-T01、P4.4-T02、P4.5-T01、P4.5-T02、P4.6-T01、P4.6-T02、P5.1-T01、P5.1-T02、P5.2-T01、P5.2-T02、P5.3-T01、P5.3-T02、P5.4-T01、P5.4-T02、P6.1-T01、P6.1-T02、P6.2-T01、P6.3-T01、P6.3-T02、P6.4-T01、P6.4-T02、P6.5-T01、P6.6-T01。对照实际工作 SHA 和工作区差异；Wave 4 表示排期。\n独立审查 Diff、重跑适用门禁并记录证据。\nLegacy 入口 功能和 WU 台账。源码锚点 沿关联 SIM 台账查固定锚点。\nTarget 目录 telephony_core_service/services/multisim/。复用 现有 GN/产品接入与各业务 Owner。接口冻结 各 WU 唯一维护者及产品接口\n允许范围 当前仅收集证据；产品变更等明确授权。。共享文件见 shared_file_ownership。装配、共同 Scenario、源表的维护入口依次为 P6.1-T01 P7.3 指定测试维护人 P6.2-T01 指定构建维护人。\n当前契约线索 逐 WU 的写者、执行者、重试责任和退出要求见 writer_units。。验收断言 通过 OHOS/ABI/CFI、Provider、RIL/HDI、SA/IPC、HIL、外仓联验；提供配置和逐 WU 证据。。产品门禁 通过 OHOS/ABI/CFI、Provider、RIL/HDI、SA/IPC、HIL、外仓联验；提供配置和逐 WU 证据。。\n限制 保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。 应用只写本 Owner 的业务事实。跨 Owner 通过现有窄端口，涉及新增共享接口交指定维护任务。 仅在当前授权范围内产生工作区 Diff。本文生成任务没有授权提交、推送、产品接线或切换写权。\n现有测试 待从正式入口确认。已注册 Both 场景 待核实适用的已注册场景。\n切换前先完成原生影子或候选联验并签出逐 WU 证据供 P7.2。试切后的真实路径、写权与回退记录进入 P7.2 退出证据。\n从根目录设置 TEST=telephony_core_service/services/multisim/test。构建和报告使用独立 --out 与 --output。\npython3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci\npython3 -B \"$TEST/scripts/test.py\" all --backend target\npython3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch\npython3 -B \"$TEST/scripts/test.py\" integrity\n产品验证按实际后端和配置单独取证。commands.native 是 Legacy 原生入口，Target 原生仍受链接/接入限制。\n独立复核。按本 SHA 和实际待审 Diff 双向追踪所有变更方法与 Legacy/已批准来源，审查写、执行和重试的唯一权属、请求关联、文件冲突和 DAG 前置。复核精确实际入口与原始证据，审查 Stop/Drain、重建、乱序回包和邻卡。按 Host 与产品实际范围分别输出 PASS、BLOCKED 或 NEEDS_DECISION，并引用路径和行号。\n记录实际执行 SHA、后端、环境、命令、原始报告和未覆盖分支。"
       },
-      "claim_notes": "切换前先完成原生影子或候选联验并签出逐 WU 证据供 P7.2。试切后的真实路径、写权与回退记录进入 P7.2 退出证据。",
-      "task_kind": "PRODUCT_GATE"
+      "claim_notes": "切换前先完成原生影子或候选联验并签出逐 WU 证据供 P7.2。试切后的真实路径、写权与回退记录进入 P7.2 退出证据。 依赖 P7.1 和全部 63 张叶卡的适用证据，包含双槽时轨、真实通知、资源完结与设备矩阵。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#dependencies)",
+      "task_kind": "PRODUCT_GATE",
+      "test_status": "PRODUCT_NOT_RUN; PRODUCT_BLOCKED"
     },
     "P7.4": {
       "title": "整个替代闭环后的构建和文档清理",
@@ -25521,7 +25652,7 @@
   },
   "development_guide": {
     "updated": "2026-12-02",
-    "reviewed_commit": "8df301b0d47055ebc4e2672e4c58b419ca642088",
+    "reviewed_commit": "c05e9f84ed8b3c160c43210257b7450229d5f709",
     "path_base": "telephony_core_service/",
     "overview": "docs/SIM_Migration_Overview.md",
     "task_cards": "docs/SIM_Development_Guide.md",
