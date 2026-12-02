@@ -11132,7 +11132,7 @@
       ],
       "suggested_target_case": "MigrationP21T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_1_t01_test.cpp",
-      "test_status": "HOST_LEGACY_13_DISTINCT_PASS; HOST_TARGET_4_DISTINCT_PASS; PHYSICAL_PROJECTION_BOTH_ORACLE_MATCH; PUBLIC_FACADE_AND_PRODUCT_BLOCKED",
+      "test_status": "HOST_LEGACY_13_DISTINCT_PASS; HOST_TARGET_4_DISTINCT_PASS; PHYSICAL_PROJECTION_BOTH_ORACLE_18_STEP_MATCH; T4_COMPONENT_AND_ORACLE_COVERAGE_BLOCKED; PUBLIC_API_AND_PRODUCT_NOT_RUN",
       "product_gate": "真实 eSIM 能力、ATR、RIL 回包版本、公开 Parcel 和 Registry/Observer；个性化 raw 进入日志表的行为与适配裁决。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -11280,12 +11280,12 @@
           "symbol": "LegacyCompletion::PublishPinStateChange"
         }
       ],
-      "claim_notes": "物理 Card 投影及输出意图的 Both/Oracle 已验证。剩余 P2.1-T02 的可信观察接线、P6.3-T02 的公开 API/Parcel、P6.4-T01 的通知交付及产品矩阵依然开放。T4 待独立审查。 [本轮证据](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/README.md)",
+      "claim_notes": "T4 已审查，Card Owner 边界及单会话投影样板可复用。g1 解锁后换入同 raw 的 g2 会继承 NOT_READY，须由本任务修复。Both 18 步匹配，冻结时轨的首步邻槽断言待恢复。可信观察、公开查询和通知分别由 P2.1-T02、P6.3-T02、P6.4-T01 接续。阶段准入按证据记录。 [T4](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md)",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
-        "T3": "CARD_OWNER_IMPLEMENTED; AWAIT_AUTHORIZED_INGRESS_AND_PUBLIC_FACADE",
-        "T4": "NOT_RUN"
+        "T3": "CARD_OWNER_IMPLEMENTED; SAME_RAW_REPLACEMENT_FIX_REQUIRED",
+        "T4": "BLOCKED"
       },
       "test_observations": {
         "SimTest.LIFE_001": {
@@ -11914,8 +11914,22 @@
         "target_sample": "MigrationP21T01.PhysicalCardStateProjection",
         "scenario": "SIM-LEGACY-PHYSICAL-CARD-STATE",
         "oracle": "MATCH",
-        "scope": "Card 投影与生产输出意图，Legacy StateManager/Handle 对照 Target SessionRegistry；公开 Wrapper 及产品通知交付 BLOCKED。",
-        "product_evidence": "BLOCKED"
+        "scope": "Card 投影与生产输出意图，Legacy StateManager/Handle 对照 Target SessionRegistry。原交付证据保留，独立反例见 T4。",
+        "product_evidence": "BLOCKED",
+        "independent_t4": {
+          "execution_sha": "c800f864ee98d88dd09659b843fd014624575a1e",
+          "report": "../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md",
+          "card_implementation": "BLOCKED",
+          "component_host": "BLOCKED",
+          "both_oracle": "BLOCKED",
+          "public_api": "NOT_RUN",
+          "product": "NOT_RUN",
+          "both_host_replay": "PASS_2_OF_2; 18_STEPS_MATCH",
+          "findings": [
+            "发现 1 · 同 raw 换卡继承原 Session 的解锁过渡态。修复后验证新应用锁、同代重复及跨代输出去重。",
+            "发现 2 · Oracle 来源真实，冻结时轨的首步邻槽未取样。恢复 pending 快照及零输出检查。"
+          ]
+        }
       }
     },
     "P2.1-T02": {

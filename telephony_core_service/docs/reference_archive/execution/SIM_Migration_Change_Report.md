@@ -1,8 +1,8 @@
 # SIM 多卡迁移本轮变化报告
 
-P2.1-T01 已修复状态测试完整性失败，物理 Card 投影及输出意图通过同输入 Legacy/Target Oracle。公开接线和产品门禁仍开放，T4 待独立审查。 [专项实现与证据](../../../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/README.md)
+2026-12-03，P2.1-T01 T4 审查 BLOCKED。现有单个 Both Scenario 复跑两端 2/2、18 步匹配。独立探针复现同 raw 换卡后 g2 继承 g1 的 NOT_READY，当前共享 Oracle 还少了冻结时轨首步后的邻槽断言。任务台账已登记复审条件，后续任务沿原 DAG 准备 T1/T2。Target 公开 API 与产品验证均为 NOT_RUN。下一轮优先修复 P2.1-T01 会话隔离并补专项证据。 [独立审查与原始证据](../../../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md)
 
-最新取证与任务重排见 [批次 2E～2G 状态审计](SIM_Migration_Batch_2E_2G_Status_Audit.md)。下文保留开发入口调整和外部维护路径迁移记录。
+此前的取证与任务重排见 [批次 2E～2G 状态审计](SIM_Migration_Batch_2E_2G_Status_Audit.md)。下文保留开发入口调整和外部维护路径迁移记录。
 
 2026-12-02，基线 `8df301b0d47055ebc4e2672e4c58b419ca642088`。上一轮的任务完整性检查、P2.4-T01 领取走查、已知证据边界可从[固定报告](https://github.com/zjuluowu/multisim/blob/8df301b0d47055ebc4e2672e4c58b419ca642088/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Change_Report.md)追溯。
 

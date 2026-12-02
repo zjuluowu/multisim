@@ -69,7 +69,7 @@ python3 -B "$TEST/scripts/test.py" debug --backend target --target sim_test_targ
 python3 -B "$TEST/scripts/run_architecture.py" --with-gn --migration
 ```
 
-T4 由独立审查人完成，当前 NOT_RUN。产品门禁保留真实 RIL/HDI 请求版本、eSIM/ATR、原生 Binder/Parcel、第三槽调用者权限、Registry/Observer/CES、vSIM/MEP/TSTS 和原生配置/ABI/CFI。软件映射 ABSENT 的晚回契约交 P2.1-T02，个性化 raw 日志映射可达性和锁因交 P2.3-T02 联审。这两项保持原行为与裁决边界。
+原交付时 T4 尚未运行。当前结论及阶段准入见 [独立 T4 审查](T4-review.md)。产品门禁保留真实 RIL/HDI 请求版本、eSIM/ATR、原生 Binder/Parcel、第三槽调用者权限、Registry/Observer/CES、vSIM/MEP/TSTS 和原生配置/ABI/CFI。软件映射 ABSENT 的晚回契约交 P2.1-T02，个性化 raw 日志映射可达性和锁因交 P2.3-T02 联审。这两项保持原行为与裁决边界。
 
 ## 依赖接续
 
