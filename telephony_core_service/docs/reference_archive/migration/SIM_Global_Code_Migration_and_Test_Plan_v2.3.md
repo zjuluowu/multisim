@@ -1,4 +1,4 @@
-# SIM 多卡代码迁移与开发指导 v2.3
+# SIM 多卡实施基线与父包计划 v2.3
 
 **正式状态：AF2_M9_ARCHITECTURE_READY。** 本版固定 Host Architecture Ready
 候选 `c2480eb29b18ec8a214096f9ad120f80e2715a4d`，供普通开发人员在稳定架构基础上
@@ -8,7 +8,7 @@ Provider/RIL/HDI/设备已验收或 WU 写权已经转移。正式产品写权�
 
 继承 [AD-01～AD-04](../architecture/SIM_Target_Architecture_Design_v1.2.md#architecture-ready-decisions)
 及 [CD-01～CD-04](../architecture/AF2_Compatibility_Decisions_Approved_20261126.md)。
-当前任务和阻塞见[执行状态](../../SIM_Refactor_Execution_State.md#current-status)。
+本版保留 M9 业务样板、32 个父包的已批准范围及切换边界。当前叶子任务的领取与进展见[迁移总览](../tasks/SIM_Multisim_Migration_Development_Guide.md)和[任务 JSON](../tasks/SIM_Multisim_Migration_Tasks.json)，项目及产品状态见[执行状态](../../SIM_Refactor_Execution_State.md#current-status)。
 M9 门禁、阶段实施和运行结果见
 [验收记录](../milestones/AF2_M9_Developer_Handoff_Acceptance_Report.md)、
 [执行历史](../execution/SIM_Refactor_Execution_History_20261130.md#af2-m9-status)和

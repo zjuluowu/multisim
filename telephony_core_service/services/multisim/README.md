@@ -1,10 +1,6 @@
 # 多 SIM 源码导航
 
-AF-2 M9 已达到 Host Architecture Ready。日常入口见
-[架构快速指南](../../docs/SIM_Architecture_Quick_Guide.md)、[开发与测试指导](../../docs/SIM_Development_Guide.md)
-和[唯一执行状态](../../docs/SIM_Refactor_Execution_State.md#current-status)。
-
-从[开发文档入口](../../docs/README.md)找到设计和迁移路径。下图按
+AF-2 M9 已达到 Host Architecture Ready。从[迁移总览](../../docs/reference_archive/tasks/SIM_Multisim_Migration_Development_Guide.md)领取任务和获取统一 AI 提示词。下图按
 [五组目录方案](../../docs/reference_archive/architecture/SIM重构代码目录结构设计方案.md)
 导航。逐文件与 GN 归属见
 [源码详细设计](../../docs/reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#source-tree)，

@@ -4,7 +4,7 @@
 
 ## 2026-11-30 基线、验收与交接
 
-本页保存阶段时间线和固定基线的验收事实。现行任务和阻塞查[执行状态](../../SIM_Refactor_Execution_State.md#current-status)。各节中的「当前」指当节记载的输入和日期。
+本页保存阶段时间线和固定基线的验收事实。项目里程碑和产品状态查[执行状态](../../SIM_Refactor_Execution_State.md#current-status)，现行任务查[迁移总览](../tasks/SIM_Multisim_Migration_Development_Guide.md)。各节中的「当前」指当节记载的输入和日期。
 
 **2026-11-30 · `AF2_M9_ARCHITECTURE_READY`。** 最终固定候选为
 `c2480eb29b18ec8a214096f9ad120f80e2715a4d`，main 与 origin/main 对齐，恢复检查、
@@ -1911,3 +1911,49 @@ Device只读路径仅检查查询权限/真实SA/端点，不要求HIL/PIN/双�
 代码输入为已核实的 main/origin@155f9c4c3378f271e5241368bec7616838cb3df1。按 [开发入口](../../README.md) 划分文档职责，更新源码说明和导航，盘点 69 个原文件并归位其中 42 个，保留原设计批准状态及 SIM/WU 编号。[历史索引与迁移清单](../README.md)保存前后统计、逐文件来源、证据限制和链接核验。
 
 恢复检查为 CHECKPOINT_VERIFIED，现有导航测试 6 项通过。相对路径、锚点和附件未新增失效引用。冻结测试归档的 3 个既有引用问题保留原字节，清单提供固定 Git 入口。只调整文档，未执行新的业务或产品验收。真实 Store 及 Legacy Host 结果按页首对应批次引用。工作区另有 Topology 及测试相关修改，保持原归属，其结果待相应实现批次核验。
+
+<a id="migration-audits-20261202"></a>
+
+## 2026-12-02 迁移任务形成与分批取证
+
+本节索引固定于 `1974a6b595cccc0a7417647dbc586e36a358cad3`。各批审计结论、用例和环境以原记录为准。日常领取见[迁移总览](../tasks/SIM_Multisim_Migration_Development_Guide.md)。
+
+- [原开发指导](https://github.com/zjuluowu/multisim/blob/1974a6b595cccc0a7417647dbc586e36a358cad3/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Development_Guide.md)保存领取与冲突矩阵、62 项 Legacy 到 Target 的详细映射、37 个 Target 实现单元的反查、任务卡、命令、提示词和退出证据。现行业务和依赖以[任务 JSON](../tasks/SIM_Multisim_Migration_Tasks.json)为准。
+- [原累计变化报告](https://github.com/zjuluowu/multisim/blob/1974a6b595cccc0a7417647dbc586e36a358cad3/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Change_Report.md)保存批次 1 的基线、审计和领取演练、2A～2F 定向结果、复跑命令及原始证据索引。历史 `/tmp/` 引用指执行机器的报告和脚本，跨机器追溯时可查看报告中的 SHA、哈希、命令和逐例摘要。
+- 项目长期归档的 Host、ASan、TSan 和原生门禁证据见[测试证据目录](../../../services/multisim/test/docs/evidence/)。闭合单项按记录中的后端、输入和环境使用。
+
+<a id="batch-2a-p1-1-t01"></a>
+
+### 批次 2A · P1.1-T01 查询与历史身份
+
+[固定记录的行为基线和实测](https://github.com/zjuluowu/multisim/blob/1974a6b595cccc0a7417647dbc586e36a358cad3/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Change_Report.md#batch-2a-p1-1-t01)。精确 Host 10 例，涵盖已执行的账户投影；逐入口缺项见原记录。
+
+<a id="batch-2b-p1-1-t02"></a>
+
+### 批次 2B · P1.1-T02 Store CRUD
+
+[固定记录的单字段写入、部分效果与复跑](https://github.com/zjuluowu/multisim/blob/1974a6b595cccc0a7417647dbc586e36a358cad3/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Change_Report.md#batch-2b-p1-1-t02)。分开核对 Provider 提交、缓存、通知及返回；稀疏写后错误的完整组合待补。
+
+<a id="batch-2c-p1-1-t03"></a>
+
+### 批次 2C · P1.1-T03 发现与原票恢复
+
+[固定记录的契约、反例和相关测试](https://github.com/zjuluowu/multisim/blob/1974a6b595cccc0a7417647dbc586e36a358cad3/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Change_Report.md#batch-2c-p1-1-t03)。保留部分 Host 基线以及原票和新代次的未执行场景。
+
+<a id="batch-2d-p2-1-t02"></a>
+
+### 批次 2D · P2.1-T02 拔卡、映射与代次
+
+[固定记录的 Legacy/Target 场景和初次复跑](https://github.com/zjuluowu/multisim/blob/1974a6b595cccc0a7417647dbc586e36a358cad3/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Change_Report.md#batch-2d-p2-1-t02)。本段包括当时未执行的组合，后续受控结果见 D1～D5。
+
+<a id="batch-2f1-p2-1-t01"></a>
+
+### 批次 2F 第一段 · P2.1-T01 卡态、锁因和卡型
+
+[固定记录的行为矩阵与实测](https://github.com/zjuluowu/multisim/blob/1974a6b595cccc0a7417647dbc586e36a358cad3/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Change_Report.md#batch-2f1-p2-1-t01)。保留查询输出哨兵、状态通知和各测试边界。
+
+<a id="batch-2d-final-closure"></a>
+
+### 2D 收口及并行取证
+
+[固定记录的 D1～D5、F、H/E、隔离问题及原始执行索引](https://github.com/zjuluowu/multisim/blob/1974a6b595cccc0a7417647dbc586e36a358cad3/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Change_Report.md#batch-2d-final-closure)。46 个实际例次按构建、输入、重复运行、Both 和单后端分列。D1～D5 的受控 Host 闭合已登记，产品桥、真实物理域与设备结束、原生权限与通知、跨仓证据和 D2D-01～07 的未闭合边界由原任务继续跟踪。

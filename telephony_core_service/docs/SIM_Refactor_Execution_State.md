@@ -81,38 +81,11 @@ Legacy ASan 仍受既有 Host FFRT/产品符号限制，保持 BLOCKED。
   不允许出现双 writer、双执行或双重试。
 
 详细规则见[架构快速指南](SIM_Architecture_Quick_Guide.md)。
+阶段取证和定向 Host 闭环见[迁移审计时间线](reference_archive/execution/SIM_Refactor_Execution_History_20261130.md#migration-audits-20261202)。
 
-## D. 剩余任务
+## D. 领取任务
 
-| 任务包 | 状态 | 主要依赖 | 下一步 | 验收重点 |
-| --- | --- | --- | --- | --- |
-| P1 Account：P1.1～P1.4 | 可领取，未完整完成 | M9 T/Store/Binding；P2.1/P2.5/P2.6 按具体能力 | 从 P1.1 开始补查询/CRUD 与未知身份恢复，再推进发现、历史/eSIM 资料和号码后台回写 | 旧入口、稀疏身份、字段写权、Reload/晚到、Legacy/Target 差分 |
-| P2 Card/Records/资源：P2.1～P2.7 | 部分样板已完成，业务未完整 | Session、LoadSession、ResourceBarrier、EF/Codec | 固定卡态/真实资源契约，补 PIN2/PUK2、EF、Records、Refresh | 设备成员、会话代次、Unknown、字段隔离、资源复用 |
-| P3 角色/Radio：P3.1～P3.5 | M3/M4/M5/C1 样板完成，业务未完整 | P2.1/P2.2、M9 A/T/Radio | 补激活、并发写集、Primary/产品策略、DSDS、角色恢复 | 旧返回/通知、冲突准入、重试唯一责任、设备结束 |
-| P4 Phonebook/STK/Carrier：P4.1～P4.6 | 未完整 | P2.3/P2.5/P2.6/P5.1 按项 | 按真实 EF/codec DAG 迁入，不复制 Records/电话簿算法 | ADN/PBR/SMS/STK/运营商/ARA-M 原路径和权限 |
-| P5 eSIM：P5.1～P5.4 | 未完整 | P2.1/P2.2/P2.4、T/A 契约 | 补通道/APDU/Profile/Port/Provisioning Hook | 共享资源、66250 边界、外部任务、T/A 事实写权 |
-| P6 生产兼容与装配：P6.1～P6.6 | Host 机制部分完成，生产未接入 | 对应 Owner、WU predecessor | 推进真实启动/关闭、条件源、API/SA/IPC、事件与 ABI | 原接口、初始化顺序、进程单例、RIL 生命周期 |
-| P7 产品切换与 WU-01～WU-09 | 阻塞/待完整产品门禁 | P1～P6 对应切片、真实产品输入和外仓证据 | 按 WU 逐项冻结全部旧写者、执行者和重试者 | 根 GN/OHOS build、SO/ABI、Provider/RIL/HDI、真实设备 |
-
-完整 P 子包范围、预算和旧功能编号查
-[开发指导 v2.3](reference_archive/migration/SIM_Global_Code_Migration_and_Test_Plan_v2.3.md#32-packages)
-与[功能/WU 台账](reference_archive/migration/SIM_Architecture_Refactor_Design.md)。
-
-## E. 下一步推荐任务：P1.1
-
-**目标：** 在现有 Account Host 对象图中补齐账户查询/CRUD 与未知身份恢复，
-不改变公开接口或生产写权。
-
-- 前置条件：M9 T/Store/Binding、CD-04 稀疏 simId、当前 Provider 契约。
-- 交付：确定旧入口；Account 正式用例；逐字段 Store receipt；Current/
-  Historical 查询；Target/Legacy/Oracle 场景。
-- 验证：精确用例、Target 全量、适用 Legacy/Both、架构/GN/migration/
-  integrity；验证稀疏 ID、未知 ID、删除、Reload、晚到结果和 Stop。
-- 验收：每类资料仅由 Account 写入，公开返回顺序不变，Host PASS 仍只登记
-  Host，WU-01/02 写权保持 `LEGACY_ACTIVE`。
-
-若账户切片被产品输入阻塞，可优先推进独立的 P2.1 卡状态/映射契约，但不得
-重新建立第二套账户或请求机制。
+按[迁移总览的当前开发重点](reference_archive/tasks/SIM_Multisim_Migration_Development_Guide.md#current-work)和[领域任务卡](SIM_Development_Guide.md#business-tasks)领取。各任务的状态、硬前置和证据随[任务 JSON](reference_archive/tasks/SIM_Multisim_Migration_Tasks.json)更新。这里记录项目里程碑、架构基线及生产门禁。
 
 ## F. 禁止重复开展
 
@@ -139,7 +112,6 @@ Host ASan/TSan、Oracle 或 GUI 的通过结论只覆盖已记录的输入、二
 | SetPrimarySlotId | Legacy Host 恢复原入口后 152/152 + CI Admission；Target 281/281、Both 24/24、12 个 Oracle 场景 differences=0。Proxy/Stub helper 用例被独立审查判为非生产入口测试并删除 |
 | Legacy 入口审查 | `6172c7adb`、`d6b895cb1` 的 Legacy 生产 helper 已撤销；真实 Proxy/Stub 测试移入既有 OHOS 原生 gtest，当前环境不将其标为已运行 |
 | 上游同步验收 | Legacy 实装官方增量，Target 适配调用方可见槽数。Legacy CI Admission 155/155，Target 282/282，Both 26/26，13 个 Oracle 场景零差异。原生产品验收 BLOCKED。 [测试 SHA 与证据](../services/multisim/test/docs/evidence/upstream_sync_20261202/README.md) |
-| 下一任务 | P1.1 Account 查询/CRUD 与未知身份恢复 |
 
 ## I. 历史 G2a 恢复检查点
 
