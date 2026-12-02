@@ -1,9 +1,9 @@
-# SIM 多卡重构开发入口
+# SIM 多卡开发入口
 
-| 阅读层次 | 入口 | 用在什么时候 |
+| 读者 | 从这里开始 | 读完可以做什么 |
 | --- | --- | --- |
-| 先读总览 | [SIM 多卡迁移与开发总览](reference_archive/tasks/SIM_Multisim_Migration_Development_Guide.md) | 了解目标、五组架构、业务进展和可领取的工作 |
-| 按领域开工 | [业务迁移与任务卡](SIM_Development_Guide.md#business-tasks) · [统一 AI 提示词](reference_archive/tasks/SIM_Multisim_Migration_Development_Guide.md#ai-task-prompt) | 查任务号、Legacy/Target 代码、依赖、测试和验收 |
-| 按需查依据 | [架构与兼容决策](reference_archive/README.md#current-references) · [测试工程开发指导](SIM_Test_Engineering_Developer_Guide.md) · [历史证据](reference_archive/README.md#historical-evidence) | 确认设计、运行测试和追溯交付证据 |
+| 软件架构师 | [迁移路线图](SIM_Migration_Overview.md#roadmap) · [六项交付进度](SIM_Migration_Overview.md#progress) · [架构依据与历史证据](reference_archive/README.md) | 查看阶段关系、跨模块阻塞和产品验证边界。 |
+| 开发负责人 | [并行分工](SIM_Migration_Overview.md#current-work) · [领域进度](SIM_Migration_Overview.md#domains) · [执行状态](SIM_Refactor_Execution_State.md#current-status) | 选取可并行的取证或测试工作，协调硬前置和共享文件。 |
+| 开发人员 | [业务任务卡](SIM_Development_Guide.md#business-tasks) · [统一 AI 提示词](SIM_Migration_Overview.md#ai-task-prompt) | 按业务选任务号，把编号填入提示词，读取该任务允许改动的代码和验收要求。 |
 
-领取和交付时核对[任务 JSON](reference_archive/tasks/SIM_Multisim_Migration_Tasks.json)、本部件的 [AGENTS.md](../AGENTS.md) 和任务实际输入。里程碑及产品状态见[执行状态](SIM_Refactor_Execution_State.md#current-status)。测试构建、用例发现和调试从[测试工程入口](../services/multisim/test/README.md)开始。维护者在[变化报告](reference_archive/tasks/SIM_Multisim_Migration_Change_Report.md)记录最新一轮增量。
+当前任务、源码位置、契约、依赖与测试证据统一记录在[任务 JSON](SIM_Migration_Tasks.json)。编码和验证遵循[部件规则](../AGENTS.md)与[测试工程指导](SIM_Test_Engineering_Developer_Guide.md)。构建及执行从[测试入口](../services/multisim/test/README.md)开始。最近一次调整见[变化报告](reference_archive/execution/SIM_Migration_Change_Report.md)。

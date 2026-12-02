@@ -1,6 +1,6 @@
 # SIM 重构备查资料
 
-日常开发从[迁移总览](tasks/SIM_Multisim_Migration_Development_Guide.md)开始。当前任务和证据查[任务 JSON](tasks/SIM_Multisim_Migration_Tasks.json)，项目里程碑和产品状态查[执行状态](../SIM_Refactor_Execution_State.md#current-status)。
+日常开发从[迁移总览](../SIM_Migration_Overview.md)开始。当前任务和证据查[任务 JSON](../SIM_Migration_Tasks.json)，项目里程碑和产品状态查[执行状态](../SIM_Refactor_Execution_State.md#current-status)。
 
 <a id="current-references"></a>
 
@@ -22,7 +22,7 @@
 
 ## 历史证据与目录导航
 
-沿[迁移审计时间线](execution/SIM_Refactor_Execution_History_20261130.md#migration-audits-20261202)回查批次 1、2A～2F 和 2D 收口的固定报告。当前轮次增量见[变化报告](tasks/SIM_Multisim_Migration_Change_Report.md)。
+沿[迁移审计时间线](execution/SIM_Refactor_Execution_History_20261130.md#migration-audits-20261202)回查批次 1、2A～2F 和 2D 收口的固定报告。当前轮次增量见[变化报告](execution/SIM_Migration_Change_Report.md)。
 
 | 目录 | 内容 |
 | --- | --- |

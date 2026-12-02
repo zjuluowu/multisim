@@ -4,7 +4,7 @@
 
 ## 2026-11-30 基线、验收与交接
 
-本页保存阶段时间线和固定基线的验收事实。项目里程碑和产品状态查[执行状态](../../SIM_Refactor_Execution_State.md#current-status)，现行任务查[迁移总览](../tasks/SIM_Multisim_Migration_Development_Guide.md)。各节中的「当前」指当节记载的输入和日期。
+本页保存阶段时间线和固定基线的验收事实。项目里程碑和产品状态查[执行状态](../../SIM_Refactor_Execution_State.md#current-status)，现行任务查[迁移总览](../../SIM_Migration_Overview.md)。各节中的「当前」指当节记载的输入和日期。
 
 **2026-11-30 · `AF2_M9_ARCHITECTURE_READY`。** 最终固定候选为
 `c2480eb29b18ec8a214096f9ad120f80e2715a4d`，main 与 origin/main 对齐，恢复检查、
@@ -1916,9 +1916,9 @@ Device只读路径仅检查查询权限/真实SA/端点，不要求HIL/PIN/双�
 
 ## 2026-12-02 迁移任务形成与分批取证
 
-本节索引固定于 `1974a6b595cccc0a7417647dbc586e36a358cad3`。各批审计结论、用例和环境以原记录为准。日常领取见[迁移总览](../tasks/SIM_Multisim_Migration_Development_Guide.md)。
+本节索引固定于 `1974a6b595cccc0a7417647dbc586e36a358cad3`。各批审计结论、用例和环境以原记录为准。日常领取见[迁移总览](../../SIM_Migration_Overview.md)。
 
-- [原开发指导](https://github.com/zjuluowu/multisim/blob/1974a6b595cccc0a7417647dbc586e36a358cad3/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Development_Guide.md)保存领取与冲突矩阵、62 项 Legacy 到 Target 的详细映射、37 个 Target 实现单元的反查、任务卡、命令、提示词和退出证据。现行业务和依赖以[任务 JSON](../tasks/SIM_Multisim_Migration_Tasks.json)为准。
+- [原开发指导](https://github.com/zjuluowu/multisim/blob/1974a6b595cccc0a7417647dbc586e36a358cad3/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Development_Guide.md)保存领取与冲突矩阵、62 项 Legacy 到 Target 的详细映射、37 个 Target 实现单元的反查、任务卡、命令、提示词和退出证据。现行业务和依赖以[任务 JSON](../../SIM_Migration_Tasks.json)为准。
 - [原累计变化报告](https://github.com/zjuluowu/multisim/blob/1974a6b595cccc0a7417647dbc586e36a358cad3/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Change_Report.md)保存批次 1 的基线、审计和领取演练、2A～2F 定向结果、复跑命令及原始证据索引。历史 `/tmp/` 引用指执行机器的报告和脚本，跨机器追溯时可查看报告中的 SHA、哈希、命令和逐例摘要。
 - 项目长期归档的 Host、ASan、TSan 和原生门禁证据见[测试证据目录](../../../services/multisim/test/docs/evidence/)。闭合单项按记录中的后端、输入和环境使用。
 

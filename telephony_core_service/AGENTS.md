@@ -201,6 +201,7 @@ eSIM、vSIM、通信共享和多端点能力必须按实际协议、资源和业
 ### 7.1 开发文档治理
 
 文档应服务于开发和维护，保持简洁、准确、可独立理解。
+本工作仓的 SIM 迁移从[开发入口](docs/README.md)领取。按任务编号读取[任务 JSON](docs/SIM_Migration_Tasks.json)，使用[统一 AI 提示词](docs/SIM_Migration_Overview.md#ai-task-prompt)。
 
 优先维护：
 

@@ -85,7 +85,7 @@ Legacy ASan 仍受既有 Host FFRT/产品符号限制，保持 BLOCKED。
 
 ## D. 领取任务
 
-按[迁移总览的当前开发重点](reference_archive/tasks/SIM_Multisim_Migration_Development_Guide.md#current-work)和[领域任务卡](SIM_Development_Guide.md#business-tasks)领取。各任务的状态、硬前置和证据随[任务 JSON](reference_archive/tasks/SIM_Multisim_Migration_Tasks.json)更新。这里记录项目里程碑、架构基线及生产门禁。
+按[迁移总览的当前开发重点](SIM_Migration_Overview.md#current-work)和[领域任务卡](SIM_Development_Guide.md#business-tasks)领取。各任务的状态、硬前置和证据随[任务 JSON](SIM_Migration_Tasks.json)更新。这里记录项目里程碑、架构基线及生产门禁。
 
 ## F. 禁止重复开展
 
