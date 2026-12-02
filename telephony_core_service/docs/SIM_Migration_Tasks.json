@@ -11105,7 +11105,7 @@
         "services/multisim/card/state/",
         "services/multisim/test/cases/target/migration/p2_1_t01_test.cpp"
       ],
-      "mechanism": "CardObservationRuntime 以固定槽、应用与原 Session 接纳，SessionRegistry 持内部锁态，Binding 另属 Account。Legacy 公开状态和卡型的接线尚待验证",
+      "mechanism": "SessionRegistry 接纳物理观察，以原 Session 和槽内序号拒绝旧结果，独立保存 raw ICC、公开态、卡型与锁因。绑定不参与物理在位判定。卡态接纳复用 PIN/PUK 原请求与测试工程。",
       "shared_interface": "复用现有 Card Session 与兼容边界。公开查询/Parcel 由 P6.3-T02、Registry/Observer 由 P6.4-T01 接续，原来源和映射失效由 P2.1-T02 核对。",
       "status": "T1_T2_READY",
       "existing_tests": [
@@ -11123,12 +11123,16 @@
         "ShutdownExtra.StateQueriesPreserveCallerOutputOnUnavailableSlot",
         "RealStateQueries.RawUnknownWithPhysicalCard",
         "SimAdvancedTest.RawLockChangesAndRepeatedObservations",
-        "SimAdvancedTest.RawCardTypeSwitchKeepsIndependentStateSnapshot"
+        "SimAdvancedTest.RawCardTypeSwitchKeepsIndependentStateSnapshot",
+        "SimAdvancedTest.PhysicalCardStateProjection",
+        "MigrationP21T01.PhysicalCardStateProjection"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-LEGACY-PHYSICAL-CARD-STATE"
+      ],
       "suggested_target_case": "MigrationP21T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_1_t01_test.cpp",
-      "test_status": "HOST_LEGACY_12_DISTINCT_PASS; HOST_TARGET_3_DISTINCT_PASS; BOTH_NOT_RUN; PRODUCT_BLOCKED; EXISTING_TEST_INTEGRITY_FAIL",
+      "test_status": "HOST_LEGACY_13_DISTINCT_PASS; HOST_TARGET_4_DISTINCT_PASS; PHYSICAL_PROJECTION_BOTH_ORACLE_MATCH; PUBLIC_FACADE_AND_PRODUCT_BLOCKED",
       "product_gate": "真实 eSIM 能力、ATR、RIL 回包版本、公开 Parcel 和 Registry/Observer；个性化 raw 进入日志表的行为与适配裁决。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -11164,11 +11168,12 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"AF2UnlockPin.PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady\"",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend both --target sim_test_host sim_test_target_host --filter SIM-LEGACY-PHYSICAL-CARD-STATE",
         "target": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2UnlockPin.PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2UnlockPin.ReplacedApplicationKeepsItsOwnLockedState\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2UnlockPin.ReplacedApplicationKeepsItsOwnLockedState\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter MigrationP21T01.PhysicalCardStateProjection --full-evidence"
         ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimTest.LIFE_001\" --full-evidence",
@@ -11182,10 +11187,13 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"ShutdownExtra.StateQueriesPreserveCallerOutputOnUnavailableSlot\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealStateQueries.RawUnknownWithPhysicalCard\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.RawLockChangesAndRepeatedObservations\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.RawCardTypeSwitchKeepsIndependentStateSnapshot\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.RawCardTypeSwitchKeepsIndependentStateSnapshot\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter SimAdvancedTest.PhysicalCardStateProjection --full-evidence"
         ],
-        "both": [],
-        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_test_host --filter \"SimAdvancedTest.RawLockChangesAndRepeatedObservations\" --breakpoint \"OHOS::Telephony::SimStateHandle::ProcessIccCardState\"",
+        "both": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --target sim_test_host sim_test_target_host --filter SIM-LEGACY-PHYSICAL-CARD-STATE --compare-with-oracle --full-evidence"
+        ],
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --target sim_test_target_host --filter MigrationP21T01.PhysicalCardStateProjection --breakpoint OHOS::Telephony::MultiSim::SessionRegistry::ObservePhysicalCard",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
@@ -11272,11 +11280,11 @@
           "symbol": "LegacyCompletion::PublishPinStateChange"
         }
       ],
-      "claim_notes": "本轮第一优先。物理 UNKNOWN、哨兵、同公开态 PIN/PUK 和同 raw 卡型已有 Legacy 入口，Target 仅有原 Session 窄锁态。补公开输出与同输入 Oracle；eSIM/ATR、个性化 raw 和原生 IPC/Registry 另验。 优先修复现有状态用例的公开头文件完整性缺口，保持原断言。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#security)",
+      "claim_notes": "物理 Card 投影及输出意图的 Both/Oracle 已验证。剩余 P2.1-T02 的可信观察接线、P6.3-T02 的公开 API/Parcel、P6.4-T01 的通知交付及产品矩阵依然开放。T4 待独立审查。 [本轮证据](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/README.md)",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
-        "T3": "AWAIT_QUERY_NOTIFICATION_AND_PRODUCT_PROOF",
+        "T3": "CARD_OWNER_IMPLEMENTED; AWAIT_AUTHORIZED_INGRESS_AND_PUBLIC_FACADE",
         "T4": "NOT_RUN"
       },
       "test_observations": {
@@ -11898,6 +11906,16 @@
         "both_oracle": "NOT_RUN",
         "product_evidence": "BLOCKED",
         "summary": "Host 的物理 UNKNOWN、输出哨兵、锁因/类型与 Target 原会话测试按实际结果可重跑。eSIM 配对、原生 Parcel 与个性化锁接纳仍待产品或裁决。"
+      },
+      "physical_host_evidence": {
+        "production_commit": "7c8c840c2068157b6e20538096af38e9daa6d798",
+        "report": "../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/README.md",
+        "legacy_sample": "SimAdvancedTest.PhysicalCardStateProjection",
+        "target_sample": "MigrationP21T01.PhysicalCardStateProjection",
+        "scenario": "SIM-LEGACY-PHYSICAL-CARD-STATE",
+        "oracle": "MATCH",
+        "scope": "Card 投影与生产输出意图，Legacy StateManager/Handle 对照 Target SessionRegistry；公开 Wrapper 及产品通知交付 BLOCKED。",
+        "product_evidence": "BLOCKED"
       }
     },
     "P2.1-T02": {
@@ -12134,7 +12152,7 @@
       "existing_both": [],
       "suggested_target_case": null,
       "suggested_test_file": null,
-      "test_status": "HOST_D1_D5_PASS; TWO_SLOT_CROSS_MODULE_NOT_RUN; BOTH_NOT_RUN; PRODUCT_BLOCKED; EXISTING_TEST_INTEGRITY_FAIL",
+      "test_status": "HOST_D1_D5_PASS; TWO_SLOT_CROSS_MODULE_NOT_RUN; BOTH_NOT_RUN; PRODUCT_BLOCKED; SHARED_TEST_INTEGRITY_PASS",
       "product_gate": "真实卡态/映射协议的来源、发起关联与重查；实际公开状态、Registry/Observer、后置失败、产品卡型及参数。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -12308,7 +12326,7 @@
           "symbol": "ResourceRadioRuntime::ReadPrimaryRadioObservation"
         }
       ],
-      "claim_notes": "D1～D5 均已注册。与 P6.4-T01 并行复用现有 Fixture，合成双槽同轨及 D3+D4 同次 Rx/清理；D2D-01/02 保留分端观察。该组合是 P1.2 的失效契约输入。 优先修复现有状态用例的公开头文件完整性缺口，保持原断言。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#combination)",
+      "claim_notes": "D1～D5 均已注册。与 P6.4-T01 并行复用现有 Fixture，合成双槽同轨及 D3+D4 同次 Rx/清理；D2D-01/02 保留分端观察。该组合是 P1.2 的失效契约输入。 共享状态测试头文件边界已修复，D3/D5 原断言继续复用。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#combination)",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",

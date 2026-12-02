@@ -123,7 +123,7 @@ flowchart LR
 | 批次 | 当前进度与领取条件 |
 | --- | --- |
 | 2E · 账户 | P1.3 已有 CD-01/CD-02、常规双端 Oracle 和原票隔离。P1.2 与 P1.4 分别复用发现/Reload、号码回退/CD-03 样板。可先做窄取证，实施分别等 P1.2 的查询及失效契约、P1.3 的 P1.1-T02、P1.4 的 P2.6-T02。 |
-| 2F · 卡态与安全 | **优先 P2.1-T01**。Legacy 物理卡态和 Target 原 Session 各有定向 Host，先修既有状态测试的头文件完整性失败，再接续公开状态、锁因、卡型及返回/out 的同输入 Oracle。P2.3 可并行做 Legacy T1，实施等 P2.1-T01 和 P2.2-T01。 |
+| 2F · 卡态与安全 | P2.1-T01 已通过物理 Card 投影 Both/Oracle。后续接续可信观察、公开返回/out 和产品通知，T4 待独立审查。P2.3 可继续 Legacy T1，实施仍等 P2.1-T01 的适用契约及 P2.2-T01。 [专项证据](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/README.md) |
 | 2G · 双槽与产品门禁 | D1～D5 和回调/资源的 Host 单项可复用。P2.1-T02 与 P6.4-T01 并行准备，合成一条双槽时轨，核对六类通知的次数、载荷、顺序和快照。P2.2-T01/T02 可分别取物理域与真实结束凭据。 |
 
 P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立补解码 Oracle。共享 Session、装配、卡命令、测试源表与 Scenario 由台账指定维护人协调。设备、真实 Provider/通知、原生 SA/IPC、eSIM/vSIM 和产品 ABI/CFI 仍受产品环境门禁。P7.3 汇合产品证据后才办理试切。 [审计矩阵、依赖与验收条件](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md)

@@ -1,5 +1,7 @@
 # SIM 多卡迁移本轮变化报告
 
+P2.1-T01 已修复状态测试完整性失败，物理 Card 投影及输出意图通过同输入 Legacy/Target Oracle。公开接线和产品门禁仍开放，T4 待独立审查。 [专项实现与证据](../../../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/README.md)
+
 最新取证与任务重排见 [批次 2E～2G 状态审计](SIM_Migration_Batch_2E_2G_Status_Audit.md)。下文保留开发入口调整和外部维护路径迁移记录。
 
 2026-12-02，基线 `8df301b0d47055ebc4e2672e4c58b419ca642088`。上一轮的任务完整性检查、P2.4-T01 领取走查、已知证据边界可从[固定报告](https://github.com/zjuluowu/multisim/blob/8df301b0d47055ebc4e2672e4c58b419ca642088/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Change_Report.md)追溯。
