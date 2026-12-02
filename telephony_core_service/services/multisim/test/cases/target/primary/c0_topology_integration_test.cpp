@@ -3974,6 +3974,68 @@ TEST(AF2UnlockPin, ReplacedApplicationKeepsItsOwnLockedState)
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
+TEST(MigrationP21T01, SameRawReplacementPublishesOnlyItsOwnPinCredential)
+{
+    DiscoveryFixture fixture;
+    constexpr RuntimeEpoch epoch {5, 9};
+    constexpr SlotId slot {1};
+    const CardApplicationTarget application {slot, "USIM"};
+    SessionRegistry sessions(epoch);
+    CardObservationRuntime card(fixture.catalog, sessions, fixture.topology, epoch);
+    PinDevice io;
+    PinHost host;
+    LegacyCompletion completion(fixture.completion, nullptr, nullptr, &host);
+    ResourceBarrier resources(epoch);
+    for (const auto &resource : io.InitialResources()) {
+        ASSERT_TRUE(resources.RegisterForInitialCheck(resource));
+        ASSERT_TRUE(resources.AcceptInitialRecoveryEvidence(resource, {epoch, true, true}));
+    }
+    CardCommandTransport transport(card, resources, epoch);
+    PinUnlockRuntime pin(card, transport, io, completion);
+    const auto original = card.ObserveCardApplication(application, 1);
+    ASSERT_TRUE(original);
+    ASSERT_TRUE(sessions.ObservePhysicalCard(slot, 1, PhysicalIccStatus::Pin, PhysicalCardType::Usim, original));
+    pin.Unlock(slot, u"1234", {31});
+    ASSERT_EQ(io.commands.size(), 1u);
+    ASSERT_TRUE(transport.AcceptEvidence(io.Reply(0, PinReplyStatus::Unlocked, 3)));
+    ASSERT_EQ(host.credentials.size(), 1u);
+    EXPECT_EQ(host.credentials[0].session, *original);
+    EXPECT_EQ(card.ReadLockState(*original), CardLockState::NotReady);
+
+    pin.Unlock(slot, u"1234", {32});
+    ASSERT_EQ(io.commands.size(), 2u);
+    const auto late = io.Reply(1, PinReplyStatus::Unlocked, 3);
+    EXPECT_EQ(late.ticket.session, *original);
+    const auto replacement = card.ObserveCardApplication(application, 2);
+    ASSERT_TRUE(replacement);
+    ASSERT_TRUE(sessions.ObservePhysicalCard(slot, 2, PhysicalIccStatus::Pin, PhysicalCardType::Usim, replacement));
+    ASSERT_TRUE(transport.AcceptEvidence(late));
+    ASSERT_EQ(host.results.size(), 2u);
+    EXPECT_EQ(host.results[1].callback, 32u);
+    EXPECT_EQ(host.results[1].status, OHOS::Telephony::TELEPHONY_ERR_RIL_CMD_FAIL);
+    EXPECT_EQ(host.changed, std::vector<SessionRef> {*original});
+    EXPECT_EQ(host.credentials.size(), 1u);
+    EXPECT_EQ(card.ReadLockState(*replacement), CardLockState::Locked);
+
+    pin.Unlock(slot, u"5678", {33});
+    ASSERT_EQ(io.commands.size(), 3u);
+    const auto current = io.Reply(2, PinReplyStatus::Unlocked, 3);
+    EXPECT_EQ(current.ticket.session, *replacement);
+    ASSERT_TRUE(transport.AcceptEvidence(current));
+    ASSERT_EQ(host.results.size(), 3u);
+    EXPECT_EQ(host.results[2].callback, 33u);
+    EXPECT_EQ(host.results[2].status, OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(host.results[2].unlockResult, 0);
+    EXPECT_EQ(card.ReadLockState(*replacement), CardLockState::NotReady);
+    EXPECT_FALSE(transport.AcceptEvidence(current));
+    EXPECT_FALSE(transport.HasPending());
+    EXPECT_EQ(host.changed, (std::vector<SessionRef> {*original, *replacement}));
+    ASSERT_EQ(host.credentials.size(), 2u);
+    EXPECT_EQ(host.credentials[1].session, *replacement);
+    EXPECT_EQ(host.credentials[1].kind, PinCredentialKind::PinEnable);
+    EXPECT_EQ(host.credentials[1].credential, u"5678");
+}
+
 TEST(AF2UnlockPin, PermissionsAndQueueRejectionPrecedeTransport)
 {
     using namespace OHOS::Telephony;

@@ -117,10 +117,10 @@ std::optional<PhysicalCardUpdate> SessionRegistry::ObservePhysicalCard(SlotId sl
             break;
         default: return std::nullopt;
     }
-    const bool stateChanged = prior ? prior->status.raw != raw : raw != PhysicalIccStatus::Unknown;
+    const bool rawChanged = prior ? prior->status.raw != raw : raw != PhysicalIccStatus::Unknown;
     const bool typeChanged = prior ? prior->status.type != type : type != PhysicalCardType::Unknown;
-    if (prior && !stateChanged) {
-        // An unchanged raw observation leaves an intervening PIN/PUK result in place.
+    if (prior && prior->source == source && !rawChanged) {
+        // Preserve an intervening PIN/PUK result only within its source session.
         status.state = prior->status.state;
     }
     const auto internalLock = status.state == PublicCardState::Locked ? CardLockState::Locked :
@@ -128,7 +128,7 @@ std::optional<PhysicalCardUpdate> SessionRegistry::ObservePhysicalCard(SlotId sl
     auto *session = source ? &sessions_.at({source->application.slot, source->application.applicationKey}) : nullptr;
     physicalCards_.insert_or_assign(slot, ObservedSlot {source, sequence, status});
     if (session) { session->lockState = internalLock; }
-    return PhysicalCardUpdate {typeChanged, stateChanged ? std::make_optional(status) : std::nullopt};
+    return PhysicalCardUpdate {typeChanged, rawChanged ? std::make_optional(status) : std::nullopt};
 }
 
 std::optional<PhysicalCardStatus> SessionRegistry::ReadPhysicalCard(SlotId slot) const

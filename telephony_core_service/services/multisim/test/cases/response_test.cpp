@@ -407,7 +407,7 @@ TEST_F(SimAdvancedTest, PhysicalCardStateProjection)
         } else {
             protocol.Change(slot, card);
         }
-    }, [&](int slot) {
+    }, [&](int slot, bool) {
         const auto point = protocol.Checkpoint(slot);
         const auto reread = protocol.Checkpoint(slot);
         ExpectSameSlot(reread, point);
@@ -422,5 +422,34 @@ TEST_F(SimAdvancedTest, PhysicalCardStateProjection)
         };
     });
     RecordProperty("physical_card_state_observation", trace);
+}
+
+TEST_F(SimAdvancedTest, SameRawReplacementKeepsSlotOutputsDeduplicated)
+{
+    StateProtocol protocol(*this);
+    for (const auto reason : {Lock::Pin, Lock::Puk}) {
+        const bool pin = reason == Lock::Pin;
+        const auto newType = pin ? CardKind::Sim : CardKind::Usim;
+        SCOPED_TRACE(pin ? "PIN" : "PUK");
+        protocol.Start(2);
+        protocol.Change(0, {State::Locked, CardKind::Usim, "same-raw-original", reason});
+        const auto result = pin ? protocol.UnlockPin(0, "1234") : protocol.UnlockPuk(0, "1234", "12345678");
+        ASSERT_EQ(result.result, Unlock::Ok);
+        const auto unlocked = protocol.Checkpoint(0);
+        ASSERT_EQ(unlocked.card.state, State::NotReady);
+        protocol.Change(0, {State::Locked, newType, "same-raw-replacement", reason});
+        const auto replacement = protocol.Checkpoint(0);
+        EXPECT_EQ(replacement.acceptedIccStatus,
+            static_cast<int>(pin ? ObservedIccState::Pin : ObservedIccState::Puk));
+        EXPECT_TRUE(replacement.card.present);
+        EXPECT_EQ(replacement.card.state, State::NotReady);
+        EXPECT_EQ(replacement.card.kind, newType);
+        EXPECT_EQ(replacement.registry.size(), unlocked.registry.size());
+        EXPECT_EQ(replacement.stateObserverCalls, unlocked.stateObserverCalls);
+        EXPECT_EQ(replacement.commonEvents, unlocked.commonEvents);
+        EXPECT_EQ(replacement.cardTypeObserverCalls, unlocked.cardTypeObserverCalls + (pin ? 1 : 0));
+        RecordCheckpoint(pin ? "replacement_pin" : "replacement_puk", replacement);
+        protocol.Stop();
+    }
 }
 } // namespace SimGuard

@@ -26,11 +26,14 @@ def migration_inputs(source, repo):
     wp05 = load_manifest('af2_m9_wp05')
     wp02_shared = set(wp02['files']) | set(imsi['files']) | set(wp03['files']) | set(wp05['files']) | {'BUILD.gn'}
     prefix = 'telephony_core_service/services/multisim'
-    next_source = load_manifest('p2_1_t01')
-    for name, expected in next_source['files'].items():
-        if hashlib.sha256((source / name).read_bytes()).hexdigest() != expected:
-            raise ValueError('P2.1-T01 Card status input differs: ' + name)
-    before_card_status = committed_inputs(repo, next_source['baseline'], prefix, sorted(next_source['files']))
+    before_card_status = {}
+    for manifest in ('p2_1_t01_t4_fix', 'p2_1_t01'):
+        revision = load_manifest(manifest)
+        for name, expected in revision['files'].items():
+            contents = before_card_status[name] if name in before_card_status else (source / name).read_bytes()
+            if hashlib.sha256(contents).hexdigest() != expected:
+                raise ValueError(f'{manifest} Card status input differs: {name}')
+        before_card_status.update(committed_inputs(repo, revision['baseline'], prefix, sorted(revision['files'])))
     upstream_sync = load_manifest('upstream_sync_20261202')
     for name, expected in upstream_sync['files'].items():
         if hashlib.sha256((source / name).read_bytes()).hexdigest() != expected:

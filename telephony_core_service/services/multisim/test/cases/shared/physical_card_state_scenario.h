@@ -58,11 +58,9 @@ std::string ExercisePhysicalCardState(Act act, Read read)
         for (int slot : {0, 1}) {
             trace += ",[";
             const char *comma = "";
-            if (observed.at(slot)) {
-                for (int value : read(slot)) {
-                    trace += std::string(comma) + std::to_string(value);
-                    comma = ",";
-                }
+            for (int value : read(slot, observed.at(slot))) {
+                trace += std::string(comma) + std::to_string(value);
+                comma = ",";
             }
             trace += "]";
         }
