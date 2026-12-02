@@ -100,6 +100,12 @@
       "differential": "SUPPORTED"
     },
     {
+      "id": "SIM-LEGACY-PHYSICAL-CARD-STATE",
+      "legacy": {"test": "SimAdvancedTest.PhysicalCardStateProjection", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real StateManager/Handle with controlled RIL and Registry/Observer boundaries."},
+      "target": {"test": "MigrationP21T01.PhysicalCardStateProjection", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real Card projection and SessionRegistry output intents, without product publishing or facade."},
+      "differential": "SUPPORTED"
+    },
+    {
       "id": "TARGET-C0-PLAN-NO-DEVICE",
       "legacy": {
         "test": null,

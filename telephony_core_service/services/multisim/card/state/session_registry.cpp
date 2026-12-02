@@ -82,6 +82,64 @@ void SessionRegistry::WithdrawPublishedIdentity(const SessionRef &session)
     }
 }
 
+std::optional<PhysicalCardUpdate> SessionRegistry::ObservePhysicalCard(SlotId slot, uint64_t sequence,
+    PhysicalIccStatus raw, PhysicalCardType type, const std::optional<SessionRef> &source)
+{
+    if (slot.legacySlotId < 0 || sequence == 0) { return std::nullopt; }
+    if (source) {
+        if (!(source->application.slot == slot) || !StillCurrent(*source)) { return std::nullopt; }
+    } else if (raw != PhysicalIccStatus::Absent || type != PhysicalCardType::Unknown || HasVerifiedSession(slot)) {
+        return std::nullopt;
+    }
+    const auto found = physicalCards_.find(slot);
+    const auto *prior = found == physicalCards_.end() ? nullptr : &found->second;
+    if (prior && (sequence <= prior->sequence ||
+        (prior->source && !(prior->source == source) && StillCurrent(*prior->source)))) {
+        return std::nullopt;
+    }
+    if (type != PhysicalCardType::Unknown && type != PhysicalCardType::Sim &&
+        type != PhysicalCardType::Usim) {
+        return std::nullopt;
+    }
+
+    PhysicalCardStatus status {raw, PublicCardState::Unknown, type, PhysicalLockReason::None};
+    switch (raw) {
+        case PhysicalIccStatus::Unknown: break;
+        case PhysicalIccStatus::Absent: status.state = PublicCardState::Absent; break;
+        case PhysicalIccStatus::Ready: status.state = PublicCardState::Ready; break;
+        case PhysicalIccStatus::Pin:
+            status.state = PublicCardState::Locked;
+            status.reason = PhysicalLockReason::Pin;
+            break;
+        case PhysicalIccStatus::Puk:
+            status.state = PublicCardState::Locked;
+            status.reason = PhysicalLockReason::Puk;
+            break;
+        default: return std::nullopt;
+    }
+    const bool stateChanged = prior ? prior->status.raw != raw : raw != PhysicalIccStatus::Unknown;
+    const bool typeChanged = prior ? prior->status.type != type : type != PhysicalCardType::Unknown;
+    if (prior && !stateChanged) {
+        // An unchanged raw observation leaves an intervening PIN/PUK result in place.
+        status.state = prior->status.state;
+    }
+    const auto internalLock = status.state == PublicCardState::Locked ? CardLockState::Locked :
+        status.state == PublicCardState::NotReady ? CardLockState::NotReady : CardLockState::Unknown;
+    auto *session = source ? &sessions_.at({source->application.slot, source->application.applicationKey}) : nullptr;
+    physicalCards_.insert_or_assign(slot, ObservedSlot {source, sequence, status});
+    if (session) { session->lockState = internalLock; }
+    return PhysicalCardUpdate {typeChanged, stateChanged ? std::make_optional(status) : std::nullopt};
+}
+
+std::optional<PhysicalCardStatus> SessionRegistry::ReadPhysicalCard(SlotId slot) const
+{
+    const auto found = physicalCards_.find(slot);
+    if (found == physicalCards_.end()) { return std::nullopt; }
+    const auto &observed = found->second;
+    if (observed.status.Present() && (!observed.source || !StillCurrent(*observed.source))) { return std::nullopt; }
+    return found->second.status;
+}
+
 bool SessionRegistry::ObservePinLocked(const SessionRef &session)
 {
     if (!StillCurrent(session)) { return false; }
@@ -95,6 +153,11 @@ std::optional<bool> SessionRegistry::AcceptPinUnlock(const SessionRef &session)
     auto &state = sessions_.at({session.application.slot, session.application.applicationKey}).lockState;
     if (state != CardLockState::Locked) { return false; }
     state = CardLockState::NotReady;
+    const auto physical = physicalCards_.find(session.application.slot);
+    if (physical != physicalCards_.end() && physical->second.source == session &&
+        physical->second.status.state == PublicCardState::Locked) {
+        physical->second.status.state = PublicCardState::NotReady;
+    }
     return true;
 }
 

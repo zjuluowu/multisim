@@ -1,0 +1,7 @@
+{
+  "baseline": "e1ba02f753565b5e6771027d6cbcdf91a5e788ad",
+  "files": {
+    "card/state/session_registry.cpp": "c6e45e7331807a1edbf20ef04c34c9a7fe49f18058955153bb4cbdebac354cd0",
+    "card/state/session_registry.h": "7bf02462be2f26172125e8bcd398381d6a29ece5c1aa639cedcf7ed3f5fffb99"
+  }
+}

@@ -17,10 +17,13 @@ DATA_CONTRACT = json.loads((TEST / 'cases/data/default_data_contract.json').read
 SHOW_NUMBER_CONTRACT = json.loads((TEST / 'cases/data/show_number_contract.json').read_text())
 IMS_PREFERENCE_CONTRACT = json.loads((TEST / 'cases/data/ims_preference_contract.json').read_text())
 REAL_SIM_COUNT_CONTRACT = json.loads((TEST / 'cases/data/real_sim_count_contract.json').read_text())
+PHYSICAL_CARD_STATE_CONTRACT = json.loads((TEST / 'cases/data/physical_card_state_contract.json').read_text())
 METADATA_CONTRACT = json.loads((TEST / 'cases/data/account_metadata_contract.json').read_text())
 CALL_MESSAGE_CONTRACTS = json.loads((TEST / 'cases/data/default_voice_sms_contract.json').read_text())['scenarios']
 
 def load_oracle(scenario):
+    if scenario == PHYSICAL_CARD_STATE_CONTRACT['id']:
+        return PHYSICAL_CARD_STATE_CONTRACT['expect']
     if scenario == REAL_SIM_COUNT_CONTRACT['id']:
         return REAL_SIM_COUNT_CONTRACT['expect']
     if scenario == SHOW_NUMBER_CONTRACT['id']:
@@ -86,7 +89,9 @@ def normalized(case):
         return {}
     scenario = case.get('scenario')
     observation = None
-    if scenario == REAL_SIM_COUNT_CONTRACT['id']:
+    if scenario == PHYSICAL_CARD_STATE_CONTRACT['id']:
+        observation = 'physical_card_state_observation'
+    elif scenario == REAL_SIM_COUNT_CONTRACT['id']:
         observation = 'real_sim_count_observation'
     elif scenario == SHOW_NUMBER_CONTRACT['id']:
         observation = 'show_number_observation'

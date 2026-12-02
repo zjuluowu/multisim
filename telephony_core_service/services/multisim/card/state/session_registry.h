@@ -27,6 +27,29 @@
 namespace OHOS::Telephony::MultiSim {
 enum class CardLockState { Unknown, Locked, NotReady };
 
+// Physical SIM observations. UNKNOWN describes the device result and can still
+// mean a card is present. Pending (no accepted observation) is represented separately.
+enum class PhysicalIccStatus { Unknown = -1, Absent = 0, Ready = 1, Pin = 2, Puk = 3 };
+enum class PhysicalCardType { Unknown, Sim, Usim };
+enum class PublicCardState { Unknown, Absent, Locked, NotReady, Ready };
+enum class PhysicalLockReason { None, Pin, Puk };
+
+struct PhysicalCardStatus {
+    PhysicalIccStatus raw;
+    PublicCardState state;
+    PhysicalCardType type;
+    PhysicalLockReason reason;
+
+    bool Present() const { return raw != PhysicalIccStatus::Absent; }
+};
+
+struct PhysicalCardUpdate {
+    bool typeChanged;
+    // Payload for the state output when raw ICC changes. Type-only and duplicate
+    // observations have no state output.
+    std::optional<PhysicalCardStatus> stateChanged;
+};
+
 enum class TransitionCause { OrdinaryActivation, ProfileSwitch, RadioSwitch, VerifiedRouteChange };
 struct ExpectedTransition {
     StepRef step;
@@ -60,6 +83,12 @@ public:
     bool MayPublishVerifiedSession(const SessionRef &session) const; // 替换前预检，旧观察不得先撤销当前会话。
     bool PublishApplicationSession(const SessionRef &session);
     bool IdentityPublished(const SessionRef &session) const;
+    // Called in the existing serialized Card observation domain. The source
+    // supplies a slot-local monotonic observation sequence assigned at request.
+    // A verified empty slot can be observed before any application exists.
+    std::optional<PhysicalCardUpdate> ObservePhysicalCard(SlotId slot, uint64_t sequence,
+        PhysicalIccStatus raw, PhysicalCardType type, const std::optional<SessionRef> &source);
+    std::optional<PhysicalCardStatus> ReadPhysicalCard(SlotId slot) const;
     bool ObservePinLocked(const SessionRef &session);
     std::optional<bool> AcceptPinUnlock(const SessionRef &session);
     std::optional<CardLockState> ReadLockState(const SessionRef &session) const;
@@ -88,6 +117,12 @@ private:
     };
     bool PublishSession(const SessionRef &session, bool identityPublished);
     std::map<ApplicationKey, SessionEntry> sessions_;
+    struct ObservedSlot {
+        std::optional<SessionRef> source;
+        uint64_t sequence;
+        PhysicalCardStatus status;
+    };
+    std::map<SlotId, ObservedSlot> physicalCards_;
     std::map<ApplicationKey, uint64_t> generations_; // 撤销也保留代次，不复活旧EF。
     std::vector<ExpectedTransition> expected_;
     // EndExpectedWait只结束本次等待；Unknown继续保留必要原关联交R核对，

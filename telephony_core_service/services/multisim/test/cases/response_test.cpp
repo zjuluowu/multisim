@@ -1,7 +1,6 @@
 #include "sim_protocol_test.h"
-#include "core_service_errors.h"
-#include "sim_state_type.h"
 #include "shared/unlock_pin_scenario.h"
+#include "shared/physical_card_state_scenario.h"
 namespace SimGuard {
 using SimAdvancedTest=SimTest; // Historical suite label, not a Framework Fixture.
 
@@ -83,8 +82,6 @@ TEST_F(SimAdvancedTest, DEFECT_001_StaleReadyAfterRemoval)
 }
 
 namespace {
-using OHOS::Telephony::IccSimStatus;
-
 void ExpectSameSlot(const StateCheckpoint &actual, const StateCheckpoint &expected)
 {
     EXPECT_EQ(actual.card.present, expected.card.present);
@@ -140,12 +137,12 @@ TEST_F(SimAdvancedTest, MappingAbsentDoesNotAdvanceDeviceStatusWatermark)
         ASSERT_EQ(protocol.Pending(), 1u);
         const auto held = protocol.Checkpoint(1);
         ASSERT_GT(held.lastStatusRequest, ready.lastStatusRequest);
-        ASSERT_EQ(protocol.NotifyMapping(1), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+        ASSERT_EQ(protocol.NotifyMapping(1), 0);
         const auto software = protocol.Checkpoint(1);
         ASSERT_EQ(software.card.state, State::Absent);
         EXPECT_EQ(software.card.kind, CardKind::Unknown);
         EXPECT_TRUE(software.card.iccid.empty());
-        EXPECT_EQ(software.acceptedIccStatus, static_cast<int>(IccSimStatus::ICC_CARD_ABSENT));
+        EXPECT_EQ(software.acceptedIccStatus, static_cast<int>(ObservedIccState::Absent));
         EXPECT_EQ(software.lastStatusRequest, held.lastStatusRequest);
         EXPECT_EQ(software.registry.size(), ready.registry.size() + 1);
         EXPECT_EQ(software.stateObserverCalls, ready.stateObserverCalls + 1);
@@ -174,7 +171,7 @@ TEST_F(SimAdvancedTest, MappingAbsentDoesNotAdvanceDeviceStatusWatermark)
             EXPECT_EQ(after.card.state, State::Ready);
             EXPECT_EQ(after.card.kind, CardKind::Usim);
             EXPECT_EQ(after.card.iccid, ready.card.iccid);
-            EXPECT_EQ(after.acceptedIccStatus, static_cast<int>(IccSimStatus::ICC_CONTENT_READY));
+            EXPECT_EQ(after.acceptedIccStatus, static_cast<int>(ObservedIccState::Ready));
             EXPECT_EQ(after.registry.size(), software.registry.size() + 1);
             EXPECT_EQ(after.stateObserverCalls, software.stateObserverCalls + 1);
             EXPECT_EQ(after.commonEvents, software.commonEvents + 1);
@@ -220,7 +217,7 @@ TEST_F(SimAdvancedTest, UnknownFilteredAndRepeatedAbsentKeepSeparateEffects)
     protocol.Notify(1);
     protocol.Complete();
     const auto absent = protocol.Checkpoint(1);
-    EXPECT_EQ(absent.acceptedIccStatus, static_cast<int>(IccSimStatus::ICC_CARD_ABSENT));
+    EXPECT_EQ(absent.acceptedIccStatus, static_cast<int>(ObservedIccState::Absent));
     EXPECT_FALSE(absent.card.present);
     EXPECT_EQ(absent.card.state, State::Absent);
     EXPECT_TRUE(absent.card.iccid.empty());
@@ -255,7 +252,7 @@ TEST_F(SimAdvancedTest, UnknownFilteredAndRepeatedAbsentKeepSeparateEffects)
     protocol.Change(1, {State::Unknown, CardKind::Usim, "filter-current"});
     const auto unknown = protocol.Checkpoint(1);
     EXPECT_TRUE(unknown.card.present);
-    EXPECT_EQ(unknown.acceptedIccStatus, static_cast<int>(IccSimStatus::ICC_CONTENT_UNKNOWN));
+    EXPECT_EQ(unknown.acceptedIccStatus, static_cast<int>(ObservedIccState::Unknown));
     EXPECT_FALSE(unknown.modemReady);
     ExpectLatestRegistry(unknown, State::Unknown, CardKind::Usim);
 
@@ -263,7 +260,7 @@ TEST_F(SimAdvancedTest, UnknownFilteredAndRepeatedAbsentKeepSeparateEffects)
     const auto beforeUnavailable = protocol.Checkpoint(1);
     protocol.RadioUnavailable(1);
     const auto unavailable = protocol.Checkpoint(1);
-    EXPECT_EQ(unavailable.acceptedIccStatus, static_cast<int>(IccSimStatus::ICC_CONTENT_UNKNOWN));
+    EXPECT_EQ(unavailable.acceptedIccStatus, static_cast<int>(ObservedIccState::Unknown));
     EXPECT_TRUE(unavailable.card.iccid.empty());
     EXPECT_FALSE(unavailable.modemReady);
     EXPECT_EQ(unavailable.lastStatusRequest, beforeUnavailable.lastStatusRequest);
@@ -298,12 +295,12 @@ TEST_F(SimAdvancedTest, RawLockChangesAndRepeatedObservations)
     protocol.Change(1, {State::Locked, CardKind::Usim, "lock-current", Lock::Pin});
     const auto pin = protocol.Checkpoint(1);
     const auto neighbor = protocol.Checkpoint(0);
-    EXPECT_EQ(pin.acceptedIccStatus, static_cast<int>(IccSimStatus::ICC_CONTENT_PIN));
+    EXPECT_EQ(pin.acceptedIccStatus, static_cast<int>(ObservedIccState::Pin));
     ExpectLatestRegistry(pin, State::Locked, CardKind::Usim, Lock::Pin);
     protocol.Change(1, {State::Locked, CardKind::Usim, "lock-current", Lock::Puk});
     const auto puk = protocol.Checkpoint(1);
     EXPECT_EQ(puk.card.state, State::Locked);
-    EXPECT_EQ(puk.acceptedIccStatus, static_cast<int>(IccSimStatus::ICC_CONTENT_PUK));
+    EXPECT_EQ(puk.acceptedIccStatus, static_cast<int>(ObservedIccState::Puk));
     EXPECT_EQ(puk.registry.size(), pin.registry.size() + 1);
     EXPECT_EQ(puk.stateObserverCalls, pin.stateObserverCalls + 1);
     ExpectLatestRegistry(puk, State::Locked, CardKind::Usim, Lock::Puk);
@@ -312,7 +309,7 @@ TEST_F(SimAdvancedTest, RawLockChangesAndRepeatedObservations)
     ExpectSameSlot(protocol.Checkpoint(1), puk);
     protocol.Change(1, {State::Ready, CardKind::Usim, "lock-current"});
     const auto ready = protocol.Checkpoint(1);
-    EXPECT_EQ(ready.acceptedIccStatus, static_cast<int>(IccSimStatus::ICC_CONTENT_READY));
+    EXPECT_EQ(ready.acceptedIccStatus, static_cast<int>(ObservedIccState::Ready));
     ExpectLatestRegistry(ready, State::Ready, CardKind::Usim);
     ExpectSameSlot(protocol.Checkpoint(0), neighbor);
     RecordCheckpoint("pin", pin);
@@ -353,3 +350,77 @@ TEST_F(SimAdvancedTest, RawCardTypeSwitchKeepsIndependentStateSnapshot)
     RecordCheckpoint("new_device_observation", enumerated);
 }
 }
+
+namespace SimGuard {
+TEST_F(SimAdvancedTest, PhysicalCardStateProjection)
+{
+    StateProtocol protocol(*this);
+    protocol.Start(2);
+    for (int slot : {0, 1}) {
+        const auto initial = protocol.Checkpoint(slot);
+        EXPECT_FALSE(initial.card.present);
+        EXPECT_EQ(initial.card.state, State::Unknown);
+        EXPECT_EQ(initial.acceptedIccStatus, static_cast<int>(ObservedIccState::Unknown));
+        EXPECT_EQ(initial.card.kind, CardKind::Unknown);
+        EXPECT_TRUE(initial.registry.empty());
+    }
+    bool replaced = false;
+    const auto trace = ExercisePhysicalCardState([&](const CardStatusInput &input) {
+        SCOPED_TRACE(input.name);
+        const int slot = input.slot;
+        using A = CardStatusAction;
+        switch (input.action) {
+            case A::UnlockPin:
+                EXPECT_EQ(protocol.UnlockPin(slot, "1234").result, Unlock::Ok);
+                return;
+            case A::UnlockPuk:
+                EXPECT_EQ(protocol.UnlockPuk(slot, "1234", "12345678").result, Unlock::Ok);
+                return;
+            case A::HoldReady:
+                protocol.Notify(slot);
+                protocol.Settle();
+                ASSERT_GT(protocol.Pending(), 0u);
+                return;
+            case A::ReleaseReady:
+                ASSERT_GT(protocol.RespondAll(), 0u);
+                protocol.Complete();
+                return;
+            case A::Observe:
+            case A::Replace:
+                break;
+        }
+        constexpr State states[] {State::Unknown, State::Absent, State::Ready, State::Locked, State::Locked};
+        constexpr Lock reasons[] {Lock::None, Lock::None, Lock::None, Lock::Pin, Lock::Puk};
+        constexpr CardKind types[] {CardKind::Unknown, CardKind::Sim, CardKind::Usim};
+        const auto raw = static_cast<int>(input.raw);
+        replaced |= input.action == A::Replace;
+        const char *identity = input.raw == PhysicalInput::Absent ? "" :
+            (slot == 1 ? "card-peer" : (replaced ? "card-new" : "card-original"));
+        const DeviceCard card {states[raw], types[static_cast<int>(input.type)], identity, reasons[raw]};
+        if (input.action == A::Replace) {
+            protocol.DeviceChange(slot, card);
+            protocol.Settle();
+            ASSERT_GT(protocol.RespondMatching([slot](int replySlot, const DeviceCard &reply) {
+                return replySlot == slot && reply.iccid == "card-new";
+            }), 0u);
+            protocol.Settle();
+        } else {
+            protocol.Change(slot, card);
+        }
+    }, [&](int slot) {
+        const auto point = protocol.Checkpoint(slot);
+        const auto reread = protocol.Checkpoint(slot);
+        ExpectSameSlot(reread, point);
+        EXPECT_EQ(reread.commonEvents, point.commonEvents);
+        EXPECT_EQ(point.stateObserverCalls, point.registry.size());
+        const auto last = point.registry.empty() ? nullptr : &point.registry.back();
+        return CardStatusRow {
+            point.card.present, static_cast<int>(point.card.state), point.acceptedIccStatus,
+            static_cast<int>(point.card.kind), static_cast<int>(point.registry.size()),
+            last ? static_cast<int>(last->state) : -1, last ? static_cast<int>(last->kind) : -1,
+            last ? static_cast<int>(last->reason) : -1, static_cast<int>(point.cardTypeObserverCalls),
+        };
+    });
+    RecordProperty("physical_card_state_observation", trace);
+}
+} // namespace SimGuard

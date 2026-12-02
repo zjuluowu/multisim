@@ -53,6 +53,8 @@ class PrimaryProtocol
 };
 
 // Exact card-wire control. No Fake, Host type or scheduler escapes this API.
+enum class ObservedIccState { Unknown = -1, Absent = 0, Ready = 1, Pin = 2, Puk = 3 };
+
 struct StateCheckpoint {
     CardObservation card;
     int acceptedIccStatus;
