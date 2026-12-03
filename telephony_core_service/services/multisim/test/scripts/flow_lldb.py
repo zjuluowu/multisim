@@ -25,14 +25,13 @@ def emit(path, row):
 
 
 def provenance(debugger, command, result, _):
-    """Print the loaded program, its SHA256 and the inferior's current exit status."""
+    """Print the loaded ELF identity in the Debug Console."""
     target = debugger.GetSelectedTarget()
     binary = Path(str(target.GetExecutable()))
     result.PutCString(json.dumps({
         'test_id': command.strip(),
         'binary': str(binary),
         'binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest(),
-        'inferior_exit_status': target.GetProcess().GetExitStatus(),
     }))
 
 

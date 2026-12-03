@@ -4,6 +4,9 @@
 后端、Both/Oracle 和调试入口。完整使用方法见
 [测试工程开发指导](../../../docs/SIM_Test_Engineering_Developer_Guide.md)，
 CLI/GUI 与 LLDB 操作见 [Host 使用说明](docs/Host_Usage.md)。
+用 [Target 流程索引](docs/Test_Flow_Traceability.md)按 GoogleTest ID 查询生产入口、
+替身和断点。查看[命名规范](docs/Test_Naming_Convention.md)和
+[测试工程审计](docs/Test_Engineering_Audit.md)了解各测试层级和覆盖边界。
 
 ## 五条基本命令
 
@@ -119,12 +122,9 @@ python3 -B "$TEST/scripts/test.py" all --backend legacy --ci
 
 Testing 面板首次准备使用 `test.py editor`（VS Code 任务 `Prepare Testing Panel`）；源码定位及断点操作见[Host 使用说明](docs/Host_Usage.md#testing-面板源码定位和断点)。
 
-CLI `debug` 是自动化 LLDB 断点验证；VS Code Testing 面板的 Debug Test 是
-交互式单步调试。原始自动化采集仍登记 `GUI_NOT_RUN`。后续指定 Legacy C0
-场景 `RealSimPrimary.C0CoreToRealManagerAndController` 的 Windows Testing
-面板 Debug Test 已由架构负责人人工确认 `GUI_MANUAL_VALIDATION = PASS`，
-来源为 `ARCHITECTURE_OWNER_MANUAL_CONFIRMATION`。该确认不覆盖其他
-Legacy/Target GUI、产品设备或 HIL，不能由 CLI 成功或单场景确认扩大结论。
+CLI `debug` 默认批量验证断点，可用 `--interactive` 进入 LLDB。VS Code 的
+**SIM Target (step-through)** 按同一份用例索引加载生产断点。已执行的 CLI/GUI
+验收及边界见[专项质量报告](docs/evidence/test_engineering/README.md)。
 
 ## 在独立工作区开发
 
@@ -149,9 +149,8 @@ python3 -B "$TEST/scripts/run_architecture.py" --with-gn --migration --output /t
 
 VS Code Remote WSL 的人工验证顺序为打开当前 worktree，执行 Prepare Testing Panel，
 用 `@doc` 定位测试，分别 Run 与 Debug 并确认生产断点命中。增加或修改用例后运行相应
-增量任务，刷新 Testing 面板，核对新用例源码位置。自动化枚举和 LLDB 已实测；
-GUI 人工验收目前只确认上述指定 Legacy C0 Debug Test，其他 GUI 场景仍分别
-保持各自状态，不因该确认而改写。
+增量任务，刷新 Testing 面板，核对新用例源码位置。Legacy C0 的人工确认和
+Target Primary 的 GUI 实测记录见[Host 使用说明](docs/Host_Usage.md)。
 
 Legacy 的全业务 Host 调试使用 Verify ELF 携带的 DWARF。独立工作区实测无 LTO 的 Legacy
 全闭包会保留部分只在真实产品中定义的符号，如 Parcel、OS Account、TelProfileUtil 和 Registry。

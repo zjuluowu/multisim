@@ -472,7 +472,7 @@ SendDefaultCellularDataBroadCast
 ```cpp
 TEST(TargetPrimary, C0AssignmentServiceAlreadyPrimary)
 {
-    Fixture f;
+    PrimaryAssignmentTestFixture f;
 
     SimGuard::ExerciseC0Selection(
         [&](int target) {
@@ -525,7 +525,7 @@ TEST(TargetPrimary, C0AssignmentServiceAlreadyPrimary)
 
 这里需要理解：
 
-- `Fixture` 提供受控的外部事实和效果记录。
+- `PrimaryAssignmentTestFixture` 提供受控的外部事实和效果记录。
 - `AssignmentService` 执行真实 Target 业务逻辑。
 - `AssignmentAggregate` 管理角色状态。
 - `PlanPrimarySwitch` 负责 C0 路径决策。
@@ -550,7 +550,7 @@ TEST(TargetPrimary, C0AssignmentServiceAlreadyPrimary)
 ```cpp
 TEST(AF2Primary, LiveDualSimSetPrimaryThroughLegacyEntry)
 {
-    PrimaryFixture f;
+    LivePrimaryTestFixture f;
 
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
 
@@ -815,6 +815,41 @@ Legacy 和 Target 分别传入自己的执行接口和检查接口。
 
 但要注意：Target 专项测试不能直接替代普通业务用例，也不能为了测试方便而改变生产对象的职责边界。
 
+### 测试命名、入口和流程登记
+
+按[命名规范](../services/multisim/test/docs/Test_Naming_Convention.md)编写新 Target
+代码。比如 `TopologyDiscoveryTestFixture` 负责装配，`FakeDiscoveryAccountStore` 用
+内存行和可控回执实现 `AccountStore`，`RecordingAssignmentOutputPort` 记录发布请求。
+同一个测试里，`TopologyService`、`BindingIndex` 和 `AssignmentService` 都是生产类型。
+保留现有 GoogleTest ID，因为脚本、Oracle 和历史证据以这些 ID 选择用例。
+
+依据要检查的效果选择入口。对于回执处置，直接执行
+`TopologyService::DiscoverAccount` 并检查写次数、接纳状态及 Binding。
+需要检查卡会话如何触发账户发现时，使用 `CreateCoreSimModule` 装配后调用
+`SimModule::ObserveVerifiedCard`，验证两种 Account 视图、Binding 和角色回执。
+从[同一追溯索引](../services/multisim/test/docs/Test_Flow_Traceability.md)
+查找 `TargetTopologyIntegration.T1ConfirmedNotAppliedDoesNotCreateBinding` 与
+`AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding` 对照两例。
+
+在每个新增 Target 用例的 `TEST`、`TEST_F` 或 `TEST_P` 前复制一段
+`SIM_TEST_FLOW_BEGIN` 至 `SIM_TEST_FLOW_END`。填入真实前置条件、完整用例 ID、
+入口类别、定义路径、实际生产调用、替身及端口、业务断言和覆盖边界。首个
+`breakpoints` 项使用 `生产文件#类型::方法` 对应入口，其他确定会进入的生产函数按
+执行顺序追加。参数化用例按声明登记，ELF 校验会匹配所有实例。测试基础设施
+将入口、路径、调用链、断点填为 `N/A`。
+
+```sh
+TEST=telephony_core_service/services/multisim/test
+python3 -B "$TEST/scripts/check_test_naming.py"
+python3 -B "$TEST/scripts/test_flow_catalog.py"
+python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build/sim_test_target_host
+```
+
+评审时先对照需求与输入，再沿首个断点检查真实入口和分支。把测试替身提供的
+状态与生产最终状态分别核对。正常返回值应与业务状态、通知和副作用一起检查。
+失败路径应检查拒绝发生的位置以及目标和邻槽的最终状态。若用例直接调用 Service，
+再问需求是否涉及装配、跨模块调用或产品入口。这些边界各需对应的运行证据。
+
 ## 5.5 需要精确控制协议过程时
 
 例如 Primary B/C1 测试需要验证：
@@ -974,7 +1009,7 @@ python3 -B "$TEST/scripts/test.py" run \
 
 该用例进入正式 Target SimModule 对象图。
 
-它使用自己的 `PrimaryFixture` 完成双卡发现和账户绑定，不依赖 Legacy 初始化模型。
+它使用自己的 `LivePrimaryTestFixture` 完成双卡发现和账户绑定，不依赖 Legacy 初始化模型。
 
 ## 6.6 运行 Both 差分用例
 
@@ -1201,23 +1236,22 @@ python3 -B "$TEST/scripts/test.py" debug \
 
 ### Target
 
-```bash
-python3 -B "$TEST/scripts/test.py" debug \
-    --backend target \
-    --debug-build \
-    --filter AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry \
-    --out /tmp/sim-primary-target-debug \
-    --breakpoint 'OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId'
+```sh
+TEST=telephony_core_service/services/multisim/test
+python3 -B "$TEST/scripts/test.py" debug --backend target \
+  --filter AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry
+python3 -B "$TEST/scripts/test.py" debug --backend target --interactive \
+  --filter TargetTopologyIntegration.T1ConfirmedNotAppliedDoesNotCreateBinding
 ```
 
-Target 的 `--debug-build` 会采用独立的无优化、带调试信息且不使用 LTO 的构建。
+Target 调试自动选择独立 Developer ELF，并按 ID 解析生产断点。默认批处理打印每个
+断点状态，最终报告保留 ELF SHA256、实际源行、调用栈和 GoogleTest XML。
+交互模式进入 LLDB，可执行 `thread backtrace`、`frame variable`、`next` 和
+`continue`，用例运行结束后用 `quit` 写出报告。
 
-Legacy 使用普通 Verify 构建，其 ELF 已保留 DWARF；不要给 Legacy 使用 Target 专用的 `--debug-build`。
-
-需要明确：
-
-- `test.py debug` 是自动化 LLDB 断点验证，会记录首次命中、调用栈并继续执行。
-- VS Code 的 Debug Test 才是日常交互式单步调试方式。
+使用 VS Code 的 **Run and Debug → SIM Target (step-through)** 后输入同一个 ID。
+首停后打开调用堆栈，继续到 AssignmentService，使用 F10 或 F11 观察参数、绑定和请求步。
+完整命令、诊断状态和 GUI 实测见[调试操作](../services/multisim/test/docs/Host_Usage.md#target-按-google-test-id-调试)。
 
 ---
 

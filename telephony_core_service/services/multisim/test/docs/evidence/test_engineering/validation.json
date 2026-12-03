@@ -1,0 +1,628 @@
+{
+  "build": {
+    "report": "build/sim-blzdt2jp/result.json",
+    "status": "PASS",
+    "head": "263b929190294bba47aa0fd0c1866e8a389efa83",
+    "cases": {},
+    "commands": [
+      {
+        "name": "host-build",
+        "status": "PASS",
+        "exit_code": 0
+      }
+    ]
+  },
+  "legacy": {
+    "report": "legacy-repeat/sim-kfg7dcdl/result.json",
+    "status": "PASS",
+    "head": "263b929190294bba47aa0fd0c1866e8a389efa83",
+    "cases": {
+      "PASS": 164
+    },
+    "commands": [
+      {
+        "name": "host-build",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-sim_test_host",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-sim_test_host-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-sim_component_test",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-sim_primary_slot_entry_test",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-sim_g2a_query_test",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-sim_g2a_query_test-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-sim_upstream_query_test",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-sim_upstream_query_test-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-sim_primary_slot_real_test",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-sim_primary_slot_real_test-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-show-number-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-ims-preference-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-account-metadata-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-voice-sms-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-data-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-sim_bootstrap_characterization",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "capability-negative-controls",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "profile-safety",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "integrity",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "architecture",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "technical",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "device-static",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "migration-equivalence",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "mutation",
+        "status": "PASS",
+        "exit_code": 0
+      }
+    ],
+    "admission": {
+      "status": "PASS",
+      "raw_test_status": "PASS",
+      "known_failures": [],
+      "reasons": [],
+      "passed": 164,
+      "failed": 0
+    }
+  },
+  "target": {
+    "report": "target-repeat/sim-se45cw11/result.json",
+    "status": "PASS",
+    "head": "263b929190294bba47aa0fd0c1866e8a389efa83",
+    "cases": {
+      "PASS": 287
+    },
+    "commands": [
+      {
+        "name": "host-build",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "target-sim_test_target_host",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "target-show-number-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "target-ims-preference-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "target-account-metadata-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "target-voice-sms-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "target-data-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "target-sim_test_target_host-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "target-sim_test_target_host-topology-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "target-sim_test_target_host-primary-b-execution",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "integrity",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "architecture",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "technical",
+        "status": "PASS",
+        "exit_code": 0
+      }
+    ]
+  },
+  "oracle": {
+    "report": "both/sim-icqvsy4r/result.json",
+    "status": "PASS",
+    "head": "263b929190294bba47aa0fd0c1866e8a389efa83",
+    "cases": {
+      "PASS": 28
+    },
+    "commands": [
+      {
+        "name": "legacy-sim_test_host",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-sim_primary_slot_entry_test",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-sim_primary_slot_real_test",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "target-sim_test_target_host",
+        "status": "PASS",
+        "exit_code": 0
+      }
+    ],
+    "scenarios": 14,
+    "differences": 0
+  },
+  "asan": {
+    "report": "asan/gtest-15ctye9z/result.json",
+    "status": "PASS",
+    "head": "263b929190294bba47aa0fd0c1866e8a389efa83",
+    "cases": {
+      "PASS": 287
+    },
+    "commands": [],
+    "binary": "/tmp/multisim-engineering-san/asan-build/sim_test_target_host",
+    "binary_sha256": "33f3bbd37d06949022d374ad3849f459fc7a1524783888e757dd8f3ec7c28af8"
+  },
+  "tsan": {
+    "report": "tsan/gtest-axg6c9ue/result.json",
+    "status": "PASS",
+    "head": "263b929190294bba47aa0fd0c1866e8a389efa83",
+    "cases": {
+      "PASS": 287
+    },
+    "commands": [],
+    "binary": "/tmp/multisim-engineering-san/tsan-build/sim_test_target_host",
+    "binary_sha256": "2815b94dc4756e1f011dfd5dd8b3165466e1c412c14b008ef68bd3f782ada656"
+  },
+  "technical": {
+    "report": "technical/sim-buczt3qv/result.json",
+    "status": "PASS",
+    "head": "263b929190294bba47aa0fd0c1866e8a389efa83",
+    "cases": {},
+    "commands": [
+      {
+        "name": "technical",
+        "status": "PASS",
+        "exit_code": 0
+      }
+    ]
+  },
+  "default_debug": {
+    "report": "default-debug/sim-21_ur4te/result.json",
+    "status": "PASS",
+    "head": "263b929190294bba47aa0fd0c1866e8a389efa83",
+    "cases": {},
+    "commands": [
+      {
+        "name": "host-build",
+        "status": "PASS",
+        "exit_code": 0
+      },
+      {
+        "name": "target-sim_test_target_host-debug",
+        "status": "PASS",
+        "exit_code": 0
+      }
+    ]
+  },
+  "debug": [
+    {
+      "report": "debug/sim-b4z9uc_g/target/sim_test_target_host/debug-e8qa0sqj/result.json",
+      "case": "AF2Iccid.RefreshRejectsOldReadAndLeavesNeighbourRunning",
+      "binary": "/home/luowu/.cache/multisim/host/debug/build/sim_test_target_host",
+      "binary_sha256": "5e25c2e880d14325fe78768964b79531584ca0c8e4317d813da2ad72a290f608",
+      "breakpoints": [
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+          "actual_line": 744
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::EfRecordsRuntime::Load",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/card/records/ef_records_runtime.cpp",
+          "actual_line": 113
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::LoadSession::AddMember",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/card/records/load_session.cpp",
+          "actual_line": 27
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::EfRecordsRuntime::AcceptRead",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/card/records/ef_records_runtime.cpp",
+          "actual_line": 183
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::LoadSession::TryConsumeRead",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/card/records/load_session.cpp",
+          "actual_line": 36
+        }
+      ]
+    },
+    {
+      "report": "debug/sim-fm4c2i17/target/sim_test_target_host/debug-wu_xp9d9/result.json",
+      "case": "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding",
+      "binary": "/home/luowu/.cache/multisim/host/debug/build/sim_test_target_host",
+      "binary_sha256": "5e25c2e880d14325fe78768964b79531584ca0c8e4317d813da2ad72a290f608",
+      "breakpoints": [
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+          "actual_line": 752
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::TopologyService::DiscoverAccount",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/account/topology_service.cpp",
+          "actual_line": 102
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::TopologyService::ContinueDiscovery",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/account/topology_service.cpp",
+          "actual_line": 235
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::Test::FakeDiscoveryAccountStore::WriteDiscoveredAccount",
+          "kind": "boundary",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/test/cases/target/account/discovery/topology_test_ports.h",
+          "actual_line": 117
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::UnlockPin",
+          "kind": "boundary",
+          "result": "RESOLVED_NOT_EXECUTED",
+          "actual_source": null,
+          "actual_line": null
+        },
+        {
+          "symbol": "MissingExample::NoSymbol",
+          "kind": "boundary",
+          "result": "SYMBOL_UNRESOLVED",
+          "actual_source": null,
+          "actual_line": null
+        }
+      ]
+    },
+    {
+      "report": "debug/sim-g7thsdgf/target/sim_test_target_host/debug-hy8_kpa6/result.json",
+      "case": "AF2Imsi.ImsiRecordsValueContract",
+      "binary": "/home/luowu/.cache/multisim/host/debug/build/sim_test_target_host",
+      "binary_sha256": "5e25c2e880d14325fe78768964b79531584ca0c8e4317d813da2ad72a290f608",
+      "breakpoints": [
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+          "actual_line": 744
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::EfRecordsRuntime::Load",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/card/records/ef_records_runtime.cpp",
+          "actual_line": 113
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::LoadSession::AddMember",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/card/records/load_session.cpp",
+          "actual_line": 27
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::EfRecordsRuntime::AcceptRead",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/card/records/ef_records_runtime.cpp",
+          "actual_line": 183
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::LoadSession::TryConsumeRead",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/card/records/load_session.cpp",
+          "actual_line": 36
+        }
+      ]
+    },
+    {
+      "report": "debug/sim-lx0opp3a/target/sim_test_target_host/debug-fr1xb2_2/result.json",
+      "case": "TargetTopologyIntegration.T1ConfirmedNotAppliedDoesNotCreateBinding",
+      "binary": "/home/luowu/.cache/multisim/host/debug/build/sim_test_target_host",
+      "binary_sha256": "5e25c2e880d14325fe78768964b79531584ca0c8e4317d813da2ad72a290f608",
+      "breakpoints": [
+        {
+          "symbol": "OHOS::Telephony::MultiSim::TopologyService::DiscoverAccount",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/account/topology_service.cpp",
+          "actual_line": 102
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::TopologyService::ContinueDiscovery",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/account/topology_service.cpp",
+          "actual_line": 235
+        }
+      ]
+    },
+    {
+      "report": "debug/sim-m8gzxpnc/target/sim_test_target_host/debug-9nrkza4k/result.json",
+      "case": "AF2Primary.DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule",
+      "binary": "/home/luowu/.cache/multisim/host/debug/build/sim_test_target_host",
+      "binary_sha256": "5e25c2e880d14325fe78768964b79531584ca0c8e4317d813da2ad72a290f608",
+      "breakpoints": [
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+          "actual_line": 482
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/role_assignment/assignment_service.cpp",
+          "actual_line": 306
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::ResourceRadioRuntime::SwitchPrimaryRadio",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/device/resource/resource_radio_runtime.cpp",
+          "actual_line": 201
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::ResourceRadioRuntime::AcceptDeviceResult",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/device/resource/resource_radio_runtime.cpp",
+          "actual_line": 401
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::AssignmentService::AcceptRadioStep",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/role_assignment/assignment_service.cpp",
+          "actual_line": 1210
+        }
+      ]
+    },
+    {
+      "report": "debug/sim-q_umlfap/target/sim_test_target_host/debug-tl6b4mov/result.json",
+      "case": "AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry",
+      "binary": "/home/luowu/.cache/multisim/host/debug/build/sim_test_target_host",
+      "binary_sha256": "5e25c2e880d14325fe78768964b79531584ca0c8e4317d813da2ad72a290f608",
+      "breakpoints": [
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+          "actual_line": 482
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::LegacySimFacade::SetPrimarySlotId",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/infrastructure/compatibility/api/legacy_primary_entry.cpp",
+          "actual_line": 14
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::TopologyService::ReadPrimaryTarget",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/account/topology_service.cpp",
+          "actual_line": 51
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/role_assignment/assignment_service.cpp",
+          "actual_line": 306
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::AssignmentService::RunTrackedPrimaryParameters",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/role_assignment/assignment_service.cpp",
+          "actual_line": 765
+        }
+      ]
+    },
+    {
+      "report": "debug/sim-rzjddsjv/target/sim_test_target_host/debug-ncuikcnh/result.json",
+      "case": "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding",
+      "binary": "/home/luowu/.cache/multisim/host/debug/build/sim_test_target_host",
+      "binary_sha256": "5e25c2e880d14325fe78768964b79531584ca0c8e4317d813da2ad72a290f608",
+      "breakpoints": [
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+          "actual_line": 752
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::TopologyService::DiscoverAccount",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/account/topology_service.cpp",
+          "actual_line": 102
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::TopologyService::ContinueDiscovery",
+          "kind": "production",
+          "result": "HIT",
+          "actual_source": "/home/luowu/workspace/multisim/telephony_core_service/services/multisim/account/topology_service.cpp",
+          "actual_line": 235
+        }
+      ]
+    }
+  ],
+  "gui": {
+    "status": "PASS",
+    "configuration": "SIM Target (step-through)",
+    "test_id": "AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry",
+    "binary": "/home/luowu/.cache/multisim/host/debug/build/sim_test_target_host",
+    "binary_sha256": "5e25c2e880d14325fe78768964b79531584ca0c8e4317d813da2ad72a290f608",
+    "inferior_exit_code": 0,
+    "screenshots_sha256": {
+      "01-assignment-breakpoint.png": "1954d9d75554087e2a61b85da77618ac9e0c173e840f0d40c0f1a13905090c29",
+      "02-assignment-step.png": "8b295aec1b8eff8128d1fc85dc17f39eefa0d830679f4066241aa2276fa80fbc",
+      "03-gtest-pass.png": "1158b24972436f18bf16818ef0addd05c2bdd186f01cf17f25eca380e11a525a"
+    }
+  },
+  "symbols": {
+    "status": "PASS",
+    "resolved": 44,
+    "missing": 0,
+    "log": "breakpoint-symbol-audit.log"
+  },
+  "independent_developer_acceptance": {
+    "status": "BLOCKED",
+    "reason": "No independent developer nominated"
+  },
+  "target_device": {
+    "status": "BLOCKED",
+    "reason": "Target production SA/IPC/device target not linked"
+  },
+  "legacy_device_hil": {
+    "status": "NOT_RUN"
+  },
+  "archive": {
+    "name": "host-evidence.tar.gz",
+    "sha256": "4e8be7935434d2a008397ecaa7de66e0e273d09688f8020aa82b35b82f5737ea",
+    "members": 2342
+  }
+}

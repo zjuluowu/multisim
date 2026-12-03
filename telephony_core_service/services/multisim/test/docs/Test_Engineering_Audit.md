@@ -26,6 +26,7 @@ ELF 清单中。Python 自测以 unittest 完整 ID 为键。四个原生架构�
 | 架构 Python unittest | 28 |
 | 原生架构规则程序 | 4 |
 | 测试基础设施 Python unittest | 136 |
+| Host 测试基础设施 GoogleTest，已计入 Legacy ELF | 30 |
 
 `test.py` 复用 GN/Ninja 构建、后端路由、GoogleTest 发现和单例 XML。Legacy Host
 闭包含原 SIM/controller 实现，Target Host 闭包按 `sim_target_sources.gni`
@@ -66,3 +67,13 @@ Service、组件和完整 Host 图针对不同错误隔离边界。两层账户�
 命名和索引可局部解决。跨业务合并文件共享装配、受控时序和替身状态，拆分时应先量化
 真实复用边界。生产接线缺口由迁移台账管理。本专项的 Host 环境可以验证 C++ 实现和
 受控边界；产品 SA/IPC、真实 Provider/RIL/卡、设备权限及 HIL 需要产品环境。
+
+## 结论分类
+
+| 类别 | 结论 |
+| --- | --- |
+| 已具备 | GN/Ninja 双后端、单例进程与 XML、Oracle、独立 Debug ELF 和 Host 受控端口 |
+| 局部改造 | 角色命名、逐例入口与边界、断点自动解析和证据入档 |
+| 测试架构调整 | 独立 Topology 服务场景与完整 SimModule 装配场景分别定位；保留依赖共同生命周期和设备命名空间的装配用例 |
+| 生产接线缺口 | 物理卡组件见证已具备，可信观察、公开查询和通知接线仍由迁移台账中的任务跟踪 |
+| 尚无验证条件 | 产品 SA/IPC、真实 Provider/RIL/卡和 HIL；Host 的可控回执仅用于验证消费端 |

@@ -659,5 +659,41 @@
     "resource",
     "assignment",
     "runtime_protocol"
-  ]
+  ],
+  "host_infrastructure_gtest": {
+    "sim_test_host": [
+      "EventAdapter.SharedTypeSafety",
+      "EventAdapter.UniqueOwnership",
+      "EventAdapter.WeakLifetimeAndMetadata",
+      "ProductionEventTransport.SolicitedResponseRetainsCorrelationAndPayloadOwnership",
+      "ProductionEventTransport.DeliversFormalEnvelope",
+      "ProductionEventTransport.CancelsPendingAndReapsWorker",
+      "SchedulerBoundary.RunningTaskCannotBeCancelled",
+      "SchedulerBoundary.ProductionGeneralTaskWaitsAndCleansUp",
+      "SchedulerBoundary.IdleWaitDrainsCascadedQueues",
+      "SchedulerBoundary.IdleWaitDoesNotIgnoreDelayedOrRunningWork",
+      "SchedulerBoundary.IdleWaitExposesTaskFailure",
+      "SchedulerBoundary.ReadyIdleLeavesFutureTimersAndDrainsCascades",
+      "SchedulerBoundary.ReadyIdleDoesNotAcceptRunningInitialization",
+      "SchedulerBoundary.DetachedCallableBarrierIncludesCaptureDestruction",
+      "SchedulerBoundary.JoinablePoolWorkerIsNotAnUnfinishedDetachedActor",
+      "ExternalData.EmptyCursorIsNotQueryFailure",
+      "ExternalData.ExplicitQueryResponses",
+      "ExternalData.OriginalBucketKeepsFirstPut",
+      "ExternalEvents.PublishPreservesEnvelopeAndFailure",
+      "ExternalEvents.MissingProviderAndScopeCleanup",
+      "NativePointerSubset.SharedOwnership",
+      "NativePointerSubset.WeakIdentityAndPromotion",
+      "NativePointerSubset.LocalCastRequiresImplementedInterface",
+      "ResourceModel.FourIndependentResourcesDoNotImplyLegacyFourCardSupport",
+      "RilAdapter.FormalStatusResponse"
+    ],
+    "sim_primary_slot_real_test": [
+      "RunnerLifetime.NormalCompletionAndRepeatedStop",
+      "RunnerLifetime.PendingTaskCancelledAndCapturedOwnerReleased",
+      "RunnerLifetime.InFlightStopJoinsAndRejectsCallbackRepost",
+      "RunnerLifetime.ConcurrentStopIsIdempotent",
+      "RunnerLifetime.CallbackCannotSynchronouslyJoinItself"
+    ]
+  }
 }

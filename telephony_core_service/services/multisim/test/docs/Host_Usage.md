@@ -1,5 +1,49 @@
 # Windows VS Code + WSL SIM Host
 
+## Target 按 GoogleTest ID 调试
+
+从仓库根执行。已有 Verify 构建的依赖记录时，可把增量 Developer 输出放在与
+VS Code 一致的 WSL 缓存目录。
+
+```sh
+TEST=telephony_core_service/services/multisim/test
+SIM_HOST_DEBUG="$HOME/.cache/multisim/host"
+PRIMARY=AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry
+python3 -B "$TEST/scripts/test.py" build --backend target --debug-build \
+  --out "$SIM_HOST_DEBUG" --dependency-config .host-out/replacement.json
+python3 -B "$TEST/scripts/test.py" debug --backend target \
+  --out "$SIM_HOST_DEBUG" --dependency-config .host-out/replacement.json --filter "$PRIMARY"
+python3 -B "$TEST/scripts/test.py" debug --backend target --interactive \
+  --out "$SIM_HOST_DEBUG" --dependency-config .host-out/replacement.json --filter "$PRIMARY"
+```
+
+省略 `--out` 时 CLI 使用 `.host-out/debug/build/sim_test_target_host`，依赖记录来自
+默认 Verify 输出。统计、Oracle 和常规回归继续使用 Verify ELF。
+批处理保存 `lldb.log`、`breakpoints.jsonl`、`case.xml` 和 `result.json`。
+交互过程的实际命中栈也写入 `breakpoints.jsonl`，用 `quit` 结束后查看报告。
+
+| 状态 | 读法 |
+| --- | --- |
+| `HIT` | 现场命中生产符号，JSON 包含实际函数、源码和栈 |
+| `SYMBOL_UNRESOLVED` | LLDB 找不到该函数的可执行位置或函数条目 |
+| `SYMBOL_WITHOUT_EXPECTED_SOURCE` | 符号有位置，DWARF 源文件与生产路径不符 |
+| `SYMBOL_WITHOUT_EXECUTABLE_LOCATION` | 函数条目存在，但 LLDB 找不到可设断点的指令位置，检查优化/内联及 DWARF |
+| `RESOLVED_NOT_EXECUTED` | ELF 中定位成功，本次完整测试未经过该位置 |
+| `RUN_INCOMPLETE` | 调试进程未正常完成，查看 LLDB 日志及 XML |
+
+已解析位置记录 DWARF 的 `optimized` 和 `inlined` 标识。无该信息时，符号缺失
+不能单凭一次未命中归因给内联。可添加 `--boundary-breakpoint '完全限定符号'`
+查看 Fake/记录型端口。它是辅助断点，生产命中与单例结果单独判定。
+旧有 `--breakpoint` 仍可指定一个自定义断点。
+
+在 VS Code 的 **Run and Debug** 选择 **SIM Target (step-through)**，输入完整
+GoogleTest ID。前置任务编译 Developer ELF，`preRunCommands` 加载同一份映射。
+Debug Console 显示符号解析、ELF 路径和 SHA256。Primary 正例先停在
+`SimModule::SetPrimarySlotId`，继续可到 `TopologyService::ReadPrimaryTarget` 和
+`AssignmentService::StartPrimarySwitch`。按 F10 单步，观察 `slot`、`caller`、`facts.binding`
+及生成的 `request`。在 Testing 面板使用 **Debug Test** 时可手动设置源码断点。
+演示及原始证据见[专项质量报告](evidence/test_engineering/README.md)。
+
 ## Testing 面板、源码定位和断点
 
 1. 在 VS Code 用 **WSL: Reopen Folder in WSL** 打开仓库根目录。在 WSL 扩展端安装 TestMate C++、CodeLLDB 和 clangd。
@@ -72,16 +116,15 @@ C0 主卡单例的旧实现析构/ICCID注销问题已修复，资源清理断�
 | Verify / CI (Legacy admission) | Legacy 业务覆盖清单、完整依赖校验、架构与技术检查、真实执行审计、Mutation、Profile Safety 及 CI 准入 |
 | Verify Target Host | Target 全量、完整依赖校验、架构与技术检查及 Target 真实执行审计 |
 
-报告默认在 `.host-out/results`。完整架构检查要求仓外执行，入口会按需准备临时目录并将结果保存在本次报告的 `architecture/`。历史失败签名固定，五个已解决条目必须通过。CLI 的 `run --backend both` 默认执行全部已支持的冻结差分场景，`--filter <Scenario ID>` 选择其中一个。Windows 自动化的前台焦点检查阻止了 GUI 采样。已通过 CLI 核对默认构建目录的八个程序和源码位置。当前性能及完整验证见 [专项报告](../../../../docs/reference_archive/test_engineering/SIM_Host_Development_Efficiency_Optimization_Report.md)。
+报告默认在 `.host-out/results`。完整架构检查要求仓外执行，入口会按需准备临时目录并将结果保存在本次报告的 `architecture/`。历史失败签名固定，五个已解决条目必须通过。CLI 的 `run --backend both` 默认执行全部已支持的冻结差分场景，`--filter <Scenario ID>` 选择其中一个。早期性能验收通过 CLI 核对默认构建目录的八个程序和源码位置。性能记录见 [专项报告](../../../../docs/reference_archive/test_engineering/SIM_Host_Development_Efficiency_Optimization_Report.md)。
 
-`Run Selected Test` 只要求用例名，在命令行可用 `--backend` 与 `--target` 明确选择。批处理 `Debug Selected Test (LLDB evidence)` 还需要函数断点符号，会在命中后记录调用栈并继续运行。交互单步使用 Testing 面板的 **Debug Test**。CLI 默认每次执行增量检查；`--no-incremental-build` 显式选择已有 ELF。完整门禁始终验证内容和构建。
+`Run Selected Test` 只要求用例名，在命令行可用 `--backend` 与 `--target` 明确选择。批处理 **Debug Selected Test (LLDB evidence)** 也只需完整测试 ID，Target 按映射获取断点。
+命中后记录调用栈并继续运行。交互单步可用 Target 启动配置或 Testing 面板的
+**Debug Test**。CLI 默认每次执行增量检查，`--no-incremental-build` 显式选择已有 ELF。
 
-Windows 前台焦点仍由用户确认时，手工验收清单固定为：Legacy 与 Target Run/
-Debug 是否命中各自目标；Target 源码修改后是否执行最新 ELF；源码跳转文件/行号；
-`SimModule::SetPrimarySlotId` 断点；进入 `AssignmentService` 与
-`AssignmentStoreAdapter`；观察 `SessionRef`、`BindingRef`、`AccountRecord` 和
-`AssignmentAggregate`；新增或改名用例后的刷新。焦点拒绝时不要重复抢占，记录
-“GUI 未验收”而非把 CLI/LLDB 结果冒充 GUI PASS。
+人工复核记录应包含测试 ID、前置任务选择的 ELF、断点所在源码、生产栈、单步观察及
+最终测试结果。将独立开发人员的发现与实施侧留存的 GUI 证据分别记入
+[专项质量报告](evidence/test_engineering/README.md)。
 
 <a id="af2-m1-debug"></a>
 

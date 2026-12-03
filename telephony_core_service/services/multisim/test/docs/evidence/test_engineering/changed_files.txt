@@ -1,0 +1,42 @@
+M	.vscode/launch.json
+M	.vscode/tasks.json
+M	telephony_core_service/docs/SIM_Development_Guide.md
+M	telephony_core_service/docs/SIM_Migration_Tasks.json
+M	telephony_core_service/docs/SIM_Test_Engineering_Developer_Guide.md
+M	telephony_core_service/docs/reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md
+M	telephony_core_service/services/multisim/test/README.md
+M	telephony_core_service/services/multisim/test/cases/README.md
+M	telephony_core_service/services/multisim/test/cases/internal/infrastructure/test_backend_selector.py
+A	telephony_core_service/services/multisim/test/cases/internal/infrastructure/test_flow_metadata.py
+M	telephony_core_service/services/multisim/test/cases/sources.gni
+A	telephony_core_service/services/multisim/test/cases/target/account/discovery/topology_service_test.cpp
+A	telephony_core_service/services/multisim/test/cases/target/account/discovery/topology_test_ports.h
+R091	telephony_core_service/services/multisim/test/cases/target/card/ef_module_fixture.h	telephony_core_service/services/multisim/test/cases/target/card/records/ef_module_fixture.h
+R056	telephony_core_service/services/multisim/test/cases/target/card/imsi_records_test.cpp	telephony_core_service/services/multisim/test/cases/target/card/records/imsi_records_test.cpp
+R080	telephony_core_service/services/multisim/test/cases/target/migration/p2_1_t01_test.cpp	telephony_core_service/services/multisim/test/cases/target/card/runtime/physical_card_state_test.cpp
+M	telephony_core_service/services/multisim/test/cases/target/compatibility/real_sim_count_test.cpp
+R060	telephony_core_service/services/multisim/test/cases/target/primary/radio_receipt_test.cpp	telephony_core_service/services/multisim/test/cases/target/device/radio_receipt_test.cpp
+R057	telephony_core_service/services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp	telephony_core_service/services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp
+R051	telephony_core_service/services/multisim/test/cases/target/primary/b_async_primary_test.cpp	telephony_core_service/services/multisim/test/cases/target/role_assignment/primary/b_async_primary_test.cpp
+R060	telephony_core_service/services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp	telephony_core_service/services/multisim/test/cases/target/role_assignment/primary/c0_assignment_service_test.cpp
+R057	telephony_core_service/services/multisim/test/cases/target/primary/c0_store_adapter_integration_test.cpp	telephony_core_service/services/multisim/test/cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp
+R055	telephony_core_service/services/multisim/test/cases/target/architecture/primary_plan_test.cpp	telephony_core_service/services/multisim/test/cases/target/role_assignment/primary/primary_plan_test.cpp
+M	telephony_core_service/services/multisim/test/docs/Host_Usage.md
+A	telephony_core_service/services/multisim/test/docs/Test_Engineering_Audit.md
+A	telephony_core_service/services/multisim/test/docs/Test_Flow_Traceability.md
+A	telephony_core_service/services/multisim/test/docs/Test_Naming_Convention.md
+A	telephony_core_service/services/multisim/test/docs/evidence/test_engineering/README.md
+A	telephony_core_service/services/multisim/test/docs/evidence/test_engineering/baseline-inventory.json
+A	telephony_core_service/services/multisim/test/docs/evidence/test_engineering/changed_files.txt
+A	telephony_core_service/services/multisim/test/docs/evidence/test_engineering/gui/01-assignment-breakpoint.png
+A	telephony_core_service/services/multisim/test/docs/evidence/test_engineering/gui/02-assignment-step.png
+A	telephony_core_service/services/multisim/test/docs/evidence/test_engineering/gui/03-gtest-pass.png
+A	telephony_core_service/services/multisim/test/docs/evidence/test_engineering/host-evidence.tar.gz
+A	telephony_core_service/services/multisim/test/docs/evidence/test_engineering/validation.json
+A	telephony_core_service/services/multisim/test/docs/test_flow_catalog.json
+M	telephony_core_service/services/multisim/test/scripts/check_test_integrity.py
+A	telephony_core_service/services/multisim/test/scripts/check_test_naming.py
+M	telephony_core_service/services/multisim/test/scripts/debug.py
+A	telephony_core_service/services/multisim/test/scripts/flow_lldb.py
+M	telephony_core_service/services/multisim/test/scripts/test.py
+A	telephony_core_service/services/multisim/test/scripts/test_flow_catalog.py
