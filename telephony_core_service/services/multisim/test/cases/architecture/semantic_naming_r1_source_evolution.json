@@ -1,0 +1,17 @@
+{
+  "baseline": "6c100e220ffeebb4ae0090c4d59b5109a3def1eb",
+  "files": {
+    "account/activation/activation_progress.cpp": "7b84bec072831327b7a66a6fe1d5fb849852d52431a4e706f39e8f99a4096107",
+    "account/binding_index.cpp": "988d3c8882a06b1aed4424e77d1b196e2402708e5d5834107881d35924c06050",
+    "account/discovery/discovery_observation_ledger.cpp": "622837227ec8f1fc2afdfc84e3280632cff40b3b570a5ed0a1f06ea4e57a4a59",
+    "account/topology_service.cpp": "7a5b9c88ecbe6670e1266316440b0821f4a9c505ea8e61c5236a578100589f9c",
+    "card/records/load_session.cpp": "1e5c2edae346905793e088551ea4524c0963cd02948e0c67b611a5d01d05bf8d",
+    "card/runtime/card_runtime.cpp": "8b2c4b4ea1dfc2cc1169c73692c63054a3f0a93eb897e6b194ead238b870aaa2",
+    "card/state/session_registry.cpp": "2d1826ed35d34a3e24120332bc57826154085a72efd007b8e5280493977cfa98",
+    "card/state/session_registry.h": "b05009b49160653d05c11e62855fba9c0ad18236ff0411cc334286503ad70a0e",
+    "infrastructure/assembly/sim_module.h": "70ef39bcc42dc5e24b236cebfe254d92d398a28d765791bdd9c551ee01875b5d",
+    "infrastructure/assembly/sim_module_factory.cpp": "33934aaa638c426c1fc799b8c0ba352e4d1fb5882d3310b88ecdef218c0819f6",
+    "infrastructure/sim_identity.h": "a92be81a1f9493c83e878dd096048a83f9d2d7541ee264fc1bd24fd71280effb",
+    "role_assignment/assignment_requests.h": "7ded14ac2d1eaeee37d7489a7108e92e46d883efdab8631ff6d94e0dbf97ad73"
+  }
+}

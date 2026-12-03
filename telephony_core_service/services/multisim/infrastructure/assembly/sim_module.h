@@ -108,7 +108,8 @@ public:
     size_t PendingDiscoveryRoles() const;
     std::optional<ConfirmedDiscoveryRoles> ReadConfirmedDiscoveryRoles(SubscriptionId id) const;
     std::optional<AssignmentService::C0Receipt> ReadC0Receipt() const;
-    // A disengaged result means the module rejected a new call before entering A.
+    // Returns false if the reconciliation call is not admitted or Assignment rejects the evidence.
+    // True means the evidence was accepted. The receipt can still have other unresolved effects.
     bool ReconcilePrimaryParameter(const C0ParameterOperation &operation);
     int32_t SetDefaultVoiceSlotId(int32_t slot, LegacyCallerRef caller);
     int32_t SetDefaultSmsSlotId(int32_t slot, LegacyCallerRef caller);

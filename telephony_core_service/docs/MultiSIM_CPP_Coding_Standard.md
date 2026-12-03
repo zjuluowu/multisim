@@ -77,14 +77,16 @@ bool AcceptExistingOperationCompletion()
 } // namespace GoodExample
 ```
 
-**基线实证。** [SimModule 实现](../services/multisim/infrastructure/assembly/sim_module_factory.cpp)保留两个私有 `bool originalOnly` 参数。下表记录实际准入条件，供评审核对命名和行为。
+**当前源码示例。** [SimModule 的两类私有准入](../services/multisim/infrastructure/assembly/sim_module_factory.cpp)分别使用强类型策略。调用点必须传入策略。
 
-| 入口 | 基线行为 |
+| 入口实参 | 准入用途 |
 | --- | --- |
-| `AdmitModuleCall(false)` / `AdmitModuleCall(true)` | 均拒绝已 Drain 或 frame 序号耗尽。普通入口还要求正在接纳。`true` 可在 Stop 封口后、Drain 完成前创建普通调用 frame。号码、EF、PIN 证据、账户/角色核对、Radio 回执/超时和卡失效等入口使用它。该方法只登记 frame 并保活，原票匹配由调用入口及下游处理。|
-| `AdmitPrimaryCall(false)` / `AdmitPrimaryCall(true)` | 还要求没有占用 Primary 专用 frame。`SetPrimarySlotId` 走普通入口，要求正在接纳且没有未结的 Primary C0 Store 回执。`ReconcilePrimaryParameter` 走 `true`，要求存在该回执，可在封口后进入，由 `AssignmentService::ReconcileC0Parameter` 核对原操作和效果。|
+| `ModuleCallAdmission::NEW_REQUEST` | 在接纳新调用时登记普通调用帧。 |
+| `ModuleCallAdmission::EXISTING_OPERATION_COMPLETION` | 为已有操作收尾登记普通调用帧，Stop 后至 Drain 完成前仍可进入。入口和下游核对原操作资格。 |
+| `PrimaryCallAdmission::NEW_REQUEST` | 正在接纳新调用且没有待核对 C0 Store 回执时，登记独占 Primary 调用帧。 |
+| `PrimaryCallAdmission::C0_PARAMETER_RECONCILIATION` | 存在待核对 C0 Store 回执时登记独占 Primary 调用帧。下游核对原操作与效果。 |
 
-两者共享封口后的准入用途，门禁和调用责任有区别。评审此类接口 **MUST** 核对实现、错误/返回行为与全部直接调用方。统一更名为 `allowOriginalCall` 无法表达 Primary 回执前置条件和独占 frame，设计应按各自策略选择名称或入口。
+两种准入都受 Drain 和帧序号耗尽约束。职责不同的策略应能从调用点辨认。评审此类接口 **MUST** 核对实现、错误和返回行为及全部直接调用方。
 
 ### 1.4 身份与代次
 

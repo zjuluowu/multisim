@@ -26,7 +26,17 @@ def migration_inputs(source, repo):
     wp05 = load_manifest('af2_m9_wp05')
     wp02_shared = set(wp02['files']) | set(imsi['files']) | set(wp03['files']) | set(wp05['files']) | {'BUILD.gn'}
     prefix = 'telephony_core_service/services/multisim'
-    before_card_status = {}
+    # Check live R1 inputs before replaying the frozen checks with the predecessor blobs.
+    r1 = load_manifest('semantic_naming_r1')
+    for name, expected in r1['files'].items():
+        if hashlib.sha256((source / name).read_bytes()).hexdigest() != expected:
+            raise ValueError('Semantic naming R1 source input differs: ' + name)
+    before_r1 = committed_inputs(repo, r1['baseline'], prefix, sorted(r1['files']))
+
+    def pre_r1(name):
+        return before_r1[name] if name in before_r1 else (source / name).read_bytes()
+
+    before_card_status = before_r1.copy()
     for manifest in ('p2_1_t01_t4_fix', 'p2_1_t01'):
         revision = load_manifest(manifest)
         for name, expected in revision['files'].items():
@@ -36,7 +46,7 @@ def migration_inputs(source, repo):
         before_card_status.update(committed_inputs(repo, revision['baseline'], prefix, sorted(revision['files'])))
     upstream_sync = load_manifest('upstream_sync_20261202')
     for name, expected in upstream_sync['files'].items():
-        if hashlib.sha256((source / name).read_bytes()).hexdigest() != expected:
+        if hashlib.sha256(pre_r1(name)).hexdigest() != expected:
             raise ValueError('Upstream slot-count compatibility input differs: ' + name)
     before_m9 = before_card_status | committed_inputs(repo, upstream_sync['baseline'], prefix, sorted(upstream_sync['files']))
     for manifest, stage in (
@@ -77,7 +87,7 @@ def migration_inputs(source, repo):
             if manifest not in ('af2_m9_wp02_puk', 'af2_m9_wp03_imsi', 'af2_m9_wp05') and stage.startswith('AF2 M9') and name in wp02_shared:
                 continue
             if manifest == 'af2_m9_wp05':
-                contents = (source / name).read_bytes()
+                contents = pre_r1(name)
             else:
                 contents = before_m9[name] if name in before_m9 else (source / name).read_bytes()
             if hashlib.sha256(contents).hexdigest() != expected:

@@ -4,12 +4,49 @@
 
 本轮普通质量范围共登记 20 项，其中 19 项为历史技术债，1 项待架构负责人裁决。相同根因合并登记。P2 表示接口可读性、构建边界或明确的可维护性影响。P3 表示风格、注释或低风险规范偏差。整改建议及验证要求面向后续任务。
 
+<a id="r1"></a>
+
+## R1 · Infrastructure 语义化命名
+
+执行基线 `6c100e220ffeebb4ae0090c4d59b5109a3def1eb`。准入与成员改名见 `7c37113958311dc19521990e316a4c74c901bf0b`，会话代次见 `63cff5cec54c962e5828e48a5e1c23b4fd108927`。本节记录实际变更。下方审计证据按原基线解读。
+
+| 编号 | 原符号 | 新符号 | 源码语义与改名理由 | 影响及行为兼容 | 验证 |
+| --- | --- | --- | --- | --- | --- |
+| MSA-01 | `AdmitModuleCall(bool originalOnly)` | `AdmitModuleCall(ModuleCallAdmission)` | 显式区分新调用和已有操作收尾，原票仍由入口与下游核对。 | SimModule 私有声明、实现及普通调用点。原准入顺序、帧登记保留。 | [A](#r1-verification) |
+| MSA-01 | `AdmitPrimaryCall(bool originalOnly)` | `AdmitPrimaryCall(PrimaryCallAdmission)` | 明确区分新 Primary 请求和未结 C0 参数回执核对。 | SimModule 私有声明、实现及三个 Primary 调用点。独占帧与回执条件保留。 | [A](#r1-verification) |
+| MSA-02 | `SessionRef::bindingGeneration` | `SessionRef::sessionGeneration` | Card 按卡应用键维护 Session 代次，与 Account 的 `bindingRevision` 分别演进。 | 内部头、Account/Card/Role 消费者及五个活动测试源。聚合类型、顺序、默认值、比较和代次规则保留。公开 IPC、产品源表和 Golden 无对应字段。 | [B](#r1-verification) |
+| MSA-16 | `ReconcilePrimaryParameter` 的 disengaged 注释 | `bool` 接纳语义注释 | 准入失败或 Assignment 未接纳证据均返回 false。true 表示该证据已接纳，仍可能存在其他未结效果。 | 声明注释。签名、返回值及调用者保留。 | [A](#r1-verification) |
+| R1-01 | `drained_` | `drainCompleted_` | 两次关闭观察状态通过且活动一致后置位，表示本实例已完成 Drain。 | SimModule 准入、关闭与回执投影，状态和赋值时点保留。 | [A](#r1-verification) |
+| R1-02 | `accepting_` | `acceptingNewCalls_` | 模块在 Stop 前接纳新调用，已有操作收尾有独立条件。 | SimModule 准入、封口和自持有检查。 | [A](#r1-verification) |
+| R1-03 | `joining_` | `drainVerificationInProgress_` | 标识两次关闭观察覆盖的 Drain 核验阶段。 | SimModule 准入记录、并行核验门禁与异常清理，置位和复位保留。 | [A](#r1-verification) |
+| R1-04 | `admissionChangedDuringJoin_` | `callAdmittedDuringDrainVerification_` | 核验期间成功接纳普通或 Primary 调用即置位，包含已经归还的帧。 | SimModule 两条准入路径和关闭状态判定。 | [A](#r1-verification) |
+| R1-05 | `closeHold_`、`UpdateCloseHold` | `moduleKeepAlive_`、`UpdateModuleKeepAlive` | 模块可为未结效果自持有，Stop 也会建立该引用直至 Drain。 | SimModule 自持有赋值及释放路径保留。 | [A](#r1-verification) |
+| R1-06 | `nextFrame_`、`moduleCalls_`、`primaryCall_` | `nextCallFrameId_`、`activeOrdinaryCallFrameIds_`、`activePrimaryCallFrameId_` | 一个序列为普通调用帧和独占 Primary 帧分配标识。分别记在集合和可选字段。 | SimModule 私有帧状态及回执投影，原容器、编号和回执字段保留。 | [A](#r1-verification) |
+| R1-07 | `frame`、`primary`、`owner`、`ReturnCall` | `callFrameId`、`isPrimaryCall`、`moduleOwner`、`ReturnCallFrame` | 作用域凭据归还已登记调用帧，标识和 Primary 属性决定移除位置。 | ModuleCall 和 SimModule 私有归还路径，析构和持有方式保留。 | [A](#r1-verification) |
+| R1-08 | `ReadCloseStatus(... primary)` | `ReadCloseStatus(... primaryDrainResult)` | 参数来自宿主 Primary 关闭观察，参与模块汇总。 | 私有声明和实现，判断顺序保留。 | [A](#r1-verification) |
+
+| 代表性调用点 | 修改前 | 修改后 |
+| --- | --- | --- |
+| `AcceptMsisdnEvidence` | `const auto call = AdmitModuleCall(true);` | `const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);` |
+| `ReconcilePrimaryParameter` | `const auto call = AdmitPrimaryCall(true);` | `const auto call = AdmitPrimaryCall(PrimaryCallAdmission::C0_PARAMETER_RECONCILIATION);` |
+| `SetPrimarySlotId` | `const auto call = AdmitPrimaryCall();` | `const auto call = AdmitPrimaryCall(PrimaryCallAdmission::NEW_REQUEST);` |
+
+两条准入各保留一份实现。相比为四个用途新增包装入口，两个私有枚举让调用处具名表达策略，同时保留各自的锁范围、判定先后与帧登记位置。新调用显式传 `NEW_REQUEST`。
+
+<a id="r1-verification"></a>
+
+### 验证记录
+
+- A · 反向归一化仅还原策略拼法和局部名称后，SimModule 的 C++ token 序列与基线一致。Target 对象图回归继续覆盖新请求、Stop 后原票、Primary 回执、Drain 后拒绝及既有返回契约。
+- B · 对生产和测试消费者作逆向改名，除受影响比较表达式的折行外可还原基线。Target 与架构回归继续覆盖 Session 替换、Binding 替换、Discovery、Records 和稀疏 `simId`。
+- 架构迁移检查登记 R1 活动源码摘要，以前一提交的原始 blob 回放历史校验。当前 GN 配置、架构目标、测试注册 ID、Golden、断言语义及 Oracle 保留。原生平台、产品构建、真机均为 `NOT_RUN`。
+
 ## 问题索引
 
 | 编号 | 优先级 | 分类 | 业务模块 | 状态 | 置信度 |
 | --- | --- | --- | --- | --- | --- |
-| [MSA-01](#msa-01) | P2 | 命名/策略参数 | 基础设施 | EXISTING_TECH_DEBT | HIGH |
-| [MSA-02](#msa-02) | P2 | 业务身份 | 基础设施 | EXISTING_TECH_DEBT | HIGH |
+| [MSA-01](#msa-01) | P2 | 命名/策略参数 | 基础设施 | [R1 已修改](#r1) | HIGH |
+| [MSA-02](#msa-02) | P2 | 业务身份 | 基础设施 | [R1 已修改](#r1) | HIGH |
 | [MSA-03](#msa-03) | P2 | 接口/请求身份 | Account | EXISTING_TECH_DEBT | HIGH |
 | [MSA-04](#msa-04) | P2 | 接口/策略参数 | Account | EXISTING_TECH_DEBT | HIGH |
 | [MSA-05](#msa-05) | P2 | 命名/函数副作用 | Account | EXISTING_TECH_DEBT | HIGH |
@@ -23,7 +60,7 @@
 | [MSA-13](#msa-13) | P2 | 场景命名/计数语义 | 测试 | EXISTING_TECH_DEBT | HIGH |
 | [MSA-14](#msa-14) | P3 | 头文件/namespace | 测试 | EXISTING_TECH_DEBT | HIGH |
 | [MSA-15](#msa-15) | P3 | 头文件/include guard | 测试 | EXISTING_TECH_DEBT | HIGH |
-| [MSA-16](#msa-16) | P3 | 注释/返回契约 | 基础设施 | EXISTING_TECH_DEBT | HIGH |
+| [MSA-16](#msa-16) | P3 | 注释/返回契约 | 基础设施 | [R1 已修改](#r1) | HIGH |
 | [MSA-17](#msa-17) | P3 | 接口/特殊成员 | Account | EXISTING_TECH_DEBT | HIGH |
 | [MSA-18](#msa-18) | P3 | 格式/单行分支 | 跨 Target | EXISTING_TECH_DEBT | HIGH |
 | [MSA-19](#msa-19) | P3 | 格式/控制块 | 测试 | EXISTING_TECH_DEBT | HIGH |
@@ -35,10 +72,10 @@
 
 ### MSA-01 · SimModule::AdmitPrimaryCall / AdmitModuleCall
 
-- **定位** [`telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp:470`](../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L470)
+- **定位** [`telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp:470`](https://github.com/zjuluowu/multisim/blob/968eaf09decc9b2cc07e3a3e9bdff105729b3251/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp#L470)
 - **规范** [§1.3 布尔参数](../../MultiSIM_CPP_Coding_Standard.md#naming)
 - **源码证据** 普通私有准入由 683–692 行区分新请求与原操作收尾，true 允许封口后、Drain 前创建帧；Primary 由 470–478 行额外检查独占帧和待核对 C0 回执。615 行只有 Primary 核对走 true，213、330、396、450、535、547、563、571、579、587、594、601、608、760、767 行则走普通收尾。
-- **关联证据** [`infrastructure/assembly/sim_module_factory.cpp:615`](../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L615) · [`infrastructure/assembly/sim_module_factory.cpp:683`](../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L683)
+- **关联证据** [`infrastructure/assembly/sim_module_factory.cpp:615`](https://github.com/zjuluowu/multisim/blob/968eaf09decc9b2cc07e3a3e9bdff105729b3251/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp#L615) · [`infrastructure/assembly/sim_module_factory.cpp:683`](https://github.com/zjuluowu/multisim/blob/968eaf09decc9b2cc07e3a3e9bdff105729b3251/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp#L683)
 - **业务影响** 同名同值遮蔽不同前置条件。调用点读者无法据此区分普通收尾与 Primary 原回执核对。
 - **根因** 两个私有门禁用同一个布尔拼名表达不同策略，实际原票匹配由下游执行。
 - **修复方向** 分别设计可读的私有入口或策略类型，保留每条原准入条件和下游核对责任。
@@ -49,10 +86,10 @@
 
 ### MSA-02 · SessionRef::bindingGeneration
 
-- **定位** [`telephony_core_service/services/multisim/infrastructure/sim_identity.h:64`](../../../services/multisim/infrastructure/sim_identity.h#L64)
+- **定位** [`telephony_core_service/services/multisim/infrastructure/sim_identity.h:64`](https://github.com/zjuluowu/multisim/blob/968eaf09decc9b2cc07e3a3e9bdff105729b3251/telephony_core_service/services/multisim/infrastructure/sim_identity.h#L64)
 - **规范** [§1.4 身份与代次](../../MultiSIM_CPP_Coding_Standard.md#naming)
 - **源码证据** 字段在 67 行，SessionRegistry::MayPublishVerifiedSession 与 generations_（card/state/session_registry.cpp 54–63、186 行）按卡应用键管理；BindingRef::bindingRevision 在本头 74–77 行独立定义，从 BindingIndex::ReadPositionRevision / StillMatches（account/binding_index.cpp 36–52 行）读取。
-- **关联证据** [`card/state/session_registry.cpp:54`](../../../services/multisim/card/state/session_registry.cpp#L54) · [`account/binding_index.cpp:36`](../../../services/multisim/account/binding_index.cpp#L36)
+- **关联证据** [`card/state/session_registry.cpp:54`](https://github.com/zjuluowu/multisim/blob/968eaf09decc9b2cc07e3a3e9bdff105729b3251/telephony_core_service/services/multisim/card/state/session_registry.cpp#L54) · [`account/binding_index.cpp:36`](https://github.com/zjuluowu/multisim/blob/968eaf09decc9b2cc07e3a3e9bdff105729b3251/telephony_core_service/services/multisim/account/binding_index.cpp#L36)
 - **业务影响** 同一术语暗示 Card 代次由 Account Binding 决定，容易把卡应用替换和绑定更新应用到同一条件。
 - **根因** 跨业务值对象沿用早期字段名，实际数据源已分为 Card 与 Account。
 - **修复方向** 先在内部端口解释两个版本的写者、作用域及不可交换性，确需改名时盘点源码消费者并保持聚合布局和兼容契约。
@@ -245,10 +282,10 @@
 
 ### MSA-16 · SimModule::ReconcilePrimaryParameter
 
-- **定位** [`telephony_core_service/services/multisim/infrastructure/assembly/sim_module.h:111`](../../../services/multisim/infrastructure/assembly/sim_module.h#L111)
+- **定位** [`telephony_core_service/services/multisim/infrastructure/assembly/sim_module.h:111`](https://github.com/zjuluowu/multisim/blob/968eaf09decc9b2cc07e3a3e9bdff105729b3251/telephony_core_service/services/multisim/infrastructure/assembly/sim_module.h#L111)
 - **规范** [§2.2 公有函数说明正确](../../MultiSIM_CPP_Coding_Standard.md#functions)
 - **源码证据** 111 行注释称结果可 disengaged，112 行签名为 bool。实现 sim_module_factory.cpp:613–617 在没有取得 Primary 帧时返回 false，取得帧则返回 ReconcileC0Parameter 的 bool，二者不能用 optional 脱离态区分。
-- **关联证据** [`infrastructure/assembly/sim_module_factory.cpp:613`](../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L613)
+- **关联证据** [`infrastructure/assembly/sim_module_factory.cpp:613`](https://github.com/zjuluowu/multisim/blob/968eaf09decc9b2cc07e3a3e9bdff105729b3251/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp#L613)
 - **业务影响** 调用者按注释可能误以为能分辨入口拒绝和原操作核对失败。
 - **根因** 注释仍描述另一种返回模型。
 - **修复方向** 同步声明注释并明确 false 的可见含义，保持签名。
@@ -329,7 +366,7 @@
 
 ## 整改批次
 
-各批次由架构负责人确认后另行启动。按调用方理解成本、影响范围与可独立验证性安排。表中的验证条件适用于未来变更，当前提交仅登记证据。
+各批次由架构负责人确认后另行启动。按调用方理解成本、影响范围与可独立验证性安排。表中的验证条件适用于未来变更，R1 的实际变更见[本轮记录](#r1)。
 
 | 建议顺序与范围 | 问题数及编号 | 预计资产与依赖 | 并行条件 | 验收与回归 |
 | --- | --- | --- | --- | --- |

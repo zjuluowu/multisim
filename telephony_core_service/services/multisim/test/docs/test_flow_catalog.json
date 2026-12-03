@@ -231,12 +231,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 3778,
-      "production_line": 792,
+      "production_line": 809,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::CreateCoreSimModule",
-          "line": 792
+          "line": 809
         }
       ],
       "business": "卡侧跨操作资源与装配生命周期 / Rebuild Requires Predecessor Proof And Rejects Its Old Ef Evidence",
@@ -281,12 +281,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4618,
-      "production_line": 500,
+      "production_line": 507,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultCellularDataSlotId",
-          "line": 500
+          "line": 507
         }
       ],
       "business": "默认 Data 与共享写集 / Authorization Precedes Missing Card And Missing Binding",
@@ -306,12 +306,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4717,
-      "production_line": 500,
+      "production_line": 507,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultCellularDataSlotId",
-          "line": 500
+          "line": 507
         }
       ],
       "business": "默认 Data 与共享写集 / Completed Parameter Failure Preserves Legacy Result And Known Disposition",
@@ -331,12 +331,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4495,
-      "production_line": 500,
+      "production_line": 507,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultCellularDataSlotId",
-          "line": 500
+          "line": 507
         }
       ],
       "business": "默认 Data 与共享写集 / Live Dual Sim Set Default Data Through Legacy Entry",
@@ -356,12 +356,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4662,
-      "production_line": 500,
+      "production_line": 507,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultCellularDataSlotId",
-          "line": 500
+          "line": 507
         }
       ],
       "business": "默认 Data 与共享写集 / Primary And Data Reject Competing Shared Write In Both Orders",
@@ -381,12 +381,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4584,
-      "production_line": 500,
+      "production_line": 507,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultCellularDataSlotId",
-          "line": 500
+          "line": 507
         }
       ],
       "business": "默认 Data 与共享写集 / Repeated Selection And Move Back Each Publish",
@@ -406,12 +406,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4808,
-      "production_line": 500,
+      "production_line": 507,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultCellularDataSlotId",
-          "line": 500
+          "line": 507
         }
       ],
       "business": "默认 Data 与共享写集 / Replacement During Original Write Prevents Projection To New Binding",
@@ -431,12 +431,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4852,
-      "production_line": 500,
+      "production_line": 507,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultCellularDataSlotId",
-          "line": 500
+          "line": 507
         }
       ],
       "business": "默认 Data 与共享写集 / Stop Waits For Parameter And Account Notification",
@@ -456,12 +456,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4751,
-      "production_line": 500,
+      "production_line": 507,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultCellularDataSlotId",
-          "line": 500
+          "line": 507
         }
       ],
       "business": "默认 Data 与共享写集 / Unknown Retains Shared Write Until Original Evidence After Stop",
@@ -481,12 +481,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 872,
-      "production_line": 750,
+      "production_line": 767,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard",
-          "line": 750
+          "line": 767
         }
       ],
       "business": "账户发现及原回执核销 / Application Precedes Identity And Stale Promotion Cannot Create Binding",
@@ -506,12 +506,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1655,
-      "production_line": 750,
+      "production_line": 767,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard",
-          "line": 750
+          "line": 767
         }
       ],
       "business": "账户发现及原回执核销 / Complete Column Evidence Still Needs Original Subscription After Stop",
@@ -531,12 +531,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1693,
-      "production_line": 750,
+      "production_line": 767,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard",
-          "line": 750
+          "line": 767
         }
       ],
       "business": "账户发现及原回执核销 / Known Card Reinsert Keeps Identity And Rejects Duplicate And Old Source",
@@ -556,12 +556,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2028,
-      "production_line": 750,
+      "production_line": 767,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard",
-          "line": 750
+          "line": 767
         }
       ],
       "business": "账户发现及原回执核销 / Live Bindings Feed Existing C0 And Stale Target Cannot Advance",
@@ -581,12 +581,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1618,
-      "production_line": 750,
+      "production_line": 767,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard",
-          "line": 750
+          "line": 767
         },
         {
           "source": "account/topology_service.cpp",
@@ -666,12 +666,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1787,
-      "production_line": 750,
+      "production_line": 767,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard",
-          "line": 750
+          "line": 767
         }
       ],
       "business": "账户发现及原回执核销 / Same Slot Originals Recover Independently In Both Result Orders",
@@ -691,12 +691,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1882,
-      "production_line": 750,
+      "production_line": 767,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard",
-          "line": 750
+          "line": 767
         }
       ],
       "business": "账户发现及原回执核销 / Stop Before Send Grant Seals New Work",
@@ -716,12 +716,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1910,
-      "production_line": 750,
+      "production_line": 767,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard",
-          "line": 750
+          "line": 767
         }
       ],
       "business": "账户发现及原回执核销 / Stop While Write Executes Waits For Real Return And Allows Original Disposition",
@@ -741,12 +741,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1848,
-      "production_line": 750,
+      "production_line": 767,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard",
-          "line": 750
+          "line": 767
         }
       ],
       "business": "账户发现及原回执核销 / Unreturned Match Keeps Original And Never Authorizes Write",
@@ -766,12 +766,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1736,
-      "production_line": 750,
+      "production_line": 767,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard",
-          "line": 750
+          "line": 767
         }
       ],
       "business": "账户发现及原回执核销 / Wrong Proof And Partial Evidence Keep Original Until All Columns Are Proven",
@@ -791,12 +791,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1042,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "EF Records 隔离与加载 / Original Route Revision Gates Read Binary And Gid1 Failure Clears Its Field",
@@ -816,12 +816,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 960,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "EF Records 隔离与加载 / Refresh Iccid Leaves Same Card Gid1 And Neighbour In Flight",
@@ -841,12 +841,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1428,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "ICCID 会话、加载与账户发现 / Conflicting Identity In One Application Cannot Replace Records Or Binding",
@@ -866,12 +866,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1467,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "ICCID 会话、加载与账户发现 / Contradictory Early Reply Keeps Original Device Responsibility",
@@ -891,12 +891,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1182,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "ICCID 会话、加载与账户发现 / Failed And Malformed Replies Cannot Create Binding",
@@ -916,12 +916,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1344,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "ICCID 会话、加载与账户发现 / Fresh Read Can Discover After Prior Match Releases Same Identity",
@@ -941,12 +941,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1148,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "ICCID 会话、加载与账户发现 / Inline Replies Retain Each Original Io Step",
@@ -966,12 +966,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1546,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "ICCID 会话、加载与账户发现 / Late Proof After Unknown Read Closes Resource Without Publishing",
@@ -991,12 +991,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1391,
-      "production_line": 750,
+      "production_line": 767,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard",
-          "line": 750
+          "line": 767
         }
       ],
       "business": "ICCID 会话、加载与账户发现 / Padded Ef Retains Identity Already Read From Card State",
@@ -1016,12 +1016,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1089,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         },
         {
           "source": "card/records/ef_records_runtime.cpp",
@@ -1061,12 +1061,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1272,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "ICCID 会话、加载与账户发现 / Refresh After Get Response Handoff Prevents Old Read Binary",
@@ -1086,12 +1086,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1226,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         },
         {
           "source": "card/records/ef_records_runtime.cpp",
@@ -1131,12 +1131,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1303,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "ICCID 会话、加载与账户发现 / Refresh Revokes Original Provider Match Before Its Write",
@@ -1156,12 +1156,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1504,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "ICCID 会话、加载与账户发现 / Replaced Application Cannot Publish Old Identity",
@@ -1181,12 +1181,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 1588,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "ICCID 会话、加载与账户发现 / Stop Retains Original Get Response And Rejects Continuation",
@@ -1381,12 +1381,12 @@
       "macro": "TEST_F",
       "test_source": "cases/target/card/records/imsi_records_test.cpp",
       "test_line": 83,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         },
         {
           "source": "card/records/ef_records_runtime.cpp",
@@ -1426,12 +1426,12 @@
       "macro": "TEST_F",
       "test_source": "cases/target/card/records/imsi_records_test.cpp",
       "test_line": 160,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "IMSI Records / Refresh Invalidates Only Imsi And Retains Original In Flight Resource",
@@ -1451,12 +1451,12 @@
       "macro": "TEST_F",
       "test_source": "cases/target/card/records/imsi_records_test.cpp",
       "test_line": 112,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "IMSI Records / Rejects Malformed Lengths Digits Type Parity And Padding",
@@ -1476,12 +1476,12 @@
       "macro": "TEST_F",
       "test_source": "cases/target/card/records/imsi_records_test.cpp",
       "test_line": 220,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "IMSI Records / Replacement And Stop Keep Transport Evidence On Original Session",
@@ -1501,12 +1501,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 292,
-      "production_line": 553,
+      "production_line": 560,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StartPrimarySwitch",
-          "line": 553
+          "line": 560
         }
       ],
       "business": "Host 装配与生命周期 / Already Primary Uses Live Modem Mapping After Endpoint Remap",
@@ -1526,12 +1526,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 577,
-      "production_line": 553,
+      "production_line": 560,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StartPrimarySwitch",
-          "line": 553
+          "line": 560
         }
       ],
       "business": "Host 装配与生命周期 / Concurrent Stop During Completion Seals Old Entry And Keeps Original Frame",
@@ -1551,12 +1551,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 543,
-      "production_line": 553,
+      "production_line": 560,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StartPrimarySwitch",
-          "line": 553
+          "line": 560
         }
       ],
       "business": "Host 装配与生命周期 / Device Branches Are Rejected Before Any Write Or Command",
@@ -1576,12 +1576,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 250,
-      "production_line": 792,
+      "production_line": 809,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::CreateCoreSimModule",
-          "line": 792
+          "line": 809
         }
       ],
       "business": "Host 装配与生命周期 / Factory Publishes Real Topology And Runs C0",
@@ -1601,12 +1601,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 498,
-      "production_line": 792,
+      "production_line": 809,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::CreateCoreSimModule",
-          "line": 792
+          "line": 809
         }
       ],
       "business": "Host 装配与生命周期 / Missing Port And Bad Evidence Never Publish And Release Partial Graph",
@@ -1651,12 +1651,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 464,
-      "production_line": 620,
+      "production_line": 627,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain",
-          "line": 620
+          "line": 627
         }
       ],
       "business": "Host 装配与生命周期 / Stop Claims Owner Seal Once When Accepted Post Throws",
@@ -1676,12 +1676,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 365,
-      "production_line": 620,
+      "production_line": 627,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain",
-          "line": 620
+          "line": 627
         }
       ],
       "business": "Host 装配与生命周期 / Stop Retains Acknowledged Scheduler Seal When Radio Audit Fails",
@@ -1701,12 +1701,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 328,
-      "production_line": 620,
+      "production_line": 627,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain",
-          "line": 620
+          "line": 627
         }
       ],
       "business": "Host 装配与生命周期 / Stop Retries A Reported Scheduler Seal Failure Before Posting Owner Close",
@@ -1726,12 +1726,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 427,
-      "production_line": 620,
+      "production_line": 627,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain",
-          "line": 620
+          "line": 627
         }
       ],
       "business": "Host 装配与生命周期 / Stop Retries Failed Cancellation From Deferred Owner Seal",
@@ -1751,12 +1751,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 396,
-      "production_line": 620,
+      "production_line": 627,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain",
-          "line": 620
+          "line": 627
         }
       ],
       "business": "Host 装配与生命周期 / Stop Retries Unposted Owner Seal After Dispatch Exception",
@@ -1776,12 +1776,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 629,
-      "production_line": 553,
+      "production_line": 560,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StartPrimarySwitch",
-          "line": 553
+          "line": 560
         }
       ],
       "business": "Host 装配与生命周期 / Unknown Parameter Effect Retains Original Responsibility",
@@ -1801,12 +1801,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4354,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Completed Legacy Parameter Errors Return Success And Retain Only Indeterminate Effects",
@@ -1826,12 +1826,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 3047,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         },
         {
           "source": "role_assignment/assignment_service.cpp",
@@ -1871,12 +1871,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4170,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Entry Preserves Permission Slot And Missing Binding Order",
@@ -1896,12 +1896,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2890,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal C1 Background Success Notifies Once After Original Caller Fails",
@@ -1921,12 +1921,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2714,
-      "production_line": 553,
+      "production_line": 560,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StartPrimarySwitch",
-          "line": 553
+          "line": 560
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal C1 Complete Receipted Before Timeout Still Accepts Original Whole Round Proof",
@@ -1946,12 +1946,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2660,
-      "production_line": 553,
+      "production_line": 560,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StartPrimarySwitch",
-          "line": 553
+          "line": 560
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal C1 Late Failed Complete Does Not Consume Whole Round Recovery",
@@ -1971,12 +1971,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2488,
-      "production_line": 553,
+      "production_line": 560,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StartPrimarySwitch",
-          "line": 553
+          "line": 560
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal C1 Partial Update After Stop Retains Whole Round And Republishes Original Receipt",
@@ -1996,12 +1996,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2979,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal C1 Protocol Deadline Cannot Consume The Original Store Restore",
@@ -2021,12 +2021,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2598,
-      "production_line": 553,
+      "production_line": 560,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StartPrimarySwitch",
-          "line": 553
+          "line": 560
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal C1 Recovery Protects Original Store Receipt Until Completion",
@@ -2046,12 +2046,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2944,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal C1 Rejected Retry Leaves Confirmed Original Round Drained",
@@ -2071,12 +2071,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2316,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal C1 Retains Shared Card Resource Across Owner Stage Gaps",
@@ -2096,12 +2096,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2376,
-      "production_line": 553,
+      "production_line": 560,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StartPrimarySwitch",
-          "line": 553
+          "line": 560
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal C1 Stop Before Check Owner Consumption Requires Original Whole Round Evidence",
@@ -2121,12 +2121,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2437,
-      "production_line": 553,
+      "production_line": 560,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StartPrimarySwitch",
-          "line": 553
+          "line": 560
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal C1 Stop Before First Update Permit Recovers The Original Check",
@@ -2146,12 +2146,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2549,
-      "production_line": 553,
+      "production_line": 560,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StartPrimarySwitch",
-          "line": 553
+          "line": 560
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal C1 Synchronous First Check Timeout Retains Frozen Unsent Members",
@@ -2171,12 +2171,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2837,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal C1 Wait Fallback Keeps Original Check Group Until Recovery After Stop",
@@ -2196,12 +2196,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 3147,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal Dedicated Switch Handles Reply Before Submit Returns",
@@ -2221,12 +2221,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 3096,
-      "production_line": 553,
+      "production_line": 560,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StartPrimarySwitch",
-          "line": 553
+          "line": 560
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal Dedicated Switch Retains Store Receipt Discovered After Start Returns",
@@ -2246,12 +2246,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 3179,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal Dedicated Timeout Closes Only After Original Device Recovery",
@@ -2271,12 +2271,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2776,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal Three Phase Deadline And Legacy Wait Deny A Paused Original Send",
@@ -2296,12 +2296,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 2252,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         },
         {
           "source": "role_assignment/assignment_service.cpp",
@@ -2341,12 +2341,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4458,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Independent Repeated Selection Preserves Legacy Main Announcement Deduplication",
@@ -2366,12 +2366,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4252,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Interrupted Iccid Write Retains Prefix And Only Accepts Original Evidence After Stop",
@@ -2391,12 +2391,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4126,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         },
         {
           "source": "infrastructure/compatibility/api/legacy_primary_entry.cpp",
@@ -2436,12 +2436,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 3220,
-      "production_line": 553,
+      "production_line": 560,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::StartPrimarySwitch",
-          "line": 553
+          "line": 560
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Original Radio Delivery Survives Unacknowledged Owner Post",
@@ -2461,12 +2461,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4312,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Original Store Receipt Can Be Reconciled During Close Observation",
@@ -2486,12 +2486,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4210,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Replacement During Primary Slot Write Revokes Remaining Keys",
@@ -2511,12 +2511,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4413,
-      "production_line": 481,
+      "production_line": 488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
-          "line": 481
+          "line": 488
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Stop In Flight And During Original Notification Retains Call Until Return",
@@ -2761,12 +2761,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 927,
-      "production_line": 743,
+      "production_line": 760,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
-          "line": 743
+          "line": 760
         }
       ],
       "business": "ICCID 完整值和十进制投影 / Iccid Full Decimal Contract",
@@ -2952,7 +2952,7 @@
       "production_source": "infrastructure/assembly/sim_module_factory.cpp",
       "call_chain": "SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain",
       "test_doubles": "FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort",
-      "assertions": "EXPECT_EQ(f.device->commands[0].ticket.session.bindingGeneration, 2u) | ASSERT_EQ(f.db->Writes().size(), 1u) | EXPECT_EQ(f.db->Writes()[0].operation.subscription.legacySimId, 56)",
+      "assertions": "EXPECT_EQ(f.device->commands[0].ticket.session.sessionGeneration, 2u) | ASSERT_EQ(f.db->Writes().size(), 1u) | EXPECT_EQ(f.db->Writes()[0].operation.subscription.legacySimId, 56)",
       "coverage_boundary": "产品调用权限、真实号码 EF 及 Provider",
       "binary_target": "sim_test_target_host"
     },
@@ -2977,7 +2977,7 @@
       "production_source": "infrastructure/assembly/sim_module_factory.cpp",
       "call_chain": "SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain",
       "test_doubles": "FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort",
-      "assertions": "EXPECT_EQ(fixture.device->commands.front().ticket.session.bindingGeneration, 2u) | ASSERT_EQ(fixture.db->Writes().size(), 1u) | EXPECT_EQ(fixture.db->Writes().front().operation.subscription, SubscriptionId {56})",
+      "assertions": "EXPECT_EQ(fixture.device->commands.front().ticket.session.sessionGeneration, 2u) | ASSERT_EQ(fixture.db->Writes().size(), 1u) | EXPECT_EQ(fixture.db->Writes().front().operation.subscription, SubscriptionId {56})",
       "coverage_boundary": "产品调用权限、真实号码 EF 及 Provider",
       "binary_target": "sim_test_target_host"
     },
@@ -3286,12 +3286,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 5022,
-      "production_line": 514,
+      "production_line": 521,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultSmsSlotId",
-          "line": 514
+          "line": 521
         }
       ],
       "business": "默认 Voice/SMS 分配和回执 / Default Sms Provider And Notification Contract",
@@ -3311,12 +3311,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 5002,
-      "production_line": 509,
+      "production_line": 516,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultVoiceSlotId",
-          "line": 509
+          "line": 516
         }
       ],
       "business": "默认 Voice/SMS 分配和回执 / Default Voice Provider And Notification Contract",
@@ -3336,12 +3336,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 5042,
-      "production_line": 509,
+      "production_line": 516,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultVoiceSlotId",
-          "line": 509
+          "line": 516
         }
       ],
       "business": "默认 Voice/SMS 分配和回执 / In Flight Voice Orders Only Intersecting Writers",
@@ -3361,12 +3361,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 5151,
-      "production_line": 514,
+      "production_line": 521,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultSmsSlotId",
-          "line": 514
+          "line": 521
         }
       ],
       "business": "默认 Voice/SMS 分配和回执 / Known Partial And Stale Applied Never Commit Current Roles",
@@ -3386,12 +3386,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 4899,
-      "production_line": 509,
+      "production_line": 516,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultVoiceSlotId",
-          "line": 509
+          "line": 516
         }
       ],
       "business": "默认 Voice/SMS 分配和回执 / Live Dual Sim Selects Four Roles Through Legacy Entries",
@@ -3411,12 +3411,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 5191,
-      "production_line": 509,
+      "production_line": 516,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultVoiceSlotId",
-          "line": 509
+          "line": 516
         }
       ],
       "business": "默认 Voice/SMS 分配和回执 / Permissions And Binding Reject Before Provider",
@@ -3436,12 +3436,12 @@
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
       "test_line": 5096,
-      "production_line": 509,
+      "production_line": 516,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultVoiceSlotId",
-          "line": 509
+          "line": 516
         }
       ],
       "business": "默认 Voice/SMS 分配和回执 / Stale Unknown Voice Effect Retains Only Its Original Write Set",

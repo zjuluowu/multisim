@@ -115,7 +115,7 @@ class BoundaryGuard(unittest.TestCase):
     def test_move_preserves_cpp_members(self):
         self.check_mapped_mutation("infrastructure/sim_identity.h",
                                   lambda s: s.replace("struct SlotId {", "struct SlotId { int extra;", 1),
-                                  "AF2 M8 source input differs: infrastructure/sim_identity.h")
+                                  "Semantic naming R1 source input differs: infrastructure/sim_identity.h")
 
     def test_move_preserves_gn_visibility(self):
         self.check_mapped_mutation("BUILD.gn", lambda s: s.replace('":*"', '"//*"', 1),
