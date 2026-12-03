@@ -37,6 +37,11 @@
         "LLVM_PROFILE_FILE": "${env:HOME}/.cache/multisim/host/testmate-%p.profraw",
         "LD_LIBRARY_PATH": "${env:HOME}/.cache/multisim/host/debug/build"
       },
+      "preRunCommands": [
+        "settings set target.disable-aslr false",
+        "command script import '${workspaceFolder}/telephony_core_service/services/multisim/test/scripts/flow_lldb.py'",
+        "sim-flow-breakpoints ${input:gtestFilter}"
+      ],
       "preLaunchTask": "Build Target Host (Developer)"
     }
   ],

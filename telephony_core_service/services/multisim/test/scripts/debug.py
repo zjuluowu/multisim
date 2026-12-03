@@ -7,11 +7,80 @@ import os
 from pathlib import Path
 import platform
 import re
+import shlex
 import subprocess
 import tempfile
 from time import perf_counter
 import xml.etree.ElementTree as ET
-from run_gtest import discover, host_environment, parse_listing
+from run_gtest import classify as classify_gtest, discover, host_environment, parse_listing
+
+
+
+def mapped_debug(args, binary, case, session, env, discovery_seconds):
+    script = Path(__file__).with_name('flow_lldb.py')
+    evidence = session / 'breakpoints.jsonl'
+    mapping = [case, '--evidence', str(evidence)]
+    if not args.interactive:
+        mapping.append('--batch')
+    for symbol in args.boundary_breakpoint:
+        mapping += ['--boundary', symbol]
+    command = ['lldb']
+    if not args.interactive:
+        command.append('--batch')
+    command += [
+        '-O', 'settings set symbols.enable-external-lookup false',
+        '-o', 'settings set target.disable-aslr false',
+        '-o', 'command script import ' + shlex.quote(str(script)),
+        '-o', 'sim-flow-breakpoints ' + shlex.join(mapping),
+        '-o', 'run', '--', str(binary), '--gtest_filter=' + case,
+        '--gtest_output=xml:' + str(session / 'case.xml'),
+    ]
+    started = perf_counter()
+    code = None
+    process_text = ''
+    launch_error = None
+    try:
+        if args.interactive:
+            code = subprocess.run(command, env=env, cwd=session).returncode
+        else:
+            with (session / 'lldb.log').open('w') as log:
+                code = subprocess.run(command, env=env, cwd=session, stdout=log,
+                                      stderr=subprocess.STDOUT, timeout=120).returncode
+    except (OSError, subprocess.TimeoutExpired) as error:
+        launch_error = str(error)
+    if not args.interactive:
+        process_text = (session / 'lldb.log').read_text()
+    exits = re.findall(r'exited with status = (-?\d+)', process_text)
+    inferior_exit = int(exits[-1]) if exits else None
+    # Interactive LLDB owns the terminal. Its exit code does not represent the inferior.
+    xml = session / 'case.xml'
+    test_status, test_reason = classify_gtest(xml, case, inferior_exit or 0)
+    if (not args.interactive and inferior_exit is None and test_status == 'PASS'):
+        test_status, test_reason = 'FAIL', 'Missing inferior exit status'
+    events = [json.loads(line) for line in evidence.read_text().splitlines()] if evidence.exists() else []
+    hits = {event['symbol']: event for event in events if event['event'] == 'hit'}
+    locations = [event for event in events if event['event'] == 'resolution']
+    for item in locations:
+        if item['symbol'] in hits:
+            item['hit'] = hits[item['symbol']]
+        elif item['status'] == 'RESOLVED':
+            completed = inferior_exit is not None or (args.interactive and xml.exists())
+            item['status'] = 'RESOLVED_NOT_EXECUTED' if completed else 'RUN_INCOMPLETE'
+    production = [item for item in locations if item['kind'] == 'production']
+    passed = bool(production) and all('hit' in item for item in production) and test_status == 'PASS' and code == 0
+    report = {
+        'status': 'PASS' if passed else 'FAIL', 'scope': 'Target production debugger verification',
+        'test_id': case, 'binary': str(binary), 'binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest(),
+        'command': command, 'debugger_exit_code': code, 'inferior_exit_code': inferior_exit,
+        'test_result': test_status, 'test_reason': test_reason, 'launch_error': launch_error,
+        'breakpoints': locations, 'interactive': args.interactive,
+        'timings': {'discovery_seconds': discovery_seconds, 'lldb_seconds': perf_counter() - started},
+    }
+    (session / 'result.json').write_text(json.dumps(report, indent=2) + '\n')
+    print(f'{case}: {report["status"]} ({test_status}); evidence: {session}', flush=True)
+    for item in locations:
+        print(f'{item["symbol"]}: {"HIT" if "hit" in item else item["status"]}', flush=True)
+    return int(not passed)
 
 
 def main():
@@ -23,6 +92,9 @@ def main():
     parser.add_argument('--discovery-file', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--env', action='append', default=[])
     parser.add_argument('--slot', type=int)
+    parser.add_argument('--flow', action='store_true', help=argparse.SUPPRESS)
+    parser.add_argument('--interactive', action='store_true')
+    parser.add_argument('--boundary-breakpoint', action='append', default=[])
     parser.add_argument('--primary-cleanup-diagnostic', action='store_true')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -42,6 +114,8 @@ def main():
     discovery_seconds = perf_counter() - started
     if len(cases) != 1:
         raise SystemExit('Debug requires one selected case')
+    if args.flow:
+        return mapped_debug(args, binary, cases[0], session, env, discovery_seconds)
     slot_required = args.slot is not None or any(
         name in args.breakpoint for name in ('SimStateManager', 'CoreServiceSim'))
     command = ['lldb', '--batch', '-O', 'settings set symbols.enable-external-lookup false',

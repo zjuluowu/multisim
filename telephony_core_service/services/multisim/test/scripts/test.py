@@ -84,7 +84,10 @@ def main():
     parser.add_argument('--compare-with-oracle', action=argparse.BooleanOptionalAction)
     parser.add_argument('--target', nargs='+', choices=LEGACY+TARGET)
     parser.add_argument('--filter', default='*')
-    parser.add_argument('--breakpoint')
+    parser.add_argument('--breakpoint', help='Use an explicit LLDB breakpoint')
+    parser.add_argument('--interactive', action='store_true', help='Stop in LLDB with terminal I/O')
+    parser.add_argument('--boundary-breakpoint', action='append', default=[], metavar='SYMBOL',
+                        help='Add an optional test boundary breakpoint to a Target flow')
     parser.add_argument('--slot',type=int)
     parser.add_argument('--primary-cleanup-diagnostic',action='store_true')
     parser.add_argument('--gtest-root')
@@ -107,6 +110,12 @@ def main():
     if args.target and not explicit_backend:
         owners = [backend for backend, targets in BACKEND_TARGETS.items() if set(args.target).intersection(targets)]
         args.backend = config['backend'] = owners[0] if len(owners) == 1 else 'both'
+    if (args.action == 'debug' and not explicit_backend and not args.target and exact_case(args.filter)
+            and args.backend_config == TEST / 'config/test_backend.json'):
+        from test_flow_catalog import load_flows, registered_id
+        rows = load_flows()
+        if registered_id(args.filter, rows) in rows:
+            config['backend'] = 'target'
     auto_route = (not explicit_backend and not args.target and config['backend'] == 'legacy'
                   and args.backend_config == TEST/'config/test_backend.json'
                   and args.action in ('run', 'list', 'debug') and exact_case(args.filter))
@@ -116,6 +125,11 @@ def main():
         allowed = {target for backend in expanded_backends(config['backend']) for target in BACKEND_TARGETS[backend]}
         if set(args.target) - allowed:
             parser.error('Requested target does not belong to the selected backend')
+    if args.action == 'debug' and config['backend'] == 'target':
+        args.debug_build = True
+    if args.interactive or args.boundary_breakpoint:
+        if args.action != 'debug' or config['backend'] != 'target' or args.breakpoint:
+            parser.error('--interactive and --boundary-breakpoint require mapped Target debug')
     if args.debug_build and (args.action in ('all', 'mutation') or args.ci):
         parser.error('--debug-build is for local build, editor, run, list and debug; use the standard profile for verification')
     if args.debug_build and config['backend'] != 'target':
@@ -160,12 +174,16 @@ def main():
         path.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
         path.replace(session/'result.json')
         report_seconds += perf_counter() - started
-    def run(name, script, options=()):
+    def run(name, script, options=(), interactive=False):
         cmd=[sys.executable,'-B',str(TEST/'scripts'/script),*map(str,options)]
         started = perf_counter()
-        with (session/(name+'.log')).open('w') as log:
-            code=subprocess.run(cmd,cwd=REPO,env=dict(os.environ,LLVM_PROFILE_FILE=str(session/(name+'-%p.profraw'))),stdout=log,stderr=subprocess.STDOUT).returncode
-        row={'name':name,'command':cmd,'exit_code':code,'status':'PASS' if code==0 else 'BLOCKED' if code==2 else 'FAIL','log':name+'.log','seconds':perf_counter()-started}
+        env = dict(os.environ, LLVM_PROFILE_FILE=str(session / (name + '-%p.profraw')))
+        if interactive:
+            code = subprocess.run(cmd, cwd=REPO, env=env).returncode
+        else:
+            with (session / (name + '.log')).open('w') as log:
+                code = subprocess.run(cmd, cwd=REPO, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
+        row={'name':name,'command':cmd,'exit_code':code,'status':'PASS' if code==0 else 'BLOCKED' if code==2 else 'FAIL','log':None if interactive else name+'.log','seconds':perf_counter()-started}
         result['commands'].append(row);save();print(name+': '+row['status'],flush=True)
         return code
     try:
@@ -276,18 +294,27 @@ def main():
                         options += ['--discovery-file', session/(target+'-discovery.txt')]
                     if args.action == 'debug':
                         breakpoint = args.breakpoint
-                        if breakpoint is None:
-                            breakpoint = 'OHOS::Telephony::SimStateManager::UnlockPin'
-                            if backend == 'target':
-                                breakpoint = 'OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId'
-                            elif pattern == 'RealSimPrimary.C0CoreToRealManagerAndController':
-                                breakpoint = 'OHOS::Telephony::CoreServiceSim::SetPrimarySlotId'
-                        options += ['--breakpoint', breakpoint]
+                        if backend == 'target' and breakpoint is None:
+                            options += ['--flow']
+                            if args.interactive:
+                                options += ['--interactive']
+                            for symbol in args.boundary_breakpoint:
+                                options += ['--boundary-breakpoint', symbol]
+                        else:
+                            if breakpoint is None:
+                                method = ('CoreServiceSim::SetPrimarySlotId'
+                                          if pattern == 'RealSimPrimary.C0CoreToRealManagerAndController'
+                                          else 'SimStateManager::UnlockPin')
+                                breakpoint = 'OHOS::Telephony::' + method
+                            options += ['--breakpoint', breakpoint]
                         if args.slot is not None:
                             options += ['--slot',str(args.slot)]
                         if args.primary_cleanup_diagnostic:
                             options += ['--primary-cleanup-diagnostic']
-                        run(backend+'-'+target+'-debug','debug.py',options)
+                        stage = backend + '-' + target + '-debug'
+                        run(stage, 'debug.py', options, interactive=args.interactive)
+                        if not args.interactive:
+                            print((session / (stage + '.log')).read_text().rstrip(), flush=True)
                         continue
                     if args.action == 'run' and exact_case(pattern) and args.backend != 'both' and not args.full_evidence:
                         options += ['--development-evidence']

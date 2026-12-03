@@ -230,9 +230,7 @@
         "${workspaceFolder}/telephony_core_service/services/multisim/test/scripts/test.py",
         "debug",
         "--filter",
-        "${input:gtestFilter}",
-        "--breakpoint",
-        "${input:breakpoint}"
+        "${input:gtestFilter}"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
@@ -443,12 +441,6 @@
       "type": "promptString",
       "description": "Frozen dual-backend scenario ID",
       "default": "SIM028-LEGACY-C0-DUAL-PRIMARY0"
-    },
-    {
-      "id": "breakpoint",
-      "type": "promptString",
-      "description": "Fully qualified LLDB function breakpoint",
-      "default": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId"
     }
   ]
 }
