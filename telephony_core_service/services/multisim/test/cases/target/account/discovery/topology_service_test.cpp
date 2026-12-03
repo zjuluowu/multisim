@@ -27,7 +27,7 @@ auto SessionFields(const std::optional<SessionRef> &session)
 {
     using Fields = std::tuple<RuntimeEpoch, int32_t, std::string, uint64_t>;
     return session ? std::optional<Fields> {{session->epoch, session->application.slot.legacySlotId,
-                         session->application.applicationKey, session->bindingGeneration}} : std::nullopt;
+                         session->application.applicationKey, session->sessionGeneration}} : std::nullopt;
 }
 
 auto AccountFields(const std::optional<AccountView> &account)

@@ -100,7 +100,7 @@ void RequestAndConflictIdentity()
     auto wrong = lease;
     wrong.token++; assert(!(lease == wrong));
     wrong = lease; wrong.owner.request.owner = RequestOwner::Assignment; assert(!(lease == wrong));
-    wrong = lease; wrong.sentSession.bindingGeneration++; assert(!(lease == wrong));
+    wrong = lease; wrong.sentSession.sessionGeneration++; assert(!(lease == wrong));
     wrong = lease; wrong.domain.key = "other"; assert(!(lease == wrong));
     assert(!MayReleaseActivationConflict({EffectKnowledge::Unknown, true}));
     assert(!MayReleaseActivationConflict({EffectKnowledge::ConfirmedApplied, false}));

@@ -119,7 +119,7 @@ struct ActivationConflictLease {
         return owner == other.owner && sentSession.epoch == other.sentSession.epoch &&
             sentSession.application.slot == other.sentSession.application.slot &&
             sentSession.application.applicationKey == other.sentSession.application.applicationKey &&
-            sentSession.bindingGeneration == other.sentSession.bindingGeneration &&
+            sentSession.sessionGeneration == other.sentSession.sessionGeneration &&
             domain.key == other.domain.key && token == other.token;
     }
 }; // A登记的应用冲突资格，不替代R真实设备租约。

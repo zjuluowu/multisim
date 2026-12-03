@@ -45,7 +45,7 @@ void CardRuntime::PublishAcceptedCardDiscovery(const SessionRef &session, const 
 {
     if (!resultSinks_ || iccid.empty() || !sessions_.MayPublishVerifiedSession(session)) { return; }
     const auto old = sessions_.Current(session.application);
-    if (old && (old->epoch != session.epoch || old->bindingGeneration != session.bindingGeneration)) {
+    if (old && (old->epoch != session.epoch || old->sessionGeneration != session.sessionGeneration)) {
         InvalidateVerifiedCardSession(*old); // 先T失效再暴露新R会话。
     }
     if (!sessions_.PublishVerifiedSession(session)) { return; }

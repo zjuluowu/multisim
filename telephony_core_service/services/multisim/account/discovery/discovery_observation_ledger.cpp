@@ -25,7 +25,7 @@ bool SameSession(const SessionRef &left, const SessionRef &right)
 {
     return left.epoch == right.epoch && left.application.slot == right.application.slot &&
         left.application.applicationKey == right.application.applicationKey &&
-        left.bindingGeneration == right.bindingGeneration;
+        left.sessionGeneration == right.sessionGeneration;
 }
 } // namespace
 
@@ -39,7 +39,7 @@ bool DiscoveryObservationLedger::AcceptDiscovery(const CardDiscoveryObservation 
     if (current != accepted_.end()) {
         const auto &previous = current->second;
         if (observation.observationSequence <= previous.sequence ||
-            observation.session.bindingGeneration < previous.session.bindingGeneration ||
+            observation.session.sessionGeneration < previous.session.sessionGeneration ||
             (SameSession(observation.session, previous.session) && previous.iccid != observation.iccid)) {
             return false;
         }

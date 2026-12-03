@@ -38,7 +38,7 @@ bool LoadSession::TryConsumeRead(const LoadToken &token, bool decodedSuccessfull
     if (token.session.epoch != session_.epoch ||
         !(token.session.application.slot == session_.application.slot) ||
         token.session.application.applicationKey != session_.application.applicationKey ||
-        token.session.bindingGeneration != session_.bindingGeneration ||
+        token.session.sessionGeneration != session_.sessionGeneration ||
         token.scope != scope_ || token.recordsGeneration != generation_) {
         return false;
     }

@@ -75,7 +75,7 @@ TEST(MigrationP21T01, PhysicalCardStateProjection)
                 EXPECT_FALSE(registry.AcceptPinUnlock(*held));
                 return;
             case A::Replace:
-                ++source.bindingGeneration;
+                ++source.sessionGeneration;
                 ASSERT_TRUE(registry.PublishApplicationSession(source));
                 EXPECT_FALSE(registry.ReadPhysicalCard(source.application.slot));
                 break;

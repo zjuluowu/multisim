@@ -101,7 +101,7 @@ void BindingIndex::InvalidateSource(const SessionRef &session)
     const auto entry = slots_.find(session.application.slot);
     if (entry == slots_.end() || !entry->second.source || !entry->second.acceptedBinding) { return; }
     const auto &source = *entry->second.source;
-    if (source.epoch == session.epoch && source.bindingGeneration == session.bindingGeneration &&
+    if (source.epoch == session.epoch && source.sessionGeneration == session.sessionGeneration &&
         source.application.applicationKey == session.application.applicationKey) {
         (void)RemoveBinding(*entry->second.acceptedBinding);
     }

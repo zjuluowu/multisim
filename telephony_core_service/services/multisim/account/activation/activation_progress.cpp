@@ -24,7 +24,7 @@ bool SameActivationSession(const SessionRef &left, const SessionRef &right)
 {
     return left.epoch == right.epoch && left.application.slot == right.application.slot &&
         left.application.applicationKey == right.application.applicationKey &&
-        left.bindingGeneration == right.bindingGeneration;
+        left.sessionGeneration == right.sessionGeneration;
 }
 } // namespace
 

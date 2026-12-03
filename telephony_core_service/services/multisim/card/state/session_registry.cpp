@@ -29,7 +29,7 @@ bool SameApplication(const CardApplicationTarget &left, const CardApplicationTar
 bool SameSession(const SessionRef &left, const SessionRef &right)
 {
     return left.epoch == right.epoch && SameApplication(left.application, right.application) &&
-        left.bindingGeneration == right.bindingGeneration;
+        left.sessionGeneration == right.sessionGeneration;
 }
 }
 
@@ -53,12 +53,12 @@ bool SessionRegistry::StillCurrent(const SessionRef &session) const
 
 bool SessionRegistry::MayPublishVerifiedSession(const SessionRef &session) const
 {
-    if (session.epoch != epoch_ || session.bindingGeneration == 0) {
+    if (session.epoch != epoch_ || session.sessionGeneration == 0) {
         return false;
     }
     const ApplicationKey key {session.application.slot, session.application.applicationKey};
     const auto generation = generations_.find(key);
-    if (generation != generations_.end() && session.bindingGeneration <= generation->second) {
+    if (generation != generations_.end() && session.sessionGeneration <= generation->second) {
         return StillCurrent(session); // 只允许当前完全相同会话幂等，不复活撤销代次。
     }
     return true;
@@ -183,7 +183,7 @@ bool SessionRegistry::PublishSession(const SessionRef &session, bool identityPub
     const SessionEntry candidate {session, identityPublished};
     generations_.try_emplace(key, 0);
     sessions_.insert_or_assign(key, candidate);
-    generations_.at(key) = session.bindingGeneration;
+    generations_.at(key) = session.sessionGeneration;
     return true;
 }
 
@@ -264,7 +264,7 @@ std::optional<ExpectedContinuation> SessionRegistry::AcceptExpectedContinuation(
         !evidence.observedSession || evidence.observedSession->epoch != epoch_ ||
         (found->expectedIdentity && found->expectedIdentity != evidence.verifiedIdentity) ||
         (SameApplication(evidence.observedSession->application, found->oldSession.application) &&
-         evidence.observedSession->bindingGeneration <= found->oldSession.bindingGeneration)) {
+         evidence.observedSession->sessionGeneration <= found->oldSession.sessionGeneration)) {
         return std::nullopt;
     }
     const auto affected = std::find_if(found->affected.begin(), found->affected.end(), [&](const auto &application) {

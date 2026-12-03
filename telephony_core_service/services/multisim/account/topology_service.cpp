@@ -396,7 +396,7 @@ bool TopologyService::ReconcileDiscovery(const CardDiscoveryObservation &observa
             if (original.session.epoch == observation.session.epoch &&
                 original.session.application.slot == observation.session.application.slot &&
                 original.session.application.applicationKey == observation.session.application.applicationKey &&
-                original.session.bindingGeneration == observation.session.bindingGeneration &&
+                original.session.sessionGeneration == observation.session.sessionGeneration &&
                 original.observationSequence == observation.observationSequence && original.iccid == observation.iccid) {
                 call = DiscoveryCallRef {discoveryEpoch_, id};
                 break;

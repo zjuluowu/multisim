@@ -65,7 +65,7 @@ void ExpectedTransitionScenarios()
     unrelated.verifiedIdentity = "wrong-profile";
     assert(!sessions.AcceptExpectedContinuation(unrelated));
     const auto accepted = sessions.AcceptExpectedContinuation(evidence);
-    assert(accepted && !accepted->mayAdvanceRequest && accepted->session.bindingGeneration == 2);
+    assert(accepted && !accepted->mayAdvanceRequest && accepted->session.sessionGeneration == 2);
     assert(!sessions.AcceptExpectedContinuation(evidence)); // 一次消费。
     assert(!sessions.StillCurrent(old));
     auto nextExpected = expected;
@@ -111,7 +111,7 @@ void ResultSinkScenarios()
     route.DeliverMsisdn(completion, true);
     route.DeliverMsisdn(completion, false);
     assert(consumer.advances == 1 && consumer.lateEvidence == 1);
-    assert(consumer.number->step.request.value == 11 && consumer.number->sentSession.bindingGeneration == 3);
+    assert(consumer.number->step.request.value == 11 && consumer.number->sentSession.sessionGeneration == 3);
     assert(consumer.number->effect == EffectKnowledge::Unknown && !consumer.number->legacyWaitSucceeded);
     route.DeliverActivation({Step(12), session, EffectKnowledge::ConfirmedNotApplied, -8});
     route.DeliverRadio({Step(13), {1}, std::nullopt, 17, 2, false, EffectKnowledge::Unknown, -9}, true);

@@ -71,7 +71,7 @@ struct TransitionEvidence {
     std::optional<SessionRef> observedSession; // R已验证且发布的真实新观察；不按期望合成代次。
 };
 struct ExpectedContinuation { SessionRef session; bool mayAdvanceRequest; };
-// R 独占 bindingGeneration；换卡/应用替换使旧卡写资格失效，资料修改不递增。
+// R 独占 sessionGeneration；换卡/应用替换使旧卡写资格失效，资料修改不递增。
 // T/A或具名本地Profile短请求在发设备前登记期望；G3b也须桥接尚未迁入G3c的旧用例。
 // 同槽或任意READY不能独自证明合法新会话；期望不是设备效果事实。
 class SessionRegistry final {

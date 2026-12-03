@@ -6095,7 +6095,7 @@ struct ShowNumberTestFixture {
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
 // test_doubles: FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort
-// assertions: EXPECT_EQ(fixture.device->commands.front().ticket.session.bindingGeneration, 2u) | ASSERT_EQ(fixture.db->Writes().size(), 1u) | EXPECT_EQ(fixture.db->Writes().front().operation.subscription, SubscriptionId {56})
+// assertions: EXPECT_EQ(fixture.device->commands.front().ticket.session.sessionGeneration, 2u) | ASSERT_EQ(fixture.db->Writes().size(), 1u) | EXPECT_EQ(fixture.db->Writes().front().operation.subscription, SubscriptionId {56})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
 // coverage_boundary: 产品调用权限、真实号码 EF 及 Provider
 // binary_target: sim_test_target_host
@@ -6131,7 +6131,7 @@ TEST(AF2ShowNumber, ReplacementBeforeCardSendPermissionDoesNotIssueOriginalComma
     ASSERT_EQ(module->SetShowNumber(1, u"222", {7}, {32}), TELEPHONY_ERR_SUCCESS);
     fixture.host->RunNext();
     ASSERT_EQ(fixture.device->commands.size(), 1u);
-    EXPECT_EQ(fixture.device->commands.front().ticket.session.bindingGeneration, 2u);
+    EXPECT_EQ(fixture.device->commands.front().ticket.session.sessionGeneration, 2u);
     EXPECT_TRUE(module->AcceptMsisdnEvidence(fixture.device->Applied(0)));
     ASSERT_EQ(fixture.db->Writes().size(), 1u);
     EXPECT_EQ(fixture.db->Writes().front().operation.subscription, SubscriptionId {56});
@@ -6175,7 +6175,7 @@ TEST(AF2ShowNumber, LiveCardNumberWriteUpdatesAccountAndCompletes)
     ++wrongFence.ticket.fence;
     EXPECT_FALSE(module->AcceptMsisdnEvidence(wrongFence));
     auto wrongApplication = reply;
-    ++wrongApplication.ticket.session.bindingGeneration;
+    ++wrongApplication.ticket.session.sessionGeneration;
     EXPECT_FALSE(module->AcceptMsisdnEvidence(wrongApplication));
     EXPECT_TRUE(f.host->writes.empty());
     EXPECT_TRUE(f.db->Writes().empty());
@@ -6444,7 +6444,7 @@ TEST(AF2ShowNumber, UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence)
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
 // test_doubles: FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort
-// assertions: EXPECT_EQ(f.device->commands[0].ticket.session.bindingGeneration, 2u) | ASSERT_EQ(f.db->Writes().size(), 1u) | EXPECT_EQ(f.db->Writes()[0].operation.subscription.legacySimId, 56)
+// assertions: EXPECT_EQ(f.device->commands[0].ticket.session.sessionGeneration, 2u) | ASSERT_EQ(f.db->Writes().size(), 1u) | EXPECT_EQ(f.db->Writes()[0].operation.subscription.legacySimId, 56)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
 // coverage_boundary: 产品调用权限、真实号码 EF 及 Provider
 // binary_target: sim_test_target_host
@@ -6469,7 +6469,7 @@ TEST(AF2ShowNumber, QueueAdmissionAndExecutionPointUseLegacyOrder)
     f.ReplaceSecond();
     f.host->RunNext();
     ASSERT_EQ(f.device->commands.size(), 1u);
-    EXPECT_EQ(f.device->commands[0].ticket.session.bindingGeneration, 2u);
+    EXPECT_EQ(f.device->commands[0].ticket.session.sessionGeneration, 2u);
     EXPECT_TRUE(module->AcceptMsisdnEvidence(f.device->Applied(0)));
     ASSERT_EQ(f.db->Writes().size(), 1u);
     EXPECT_EQ(f.db->Writes()[0].operation.subscription.legacySimId, 56);
