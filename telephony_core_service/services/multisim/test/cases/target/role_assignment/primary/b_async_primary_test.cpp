@@ -2444,7 +2444,7 @@ TEST(TargetPrimaryB,ResourceStopSealsUnsubmittedMembersAndRetainsOriginalTransmi
     unsubmitted.member = fixture.platform.protocolMembers.back();
 
     fixture.platform.onSynchronousResponse = [&](uint64_t, const RadioSwitchRequest &) {
-        EXPECT_FALSE(fixture.radio.StopAccepting());
+        EXPECT_FALSE(fixture.radio.StopAcceptingAndObserveDrained());
         EXPECT_EQ(fixture.radio.SwitchPrimaryRadio(unsubmitted, kOnlyRadioQualification),
             RadioSubmitDisposition::HandoffUnknown);
         EXPECT_EQ(fixture.radio.ReadResourceState(fixture.key), ResourceState::InFlight);
@@ -2842,7 +2842,7 @@ TEST(TargetPrimaryB,ResourceTimeoutDuringSubmitReleasesOnlyAfterConfirmedNotSent
             EXPECT_TRUE(fixture.service->AcceptPrimarySwitchTimeout(request.step.request, 45000));
             EXPECT_EQ(fixture.radio.ReadResourceState(fixture.key), ResourceState::InFlight);
             EXPECT_FALSE(fixture.radio.DeviceResourcesDrained());
-            if (stopAfterTimeout) { EXPECT_FALSE(fixture.radio.StopAccepting()); }
+            if (stopAfterTimeout) { EXPECT_FALSE(fixture.radio.StopAcceptingAndObserveDrained()); }
         };
 
         const auto request = fixture.Start(false);
@@ -2884,7 +2884,7 @@ TEST(TargetPrimaryB,ResourceTimeoutDuringSubmitRetainsAcceptedOrUnknownHandoff)
         RadioResourceTestFixture fixture;
         fixture.platform.disposition = disposition;
         fixture.platform.onSynchronousResponse = [&](uint64_t, const auto &request) {
-            EXPECT_FALSE(fixture.radio.StopAccepting());
+            EXPECT_FALSE(fixture.radio.StopAcceptingAndObserveDrained());
             EXPECT_TRUE(fixture.service->AcceptPrimarySwitchTimeout(request.step.request, 45000));
             EXPECT_EQ(fixture.radio.ReadResourceState(fixture.key), ResourceState::InFlight);
         };
@@ -3273,7 +3273,7 @@ TEST(TargetPrimaryB,ResourceBarrierStopSeparatesOwnerAndDeviceDrain)
 {
     RadioResourceTestFixture f;
     f.Start(false);
-    EXPECT_FALSE(f.radio.StopAccepting());
+    EXPECT_FALSE(f.radio.StopAcceptingAndObserveDrained());
     EXPECT_FALSE(f.radio.DeviceResourcesDrained());
     EXPECT_TRUE(f.ResultAt(0,EffectKnowledge::ConfirmedApplied,0));
     EXPECT_TRUE(f.radio.DeviceResourcesDrained());

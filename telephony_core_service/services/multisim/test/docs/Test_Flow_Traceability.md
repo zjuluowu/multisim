@@ -2790,7 +2790,7 @@
 - 业务与输入　Radio 回执及 Owner 交付 / Flush Cannot Repost While Original Post Is Still In Flight。受控 Submit 回执和 Owner 队列
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
 - 替身　FakeRadioPlatformPort → RadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → RadioOwnerDispatchPort；RecordingRadioResultSink → RadioResultSink
-- 断言　EXPECT_EQ(sink->deliveries, std::vector<uint64_t> {1}) | EXPECT_TRUE(runtime.OwnerCallbacksDrained()) | EXPECT_TRUE(runtime.StopAccepting())
+- 断言　EXPECT_EQ(sink->deliveries, std::vector<uint64_t> {1}) | EXPECT_TRUE(runtime.OwnerCallbacksDrained()) | EXPECT_TRUE(runtime.StopAcceptingAndObserveDrained())
 - 边界　完整 SimModule、真实 Radio/RIL 和宿主调度
 - 断点　[`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199)
 

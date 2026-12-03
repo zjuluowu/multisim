@@ -767,7 +767,7 @@ bool ResourceRadioRuntime::RecoverC1Round(const RadioC1RoundRecovery &evidence)
     return true;
 }
 
-bool ResourceRadioRuntime::StopAccepting()
+bool ResourceRadioRuntime::StopAcceptingAndObserveDrained()
 {
     std::unique_lock<std::mutex> guard(lock_);
     stopping_ = true;

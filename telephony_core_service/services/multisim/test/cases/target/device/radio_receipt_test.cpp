@@ -128,7 +128,7 @@ TEST(TargetRadioReceipt, OwnerAuditLetsAnotherThreadReadTheOriginalResource)
         };
 
         const bool drained = operation == 0 ? runtime.OwnerCallbacksDrained() :
-            operation == 1 ? runtime.FlushOwnerDeliveries() : runtime.StopAccepting();
+            operation == 1 ? runtime.FlushOwnerDeliveries() : runtime.StopAcceptingAndObserveDrained();
         EXPECT_TRUE(drained);
         EXPECT_TRUE(readBeforeReturning);
         EXPECT_EQ(caller.get(), ResourceState::Available);
@@ -305,7 +305,7 @@ TEST(TargetRadioReceipt, RefusedPostDoesNotRemoveAnotherRequestsReceipt)
 // production_source: device/resource/resource_radio_runtime.cpp
 // call_chain: ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
 // test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → RadioOwnerDispatchPort；RecordingRadioResultSink → RadioResultSink
-// assertions: EXPECT_EQ(sink->deliveries, std::vector<uint64_t> {1}) | EXPECT_TRUE(runtime.OwnerCallbacksDrained()) | EXPECT_TRUE(runtime.StopAccepting())
+// assertions: EXPECT_EQ(sink->deliveries, std::vector<uint64_t> {1}) | EXPECT_TRUE(runtime.OwnerCallbacksDrained()) | EXPECT_TRUE(runtime.StopAcceptingAndObserveDrained())
 // breakpoints: device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::SwitchPrimaryRadio
 // coverage_boundary: 完整 SimModule、真实 Radio/RIL 和宿主调度
 // binary_target: sim_test_target_host
@@ -355,7 +355,7 @@ TEST(TargetRadioReceipt, FlushCannotRepostWhileOriginalPostIsStillInFlight)
     if (retry) { retry(); }
     EXPECT_EQ(sink->deliveries, std::vector<uint64_t> {1});
     EXPECT_TRUE(runtime.OwnerCallbacksDrained());
-    EXPECT_TRUE(runtime.StopAccepting());
+    EXPECT_TRUE(runtime.StopAcceptingAndObserveDrained());
 }
 
 // SIM_TEST_FLOW_BEGIN

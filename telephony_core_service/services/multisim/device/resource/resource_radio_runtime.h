@@ -37,7 +37,9 @@ public:
     bool AcceptDeviceResult(const RadioDeviceResult &deviceResult);
     bool Recover(const StepRef &original, const RecoveryEvidence &evidence);
     bool RecoverC1Round(const RadioC1RoundRecovery &evidence);
-    bool StopAccepting();
+    // Closes new admission and reports whether existing device and Owner delivery
+    // responsibilities are drained at this observation.
+    bool StopAcceptingAndObserveDrained();
     bool OwnerCallbacksDrained(uint64_t *observedActivity = nullptr) const;
     bool FlushOwnerDeliveries();
     bool DeviceResourcesDrained() const;

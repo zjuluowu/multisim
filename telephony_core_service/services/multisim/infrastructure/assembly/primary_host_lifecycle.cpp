@@ -59,7 +59,7 @@ PrimaryHostLifecycle::CloseObservation PrimaryHostLifecycle::ObserveClose()
                     std::lock_guard<std::mutex> guard(state_->mutex);
                     state_->schedulerSealed = true;
                 }
-                (void)radio_.StopAccepting();
+                (void)radio_.StopAcceptingAndObserveDrained();
                 sealed = true;
             }
         } catch (const std::exception &) {

@@ -14,6 +14,9 @@
     "card/runtime/card_command_transport.h": "6faaba4bced15609aa59490e7a5fe614f45a6bace8593ca873a515701aa694bc",
     "card/runtime/msisdn_runtime.cpp": "052cbc19755ed0ecaf7077557b03dac114210779cf2a824454473b4f4695e13c",
     "card/security/pin_unlock_runtime.cpp": "1cf47d02842e7917d52318ca875929e50e3a1ed4b1dc909a7c59293e15dcbd26",
+    "device/resource/resource_radio_runtime.cpp": "47426f844adb33a93f1842d070c405cfae7f6c087d9b48f8f7aaf94b8395bcda",
+    "device/resource/resource_radio_runtime.h": "4a56f5b71e4f13b88d08b929c8f8b206bfa5af0e0a09ed08b33c6c5b5af5e926",
+    "infrastructure/assembly/primary_host_lifecycle.cpp": "cd208b3a86103d71c1ed0b3674156c3466a85821c04ade21ed8405d7c5ace814",
     "infrastructure/assembly/sim_module_factory.cpp": "42622a7344ad581d14156ffbbc25e95f6518950c8aba7df9392bc576b8c1b7cb",
     "infrastructure/compatibility/api/legacy_sim_facade.cpp": "1b42b2de068554724608adb0bfbaa47baba5e18f34ec5479c047ca6d906d90a0"
   }

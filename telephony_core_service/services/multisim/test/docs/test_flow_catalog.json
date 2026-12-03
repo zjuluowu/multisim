@@ -6452,7 +6452,7 @@
       "production_source": "device/resource/resource_radio_runtime.cpp",
       "call_chain": "ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult",
       "test_doubles": "FakeRadioPlatformPort → RadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → RadioOwnerDispatchPort；RecordingRadioResultSink → RadioResultSink",
-      "assertions": "EXPECT_EQ(sink->deliveries, std::vector<uint64_t> {1}) | EXPECT_TRUE(runtime.OwnerCallbacksDrained()) | EXPECT_TRUE(runtime.StopAccepting())",
+      "assertions": "EXPECT_EQ(sink->deliveries, std::vector<uint64_t> {1}) | EXPECT_TRUE(runtime.OwnerCallbacksDrained()) | EXPECT_TRUE(runtime.StopAcceptingAndObserveDrained())",
       "coverage_boundary": "完整 SimModule、真实 Radio/RIL 和宿主调度",
       "binary_target": "sim_test_target_host"
     },
