@@ -70,6 +70,28 @@ SIM 重构约束不应被扩大解释为整个 telephony_core_service 的开发�
 
 不得把接口返回、回调结束、资源释放和真实设备操作结束视为同一事件。
 
+<a id="multisim-cpp"></a>
+
+### 2.4 MultiSIM C++ 编码规范与规则路由
+
+- `services/multisim/` 下新增或修改的生产和测试 C++ 代码 MUST 遵守[编码规范](docs/MultiSIM_CPP_Coding_Standard.md)。命名 MUST 表达真实业务语义，策略性布尔参数 MUST 在调用点表达实际含义。
+- 修改指针、资源或回调前 MUST 分析 Ownership、Nullable 契约、生命周期及释放责任。禁止用机械判空或滥用 `shared_ptr` 掩盖根因。
+- MUST 守住最小依赖、既有接口和行为契约。涉及所有权转移 MUST 核对唯一释放者。修改 Stop、Drain 和 Destroy MUST 核对在途工作、原票效果和销毁顺序。SIM 多卡重构另按第 5～7 节执行。
+
+下表适用于 MultiSIM 编码、分析与评审。多项命中 MUST 取并集。首次检查实际源码后及最终修改前 MUST 重新匹配并补读。
+
+| 触发条件 | 必读入口 |
+| --- | --- |
+| 新增或修改 C++、接口命名 | [命名与语义](docs/MultiSIM_CPP_Coding_Standard.md#naming)、[C++ 接口](docs/MultiSIM_CPP_Coding_Standard.md#cpp) |
+| 业务归属、跨模块或 GN 依赖、服务拓扑 | [架构快速指南](docs/SIM_Architecture_Quick_Guide.md)、[依赖](docs/MultiSIM_CPP_Coding_Standard.md#architecture)、[影响分析](docs/MultiSIM_CPP_Coding_Standard.md#compatibility) |
+| Nullable、所有权、资源、回调、关闭 | [生命周期](docs/MultiSIM_CPP_Coding_Standard.md#lifetime) |
+| 并发、跨边界可变状态、Singleton | [并发与状态](docs/MultiSIM_CPP_Coding_Standard.md#concurrency)、[生命周期](docs/MultiSIM_CPP_Coding_Standard.md#lifetime)。跨边界状态另读[依赖](docs/MultiSIM_CPP_Coding_Standard.md#architecture)和[影响分析](docs/MultiSIM_CPP_Coding_Standard.md#compatibility) |
+| 头文件、静态存储、注册、链接、动态符号 | [头文件与链接](docs/MultiSIM_CPP_Coding_Standard.md#headers)。动态符号代理另读[专项](docs/MultiSIM_CPP_Coding_Standard.md#dynamic-loading)，并读依赖、影响分析、并发和生命周期。注册与链接变更并读依赖和影响分析 |
+| 外部输入、权限、Buffer、IPC、公共契约或重构 | [运行时安全](docs/MultiSIM_CPP_Coding_Standard.md#security)、[行为兼容](docs/MultiSIM_CPP_Coding_Standard.md#compatibility)按实际命中读取。IPC 同时读取两节 |
+| 缺陷修复、高风险变更、测试 | [测试质量](docs/MultiSIM_CPP_Coding_Standard.md#testing)、[测试工程指导](docs/SIM_Test_Engineering_Developer_Guide.md)。测试辅助类型 MUST 遵循[测试命名规范](services/multisim/test/docs/Test_Naming_Convention.md) |
+| AI 辅助工作、敏感资料或不可信内容 | [AI 行为](docs/MultiSIM_CPP_Coding_Standard.md#ai)、[AI 数据安全](docs/MultiSIM_CPP_Coding_Standard.md#ai-data) |
+| 新建、复制或拆分 C/C++、GN/GNI | [文件与版权](docs/MultiSIM_CPP_Coding_Standard.md#new-files) |
+
 ## 3. 特性开发与缺陷修复
 
 ### 3.1 新特性

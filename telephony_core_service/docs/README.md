@@ -6,4 +6,10 @@
 | 开发负责人 | [并行分工](SIM_Migration_Overview.md#current-work) · [领域进度](SIM_Migration_Overview.md#domains) · [执行状态](SIM_Refactor_Execution_State.md#current-status) | 选取可并行的取证或测试工作，协调硬前置和共享文件。 |
 | 开发人员 | [业务任务卡](SIM_Development_Guide.md#business-tasks) · [统一 AI 提示词](SIM_Migration_Overview.md#ai-task-prompt) | 按业务选任务号，把编号填入提示词，读取该任务允许改动的代码和验收要求。 |
 
-当前任务、源码位置、契约、依赖与测试证据统一记录在[任务 JSON](SIM_Migration_Tasks.json)。编码和验证遵循[部件规则](../AGENTS.md)与[测试工程指导](SIM_Test_Engineering_Developer_Guide.md)。构建及执行从[测试入口](../services/multisim/test/README.md)开始。最近一次调整见[变化报告](reference_archive/execution/SIM_Migration_Change_Report.md)。
+当前任务、源码位置、契约、依赖与测试证据统一记录在[任务 JSON](SIM_Migration_Tasks.json)。最近一次调整见[变化报告](reference_archive/execution/SIM_Migration_Change_Report.md)。
+
+## MultiSIM C++ 开发
+
+设计业务行为和依赖前，先查[架构快速指南](SIM_Architecture_Quick_Guide.md)确认 Owner 和兼容边界。新增、修改或评审 C++ 代码前，阅读[《MultiSIM C++ 编码规范》](MultiSIM_CPP_Coding_Standard.md)中的适用章节。AI Agent 编写和修改代码时必须遵守该规范，并从[部件规则](../AGENTS.md#multisim-cpp)加载适用条款。
+
+编写和验证测试按[测试工程指导](SIM_Test_Engineering_Developer_Guide.md)，构建及执行从[测试入口](../services/multisim/test/README.md)开始。
