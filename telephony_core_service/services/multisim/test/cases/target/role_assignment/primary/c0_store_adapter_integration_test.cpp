@@ -61,7 +61,7 @@ public:
 class RecordingAssignmentOutputPort final : public AssignmentOutputPort {
 public:
     std::vector<std::string> events;
-    void PublishPrimaryPhase(bool, bool) override {}
+    void PublishPrimaryPhase(PrimaryPhaseNotification, bool) override {}
     void PublishMainCardChanged(SlotId) override { events.emplace_back("primary"); }
     void ReportDefaultDataSelection(SlotId) override {}
     void PublishDefaultDataChanged(SlotId, SubscriptionId) override { events.emplace_back("data"); }

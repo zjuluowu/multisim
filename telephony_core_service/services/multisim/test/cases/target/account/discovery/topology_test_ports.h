@@ -231,9 +231,9 @@ public:
     std::vector<std::pair<SlotId, SubscriptionId>> mainChanges;
     std::vector<std::pair<SlotId, SubscriptionId>> dataChanges;
     std::function<void()> onPrimaryPhaseDone;
-    void PublishPrimaryPhase(bool done, bool) override
+    void PublishPrimaryPhase(PrimaryPhaseNotification phase, bool) override
     {
-        if (done && onPrimaryPhaseDone) { onPrimaryPhaseDone(); }
+        if (phase == PrimaryPhaseNotification::FINISHED && onPrimaryPhaseDone) { onPrimaryPhaseDone(); }
     }
     void PublishMainCardChanged(SlotId) override { events.emplace_back("primary"); }
     void PublishMainCardChanged(SlotId slot, SubscriptionId subscription) override

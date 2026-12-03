@@ -150,7 +150,8 @@ private:
     bool ArmC1ProtocolDeadline(const StepRef &step, std::unique_lock<std::recursive_mutex> &guard);
     void CancelC1ProtocolDeadline(const StepRef &step, std::unique_lock<std::recursive_mutex> &guard);
     void CancelScheduledTask(std::optional<uint64_t> task, std::unique_lock<std::recursive_mutex> &guard);
-    bool ExpirePrimarySwitch(RequestId request, bool protocolDeadline,
+    enum class PrimarySwitchExpirationSource { LEGACY_WAIT_BUDGET, PROTOCOL_DEADLINE };
+    bool ExpirePrimarySwitch(RequestId request, PrimarySwitchExpirationSource source,
         std::unique_lock<std::recursive_mutex> &guard);
     struct RoleProviderReceipt {
         RoleProviderEvidence evidence;

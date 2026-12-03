@@ -117,9 +117,9 @@ public:
     std::vector<std::string> roles;
     std::function<void()> onPrimaryRole;
     std::function<void(const char *)> onEvent;
-    void PublishPrimaryPhase(bool done,bool user) override
+    void PublishPrimaryPhase(PrimaryPhaseNotification phase, bool user) override
     {
-        const auto *event = done ? "done" : "start";
+        const auto *event = phase == PrimaryPhaseNotification::FINISHED ? "done" : "start";
         phases.emplace_back(event,user);
         if (onEvent) { onEvent(event); }
     }

@@ -131,7 +131,7 @@ def main():
                     'PrimaryHostLifecycle':['StopAcceptingAndDrain'],
                     'PrimaryHostLifecycle':['StopAcceptingAndDrain'],
                     'ResourceRadioRuntime':['SwitchPrimaryRadio', 'AcceptDeviceResult', 'Recover',
-                                            'StopAccepting'],
+                                            'StopAcceptingAndObserveDrained'],
                     'RuntimeOperationStore':['RecordSent', 'AcceptResult', 'AcceptLateEvidence',
                                              'ClaimCompletion', 'ClaimEarlyCompletion', 'TryMarkTerminal']}
     elif args.slice == 'target-formal-primary-b':

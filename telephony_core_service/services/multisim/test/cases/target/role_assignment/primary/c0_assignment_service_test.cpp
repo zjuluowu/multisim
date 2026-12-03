@@ -80,7 +80,7 @@ class RecordingAssignmentOutputPort final : public AssignmentOutputPort {
 public:
     explicit RecordingAssignmentOutputPort(AssignmentTestTimeline &timeline) : timeline_(timeline) {}
     std::vector<std::string> notifications;
-    void PublishPrimaryPhase(bool, bool) override { notifications.emplace_back("phase"); }
+    void PublishPrimaryPhase(PrimaryPhaseNotification, bool) override { notifications.emplace_back("phase"); }
     void PublishMainCardChanged(SlotId slot) override
     {
         timeline_.events.emplace_back("notify:primary");

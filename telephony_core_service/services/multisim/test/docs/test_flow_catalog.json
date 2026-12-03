@@ -1836,7 +1836,7 @@
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         },
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -1851,7 +1851,7 @@
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::AcceptRadioStep",
-          "line": 1209
+          "line": 1212
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Dedicated Switch Awaits Original Completion Through Formal Module",
@@ -2306,7 +2306,7 @@
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         },
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -2321,7 +2321,7 @@
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::AcceptRadioStep",
-          "line": 1209
+          "line": 1212
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal Three Phase Uses Two Native Members And Original Wait",
@@ -2411,12 +2411,12 @@
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         },
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::RunTrackedPrimaryParameters",
-          "line": 762
+          "line": 765
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Live Dual Sim Set Primary Through Legacy Entry",
@@ -3586,12 +3586,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp",
       "test_line": 202,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary C0 参数适配 / C0 Does Not Complete Unconfirmed Writes",
@@ -3611,12 +3611,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp",
       "test_line": 163,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary C0 参数适配 / C0 Preserves Legacy Success For Completed Parameter Failures",
@@ -3636,12 +3636,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp",
       "test_line": 128,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary C0 参数适配 / C0 Uses Real Assignment Store Adapter",
@@ -3711,12 +3711,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 211,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary C0 操作 / C0 Assignment Service Already Primary",
@@ -3736,12 +3736,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 437,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary C0 操作 / C0 Different Domains Reject Nested Shared Role Write",
@@ -3761,12 +3761,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 495,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary C0 操作 / C0 Keeps Unfinished Writes Uncommitted And Qualified",
@@ -3836,12 +3836,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 343,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary C0 操作 / C0 Preserves Partial Effects When Store Write Fails",
@@ -3861,12 +3861,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 393,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary C0 操作 / C0 Rejects Conflicting Request And Can Restart After Failure",
@@ -3886,12 +3886,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 263,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary C0 操作 / C0 Rejects Missing Inactive Or Changed Topology Facts",
@@ -3911,12 +3911,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 312,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary C0 操作 / C0 Rejects Unknown Stale Or Different Radio Observation",
@@ -3986,12 +3986,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3301,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / B Error Keeps Previous Roles And Completes Original Failure",
@@ -4011,12 +4011,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2951,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / B Queued Normal Evidence Remains Attributable When Timeout Wins",
@@ -4036,12 +4036,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 694,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / B Success Commits Only After Matching Reply",
@@ -4061,12 +4061,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2989,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / B Synchronous Recovery Before Unknown Handoff Returns Preserves Evidence",
@@ -4086,12 +4086,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3331,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / B Timeout At45000 Keeps Roles And Rejects Late Reply",
@@ -4111,12 +4111,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3371,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Binding Change And Unknown Effects Preserve Isolation",
@@ -4136,12 +4136,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3526,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C0 Reentrant Primary Notification Cannot Admit Conflicting Request",
@@ -4161,12 +4161,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3945,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Background Retry Uses Controlled Async Scheduler",
@@ -4186,12 +4186,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3558,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Binding Change Restores Prewritten Primary Parameters",
@@ -4211,12 +4211,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3827,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Binding Revocation After Slot Prewrite Restores Original Keys Without Check",
@@ -4236,12 +4236,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1591,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Buffers Synchronous Update Error And Notify Separately",
@@ -4261,12 +4261,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4388,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Check Failure Restores And Exhausts Five Retries",
@@ -4286,12 +4286,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1903,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Completed Prewrite Error Keeps Legacy Return Semantics",
@@ -4311,12 +4311,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3865,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Confirmed Unsent First Check Restores Original Prewrite",
@@ -4336,12 +4336,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1828,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Data Report Uses The Already Admitted Publication",
@@ -4361,12 +4361,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4212,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Destroyed Owner Rejects Queued Retry Without Uaf",
@@ -4386,12 +4386,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3753,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Failed Snapshot Read Never Acts Like Confirmed Empty Old Value",
@@ -4411,12 +4411,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1736,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Final Store Follows Original Publication Order",
@@ -4436,12 +4436,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1777,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Final Unknown Data Retains Original Store Responsibility",
@@ -4461,12 +4461,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1417,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Inline Replies Finish Without Accessing Retired Round",
@@ -4486,12 +4486,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3721,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Known Unapplied Restore Does Not Project Old Slot Or Retry",
@@ -4511,12 +4511,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1637,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Late Update Error Does Not Rewrite Sent Complete",
@@ -4536,12 +4536,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1505,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Missing Native Capability Does Not Prepare Parameters",
@@ -4561,12 +4561,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3647,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Recovery Of First Restore Key Continues Original Iccid Before Releasing",
@@ -4586,12 +4586,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1697,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Retained Update Ack Cannot Replace Missing Member Recovery",
@@ -4611,12 +4611,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4182,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Retry Due And Stop Race Drains Callback Before Result Decision",
@@ -4636,12 +4636,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4032,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Retry Freezes Fresh Native Routes Only For New Attempt",
@@ -4661,12 +4661,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4001,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Retry Scheduler Rejects Duplicate And Binding Change",
@@ -4686,12 +4686,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4143,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Retry Scheduler Stop Cancels And Old Epoch Cannot Run",
@@ -4711,12 +4711,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1864,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Revoked Binding Cannot Accept Successful Complete As Business Success",
@@ -4736,12 +4736,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4086,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Scheduling The Original Retry Does Not Hold Assignment Commit Lock",
@@ -4761,12 +4761,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3485,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Shared Write Qualification Blocks C0 In Different Domain Until Release",
@@ -4786,12 +4786,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3898,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Snapshot Does Not Hold Assignment Lock And Rechecks Binding",
@@ -4811,12 +4811,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4310,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Stop And Queued Radio Callbacks Remain Owner Serialized",
@@ -4836,12 +4836,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4278,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Stop During Active Round Cancels Retry After Confirmed Complete",
@@ -4861,12 +4861,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4243,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Stop Reports Drain Failure Until Active Device Result Ends",
@@ -4886,12 +4886,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2079,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Stop With Check In Flight Does Not Authorize Another Phase",
@@ -4911,12 +4911,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3426,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Three Phase Success Rejects Stale Session",
@@ -4936,12 +4936,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3780,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Uncertain Prewrite Retains Original Prefix And Restores It After Proof",
@@ -4961,12 +4961,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3596,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Uncertain Rollback Retains Original Key After Complete",
@@ -4986,12 +4986,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4355,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Unknown Does Not Schedule Retry",
@@ -5011,12 +5011,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1532,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / C1 Update Error Ack And Notify Have Independent Responsibilities",
@@ -5036,12 +5036,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1934,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Conflicting Native Member Routes Reject Before Store And Submit",
@@ -5061,12 +5061,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2597,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Device Success Does Not Retire Uncertain Primary Parameter",
@@ -5486,12 +5486,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2262,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Platform Handoff Does Not Hold Assignment Commit Lock",
@@ -5511,12 +5511,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1456,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Radio Protocols Use Native Members Instead Of Endpoint Count",
@@ -5536,12 +5536,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4446,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Rejects Wrong Association And Does Not Advance New Request",
@@ -5561,12 +5561,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2002,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Removed Binding Denies Send Even When Native Routes Stay Current",
@@ -5586,12 +5586,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2683,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Barrier B Ends Before Result Is Delivered",
@@ -5611,12 +5611,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2802,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Barrier B Timeout Quarantines Until Real Recovery",
@@ -5636,12 +5636,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3126,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Barrier C1 Automatically Retries Only After Each Phase Ended",
@@ -5661,12 +5661,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3175,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Barrier C1 Update Notify Cannot Complete Without Reuse Evidence",
@@ -5711,12 +5711,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2507,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Barrier Confirmed Not Sent Returns Available",
@@ -5736,12 +5736,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3214,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Barrier Does Not Schedule Retry Before Complete Members End",
@@ -5761,12 +5761,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2482,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Barrier Is Not Acquired For C0",
@@ -5786,12 +5786,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2920,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Barrier Late B Result Recovers Only With Current State Proof",
@@ -5836,12 +5836,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2716,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Barrier Rejects Wrong Binding Without Releasing Lease",
@@ -5861,12 +5861,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3272,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Barrier Stop Separates Owner And Device Drain",
@@ -5886,12 +5886,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3088,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource C1 Concurrent Member Callbacks Stay Owner Serialized",
@@ -5911,12 +5911,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3244,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Callback After Owner Destruction Cannot Access Dangling Sink",
@@ -5961,12 +5961,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2747,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Rejects Old Serial On Current Transport Token",
@@ -5986,12 +5986,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3062,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Requires Dispatcher Before Product Submit",
@@ -6011,12 +6011,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3030,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Retains Owner Delivery When Dispatch Is Stopped",
@@ -6061,12 +6061,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2348,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Submit Confirmed Not Sent Rejects Contradictory Callback",
@@ -6086,12 +6086,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2305,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Submit Duplicates Deduplicate And Conflicts Quarantine",
@@ -6136,12 +6136,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1387,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Submit Response Before Return Is Buffered Until Handoff Classified",
@@ -6161,12 +6161,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1357,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Submit Unknown Quarantines Instead Of Confirmed Cancel",
@@ -6186,12 +6186,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2833,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Timeout During Submit Releases Only After Confirmed Not Sent",
@@ -6211,12 +6211,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2880,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Resource Timeout During Submit Retains Accepted Or Unknown Handoff",
@@ -6236,12 +6236,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2041,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Revocation After Permission Keeps First Member And Denies Remaining Members",
@@ -6261,12 +6261,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1961,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Route Revocation Stops Unsent Member And Keeps Original Round",
@@ -6286,12 +6286,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2111,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Stop During Topology Qualification Denies Final Permission",
@@ -6311,12 +6311,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2644,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Successful Device End After Binding Removal Cannot Report Business Success",
@@ -6336,12 +6336,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2182,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Timeout Seals Permission Before Blocking In Platform End",
@@ -6361,12 +6361,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2540,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "Primary B/C1 协议及设备资源 / Uncertain Preference Retains Original Store Receipt Without Radio Command",
@@ -6561,12 +6561,12 @@
       "macro": "TEST",
       "test_source": "cases/target/account/discovery/topology_service_test.cpp",
       "test_line": 1142,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "账户发现、绑定与角色投影 / Binding Aba And Account View Lifetime Protect C0",
@@ -6586,12 +6586,12 @@
       "macro": "TEST",
       "test_source": "cases/target/account/discovery/topology_service_test.cpp",
       "test_line": 1191,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "账户发现、绑定与角色投影 / Binding Change During Assignment Read Rejects Old Request",
@@ -6611,12 +6611,12 @@
       "macro": "TEST",
       "test_source": "cases/target/account/discovery/topology_service_test.cpp",
       "test_line": 1101,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "账户发现、绑定与角色投影 / C0 Rejects Unbound Inactive Changed And Stale Identity",
@@ -6636,12 +6636,12 @@
       "macro": "TEST",
       "test_source": "cases/target/account/discovery/topology_service_test.cpp",
       "test_line": 1063,
-      "production_line": 305,
+      "production_line": 306,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::StartPrimarySwitch",
-          "line": 305
+          "line": 306
         }
       ],
       "business": "账户发现、绑定与角色投影 / C0 Uses Real Registry Binding Index And Topology Service",

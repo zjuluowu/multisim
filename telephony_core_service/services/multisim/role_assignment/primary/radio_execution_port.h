@@ -163,17 +163,18 @@ public:
         uint64_t transportToken, const RadioSendPermit &permit) = 0;
     virtual void EndLegacySenseSwitch(const StepRef &owner, const RadioDomainId &domain) = 0;
 };
+enum class PrimaryPhaseNotification { STARTED, FINISHED };
 class AssignmentOutputPort {
 public:
     virtual ~AssignmentOutputPort() = default;
-    virtual void PublishPrimaryPhase(bool setDone, bool isUserSet) = 0;
+    virtual void PublishPrimaryPhase(PrimaryPhaseNotification phase, bool isUserSet) = 0;
     virtual void PublishMainCardChanged(SlotId slot) = 0;
     virtual void PublishMainCardChanged(SlotId slot, SubscriptionId)
     { PublishMainCardChanged(slot); }
     virtual void PublishDefaultDataChanged(SlotId slot, SubscriptionId subscription) = 0;
     virtual void ReportDefaultDataSelection(SlotId slot) = 0;
     virtual bool PublishDefaultRoleChanged(DefaultRole, std::optional<SubscriptionId>) { return false; }
-}; // setDone为旧阶段结束，不冒充设备成功。
+}; // FINISHED表示旧阶段结束，不冒充设备成功。
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_RADIO_EXECUTION_PORT_H

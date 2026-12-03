@@ -207,7 +207,8 @@ bool AssignmentService::AcceptScheduledC1Retry(const ScheduledRetryEvent &event)
         }
         pending->second.protocolDeadlineGeneration = 0;
         pending->second.protocolDeadlineTask.reset();
-        return ExpirePrimarySwitch(event.request, true, guard);
+        return ExpirePrimarySwitch(
+            event.request, PrimarySwitchExpirationSource::PROTOCOL_DEADLINE, guard);
     }
     if (pending == pendingPrimary_.end() || !pending->second.retryScheduled ||
         pending->second.retryScheduleGeneration != event.scheduleGeneration ||
@@ -454,7 +455,7 @@ RequestId AssignmentService::StartPrimarySwitch(const SwitchPrimaryCommand &comm
             facts->binding, pendingPrimary_.at(request.value).protocolSession, 0, 1, targetMember};
         guard.unlock();
         try {
-            output_.PublishPrimaryPhase(false, command.userSet);
+            output_.PublishPrimaryPhase(PrimaryPhaseNotification::STARTED, command.userSet);
         } catch (const std::exception &) {
             // The original Radio admission and result remain independently owned.
         }
@@ -479,7 +480,8 @@ RequestId AssignmentService::StartPrimarySwitch(const SwitchPrimaryCommand &comm
                     operations_.MarkTerminal(request, TerminalState::Failed);
                     guard.unlock();
                     try {
-                        output_.PublishPrimaryPhase(true, command.userSet);
+                        output_.PublishPrimaryPhase(
+                            PrimaryPhaseNotification::FINISHED, command.userSet);
                     } catch (const std::exception &) {
                         // The original completion remains deliverable.
                     }
@@ -548,7 +550,8 @@ RequestId AssignmentService::StartPrimarySwitch(const SwitchPrimaryCommand &comm
         pendingPrimary_.emplace(request.value, std::move(pending));
         guard.unlock();
         try {
-            output_.PublishPrimaryPhase(false, false); // Legacy C1 status ignores the input flag.
+            output_.PublishPrimaryPhase(
+                PrimaryPhaseNotification::STARTED, false); // Legacy C1 status ignores the user-set flag.
         } catch (const std::exception &) {
             // A still owns the original parameters and Radio intent.
         }
@@ -838,7 +841,7 @@ void AssignmentService::RunTrackedPrimaryParameters(StepRef step, TransitionPhas
         } else {
             guard.unlock();
             try {
-                output_.PublishPrimaryPhase(true, command.userSet);
+                output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, command.userSet);
             } catch (const std::exception &) {
                 // A failure to notify must not prevent delivery of the original result.
             }
@@ -883,7 +886,7 @@ void AssignmentService::FinishC1Phase(const StepRef &step, const RadioDomainId &
     CancelC1ProtocolDeadline(step, guard);
     guard.unlock();
     try {
-        output_.PublishPrimaryPhase(true, false);
+        output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, false);
     } catch (const std::exception &) {
         // The original phase still owns the SenseSwitch end.
     }
@@ -1402,7 +1405,8 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
         if (c1) {
             FinishC1Phase(result.step, domain, guard);
         } else {
-            output_.PublishPrimaryPhase(true, pending->second.userSet);
+            output_.PublishPrimaryPhase(
+                PrimaryPhaseNotification::FINISHED, pending->second.userSet);
         }
         CompleteOnce(result.step.request, pending->second.completion, 0, TerminalState::Succeeded);
         assignment_.ReleaseRoleWriteSet(result.step.request.value, kPrimaryRoleWriteSet);
@@ -1438,7 +1442,7 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
         operations_.MarkTerminal(result.step.request, terminal);
         guard.unlock();
         try {
-            output_.PublishPrimaryPhase(true, userSet);
+            output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, userSet);
         } catch (const std::exception &) {
             // Reporting the original result still owns its Completion.
         }
@@ -1448,7 +1452,7 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
         if (!needsReconciliation) { acknowledgeC1(); }
         FinishC1Phase(result.step, domain, guard);
     } else {
-        output_.PublishPrimaryPhase(true, userSet);
+        output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, userSet);
     }
     const int32_t legacyResult = result.effect == EffectKnowledge::Unknown ||
         result.legacyResult == 0 ? 83886087 : result.legacyResult;
@@ -1644,7 +1648,7 @@ bool AssignmentService::AcceptC1RetryDue(RequestId request, std::unique_lock<std
     round.lateC1Evidence.clear();
     guard.unlock();
     try {
-        output_.PublishPrimaryPhase(false, false);
+        output_.PublishPrimaryPhase(PrimaryPhaseNotification::STARTED, false);
     } catch (const std::exception &) {
         // The prepared round remains owned while the original phase notification unwinds.
     }
@@ -1814,10 +1818,11 @@ bool AssignmentService::AcceptPrimarySwitchTimeout(RequestId request, uint64_t e
 {
     std::unique_lock<std::recursive_mutex> guard(primaryCommitLock_);
     const auto budget = ReadLegacyPrimaryWaitBudget(request);
-    return budget && elapsedMilliseconds >= *budget && ExpirePrimarySwitch(request, false, guard);
+    return budget && elapsedMilliseconds >= *budget &&
+        ExpirePrimarySwitch(request, PrimarySwitchExpirationSource::LEGACY_WAIT_BUDGET, guard);
 }
 
-bool AssignmentService::ExpirePrimarySwitch(RequestId request, bool protocolDeadline,
+bool AssignmentService::ExpirePrimarySwitch(RequestId request, PrimarySwitchExpirationSource source,
     std::unique_lock<std::recursive_mutex> &guard)
 {
     const auto pending = pendingPrimary_.find(request.value);
@@ -1825,7 +1830,8 @@ bool AssignmentService::ExpirePrimarySwitch(RequestId request, bool protocolDead
     const auto operation = operations_.Read(request);
     const auto step = pending->second.step;
     const bool c1 = pending->second.mode == PrimarySwitchMode::ThreePhaseProtocol;
-    const bool retryDeadline = c1 && protocolDeadline && step.attempt != 0;
+    const bool retryDeadline = c1 &&
+        source == PrimarySwitchExpirationSource::PROTOCOL_DEADLINE && step.attempt != 0;
     if (!assignment_.OwnsRoleWriteSet(request.value, kPrimaryRoleWriteSet) ||
         !operation || !operation->context.deviceStepRegistered || !(step.request == request) ||
         (operation->wait != WaitState::Waiting && !(retryDeadline && operation->wait == WaitState::Delivered))) {
@@ -1855,7 +1861,7 @@ bool AssignmentService::ExpirePrimarySwitch(RequestId request, bool protocolDead
             // R retains the original resource/effect responsibility.
         }
         try {
-            output_.PublishPrimaryPhase(true, userSet);
+            output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, userSet);
         } catch (const std::exception &) {
             // Failure to publish the phase does not revoke the original timeout result.
         }

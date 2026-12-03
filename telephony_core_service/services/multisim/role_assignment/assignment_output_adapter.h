@@ -24,14 +24,14 @@
 namespace OHOS::Telephony::MultiSim {
 class AssignmentOutputAdapter final : public AssignmentOutputPort {
 public:
-    void PublishPrimaryPhase(bool setDone, bool isUserSet) override;
+    void PublishPrimaryPhase(PrimaryPhaseNotification phase, bool isUserSet) override;
     void PublishMainCardChanged(SlotId slot) override;
     void PublishDefaultDataChanged(SlotId slot, SubscriptionId subscription) override;
     void ReportDefaultDataSelection(SlotId slot) override;
 };
 // 仍仅声明：复用原Controller的PublishSetPrimaryEvent/SendMainCardBroadCast/
 // AnnounceDefaultCellularDataSlotIdChanged的CES/广播参数和偏序。
-// setDone=true是旧阶段结束，失败同样可能发送，不作为设备成功事实。
+// FINISHED是旧阶段结束，适配为旧 setDone=true；失败同样可能发送，不作为设备成功事实。
 // A决定原输出节点；Adapter无业务缓存、不补发、不授权设备重试。
 } // namespace OHOS::Telephony::MultiSim
 
