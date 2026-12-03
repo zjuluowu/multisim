@@ -128,6 +128,33 @@ public:
     void AcceptReloadedRoleProjectionSet(const RoleReloadDelivery &delivery) override;
 private:
     mutable std::recursive_mutex primaryCommitLock_;
+    struct PrimarySwitchStartContext {
+        const SwitchPrimaryCommand &command;
+        RequestId request;
+        const SlotDescriptor *target {nullptr};
+        std::optional<PrimaryTargetFacts> facts;
+        std::optional<PrimaryRadioObservation> observation;
+        std::optional<RadioProtocolMember> targetMember;
+    };
+    bool ReadInitialPrimarySwitchTarget(PrimarySwitchStartContext &context);
+    bool ReadCurrentPrimarySwitchObservation(PrimarySwitchStartContext &context, bool c0Only,
+        std::unique_lock<std::recursive_mutex> &guard);
+    bool PlanPreparedPrimarySwitch(PrimarySwitchStartContext &context, bool c0Only, PrimarySwitchMode &mode);
+    void ExecutePreparedPrimarySwitch(PrimarySwitchStartContext &context, PrimarySwitchMode mode, bool trackedHost,
+        std::unique_lock<std::recursive_mutex> &guard);
+    void ExecuteDedicatedPrimarySwitch(PrimarySwitchStartContext &context, PrimarySwitchMode mode,
+        std::unique_lock<std::recursive_mutex> &guard);
+    std::optional<bool> WritePreferenceBeforeDedicatedSwitch(PrimarySwitchStartContext &context, StepRef &step,
+        std::unique_lock<std::recursive_mutex> &guard);
+    void SubmitDedicatedPrimarySwitch(const PrimarySwitchStartContext &context, const StepRef &sentStep,
+        bool preferenceSettled, std::unique_lock<std::recursive_mutex> &guard);
+    void ExecuteThreePhasePrimarySwitch(PrimarySwitchStartContext &context,
+        std::unique_lock<std::recursive_mutex> &guard);
+    std::optional<PrimaryParameterSnapshot> ReadThreePhaseOldParameters(
+        std::unique_lock<std::recursive_mutex> &guard);
+    bool PrepareThreePhaseParameters(PrimarySwitchStartContext &context, StepRef &step,
+        const PrimaryParameterSnapshot &oldParameters, std::unique_lock<std::recursive_mutex> &guard);
+    void ExecuteParameterOnlyPrimarySwitch(const PrimarySwitchStartContext &context);
     void CompleteOnce(RequestId request, const CompletionPlan &plan, int32_t result,
         TerminalState terminal, std::unique_lock<std::recursive_mutex> *commit = nullptr);
     bool WriteTrackedParameter(C0ParameterKey key, StepRef &step, const PrimaryTargetFacts *facts, bool userSet,
@@ -216,6 +243,33 @@ private:
         bool c1PhaseEndStarted {false};
         bool c1DeviceEnded {false};
     };
+    using PendingPrimaryIterator = std::map<uint64_t, PendingPrimarySwitch>::iterator;
+    struct C1RadioAcknowledgement {
+        std::optional<StepRef> completedCheck;
+        uint32_t protocolSession;
+    };
+    bool MatchesPendingPrimaryRadioResult(const PendingPrimarySwitch &pending, const RadioSwitchResult &result) const;
+    bool ConsumeC1RadioPhaseResult(PendingPrimarySwitch &pending, const RadioSwitchResult &result,
+        std::unique_lock<std::recursive_mutex> &guard);
+    void CompleteAcceptedPrimaryRadioResult(PendingPrimaryIterator pending, const RadioSwitchResult &result,
+        std::unique_lock<std::recursive_mutex> &guard);
+    void AcknowledgeCompletedC1RadioRound(const C1RadioAcknowledgement &acknowledgement);
+    void CompleteFailedC1RadioResult(PendingPrimaryIterator pending, const RadioSwitchResult &result,
+        const C1RadioAcknowledgement &acknowledgement,
+        std::unique_lock<std::recursive_mutex> &guard);
+    void ScheduleFailedC1RadioRetry(PendingPrimaryIterator pending, const RadioSwitchResult &result,
+        std::unique_lock<std::recursive_mutex> &guard);
+    void CompleteTrackedPrimaryRadioSuccess(PendingPrimaryIterator pending, const RadioSwitchResult &result,
+        const C1RadioAcknowledgement &acknowledgement, bool prewrittenC1,
+        std::unique_lock<std::recursive_mutex> &guard);
+    void CompleteLegacyPrimaryRadioSuccess(PendingPrimaryIterator pending, const RadioSwitchResult &result,
+        const C1RadioAcknowledgement &acknowledgement, std::unique_lock<std::recursive_mutex> &guard);
+    void CompleteUnsuccessfulPrimaryRadioResult(PendingPrimaryIterator pending, const RadioSwitchResult &result,
+        bool bindingCurrent, const C1RadioAcknowledgement &acknowledgement,
+        std::unique_lock<std::recursive_mutex> &guard);
+    void FinishUnsuccessfulPrimaryRadioDevice(PendingPrimaryIterator pending, const RadioSwitchResult &result,
+        bool needsReconciliation, const C1RadioAcknowledgement &acknowledgement,
+        std::unique_lock<std::recursive_mutex> &guard);
     bool AcceptC1RetryDue(RequestId request, std::unique_lock<std::recursive_mutex> &guard);
     RadioSubmitDisposition SubmitRadioOutsideCommit(const RadioSwitchRequest &device, const PrimaryTargetFacts &facts,
         std::unique_lock<std::recursive_mutex> &guard);

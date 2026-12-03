@@ -790,7 +790,7 @@
 - 替身　RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {1}) | EXPECT_EQ(module->ReadAssignment().lastData, SlotId {1}) | EXPECT_FALSE(module->AcceptRadioDeviceResult(reply))
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L489) → [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L306) → [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) → [`ResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L400) → [`AssignmentService::AcceptRadioStep`](../../role_assignment/assignment_service.cpp#L1212)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L489) → [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L306) → [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) → [`ResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L400) → [`AssignmentService::AcceptRadioStep`](../../role_assignment/assignment_service.cpp#L1295)
 
 ### `AF2Primary.EntryPreservesPermissionSlotAndMissingBindingOrder`
 
@@ -988,7 +988,7 @@
 - 替身　RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {1}) | EXPECT_EQ(module->ReadAssignment().lastData, SlotId {1}) | EXPECT_FALSE(module->ReadC0Receipt())
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L489) → [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L306) → [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) → [`ResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L400) → [`AssignmentService::AcceptRadioStep`](../../role_assignment/assignment_service.cpp#L1212)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L489) → [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L306) → [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) → [`ResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L400) → [`AssignmentService::AcceptRadioStep`](../../role_assignment/assignment_service.cpp#L1295)
 
 ### `AF2Primary.IndependentRepeatedSelectionPreservesLegacyMainAnnouncementDeduplication`
 
@@ -1021,7 +1021,7 @@
 - 替身　RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　返回成功，Primary/Data 都是槽 1，四个参数写入，primary/data 在账户通知前发出，Radio 命令与外部异步结果均为零，Drain 后释放
 - 边界　C0 已主卡路径。B/C1 Radio 发送和回执、产品 IPC、系统参数和真实通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L489) → [`LegacySimFacade::SetPrimarySlotId`](../../infrastructure/compatibility/api/legacy_primary_entry.cpp#L9) → [`TopologyService::ReadPrimaryTarget`](../../account/topology_service.cpp#L50) → [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L306) → [`AssignmentService::RunTrackedPrimaryParameters`](../../role_assignment/assignment_service.cpp#L765)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L489) → [`LegacySimFacade::SetPrimarySlotId`](../../infrastructure/compatibility/api/legacy_primary_entry.cpp#L9) → [`TopologyService::ReadPrimaryTarget`](../../account/topology_service.cpp#L50) → [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L306) → [`AssignmentService::RunTrackedPrimaryParameters`](../../role_assignment/assignment_service.cpp#L848)
 
 ### `AF2Primary.OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost`
 

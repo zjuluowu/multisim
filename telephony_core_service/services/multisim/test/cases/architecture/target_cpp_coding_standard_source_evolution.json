@@ -20,8 +20,8 @@
     "infrastructure/assembly/sim_module_factory.cpp": "42622a7344ad581d14156ffbbc25e95f6518950c8aba7df9392bc576b8c1b7cb",
     "infrastructure/compatibility/api/legacy_sim_facade.cpp": "1b42b2de068554724608adb0bfbaa47baba5e18f34ec5479c047ca6d906d90a0",
     "role_assignment/assignment_output_adapter.h": "8cb6949eb7b00ae8878cf4ca5be8f818537accc7b19793c6fc3e3ff6e11bc557",
-    "role_assignment/assignment_service.cpp": "966709baaaaaeccdc9965517ef6ff0b3f1c85b4d460be7f53bbadd792acaf7a0",
-    "role_assignment/assignment_service.h": "d19ab46d45b29d0eaf090ba55cf27302200aeb6760187b8a1f30a9233a4d1b98",
+    "role_assignment/assignment_service.cpp": "3c41c03f9a12b16ccba8c3552328cd1af50de49fb7bbc6f08df5882e32dde0cf",
+    "role_assignment/assignment_service.h": "0095513d3a5950b8245c848eb836a9fa423a9505b6f4eb8043d11625fd4a65fe",
     "role_assignment/primary/radio_execution_port.h": "cf9b2d2013e72f5ce92dae3ab5f08bea80381296f0aaead0e037a3d62de62632"
   }
 }

@@ -325,274 +325,357 @@ RequestId AssignmentService::StartPrimarySwitch(const SwitchPrimaryCommand &comm
         fail();
         return request;
     }
-    const SlotDescriptor *target = catalog_.Find(command.target.slot);
-    const auto facts = topology_.ReadPrimaryTarget(command.target.slot);
-    const bool expectedBindingUnchanged = facts && command.expectedBinding &&
-        command.expectedBinding->subscription == facts->binding.subscription &&
-        command.expectedBinding->slot == facts->binding.slot &&
-        command.expectedBinding->bindingRevision == facts->binding.bindingRevision;
-    if (!target || !target->radioDomain || !facts || !facts->active ||
-        !(facts->binding.slot == command.target.slot) || !expectedBindingUnchanged || facts->iccid.empty()) {
+    PrimarySwitchStartContext context {command, request, nullptr, std::nullopt, std::nullopt, std::nullopt};
+    PrimarySwitchMode mode {PrimarySwitchMode::AlreadyPrimary};
+    if (!ReadInitialPrimarySwitchTarget(context) ||
+        !ReadCurrentPrimarySwitchObservation(context, c0Only, guard) ||
+        !PlanPreparedPrimarySwitch(context, c0Only, mode)) {
         fail();
         return request;
     }
+    if (assignment_.AdmitTransitionWithRoleWriteSet(*context.target, request.value, kPrimaryRoleWriteSet) !=
+        TransitionAdmission::Admitted) {
+        fail();
+        return request;
+    }
+    ExecutePreparedPrimarySwitch(context, mode, trackedHost, guard);
+    return request;
+}
 
+bool AssignmentService::ReadInitialPrimarySwitchTarget(PrimarySwitchStartContext &context)
+{
+    const auto *target = catalog_.Find(context.command.target.slot);
+    const auto facts = topology_.ReadPrimaryTarget(context.command.target.slot);
+    const bool expectedBindingUnchanged = facts && context.command.expectedBinding &&
+        context.command.expectedBinding->subscription == facts->binding.subscription &&
+        context.command.expectedBinding->slot == facts->binding.slot &&
+        context.command.expectedBinding->bindingRevision == facts->binding.bindingRevision;
+    if (!target || !target->radioDomain || !facts || !facts->active ||
+        !(facts->binding.slot == context.command.target.slot) || !expectedBindingUnchanged || facts->iccid.empty()) {
+        return false;
+    }
+    context.target = target;
+    context.facts = facts;
+    return true;
+}
+
+bool AssignmentService::ReadCurrentPrimarySwitchObservation(PrimarySwitchStartContext &context, bool c0Only,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
     std::optional<PrimaryRadioObservation> observation;
     guard.unlock();
     try {
         if (!c0Only || store_.SupportsTrackedC0()) {
-            observation = radio_.ReadPrimaryRadioObservation(command.target.slot);
+            observation = radio_.ReadPrimaryRadioObservation(context.command.target.slot);
         }
     } catch (const std::exception &) {
         // No effect has been issued. Reject if the required external observation is unavailable.
     }
     guard.lock();
     if (!observation || stopping_) {
-        fail();
-        return request;
+        return false;
+    }
+    const auto refreshedFacts = topology_.ReadPrimaryTarget(context.command.target.slot);
+    const auto &facts = *context.facts;
+    if (!refreshedFacts || !(refreshedFacts->binding.subscription == facts.binding.subscription) ||
+        !(refreshedFacts->binding.slot == facts.binding.slot) ||
+        refreshedFacts->binding.bindingRevision != facts.binding.bindingRevision ||
+        refreshedFacts->iccid != facts.iccid || refreshedFacts->active != facts.active) {
+        return false;
     }
     const auto &observed = *observation;
-    const auto refreshedFacts = topology_.ReadPrimaryTarget(command.target.slot);
-    if (!refreshedFacts || !(refreshedFacts->binding.subscription == facts->binding.subscription) ||
-        !(refreshedFacts->binding.slot == facts->binding.slot) ||
-        refreshedFacts->binding.bindingRevision != facts->binding.bindingRevision ||
-        refreshedFacts->iccid != facts->iccid || refreshedFacts->active != facts->active) {
-        fail();
-        return request;
-    }
-    const bool validObservation = observed.slot == command.target.slot && observed.observationRevision != 0 &&
-        observed.currentModemId && *observed.currentModemId >= 0;
+    const bool validObservation = observed.slot == context.command.target.slot &&
+        observed.observationRevision != 0 && observed.currentModemId && *observed.currentModemId >= 0;
     if (!validObservation) {
-        // An unknown current modem does not describe M0.
-        fail();
-        return request;
+        return false;
     }
+    context.observation = std::move(observation);
+    return true;
+}
+
+bool AssignmentService::PlanPreparedPrimarySwitch(PrimarySwitchStartContext &context, bool c0Only,
+    PrimarySwitchMode &mode)
+{
+    const auto &observed = *context.observation;
     const bool alreadyOnPrimaryModem = *observed.currentModemId == 0;
-    const auto plan = PlanPrimarySwitch({*target, command.userSet, observed.dedicatedPrimaryRilSupported,
-        alreadyOnPrimaryModem, observed.vendorMappingRequired});
+    const auto plan = PlanPrimarySwitch({*context.target, context.command.userSet,
+        observed.dedicatedPrimaryRilSupported, alreadyOnPrimaryModem, observed.vendorMappingRequired});
     if (!plan || (c0Only && plan->mode != PrimarySwitchMode::AlreadyPrimary) ||
         (!observed.ordinarySwitchAllowed && plan->mode != PrimarySwitchMode::WithoutModemRestart) ||
         (plan->mode != PrimarySwitchMode::AlreadyPrimary &&
         plan->mode != PrimarySwitchMode::WithoutModemRestart &&
         plan->mode != PrimarySwitchMode::ThreePhaseProtocol)) {
-        fail();
-        return request;
+        return false;
     }
-    std::optional<RadioProtocolMember> targetMember;
     if (plan->mode != PrimarySwitchMode::AlreadyPrimary) {
         const auto &routing = observed.routing;
         if (routing) {
             const auto member = std::find_if(routing->members.begin(), routing->members.end(),
                 [&](const auto &entry) { return entry.nativeMember == routing->targetMember; });
-            if (member != routing->members.end()) { targetMember = *member; }
+            if (member != routing->members.end()) {
+                context.targetMember = *member;
+            }
         }
-        if (!targetMember || (plan->mode == PrimarySwitchMode::ThreePhaseProtocol &&
-            !CanPlanC1Capabilities(observed, *targetMember))) {
-            fail();
-            return request;
+        if (!context.targetMember || (plan->mode == PrimarySwitchMode::ThreePhaseProtocol &&
+            !CanPlanC1Capabilities(observed, *context.targetMember))) {
+            return false;
         }
     }
-    if (assignment_.AdmitTransitionWithRoleWriteSet(*target, request.value, kPrimaryRoleWriteSet) !=
-        TransitionAdmission::Admitted) {
-        fail();
-        return request;
-    }
-    if (trackedHost && plan->mode == PrimarySwitchMode::AlreadyPrimary) {
-        RunTrackedPrimaryParameters({request, 1, 0}, TransitionPhase::Admitted, command, *target, *facts, guard);
-        return request;
-    }
-    if (plan->mode == PrimarySwitchMode::WithoutModemRestart) {
-        StepRef step {request, 1, 0};
-        bool preferenceSettled = false;
-        if (store_.SupportsTrackedC0()) {
-            c0Receipt_.emplace(C0Receipt {request, C0Stage::Preference, facts->binding});
-            const bool returned = WriteTrackedParameter(C0ParameterKey::Preference, step, &*facts, command.userSet, guard);
-            const auto &preference = c0Receipt_->writes[static_cast<size_t>(C0ParameterKey::Preference)];
-            if (!preference) {
-                c0Receipt_.reset();
-                assignment_.AcceptTransitionPhase(*target->radioDomain, request.value,
-                    TransitionPhase::Admitted, TransitionPhase::Failed);
-                CompleteOnce(request, command.completion, -1, TerminalState::Failed, &guard);
-                assignment_.ReleaseRoleWriteSet(request.value, kPrimaryRoleWriteSet);
-                operations_.RetireAfterEvidenceRetention(request, true);
-                return request;
-            }
-            if (!returned || !C0EffectSettled(preference->outcome)) {
-                assignment_.AcceptTransitionPhase(*target->radioDomain, request.value,
-                    TransitionPhase::Admitted, TransitionPhase::Reconciling);
-                operations_.MarkTerminal(request, TerminalState::NeedsReconciliation);
-                c0Receipt_->outstanding = C0Stage::Completion;
-                CompleteOnce(request, command.completion, 83886087, TerminalState::NeedsReconciliation, &guard);
-                c0Receipt_->outstanding = C0Stage::Preference;
-                return request;
-            }
-            preferenceSettled = true;
-            c0Receipt_.reset();
-        } else {
-            const auto preference = store_.WriteUserPrimaryPreference(command.userSet);
-            if (!preference.callFinished) {
-                assignment_.AcceptTransitionPhase(*target->radioDomain, request.value,
-                    TransitionPhase::Admitted, TransitionPhase::Reconciling);
-                operations_.MarkTerminal(request, TerminalState::NeedsReconciliation);
-                return request;
-            }
-            preferenceSettled = preference.parameterResult == 0;
-        }
-        const StepRef sentStep {request, step.step + 1, step.attempt};
-        if (!operations_.AdvanceStep(step, sentStep.step, sentStep.attempt, std::nullopt) ||
-            !operations_.RecordRadioStep(sentStep) ||
-            !assignment_.AcceptTransitionPhase(*target->radioDomain, request.value,
-                TransitionPhase::Admitted, TransitionPhase::DevicePending)) {
-            fail();
-            assignment_.ReleaseRoleWriteSet(request.value, kPrimaryRoleWriteSet);
-            return request;
-        }
-        pendingPrimary_.emplace(request.value, PendingPrimarySwitch {sentStep, *facts, *target,
-            facts->iccid, command.userSet, command.completion, plan->mode, 0,
-            nextProtocolSession_++, targetMember->nativeMember, {*targetMember}, {}, {},
-            false, 0, false, false, false, 0, std::nullopt, std::nullopt});
-        const RadioSwitchRequest device {sentStep, targetMember->route, *target->radioDomain, plan->mode,
-            facts->binding, pendingPrimary_.at(request.value).protocolSession, 0, 1, targetMember};
-        guard.unlock();
-        try {
-            output_.PublishPrimaryPhase(PrimaryPhaseNotification::STARTED, command.userSet);
-        } catch (const std::exception &) {
-            // The original Radio admission and result remain independently owned.
-        }
-        guard.lock();
-        const auto handoff = SubmitRadioOutsideCommit(device, *facts, guard);
-        if (handoff != RadioSubmitDisposition::HandoffAccepted) {
-            const auto pending = pendingPrimary_.find(request.value);
-            const auto operation = operations_.Read(request);
-            if (pending == pendingPrimary_.end() || !(pending->second.step == sentStep) || !operation) {
-                return request;
-            }
-            const bool waiting = operation->terminal == TerminalState::Open;
-            const bool timedOut = operation->terminal == TerminalState::NeedsReconciliation &&
-                operation->wait == WaitState::TimedOut;
-            if (handoff == RadioSubmitDisposition::ConfirmedNotSent && preferenceSettled &&
-                (waiting || timedOut)) {
-                if (waiting) {
-                    assignment_.AcceptTransitionPhase(*target->radioDomain, request.value,
-                        TransitionPhase::DevicePending, TransitionPhase::Failed);
-                    operations_.AcceptResult(sentStep, EffectKnowledge::NotSent);
-                    operations_.EndWait(request, WaitState::Delivered);
-                    operations_.MarkTerminal(request, TerminalState::Failed);
-                    guard.unlock();
-                    try {
-                        output_.PublishPrimaryPhase(
-                            PrimaryPhaseNotification::FINISHED, command.userSet);
-                    } catch (const std::exception &) {
-                        // The original completion remains deliverable.
-                    }
-                    guard.lock();
-                    CompleteOnce(request, command.completion, 83886087, TerminalState::Failed, &guard);
-                }
-                FinishPrimaryWithNoDeviceEffect(sentStep);
-            } else if (waiting) {
-                assignment_.AcceptTransitionPhase(*target->radioDomain, request.value,
-                    TransitionPhase::DevicePending, TransitionPhase::NeedsReconciliation);
-                operations_.MarkTerminal(request, TerminalState::NeedsReconciliation);
-            }
-        }
-        return request;
-    }
-    if (plan->mode == PrimarySwitchMode::ThreePhaseProtocol) {
-        std::optional<PrimaryParameterSnapshot> oldParameters;
-        guard.unlock();
-        try {
-            oldParameters = store_.ReadPrimaryParameters();
-        } catch (const std::exception &) {
-            // No parameter or Radio effect was admitted for this request yet.
-        }
-        guard.lock();
-        if (!oldParameters || !oldParameters->confirmed || stopping_ ||
-            !topology_.WithCurrentPrimaryTarget(*facts, [] {})) {
-            assignment_.AcceptTransitionPhase(*target->radioDomain, request.value,
-                TransitionPhase::Admitted, TransitionPhase::Failed);
-            CompleteOnce(request, command.completion, -1, TerminalState::Failed, &guard);
-            assignment_.ReleaseRoleWriteSet(request.value, kPrimaryRoleWriteSet);
-            operations_.RetireAfterEvidenceRetention(request, true);
-            return request;
-        }
-        StepRef step {request, 1, 0};
-        if (store_.SupportsTrackedC0()) {
-            if (!PrepareTrackedC1Parameters(step, *facts, *oldParameters, command.userSet, guard)) {
-                FailC1Preparation(request, *target->radioDomain, TransitionPhase::Admitted, command.completion, guard);
-                return request;
-            }
-        } else {
-            const auto preference = store_.WriteUserPrimaryPreference(command.userSet);
-            const auto primary = store_.WritePrimaryParameters(target->slot, facts->iccid);
-            if (!preference.callFinished || !primary.callFinished) {
-                assignment_.AcceptTransitionPhase(*target->radioDomain, request.value,
-                    TransitionPhase::Admitted, TransitionPhase::Reconciling);
-                operations_.MarkTerminal(request, TerminalState::NeedsReconciliation);
-                return request;
-            }
-            assignment_.AcceptPrimaryParameterProjection(target->slot);
-        }
-        assignment_.AcceptTransitionPhase(*target->radioDomain, request.value,
-            TransitionPhase::Admitted, TransitionPhase::ParametersWritten);
-        const StepRef sentStep {request, step.step + 1, step.attempt};
-        if (!operations_.AdvanceStep(step, sentStep.step, sentStep.attempt, std::nullopt) ||
-            !operations_.RecordRadioStep(sentStep) ||
-            !assignment_.AcceptTransitionPhase(*target->radioDomain, request.value,
-                TransitionPhase::ParametersWritten, TransitionPhase::DevicePending)) {
-            fail();
-            assignment_.ReleaseRoleWriteSet(request.value, kPrimaryRoleWriteSet);
-            return request;
-        }
-        PendingPrimarySwitch pending {sentStep, *facts, *target, facts->iccid, command.userSet,
-            command.completion, plan->mode, 1, nextProtocolSession_++, targetMember->nativeMember,
-            observed.routing->members, {}, *oldParameters, false, 0, false, false, false, 0,
-            std::nullopt, std::nullopt};
-        pendingPrimary_.emplace(request.value, std::move(pending));
-        guard.unlock();
-        try {
-            output_.PublishPrimaryPhase(
-                PrimaryPhaseNotification::STARTED, false); // Legacy C1 status ignores the user-set flag.
-        } catch (const std::exception &) {
-            // A still owns the original parameters and Radio intent.
-        }
-        guard.lock();
-        (void)SubmitC1Check(sentStep, guard);
-        return request;
-    }
+    mode = plan->mode;
+    return true;
+}
 
+void AssignmentService::ExecutePreparedPrimarySwitch(PrimarySwitchStartContext &context, PrimarySwitchMode mode,
+    bool trackedHost, std::unique_lock<std::recursive_mutex> &guard)
+{
+    if (trackedHost && mode == PrimarySwitchMode::AlreadyPrimary) {
+        RunTrackedPrimaryParameters({context.request, 1, 0}, TransitionPhase::Admitted, context.command,
+            *context.target, *context.facts, guard);
+    } else if (mode == PrimarySwitchMode::WithoutModemRestart) {
+        ExecuteDedicatedPrimarySwitch(context, mode, guard);
+    } else if (mode == PrimarySwitchMode::ThreePhaseProtocol) {
+        ExecuteThreePhasePrimarySwitch(context, guard);
+    } else {
+        ExecuteParameterOnlyPrimarySwitch(context);
+    }
+}
+
+void AssignmentService::ExecuteDedicatedPrimarySwitch(PrimarySwitchStartContext &context, PrimarySwitchMode mode,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    StepRef step {context.request, 1, 0};
+    const auto preferenceSettled = WritePreferenceBeforeDedicatedSwitch(context, step, guard);
+    if (!preferenceSettled) {
+        return;
+    }
+    const StepRef sentStep {context.request, step.step + 1, step.attempt};
+    if (!operations_.AdvanceStep(step, sentStep.step, sentStep.attempt, std::nullopt) ||
+        !operations_.RecordRadioStep(sentStep) ||
+        !assignment_.AcceptTransitionPhase(*context.target->radioDomain, context.request.value,
+            TransitionPhase::Admitted, TransitionPhase::DevicePending)) {
+        CompleteOnce(context.request, context.command.completion, -1, TerminalState::Failed,
+            primaryScope_ != PrimaryScope::ExistingBranches ? &guard : nullptr);
+        if (primaryScope_ != PrimaryScope::ExistingBranches) {
+            operations_.RetireAfterEvidenceRetention(context.request);
+        }
+        assignment_.ReleaseRoleWriteSet(context.request.value, kPrimaryRoleWriteSet);
+        return;
+    }
+    pendingPrimary_.emplace(context.request.value, PendingPrimarySwitch {sentStep, *context.facts, *context.target,
+        context.facts->iccid, context.command.userSet, context.command.completion, mode, 0,
+        nextProtocolSession_++, context.targetMember->nativeMember, {*context.targetMember}, {}, {},
+        false, 0, false, false, false, 0, std::nullopt, std::nullopt});
+    SubmitDedicatedPrimarySwitch(context, sentStep, *preferenceSettled, guard);
+}
+
+std::optional<bool> AssignmentService::WritePreferenceBeforeDedicatedSwitch(
+    PrimarySwitchStartContext &context, StepRef &step, std::unique_lock<std::recursive_mutex> &guard)
+{
+    if (!store_.SupportsTrackedC0()) {
+        const auto preference = store_.WriteUserPrimaryPreference(context.command.userSet);
+        if (preference.callFinished) {
+            return preference.parameterResult == 0;
+        }
+        assignment_.AcceptTransitionPhase(*context.target->radioDomain, context.request.value,
+            TransitionPhase::Admitted, TransitionPhase::Reconciling);
+        operations_.MarkTerminal(context.request, TerminalState::NeedsReconciliation);
+        return std::nullopt;
+    }
+    c0Receipt_.emplace(C0Receipt {context.request, C0Stage::Preference, context.facts->binding});
+    const bool returned = WriteTrackedParameter(C0ParameterKey::Preference, step, &*context.facts,
+        context.command.userSet, guard);
+    const auto &preference = c0Receipt_->writes[static_cast<size_t>(C0ParameterKey::Preference)];
+    if (!preference) {
+        c0Receipt_.reset();
+        assignment_.AcceptTransitionPhase(*context.target->radioDomain, context.request.value,
+            TransitionPhase::Admitted, TransitionPhase::Failed);
+        CompleteOnce(context.request, context.command.completion, -1, TerminalState::Failed, &guard);
+        assignment_.ReleaseRoleWriteSet(context.request.value, kPrimaryRoleWriteSet);
+        operations_.RetireAfterEvidenceRetention(context.request, true);
+        return std::nullopt;
+    }
+    if (!returned || !C0EffectSettled(preference->outcome)) {
+        assignment_.AcceptTransitionPhase(*context.target->radioDomain, context.request.value,
+            TransitionPhase::Admitted, TransitionPhase::Reconciling);
+        operations_.MarkTerminal(context.request, TerminalState::NeedsReconciliation);
+        c0Receipt_->outstanding = C0Stage::Completion;
+        CompleteOnce(context.request, context.command.completion, 83886087,
+            TerminalState::NeedsReconciliation, &guard);
+        c0Receipt_->outstanding = C0Stage::Preference;
+        return std::nullopt;
+    }
+    c0Receipt_.reset();
+    return true;
+}
+
+void AssignmentService::SubmitDedicatedPrimarySwitch(const PrimarySwitchStartContext &context,
+    const StepRef &sentStep, bool preferenceSettled, std::unique_lock<std::recursive_mutex> &guard)
+{
+    const RadioSwitchRequest device {sentStep, context.targetMember->route, *context.target->radioDomain,
+        PrimarySwitchMode::WithoutModemRestart, context.facts->binding,
+        pendingPrimary_.at(context.request.value).protocolSession, 0, 1, context.targetMember};
+    guard.unlock();
+    try {
+        output_.PublishPrimaryPhase(PrimaryPhaseNotification::STARTED, context.command.userSet);
+    } catch (const std::exception &) {
+        // The original Radio admission and result remain independently owned.
+    }
+    guard.lock();
+    const auto handoff = SubmitRadioOutsideCommit(device, *context.facts, guard);
+    if (handoff == RadioSubmitDisposition::HandoffAccepted) {
+        return;
+    }
+    const auto pending = pendingPrimary_.find(context.request.value);
+    const auto operation = operations_.Read(context.request);
+    if (pending == pendingPrimary_.end() || !(pending->second.step == sentStep) || !operation) {
+        return;
+    }
+    const bool waiting = operation->terminal == TerminalState::Open;
+    const bool timedOut = operation->terminal == TerminalState::NeedsReconciliation &&
+        operation->wait == WaitState::TimedOut;
+    if (handoff != RadioSubmitDisposition::ConfirmedNotSent || !preferenceSettled || (!waiting && !timedOut)) {
+        if (waiting) {
+            assignment_.AcceptTransitionPhase(*context.target->radioDomain, context.request.value,
+                TransitionPhase::DevicePending, TransitionPhase::NeedsReconciliation);
+            operations_.MarkTerminal(context.request, TerminalState::NeedsReconciliation);
+        }
+        return;
+    }
+    if (waiting) {
+        assignment_.AcceptTransitionPhase(*context.target->radioDomain, context.request.value,
+            TransitionPhase::DevicePending, TransitionPhase::Failed);
+        operations_.AcceptResult(sentStep, EffectKnowledge::NotSent);
+        operations_.EndWait(context.request, WaitState::Delivered);
+        operations_.MarkTerminal(context.request, TerminalState::Failed);
+        guard.unlock();
+        try {
+            output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, context.command.userSet);
+        } catch (const std::exception &) {
+            // The original completion remains deliverable.
+        }
+        guard.lock();
+        CompleteOnce(context.request, context.command.completion, 83886087, TerminalState::Failed, &guard);
+    }
+    FinishPrimaryWithNoDeviceEffect(sentStep);
+}
+
+void AssignmentService::ExecuteThreePhasePrimarySwitch(PrimarySwitchStartContext &context,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    const auto oldParameters = ReadThreePhaseOldParameters(guard);
+    if (!oldParameters || !oldParameters->confirmed || stopping_ ||
+        !topology_.WithCurrentPrimaryTarget(*context.facts, [] {})) {
+        assignment_.AcceptTransitionPhase(*context.target->radioDomain, context.request.value,
+            TransitionPhase::Admitted, TransitionPhase::Failed);
+        CompleteOnce(context.request, context.command.completion, -1, TerminalState::Failed, &guard);
+        assignment_.ReleaseRoleWriteSet(context.request.value, kPrimaryRoleWriteSet);
+        operations_.RetireAfterEvidenceRetention(context.request, true);
+        return;
+    }
+    StepRef step {context.request, 1, 0};
+    if (!PrepareThreePhaseParameters(context, step, *oldParameters, guard)) {
+        return;
+    }
+    assignment_.AcceptTransitionPhase(*context.target->radioDomain, context.request.value,
+        TransitionPhase::Admitted, TransitionPhase::ParametersWritten);
+    const StepRef sentStep {context.request, step.step + 1, step.attempt};
+    if (!operations_.AdvanceStep(step, sentStep.step, sentStep.attempt, std::nullopt) ||
+        !operations_.RecordRadioStep(sentStep) ||
+        !assignment_.AcceptTransitionPhase(*context.target->radioDomain, context.request.value,
+            TransitionPhase::ParametersWritten, TransitionPhase::DevicePending)) {
+        CompleteOnce(context.request, context.command.completion, -1, TerminalState::Failed,
+            primaryScope_ != PrimaryScope::ExistingBranches ? &guard : nullptr);
+        if (primaryScope_ != PrimaryScope::ExistingBranches) {
+            operations_.RetireAfterEvidenceRetention(context.request);
+        }
+        assignment_.ReleaseRoleWriteSet(context.request.value, kPrimaryRoleWriteSet);
+        return;
+    }
+    PendingPrimarySwitch pending {sentStep, *context.facts, *context.target, context.facts->iccid,
+        context.command.userSet, context.command.completion, PrimarySwitchMode::ThreePhaseProtocol, 1,
+        nextProtocolSession_++, context.targetMember->nativeMember, context.observation->routing->members, {},
+        *oldParameters, false, 0, false, false, false, 0, std::nullopt, std::nullopt};
+    pendingPrimary_.emplace(context.request.value, std::move(pending));
+    guard.unlock();
+    try {
+        output_.PublishPrimaryPhase(
+            PrimaryPhaseNotification::STARTED, false); // Legacy C1 status ignores the user-set flag.
+    } catch (const std::exception &) {
+        // A still owns the original parameters and Radio intent.
+    }
+    guard.lock();
+    (void)SubmitC1Check(sentStep, guard);
+}
+
+std::optional<PrimaryParameterSnapshot> AssignmentService::ReadThreePhaseOldParameters(
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    std::optional<PrimaryParameterSnapshot> oldParameters;
+    guard.unlock();
+    try {
+        oldParameters = store_.ReadPrimaryParameters();
+    } catch (const std::exception &) {
+        // No parameter or Radio effect was admitted for this request yet.
+    }
+    guard.lock();
+    return oldParameters;
+}
+
+bool AssignmentService::PrepareThreePhaseParameters(PrimarySwitchStartContext &context, StepRef &step,
+    const PrimaryParameterSnapshot &oldParameters, std::unique_lock<std::recursive_mutex> &guard)
+{
+    if (store_.SupportsTrackedC0()) {
+        if (PrepareTrackedC1Parameters(step, *context.facts, oldParameters, context.command.userSet, guard)) {
+            return true;
+        }
+        FailC1Preparation(context.request, *context.target->radioDomain, TransitionPhase::Admitted,
+            context.command.completion, guard);
+        return false;
+    }
+    const auto preference = store_.WriteUserPrimaryPreference(context.command.userSet);
+    const auto primary = store_.WritePrimaryParameters(context.target->slot, context.facts->iccid);
+    if (!preference.callFinished || !primary.callFinished) {
+        assignment_.AcceptTransitionPhase(*context.target->radioDomain, context.request.value,
+            TransitionPhase::Admitted, TransitionPhase::Reconciling);
+        operations_.MarkTerminal(context.request, TerminalState::NeedsReconciliation);
+        return false;
+    }
+    assignment_.AcceptPrimaryParameterProjection(context.target->slot);
+    return true;
+}
+
+void AssignmentService::ExecuteParameterOnlyPrimarySwitch(const PrimarySwitchStartContext &context)
+{
     const auto retainUnknownEffect = [&](TransitionPhase expected) {
-        assignment_.AcceptTransitionPhase(*target->radioDomain, request.value, expected,
+        assignment_.AcceptTransitionPhase(*context.target->radioDomain, context.request.value, expected,
             TransitionPhase::Reconciling);
-        operations_.MarkTerminal(request, TerminalState::NeedsReconciliation);
+        operations_.MarkTerminal(context.request, TerminalState::NeedsReconciliation);
     };
-
-    const auto preference = store_.WriteUserPrimaryPreference(command.userSet);
+    const auto preference = store_.WriteUserPrimaryPreference(context.command.userSet);
     if (!preference.callFinished) {
         retainUnknownEffect(TransitionPhase::Admitted);
-        return request;
+        return;
     }
-    const auto primary = store_.WritePrimaryParameters(target->slot, facts->iccid);
+    const auto primary = store_.WritePrimaryParameters(context.target->slot, context.facts->iccid);
     if (!primary.callFinished) {
         retainUnknownEffect(TransitionPhase::Admitted);
-        return request;
+        return;
     }
-    assignment_.AcceptPrimaryParameterProjection(target->slot);
-    assignment_.AcceptTransitionPhase(*target->radioDomain, request.value,
+    assignment_.AcceptPrimaryParameterProjection(context.target->slot);
+    assignment_.AcceptTransitionPhase(*context.target->radioDomain, context.request.value,
         TransitionPhase::Admitted, TransitionPhase::ParametersWritten);
-    output_.PublishMainCardChanged(target->slot);
-
-    const auto data = store_.WriteDefaultData(target->slot);
+    output_.PublishMainCardChanged(context.target->slot);
+    const auto data = store_.WriteDefaultData(context.target->slot);
     if (!data.callFinished) {
         retainUnknownEffect(TransitionPhase::ParametersWritten);
-        return request;
+        return;
     }
-    assignment_.AcceptDataParameterProjection(target->slot, facts->binding.subscription);
-    output_.PublishDefaultDataChanged(target->slot, facts->binding.subscription);
-    assignment_.AcceptTransitionPhase(*target->radioDomain, request.value,
+    assignment_.AcceptDataParameterProjection(context.target->slot, context.facts->binding.subscription);
+    output_.PublishDefaultDataChanged(context.target->slot, context.facts->binding.subscription);
+    assignment_.AcceptTransitionPhase(*context.target->radioDomain, context.request.value,
         TransitionPhase::ParametersWritten, TransitionPhase::Completed);
-    CompleteOnce(request, command.completion, 0, TerminalState::Succeeded);
-    assignment_.ReleaseRoleWriteSet(request.value, kPrimaryRoleWriteSet);
-    return request;
+    CompleteOnce(context.request, context.command.completion, 0, TerminalState::Succeeded);
+    assignment_.ReleaseRoleWriteSet(context.request.value, kPrimaryRoleWriteSet);
 }
 
 namespace {
@@ -1226,73 +1309,94 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
         return;
     }
     if (operation->terminal != TerminalState::Open) { return; }
-    if (pending->second.mode == PrimarySwitchMode::WithoutModemRestart) {
-        if (!(result.memberSlot == pending->second.members.front().route) || !result.expectedBinding ||
-            !(result.expectedBinding->subscription == pending->second.facts.binding.subscription) ||
-            result.expectedBinding->bindingRevision != pending->second.facts.binding.bindingRevision) {
-            return;
-        }
-    } else if (result.phase != pending->second.phase ||
-        (pending->second.phase == 2 && !result.notify) ||
-        (result.expectedBinding &&
-         (!(result.expectedBinding->subscription == pending->second.facts.binding.subscription) ||
-          result.expectedBinding->bindingRevision != pending->second.facts.binding.bindingRevision)) ||
-        std::none_of(pending->second.members.begin(), pending->second.members.end(),
-            [&](const auto &member) { return member.route == result.memberSlot; }) ||
-        std::find(pending->second.completedMembers.begin(), pending->second.completedMembers.end(), result.memberSlot) !=
-            pending->second.completedMembers.end()) {
+    if (!MatchesPendingPrimaryRadioResult(pending->second, result)) {
         return;
     }
-    if (pending->second.mode == PrimarySwitchMode::ThreePhaseProtocol) {
-        if (result.phase == 4 && result.completedC1Check && pending->second.originalC1Check == result.completedC1Check) {
-            pending->second.c1DeviceEnded = true;
-        }
-        if (result.effect == EffectKnowledge::Unknown) {
-            if (operations_.AcceptResult(result.step, result.effect) !=
-                RuntimeOperationStore::ResultAdmission::Accepted) { return; }
-            operations_.EndWait(result.step.request, WaitState::Delivered);
-            assignment_.AcceptTransitionPhase(pending->second.target.radioDomain.value(), result.step.request.value,
-                TransitionPhase::DevicePending, TransitionPhase::NeedsReconciliation);
-            operations_.MarkTerminal(result.step.request, TerminalState::NeedsReconciliation);
-            FinishC1Phase(result.step, *pending->second.target.radioDomain, guard);
-            CompleteOnce(result.step.request, pending->second.completion, 83886087,
-                TerminalState::NeedsReconciliation, &guard);
-            return;
-        }
-        pending->second.roundFailed |= result.effect != EffectKnowledge::ConfirmedApplied || result.legacyResult != 0;
-        pending->second.completedMembers.push_back(result.memberSlot);
-        if (pending->second.completedMembers.size() != pending->second.members.size()) { return; }
+    if (pending->second.mode == PrimarySwitchMode::ThreePhaseProtocol &&
+        ConsumeC1RadioPhaseResult(pending->second, result, guard)) {
+        return;
     }
-    if (pending->second.mode == PrimarySwitchMode::ThreePhaseProtocol) {
-        pending->second.completedMembers.clear();
-        if (pending->second.phase != 4) {
-            if (IsStoppingPrimaryRequests()) {
-                assignment_.AcceptTransitionPhase(*pending->second.target.radioDomain, result.step.request.value,
-                    TransitionPhase::DevicePending, TransitionPhase::NeedsReconciliation);
-                operations_.MarkTerminal(result.step.request, TerminalState::NeedsReconciliation);
-                return;
-            }
-            const uint32_t nextPhase = pending->second.roundFailed ? 4 :
-                pending->second.phase == 1 ? 2 : 4;
-            const uint32_t nextStep = pending->second.step.step + 1;
-            if (!operations_.AdvanceStep(pending->second.step, nextStep,
-                pending->second.step.attempt, std::nullopt)) { return; }
-            pending->second.step.step = nextStep;
-            if (!operations_.RecordRadioStep(pending->second.step)) { return; }
-            pending->second.phase = nextPhase;
-            (void)SubmitC1Round(pending->second, guard);
-            return;
-        }
+    CompleteAcceptedPrimaryRadioResult(pending, result, guard);
+}
+
+bool AssignmentService::MatchesPendingPrimaryRadioResult(const PendingPrimarySwitch &pending,
+    const RadioSwitchResult &result) const
+{
+    if (pending.mode == PrimarySwitchMode::WithoutModemRestart) {
+        return result.memberSlot == pending.members.front().route && result.expectedBinding &&
+            result.expectedBinding->subscription == pending.facts.binding.subscription &&
+            result.expectedBinding->bindingRevision == pending.facts.binding.bindingRevision;
     }
+    if (result.phase != pending.phase || (pending.phase == 2 && !result.notify) ||
+        (result.expectedBinding &&
+         (!(result.expectedBinding->subscription == pending.facts.binding.subscription) ||
+          result.expectedBinding->bindingRevision != pending.facts.binding.bindingRevision)) ||
+        std::none_of(pending.members.begin(), pending.members.end(),
+            [&](const auto &member) { return member.route == result.memberSlot; })) {
+        return false;
+    }
+    return std::find(pending.completedMembers.begin(), pending.completedMembers.end(), result.memberSlot) ==
+        pending.completedMembers.end();
+}
+
+bool AssignmentService::ConsumeC1RadioPhaseResult(PendingPrimarySwitch &pending, const RadioSwitchResult &result,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    if (result.phase == 4 && result.completedC1Check && pending.originalC1Check == result.completedC1Check) {
+        pending.c1DeviceEnded = true;
+    }
+    if (result.effect == EffectKnowledge::Unknown) {
+        if (operations_.AcceptResult(result.step, result.effect) !=
+            RuntimeOperationStore::ResultAdmission::Accepted) { return true; }
+        operations_.EndWait(result.step.request, WaitState::Delivered);
+        assignment_.AcceptTransitionPhase(pending.target.radioDomain.value(), result.step.request.value,
+            TransitionPhase::DevicePending, TransitionPhase::NeedsReconciliation);
+        operations_.MarkTerminal(result.step.request, TerminalState::NeedsReconciliation);
+        FinishC1Phase(result.step, *pending.target.radioDomain, guard);
+        CompleteOnce(result.step.request, pending.completion, 83886087,
+            TerminalState::NeedsReconciliation, &guard);
+        return true;
+    }
+    pending.roundFailed |= result.effect != EffectKnowledge::ConfirmedApplied || result.legacyResult != 0;
+    pending.completedMembers.push_back(result.memberSlot);
+    if (pending.completedMembers.size() != pending.members.size()) {
+        return true;
+    }
+    pending.completedMembers.clear();
+    if (pending.phase == 4) {
+        return false;
+    }
+    if (IsStoppingPrimaryRequests()) {
+        assignment_.AcceptTransitionPhase(*pending.target.radioDomain, result.step.request.value,
+            TransitionPhase::DevicePending, TransitionPhase::NeedsReconciliation);
+        operations_.MarkTerminal(result.step.request, TerminalState::NeedsReconciliation);
+        return true;
+    }
+    const uint32_t nextPhase = pending.roundFailed ? 4 : pending.phase == 1 ? 2 : 4;
+    const uint32_t nextStep = pending.step.step + 1;
+    if (!operations_.AdvanceStep(pending.step, nextStep, pending.step.attempt, std::nullopt)) {
+        return true;
+    }
+    pending.step.step = nextStep;
+    if (!operations_.RecordRadioStep(pending.step)) {
+        return true;
+    }
+    pending.phase = nextPhase;
+    (void)SubmitC1Round(pending, guard);
+    return true;
+}
+
+void AssignmentService::CompleteAcceptedPrimaryRadioResult(PendingPrimaryIterator pending,
+    const RadioSwitchResult &result, std::unique_lock<std::recursive_mutex> &guard)
+{
     const auto admission = operations_.AcceptResult(result.step, result.effect);
     if (admission != RuntimeOperationStore::ResultAdmission::Accepted) { return; }
     operations_.EndWait(result.step.request, WaitState::Delivered);
     const auto domain = pending->second.target.radioDomain.value();
     const bool c1 = pending->second.mode == PrimarySwitchMode::ThreePhaseProtocol;
-    const auto completedCheck = c1 && pending->second.c1DeviceEnded ? pending->second.originalC1Check : std::nullopt;
-    const auto acknowledgeC1 = [&] {
-        if (completedCheck) { radio_.AcknowledgeCompletedC1Round(*completedCheck, result.protocolSession); }
-    };
+    const C1RadioAcknowledgement acknowledgement {
+        c1 && pending->second.c1DeviceEnded ? pending->second.originalC1Check : std::nullopt,
+        result.protocolSession};
     if (c1) {
         CancelC1ProtocolDeadline(result.step, guard);
     } else {
@@ -1305,60 +1409,12 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
         guard.lock();
     }
     if (c1 && pending->second.roundFailed) {
-        if (!RestoreTrackedPrimary(pending->second.step, pending->second.facts, pending->second.oldParameters, guard)) {
-            assignment_.AcceptTransitionPhase(pending->second.target.radioDomain.value(), result.step.request.value,
-                TransitionPhase::DevicePending, TransitionPhase::Reconciling);
-            operations_.MarkTerminal(result.step.request, TerminalState::NeedsReconciliation);
-            if (c0Receipt_) {
-                const auto outstanding = c0Receipt_->outstanding;
-                c0Receipt_->outstanding = C0Stage::Completion;
-                acknowledgeC1();
-                FinishC1Phase(result.step, domain, guard);
-                CompleteOnce(result.step.request, pending->second.completion, 83886087,
-                    TerminalState::NeedsReconciliation, &guard);
-                c0Receipt_->outstanding = outstanding;
-                pendingPrimary_.erase(pending);
-            }
-            return;
-        }
-        AcceptRestoredPrimaryProjection(pending->second.oldParameters);
-        acknowledgeC1();
-        FinishC1Phase(result.step, domain, guard);
-        if (pending->second.attemptCount == 0) {
-            CompleteOnce(result.step.request, pending->second.completion, 83886087, TerminalState::Open, &guard);
-            pending->second.completionDelivered = true;
-            operations_.EndWait(result.step.request, WaitState::Delivered);
-        }
-        if (pending->second.attemptCount < 5) {
-            ++pending->second.attemptCount;
-            assignment_.AcceptTransitionPhase(pending->second.target.radioDomain.value(), result.step.request.value,
-                TransitionPhase::DevicePending, TransitionPhase::Reconciling);
-            operations_.MarkTerminal(result.step.request, TerminalState::Open);
-            if (!ScheduleC1Retry(result.step.request, pending->second.attemptCount, guard)) {
-                assignment_.AcceptTransitionPhase(pending->second.target.radioDomain.value(),
-                    result.step.request.value, TransitionPhase::Reconciling, TransitionPhase::Failed);
-                operations_.MarkTerminal(result.step.request, TerminalState::Failed);
-                assignment_.ReleaseRoleWriteSet(result.step.request.value, kPrimaryRoleWriteSet);
-                operations_.RetireAfterEvidenceRetention(result.step.request);
-                pendingPrimary_.erase(pending);
-            }
-            return;
-        }
-        assignment_.AcceptTransitionPhase(pending->second.target.radioDomain.value(), result.step.request.value,
-            TransitionPhase::DevicePending, TransitionPhase::Failed);
-        operations_.MarkTerminal(result.step.request, TerminalState::Failed);
-        assignment_.ReleaseRoleWriteSet(result.step.request.value, kPrimaryRoleWriteSet);
-        pendingPrimary_.erase(pending);
+        CompleteFailedC1RadioResult(pending, result, acknowledgement, guard);
         return;
     }
     const bool deviceSucceeded = result.effect == EffectKnowledge::ConfirmedApplied && result.legacyResult == 0;
     if (c1 && deviceSucceeded && store_.SupportsTrackedC0()) {
-        acknowledgeC1();
-        const SwitchPrimaryCommand command {{pending->second.target.slot}, pending->second.userSet,
-            pending->second.completion, std::nullopt, pending->second.facts.binding};
-        RunTrackedPrimaryParameters(result.step, TransitionPhase::DevicePending, command, pending->second.target,
-            pending->second.facts, guard, &pending->second.oldParameters);
-        pendingPrimary_.erase(pending);
+        CompleteTrackedPrimaryRadioSuccess(pending, result, acknowledgement, true, guard);
         return;
     }
     const auto currentFacts = topology_.ReadPrimaryTarget(pending->second.target.slot);
@@ -1368,52 +1424,141 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
         currentFacts->binding.bindingRevision == pending->second.facts.binding.bindingRevision &&
         currentFacts->iccid == pending->second.facts.iccid;
     if (deviceSucceeded && bindingCurrent) {
-        acknowledgeC1();
         if (store_.SupportsTrackedC0()) {
-            const SwitchPrimaryCommand command {{pending->second.target.slot}, pending->second.userSet,
-                pending->second.completion, std::nullopt, pending->second.facts.binding};
-            RunTrackedPrimaryParameters(result.step, TransitionPhase::DevicePending, command, pending->second.target,
-                pending->second.facts, guard);
-            pendingPrimary_.erase(pending);
+            CompleteTrackedPrimaryRadioSuccess(pending, result, acknowledgement, false, guard);
             return;
         }
-        const bool prewritten = pending->second.mode == PrimarySwitchMode::ThreePhaseProtocol;
-        const auto primary = prewritten ? AssignmentParameterResult {0, true} :
-            store_.WritePrimaryParameters(pending->second.target.slot, pending->second.iccid);
-        if (!primary.callFinished) {
-            assignment_.AcceptTransitionPhase(pending->second.target.radioDomain.value(),
-                result.step.request.value, TransitionPhase::DevicePending, TransitionPhase::Reconciling);
-            operations_.MarkTerminal(result.step.request, TerminalState::NeedsReconciliation);
-            pendingPrimary_.erase(pending);
-            return;
-        }
-        assignment_.AcceptPrimaryParameterProjection(pending->second.target.slot);
-        output_.PublishMainCardChanged(pending->second.target.slot);
-        const auto data = store_.WriteDefaultData(pending->second.target.slot);
-        if (!data.callFinished) {
-            assignment_.AcceptTransitionPhase(pending->second.target.radioDomain.value(),
-                result.step.request.value, TransitionPhase::DevicePending, TransitionPhase::Reconciling);
-            operations_.MarkTerminal(result.step.request, TerminalState::NeedsReconciliation);
-            pendingPrimary_.erase(pending);
-            return;
-        }
-        assignment_.AcceptDataParameterProjection(pending->second.target.slot, pending->second.facts.binding.subscription);
-        output_.PublishDefaultDataChanged(pending->second.target.slot,
-            pending->second.facts.binding.subscription);
-        assignment_.AcceptTransitionPhase(pending->second.target.radioDomain.value(),
-            result.step.request.value, TransitionPhase::DevicePending, TransitionPhase::Completed);
-        if (c1) {
-            FinishC1Phase(result.step, domain, guard);
-        } else {
-            output_.PublishPrimaryPhase(
-                PrimaryPhaseNotification::FINISHED, pending->second.userSet);
-        }
-        CompleteOnce(result.step.request, pending->second.completion, 0, TerminalState::Succeeded);
-        assignment_.ReleaseRoleWriteSet(result.step.request.value, kPrimaryRoleWriteSet);
-        pendingPrimary_.erase(pending);
-        operations_.RetireAfterEvidenceRetention(result.step.request);
+        CompleteLegacyPrimaryRadioSuccess(pending, result, acknowledgement, guard);
         return;
     }
+    CompleteUnsuccessfulPrimaryRadioResult(pending, result, bindingCurrent, acknowledgement, guard);
+}
+
+void AssignmentService::AcknowledgeCompletedC1RadioRound(const C1RadioAcknowledgement &acknowledgement)
+{
+    if (acknowledgement.completedCheck) {
+        radio_.AcknowledgeCompletedC1Round(*acknowledgement.completedCheck, acknowledgement.protocolSession);
+    }
+}
+
+void AssignmentService::CompleteFailedC1RadioResult(PendingPrimaryIterator pending,
+    const RadioSwitchResult &result, const C1RadioAcknowledgement &acknowledgement,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    const auto domain = pending->second.target.radioDomain.value();
+    if (!RestoreTrackedPrimary(pending->second.step, pending->second.facts, pending->second.oldParameters, guard)) {
+        assignment_.AcceptTransitionPhase(domain, result.step.request.value,
+            TransitionPhase::DevicePending, TransitionPhase::Reconciling);
+        operations_.MarkTerminal(result.step.request, TerminalState::NeedsReconciliation);
+        if (c0Receipt_) {
+            const auto outstanding = c0Receipt_->outstanding;
+            c0Receipt_->outstanding = C0Stage::Completion;
+            AcknowledgeCompletedC1RadioRound(acknowledgement);
+            FinishC1Phase(result.step, domain, guard);
+            CompleteOnce(result.step.request, pending->second.completion, 83886087,
+                TerminalState::NeedsReconciliation, &guard);
+            c0Receipt_->outstanding = outstanding;
+            pendingPrimary_.erase(pending);
+        }
+        return;
+    }
+    AcceptRestoredPrimaryProjection(pending->second.oldParameters);
+    AcknowledgeCompletedC1RadioRound(acknowledgement);
+    FinishC1Phase(result.step, domain, guard);
+    if (pending->second.attemptCount == 0) {
+        CompleteOnce(result.step.request, pending->second.completion, 83886087, TerminalState::Open, &guard);
+        pending->second.completionDelivered = true;
+        operations_.EndWait(result.step.request, WaitState::Delivered);
+    }
+    ScheduleFailedC1RadioRetry(pending, result, guard);
+}
+
+void AssignmentService::ScheduleFailedC1RadioRetry(PendingPrimaryIterator pending,
+    const RadioSwitchResult &result, std::unique_lock<std::recursive_mutex> &guard)
+{
+    const auto domain = pending->second.target.radioDomain.value();
+    if (pending->second.attemptCount < 5) {
+        ++pending->second.attemptCount;
+        assignment_.AcceptTransitionPhase(domain, result.step.request.value,
+            TransitionPhase::DevicePending, TransitionPhase::Reconciling);
+        operations_.MarkTerminal(result.step.request, TerminalState::Open);
+        if (!ScheduleC1Retry(result.step.request, pending->second.attemptCount, guard)) {
+            assignment_.AcceptTransitionPhase(domain, result.step.request.value,
+                TransitionPhase::Reconciling, TransitionPhase::Failed);
+            operations_.MarkTerminal(result.step.request, TerminalState::Failed);
+            assignment_.ReleaseRoleWriteSet(result.step.request.value, kPrimaryRoleWriteSet);
+            operations_.RetireAfterEvidenceRetention(result.step.request);
+            pendingPrimary_.erase(pending);
+        }
+        return;
+    }
+    assignment_.AcceptTransitionPhase(domain, result.step.request.value,
+        TransitionPhase::DevicePending, TransitionPhase::Failed);
+    operations_.MarkTerminal(result.step.request, TerminalState::Failed);
+    assignment_.ReleaseRoleWriteSet(result.step.request.value, kPrimaryRoleWriteSet);
+    pendingPrimary_.erase(pending);
+}
+
+void AssignmentService::CompleteTrackedPrimaryRadioSuccess(PendingPrimaryIterator pending,
+    const RadioSwitchResult &result, const C1RadioAcknowledgement &acknowledgement, bool prewrittenC1,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    AcknowledgeCompletedC1RadioRound(acknowledgement);
+    const SwitchPrimaryCommand command {{pending->second.target.slot}, pending->second.userSet,
+        pending->second.completion, std::nullopt, pending->second.facts.binding};
+    RunTrackedPrimaryParameters(result.step, TransitionPhase::DevicePending, command, pending->second.target,
+        pending->second.facts, guard, prewrittenC1 ? &pending->second.oldParameters : nullptr);
+    pendingPrimary_.erase(pending);
+}
+
+void AssignmentService::CompleteLegacyPrimaryRadioSuccess(PendingPrimaryIterator pending,
+    const RadioSwitchResult &result, const C1RadioAcknowledgement &acknowledgement,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    AcknowledgeCompletedC1RadioRound(acknowledgement);
+    const auto domain = pending->second.target.radioDomain.value();
+    const bool c1 = pending->second.mode == PrimarySwitchMode::ThreePhaseProtocol;
+    const bool prewritten = pending->second.mode == PrimarySwitchMode::ThreePhaseProtocol;
+    const auto primary = prewritten ? AssignmentParameterResult {0, true} :
+        store_.WritePrimaryParameters(pending->second.target.slot, pending->second.iccid);
+    if (!primary.callFinished) {
+        assignment_.AcceptTransitionPhase(pending->second.target.radioDomain.value(),
+            result.step.request.value, TransitionPhase::DevicePending, TransitionPhase::Reconciling);
+        operations_.MarkTerminal(result.step.request, TerminalState::NeedsReconciliation);
+        pendingPrimary_.erase(pending);
+        return;
+    }
+    assignment_.AcceptPrimaryParameterProjection(pending->second.target.slot);
+    output_.PublishMainCardChanged(pending->second.target.slot);
+    const auto data = store_.WriteDefaultData(pending->second.target.slot);
+    if (!data.callFinished) {
+        assignment_.AcceptTransitionPhase(pending->second.target.radioDomain.value(),
+            result.step.request.value, TransitionPhase::DevicePending, TransitionPhase::Reconciling);
+        operations_.MarkTerminal(result.step.request, TerminalState::NeedsReconciliation);
+        pendingPrimary_.erase(pending);
+        return;
+    }
+    assignment_.AcceptDataParameterProjection(pending->second.target.slot,
+        pending->second.facts.binding.subscription);
+    output_.PublishDefaultDataChanged(pending->second.target.slot, pending->second.facts.binding.subscription);
+    assignment_.AcceptTransitionPhase(pending->second.target.radioDomain.value(), result.step.request.value,
+        TransitionPhase::DevicePending, TransitionPhase::Completed);
+    if (c1) {
+        FinishC1Phase(result.step, domain, guard);
+    } else {
+        output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, pending->second.userSet);
+    }
+    CompleteOnce(result.step.request, pending->second.completion, 0, TerminalState::Succeeded);
+    assignment_.ReleaseRoleWriteSet(result.step.request.value, kPrimaryRoleWriteSet);
+    pendingPrimary_.erase(pending);
+    operations_.RetireAfterEvidenceRetention(result.step.request);
+}
+
+void AssignmentService::CompleteUnsuccessfulPrimaryRadioResult(PendingPrimaryIterator pending,
+    const RadioSwitchResult &result, bool bindingCurrent, const C1RadioAcknowledgement &acknowledgement,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    const auto domain = pending->second.target.radioDomain.value();
     const bool needsReconciliation = result.effect == EffectKnowledge::Unknown ||
         (result.effect == EffectKnowledge::ConfirmedApplied && !bindingCurrent) ||
         (result.effect == EffectKnowledge::ConfirmedApplied && result.legacyResult != 0);
@@ -1429,9 +1574,33 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
             }
         }
     }
-    assignment_.AcceptTransitionPhase(pending->second.target.radioDomain.value(), result.step.request.value,
+    assignment_.AcceptTransitionPhase(domain, result.step.request.value,
         TransitionPhase::DevicePending, needsReconciliation ? TransitionPhase::NeedsReconciliation :
         TransitionPhase::Failed);
+    const bool c1 = pending->second.mode == PrimarySwitchMode::ThreePhaseProtocol;
+    const bool dedicated = pending->second.mode == PrimarySwitchMode::WithoutModemRestart;
+    FinishUnsuccessfulPrimaryRadioDevice(pending, result, needsReconciliation, acknowledgement, guard);
+    const int32_t legacyResult = result.effect == EffectKnowledge::Unknown ||
+        result.legacyResult == 0 ? 83886087 : result.legacyResult;
+    CompleteOnce(result.step.request, pending->second.completion, legacyResult,
+        needsReconciliation ? TerminalState::NeedsReconciliation : TerminalState::Failed,
+        dedicated || c1 ? &guard : nullptr);
+    if (!needsReconciliation) {
+        assignment_.ReleaseRoleWriteSet(result.step.request.value, kPrimaryRoleWriteSet);
+        pendingPrimary_.erase(pending);
+        operations_.RetireAfterEvidenceRetention(result.step.request);
+    } else {
+        // Keep the original StepRef/binding/effect qualification for late reconciliation;
+        // no new same-domain transition may bypass this record.
+    }
+}
+
+void AssignmentService::FinishUnsuccessfulPrimaryRadioDevice(PendingPrimaryIterator pending,
+    const RadioSwitchResult &result, bool needsReconciliation, const C1RadioAcknowledgement &acknowledgement,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    const auto domain = pending->second.target.radioDomain.value();
+    const bool c1 = pending->second.mode == PrimarySwitchMode::ThreePhaseProtocol;
     const bool dedicated = pending->second.mode == PrimarySwitchMode::WithoutModemRestart;
     const bool userSet = pending->second.userSet;
     const auto terminal = needsReconciliation ? TerminalState::NeedsReconciliation : TerminalState::Failed;
@@ -1449,22 +1618,12 @@ void AssignmentService::AcceptRadioStep(const RadioSwitchResult &result)
         guard.lock();
     } else if (c1) {
         operations_.MarkTerminal(result.step.request, terminal);
-        if (!needsReconciliation) { acknowledgeC1(); }
+        if (!needsReconciliation) {
+            AcknowledgeCompletedC1RadioRound(acknowledgement);
+        }
         FinishC1Phase(result.step, domain, guard);
     } else {
         output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, userSet);
-    }
-    const int32_t legacyResult = result.effect == EffectKnowledge::Unknown ||
-        result.legacyResult == 0 ? 83886087 : result.legacyResult;
-    CompleteOnce(result.step.request, pending->second.completion, legacyResult,
-        terminal, dedicated || c1 ? &guard : nullptr);
-    if (!needsReconciliation) {
-        assignment_.ReleaseRoleWriteSet(result.step.request.value, kPrimaryRoleWriteSet);
-        pendingPrimary_.erase(pending);
-        operations_.RetireAfterEvidenceRetention(result.step.request);
-    } else {
-        // Keep the original StepRef/binding/effect qualification for late reconciliation;
-        // no new same-domain transition may bypass this record.
     }
 }
 

@@ -1851,7 +1851,7 @@
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::AcceptRadioStep",
-          "line": 1212
+          "line": 1295
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Dedicated Switch Awaits Original Completion Through Formal Module",
@@ -2321,7 +2321,7 @@
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::AcceptRadioStep",
-          "line": 1212
+          "line": 1295
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Formal Three Phase Uses Two Native Members And Original Wait",
@@ -2416,7 +2416,7 @@
         {
           "source": "role_assignment/assignment_service.cpp",
           "symbol": "OHOS::Telephony::MultiSim::AssignmentService::RunTrackedPrimaryParameters",
-          "line": 765
+          "line": 848
         }
       ],
       "business": "Primary 兼容入口与原请求完成 / Live Dual Sim Set Primary Through Legacy Entry",
