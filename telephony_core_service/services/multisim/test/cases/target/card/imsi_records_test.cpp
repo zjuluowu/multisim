@@ -65,6 +65,21 @@ protected:
 
 using AF2Imsi = ImsiRecordsTestFixture;
 
+// SIM_TEST_FLOW_BEGIN
+// id: AF2Imsi.ImsiRecordsValueContract
+// business: IMSI Records / Imsi Records Value Contract
+// preconditions: USIM 卡应用会话收到多组 IMSI EF，命令由 FakeEfIoPort 原样记录
+// level: object_graph_integration
+// entry_type: module
+// production_entry: SimModule::ObserveCardApplication
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeImsi → LoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore（发现负控）
+// assertions: IMSI/MCC/MNC 读取正确，ICCID/GID1 通道拒绝 IMSI 回执，无 Account 发现和 Binding
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication | card/records/ef_records_runtime.cpp#EfRecordsRuntime::Load | card/records/load_session.cpp#LoadSession::AddMember | card/records/ef_records_runtime.cpp#EfRecordsRuntime::AcceptRead | card/records/load_session.cpp#LoadSession::TryConsumeRead
+// coverage_boundary: 真实 SIM EF、产品消息交付
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST_F(AF2Imsi, ImsiRecordsValueContract)
 {
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
@@ -79,6 +94,21 @@ TEST_F(AF2Imsi, ImsiRecordsValueContract)
     EXPECT_EQ(fixture.discoveryCalls(), (std::pair {0u, 0u}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: AF2Imsi.RejectsMalformedLengthsDigitsTypeParityAndPadding
+// business: IMSI Records / Rejects Malformed Lengths Digits Type Parity And Padding
+// preconditions: 模拟 SIM/USIM 应用会话和 EF 响应
+// level: object_graph_integration
+// entry_type: module
+// production_entry: SimModule::ObserveCardApplication
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore（发现负控）
+// assertions: EXPECT_FALSE(module->ReadImsiRecords(*session)) | EXPECT_EQ(module->ReadImsiRecords(*session), "001012") | EXPECT_EQ(fixture.discoveryCalls(), (std::pair {0u, 0u}))
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
+// coverage_boundary: 真实 SIM EF、产品消息交付
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST_F(AF2Imsi, RejectsMalformedLengthsDigitsTypeParityAndPadding)
 {
     const auto session = module->ObserveCardApplication({{1}, "SIM"}, 1);
@@ -112,6 +142,21 @@ TEST_F(AF2Imsi, RejectsMalformedLengthsDigitsTypeParityAndPadding)
     EXPECT_EQ(fixture.discoveryCalls(), (std::pair {0u, 0u}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: AF2Imsi.RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource
+// business: IMSI Records / Refresh Invalidates Only Imsi And Retains Original In Flight Resource
+// preconditions: 模拟 SIM/USIM 应用会话和 EF 响应
+// level: object_graph_integration
+// entry_type: module
+// production_entry: SimModule::ObserveCardApplication
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore（发现负控）
+// assertions: EXPECT_EQ(currentBinding->subscription, binding->subscription) | EXPECT_EQ(currentBinding->bindingRevision, binding->bindingRevision) | EXPECT_EQ(fixture.discoveryCalls(), (std::pair {1u, 1u}))
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
+// coverage_boundary: 真实 SIM EF、产品消息交付
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST_F(AF2Imsi, RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource)
 {
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
@@ -157,6 +202,21 @@ TEST_F(AF2Imsi, RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource)
     EXPECT_EQ(fixture.discoveryCalls(), (std::pair {1u, 1u}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: AF2Imsi.ReplacementAndStopKeepTransportEvidenceOnOriginalSession
+// business: IMSI Records / Replacement And Stop Keep Transport Evidence On Original Session
+// preconditions: 模拟 SIM/USIM 应用会话和 EF 响应
+// level: object_graph_integration
+// entry_type: module
+// production_entry: SimModule::ObserveCardApplication
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore（发现负控）
+// assertions: EXPECT_FALSE(module->ReadImsiRecords(*original)) | EXPECT_FALSE(module->ReadImsiRecords(*replacement)) | EXPECT_EQ(fixture.discoveryCalls(), (std::pair {0u, 0u}))
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
+// coverage_boundary: 真实 SIM EF、产品消息交付
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST_F(AF2Imsi, ReplacementAndStopKeepTransportEvidenceOnOriginalSession)
 {
     const auto original = module->ObserveCardApplication({{1}, "USIM"}, 1);

@@ -676,6 +676,21 @@ void VerifyBRequest(const PrimaryServiceTestFixture &f)
 }
 } // namespace
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.BSuccessCommitsOnlyAfterMatchingReply
+// business: Primary B/C1 协议及设备资源 / B Success Commits Only After Matching Reply
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep → AssignmentService::AcceptPrimarySwitchTimeout
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.output.phases.back(),std::make_pair(std::string("done"),true)) | EXPECT_EQ(roleVisible, true) | EXPECT_FALSE(f.service.ReadLegacyAssignment().primarySwitchInProgress)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,BSuccessCommitsOnlyAfterMatchingReply)
 {
     PrimaryServiceTestFixture f; const auto request=f.Start(); VerifyBRequest(f);
@@ -703,6 +718,21 @@ TEST(TargetPrimaryB,BSuccessCommitsOnlyAfterMatchingReply)
     RecordProperty("validation_level","async_business");
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceBarrierCheckingBlocksSendUntilInitialRecovery
+// business: Primary B/C1 协议及设备资源 / Resource Barrier Checking Blocks Send Until Initial Recovery
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: ResourceRadioRuntime::SwitchPrimaryRadio
+// production_source: device/resource/resource_radio_runtime.cpp
+// call_chain: ResourceRadioRuntime::SwitchPrimaryRadio
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(radio.ReadResourceState(key),ResourceState::Checking) | EXPECT_EQ(radio.ReadResourceState(key),ResourceState::Available)
+// breakpoints: device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::SwitchPrimaryRadio
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceBarrierCheckingBlocksSendUntilInitialRecovery)
 {
     SlotCatalog catalog {{
@@ -730,6 +760,21 @@ TEST(TargetPrimaryB,ResourceBarrierCheckingBlocksSendUntilInitialRecovery)
     EXPECT_EQ(radio.ReadResourceState(key),ResourceState::Available);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleOldHandleRejectedAndAcceptedRequestCompletes
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Old Handle Rejected And Accepted Request Completes
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain ⇢ 后续输入/回执：AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(f.ResultAt(0,EffectKnowledge::ConfirmedApplied,0)) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{-1,0})) | EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Available)
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleOldHandleRejectedAndAcceptedRequestCompletes)
 {
     RadioResourceTestFixture f;
@@ -754,6 +799,21 @@ TEST(TargetPrimaryB,HostLifecycleOldHandleRejectedAndAcceptedRequestCompletes)
     EXPECT_EQ(f.platform.requests.front().second.step.request,request);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleCloseIntentRejectsStartBeforeOwnerSeal
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Close Intent Rejects Start Before Owner Seal
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain ⇢ 后续输入/回执：AssignmentService::StartPrimarySwitch → ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.completion.results,(std::vector<int32_t>{-1})) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{-1,0}))
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleCloseIntentRejectsStartBeforeOwnerSeal)
 {
     RadioResourceTestFixture f;
@@ -777,6 +837,21 @@ TEST(TargetPrimaryB,HostLifecycleCloseIntentRejectsStartBeforeOwnerSeal)
     EXPECT_EQ(f.completion.results,(std::vector<int32_t>{-1,0}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecyclePostedSealOutlivesCoordinator
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Posted Seal Outlives Coordinator
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: ASSERT_TRUE(f.scheduler.WaitOwnerIdle()) | EXPECT_TRUE(f.service->IsStoppingPrimaryRequests())
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecyclePostedSealOutlivesCoordinator)
 {
     RadioResourceTestFixture f;
@@ -791,6 +866,21 @@ TEST(TargetPrimaryB,HostLifecyclePostedSealOutlivesCoordinator)
     EXPECT_TRUE(f.service->IsStoppingPrimaryRequests());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleConcurrentStopCannotDrainBeforeSeals
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Concurrent Stop Cannot Drain Before Seals
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: ASSERT_TRUE(f.scheduler.WaitStopEntered()) | ASSERT_TRUE(f.scheduler.WaitOwnerIdle())
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleConcurrentStopCannotDrainBeforeSeals)
 {
     RadioResourceTestFixture f;
@@ -806,6 +896,21 @@ TEST(TargetPrimaryB,HostLifecycleConcurrentStopCannotDrainBeforeSeals)
     EXPECT_EQ(lifecycle.StopAcceptingAndDrain(),PrimaryHostLifecycle::DrainResult::Drained);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleConcurrentStopHasOneCleaner
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Concurrent Stop Has One Cleaner
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(f.service->IsStoppingPrimaryRequests()) | ASSERT_TRUE(f.scheduler.WaitOwnerIdle()) | EXPECT_TRUE(f.ResultAt(0,EffectKnowledge::ConfirmedApplied,0))
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleConcurrentStopHasOneCleaner)
 {
     RadioResourceTestFixture f;
@@ -825,6 +930,21 @@ TEST(TargetPrimaryB,HostLifecycleConcurrentStopHasOneCleaner)
     EXPECT_EQ(lifecycle.StopAcceptingAndDrain(),PrimaryHostLifecycle::DrainResult::Drained);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleOwnerDispatchFailureIsNotDeviceDrain
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Owner Dispatch Failure Is Not Device Drain
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(f.ResultAt(0,EffectKnowledge::ConfirmedApplied,0)) | EXPECT_TRUE(f.radio.DeviceResourcesDrained())
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleOwnerDispatchFailureIsNotDeviceDrain)
 {
     RadioResourceTestFixture f;
@@ -846,6 +966,21 @@ TEST(TargetPrimaryB,HostLifecycleOwnerDispatchFailureIsNotDeviceDrain)
     EXPECT_EQ(lifecycle.StopAcceptingAndDrain(),PrimaryHostLifecycle::DrainResult::Drained);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleStopOnEmptyHostIsIdempotent
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Stop On Empty Host Is Idempotent
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: ASSERT_TRUE(f.scheduler.WaitOwnerIdle()) | EXPECT_TRUE(lifecycle.IsStopped()) | EXPECT_TRUE(f.radio.DeviceResourcesDrained())
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleStopOnEmptyHostIsIdempotent)
 {
     RadioResourceTestFixture f;
@@ -860,6 +995,21 @@ TEST(TargetPrimaryB,HostLifecycleStopOnEmptyHostIsIdempotent)
     EXPECT_TRUE(f.radio.DeviceResourcesDrained());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleCancelsQueuedRetryAndOldEpochCannotRun
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Cancels Queued Retry And Old Epoch Cannot Run
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(f.scheduler.PostOwner([&] { ADD_FAILURE(); })) | EXPECT_FALSE(f.service->AcceptScheduledC1Retry({request,1,1})) | EXPECT_EQ(f.platform.requests.size(),4u)
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleCancelsQueuedRetryAndOldEpochCannotRun)
 {
     RadioResourceTestFixture f;
@@ -877,6 +1027,21 @@ TEST(TargetPrimaryB,HostLifecycleCancelsQueuedRetryAndOldEpochCannotRun)
     EXPECT_EQ(f.platform.requests.size(),4u);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleStopRequestedFromOwnerCallbackDoesNotJoinSelf
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Stop Requested From Owner Callback Does Not Join Self
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: ASSERT_TRUE(f.scheduler.PostRadioOwnerTask([&] { result.set_value(lifecycle.StopAcceptingAndDrain()); })) | EXPECT_TRUE(f.ResultAt(0,EffectKnowledge::ConfirmedApplied,0))
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleStopRequestedFromOwnerCallbackDoesNotJoinSelf)
 {
     RadioResourceTestFixture f;
@@ -895,6 +1060,21 @@ TEST(TargetPrimaryB,HostLifecycleStopRequestedFromOwnerCallbackDoesNotJoinSelf)
     EXPECT_EQ(lifecycle.StopAcceptingAndDrain(),PrimaryHostLifecycle::DrainResult::Drained);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleDoesNotStopUnrelatedSharedRilConsumer
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Does Not Stop Unrelated Shared Ril Consumer
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.platform.unrelatedRilRequests,1u) | EXPECT_EQ(request.epoch,RuntimeEpoch({6,2})) | EXPECT_EQ(f.platform.requests.size(),1u)
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleDoesNotStopUnrelatedSharedRilConsumer)
 {
     RadioResourceTestFixture f;
@@ -914,6 +1094,21 @@ TEST(TargetPrimaryB,HostLifecycleDoesNotStopUnrelatedSharedRilConsumer)
     EXPECT_EQ(f.platform.requests.size(),1u);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleOldAndNewInstancesRemainIsolated
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Old And New Instances Remain Isolated
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(oldHost.ResultAt(0,EffectKnowledge::ConfirmedApplied,0)) | EXPECT_TRUE(newHost.ResultAt(0,EffectKnowledge::ConfirmedApplied,0)) | EXPECT_EQ(newHost.completion.results,(std::vector<int32_t>{0}))
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleOldAndNewInstancesRemainIsolated)
 {
     RadioResourceTestFixture oldHost;
@@ -936,6 +1131,21 @@ TEST(TargetPrimaryB,HostLifecycleOldAndNewInstancesRemainIsolated)
     EXPECT_FALSE(newHost.service->IsStoppingPrimaryRequests());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleStopDuringC1CheckPreservesMemberResponsibility
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Stop During C1 Check Preserves Member Responsibility
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(f.ResultAt(0,EffectKnowledge::ConfirmedApplied,0)) | EXPECT_TRUE(f.ResultAt(1,EffectKnowledge::ConfirmedApplied,0))
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleStopDuringC1CheckPreservesMemberResponsibility)
 {
     RadioResourceTestFixture f;
@@ -954,6 +1164,21 @@ TEST(TargetPrimaryB,HostLifecycleStopDuringC1CheckPreservesMemberResponsibility)
     EXPECT_TRUE(f.service->HasPendingDeviceEffects());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleStopAndExternalResultRaceCompletesOnce
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Stop And External Result Race Completes Once
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep → AssignmentService::AcceptPrimarySwitchTimeout
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(service->AcceptPrimarySwitchTimeout(result.step.request,0)) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{0}))
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleStopAndExternalResultRaceCompletesOnce)
 {
     RadioResourceTestFixture f;
@@ -982,6 +1207,21 @@ TEST(TargetPrimaryB,HostLifecycleStopAndExternalResultRaceCompletesOnce)
     EXPECT_FALSE(f.service->HasPendingDeviceEffects());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleStopAndLateEvidencePreserveOriginalCompletion
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Stop And Late Evidence Preserve Original Completion
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep → AssignmentService::AcceptLateRadioEvidence
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: ASSERT_EQ(f.completion.results,(std::vector<int32_t>{83886087})) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{83886087}))
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleStopAndLateEvidencePreserveOriginalCompletion)
 {
     RadioResourceTestFixture f;
@@ -1009,6 +1249,21 @@ TEST(TargetPrimaryB,HostLifecycleStopAndLateEvidencePreserveOriginalCompletion)
     EXPECT_TRUE(f.service->HasPendingDeviceEffects());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleHandoffUnknownKeepsDeviceResponsibility
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Handoff Unknown Keeps Device Responsibility
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Quarantined) | EXPECT_TRUE(f.radio.ReadResourceState(f.key))
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleHandoffUnknownKeepsDeviceResponsibility)
 {
     RadioResourceTestFixture f;
@@ -1027,6 +1282,21 @@ TEST(TargetPrimaryB,HostLifecycleHandoffUnknownKeepsDeviceResponsibility)
     EXPECT_TRUE(f.radio.ReadResourceState(f.key));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.HostLifecycleQuarantinedResultIsNotDrained
+// business: Primary B/C1 协议及设备资源 / Host Lifecycle Quarantined Result Is Not Drained
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: PrimaryHostLifecycle::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/primary_host_lifecycle.cpp
+// call_chain: PrimaryHostLifecycle::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(f.ResultAt(0,EffectKnowledge::ConfirmedApplied,0,false,false,false)) | EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Quarantined)
+// breakpoints: infrastructure/assembly/primary_host_lifecycle.cpp#PrimaryHostLifecycle::StopAcceptingAndDrain
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,HostLifecycleQuarantinedResultIsNotDrained)
 {
     RadioResourceTestFixture f;
@@ -1043,6 +1313,21 @@ TEST(TargetPrimaryB,HostLifecycleQuarantinedResultIsNotDrained)
         PrimaryHostLifecycle::DrainResult::DeviceEffectsUnresolved);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceHandoffAcceptedRequiresExpectedSerial
+// business: Primary B/C1 协议及设备资源 / Resource Handoff Accepted Requires Expected Serial
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: ResourceRadioRuntime::SwitchPrimaryRadio
+// production_source: device/resource/resource_radio_runtime.cpp
+// call_chain: ResourceRadioRuntime::SwitchPrimaryRadio
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.radio.SwitchPrimaryRadio(request, kOnlyRadioQualification), RadioSubmitDisposition::HandoffUnknown) | EXPECT_EQ(f.platform.requests.size(),1u) | EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Quarantined)
+// breakpoints: device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::SwitchPrimaryRadio
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceHandoffAcceptedRequiresExpectedSerial)
 {
     RadioResourceTestFixture f;
@@ -1054,6 +1339,21 @@ TEST(TargetPrimaryB,ResourceHandoffAcceptedRequiresExpectedSerial)
     EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Quarantined);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceSubmitUnknownQuarantinesInsteadOfConfirmedCancel
+// business: Primary B/C1 协议及设备资源 / Resource Submit Unknown Quarantines Instead Of Confirmed Cancel
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(f.completion.results.empty()) | EXPECT_EQ(f.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull})) | EXPECT_EQ(f.radio.ReadResourceState(f.key), ResourceState::Quarantined)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceSubmitUnknownQuarantinesInsteadOfConfirmedCancel)
 {
     RadioResourceTestFixture f;
@@ -1069,6 +1369,21 @@ TEST(TargetPrimaryB,ResourceSubmitUnknownQuarantinesInsteadOfConfirmedCancel)
     EXPECT_EQ(f.radio.ReadResourceState(f.key), ResourceState::Quarantined);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceSubmitResponseBeforeReturnIsBufferedUntilHandoffClassified
+// business: Primary B/C1 协议及设备资源 / Resource Submit Response Before Return Is Buffered Until Handoff Classified
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Available) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{0}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceSubmitResponseBeforeReturnIsBufferedUntilHandoffClassified)
 {
     RadioResourceTestFixture f;
@@ -1084,6 +1399,21 @@ TEST(TargetPrimaryB,ResourceSubmitResponseBeforeReturnIsBufferedUntilHandoffClas
     EXPECT_EQ(f.completion.results,(std::vector<int32_t>{0}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound
+// business: Primary B/C1 协议及设备资源 / C1 Inline Replies Finish Without Accessing Retired Round
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(phases, (std::vector<uint32_t>{1, 1, 2, 2, 4, 4})) | EXPECT_EQ(f.completion.results, (std::vector<int32_t>{0})) | EXPECT_EQ(f.radio.ReadResourceState(f.key), ResourceState::Available)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1InlineRepliesFinishWithoutAccessingRetiredRound)
 {
     struct FakeInlineRadioOwnerDispatchPort : RadioOwnerDispatchPort {
@@ -1108,6 +1438,21 @@ TEST(TargetPrimaryB,C1InlineRepliesFinishWithoutAccessingRetiredRound)
     EXPECT_FALSE(f.service->HasPendingDeviceEffects());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount
+// business: Primary B/C1 协议及设备资源 / Radio Protocols Use Native Members Instead Of Endpoint Count
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(fixture.completion.results, std::vector<int32_t> {0}) | EXPECT_EQ(fixture.radio.SubmittedCommands(), 6u) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,RadioProtocolsUseNativeMembersInsteadOfEndpointCount)
 {
     RadioResourceTestFixture fixture({
@@ -1142,6 +1487,21 @@ TEST(TargetPrimaryB,RadioProtocolsUseNativeMembersInsteadOfEndpointCount)
     EXPECT_TRUE(fixture.radio.DeviceResourcesDrained());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1MissingNativeCapabilityDoesNotPrepareParameters
+// business: Primary B/C1 协议及设备资源 / C1 Missing Native Capability Does Not Prepare Parameters
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.parameters.writes.empty()) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained()) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {-1}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1MissingNativeCapabilityDoesNotPrepareParameters)
 {
     RadioResourceTestFixture fixture;
@@ -1154,6 +1514,21 @@ TEST(TargetPrimaryB,C1MissingNativeCapabilityDoesNotPrepareParameters)
     EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {-1}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1UpdateErrorAckAndNotifyHaveIndependentResponsibilities
+// business: Primary B/C1 协议及设备资源 / C1 Update Error Ack And Notify Have Independent Responsibilities
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.output.roles.empty()) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1UpdateErrorAckAndNotifyHaveIndependentResponsibilities)
 {
     for (const bool errorAfterNotify : {false, true}) {
@@ -1198,6 +1573,21 @@ TEST(TargetPrimaryB,C1UpdateErrorAckAndNotifyHaveIndependentResponsibilities)
     }
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1BuffersSynchronousUpdateErrorAndNotifySeparately
+// business: Primary B/C1 协议及设备资源 / C1 Buffers Synchronous Update Error And Notify Separately
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.ResultAt(4 + member, EffectKnowledge::ConfirmedApplied, 0)) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1BuffersSynchronousUpdateErrorAndNotifySeparately)
 {
     RadioResourceTestFixture fixture;
@@ -1229,6 +1619,21 @@ TEST(TargetPrimaryB,C1BuffersSynchronousUpdateErrorAndNotifySeparately)
     EXPECT_TRUE(fixture.radio.DeviceResourcesDrained());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1LateUpdateErrorDoesNotRewriteSentComplete
+// business: Primary B/C1 协议及设备资源 / C1 Late Update Error Does Not Rewrite Sent Complete
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(fixture.ResultAt(2, EffectKnowledge::ConfirmedNotApplied, kLegacyLocalPointerNull)) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1LateUpdateErrorDoesNotRewriteSentComplete)
 {
     for (const bool synchronous : {false, true}) {
@@ -1274,6 +1679,21 @@ TEST(TargetPrimaryB,C1LateUpdateErrorDoesNotRewriteSentComplete)
     }
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1RetainedUpdateAckCannotReplaceMissingMemberRecovery
+// business: Primary B/C1 协议及设备资源 / C1 Retained Update Ack Cannot Replace Missing Member Recovery
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.ResultAt(3, EffectKnowledge::ConfirmedApplied, 0, true, true, true, true)) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained()) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1RetainedUpdateAckCannotReplaceMissingMemberRecovery)
 {
     RadioResourceTestFixture fixture;
@@ -1298,6 +1718,21 @@ TEST(TargetPrimaryB,C1RetainedUpdateAckCannotReplaceMissingMemberRecovery)
     EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1FinalStoreFollowsOriginalPublicationOrder
+// business: Primary B/C1 协议及设备资源 / C1 Final Store Follows Original Publication Order
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(fixture.service->ReadLegacyAssignment().lastPrimary, SlotId {1}) | EXPECT_EQ(fixture.service->ReadLegacyAssignment().lastData, SlotId {1}) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {0}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1FinalStoreFollowsOriginalPublicationOrder)
 {
     RadioResourceTestFixture fixture;
@@ -1324,6 +1759,21 @@ TEST(TargetPrimaryB,C1FinalStoreFollowsOriginalPublicationOrder)
     EXPECT_FALSE(fixture.service->HasPendingDeviceEffects());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1FinalUnknownDataRetainsOriginalStoreResponsibility
+// business: Primary B/C1 协议及设备资源 / C1 Final Unknown Data Retains Original Store Responsibility
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：PrimaryHostLifecycle::StopAcceptingAndDrain → AssignmentService::ReconcileC0Parameter
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.radio.DeviceResourcesDrained()) | EXPECT_EQ(fixture.output.roles, (std::vector<std::string> {"primary"})) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1FinalUnknownDataRetainsOriginalStoreResponsibility)
 {
     for (const bool callFinished : {false, true}) {
@@ -1360,6 +1810,21 @@ TEST(TargetPrimaryB,C1FinalUnknownDataRetainsOriginalStoreResponsibility)
     }
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1DataReportUsesTheAlreadyAdmittedPublication
+// business: Primary B/C1 协议及设备资源 / C1 Data Report Uses The Already Admitted Publication
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.ResultAt(5, EffectKnowledge::ConfirmedApplied, 0)) | EXPECT_FALSE(fixture.topology.FindBinding({1})) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {0}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1DataReportUsesTheAlreadyAdmittedPublication)
 {
     RadioResourceTestFixture fixture;
@@ -1381,6 +1846,21 @@ TEST(TargetPrimaryB,C1DataReportUsesTheAlreadyAdmittedPublication)
     EXPECT_FALSE(effects.store);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1RevokedBindingCannotAcceptSuccessfulCompleteAsBusinessSuccess
+// business: Primary B/C1 协议及设备资源 / C1 Revoked Binding Cannot Accept Successful Complete As Business Success
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.output.roles.empty()) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull})) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1RevokedBindingCannotAcceptSuccessfulCompleteAsBusinessSuccess)
 {
     RadioResourceTestFixture fixture;
@@ -1405,6 +1885,21 @@ TEST(TargetPrimaryB,C1RevokedBindingCannotAcceptSuccessfulCompleteAsBusinessSucc
     EXPECT_TRUE(fixture.radio.DeviceResourcesDrained());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1CompletedPrewriteErrorKeepsLegacyReturnSemantics
+// business: Primary B/C1 协议及设备资源 / C1 Completed Prewrite Error Keeps Legacy Return Semantics
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.ResultAt(5, EffectKnowledge::ConfirmedApplied, 0)) | EXPECT_EQ(fixture.service->ReadLegacyAssignment().lastPrimary, SlotId {1}) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {0}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1CompletedPrewriteErrorKeepsLegacyReturnSemantics)
 {
     RadioResourceTestFixture fixture;
@@ -1421,6 +1916,21 @@ TEST(TargetPrimaryB,C1CompletedPrewriteErrorKeepsLegacyReturnSemantics)
     EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {0}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ConflictingNativeMemberRoutesRejectBeforeStoreAndSubmit
+// business: Primary B/C1 协议及设备资源 / Conflicting Native Member Routes Reject Before Store And Submit
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.parameters.writes.empty()) | EXPECT_EQ(fixture.completion.results, std::vector<int32_t> {-1}) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ConflictingNativeMemberRoutesRejectBeforeStoreAndSubmit)
 {
     RadioResourceTestFixture fixture;
@@ -1433,6 +1943,21 @@ TEST(TargetPrimaryB,ConflictingNativeMemberRoutesRejectBeforeStoreAndSubmit)
     EXPECT_TRUE(fixture.radio.DeviceResourcesDrained());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.RouteRevocationStopsUnsentMemberAndKeepsOriginalRound
+// business: Primary B/C1 协议及设备资源 / Route Revocation Stops Unsent Member And Keeps Original Round
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.completion.results.empty()) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained()) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,RouteRevocationStopsUnsentMemberAndKeepsOriginalRound)
 {
     RadioResourceTestFixture fixture;
@@ -1459,6 +1984,21 @@ TEST(TargetPrimaryB,RouteRevocationStopsUnsentMemberAndKeepsOriginalRound)
     EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.RemovedBindingDeniesSendEvenWhenNativeRoutesStayCurrent
+// business: Primary B/C1 协议及设备资源 / Removed Binding Denies Send Even When Native Routes Stay Current
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.radio.DeviceResourcesDrained()) | EXPECT_EQ(fixture.radio.ReadResourceState(fixture.key), ResourceState::Available) | EXPECT_TRUE(fixture.output.roles.empty())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,RemovedBindingDeniesSendEvenWhenNativeRoutesStayCurrent)
 {
     for (bool threePhase : {false, true}) {
@@ -1483,6 +2023,21 @@ TEST(TargetPrimaryB,RemovedBindingDeniesSendEvenWhenNativeRoutesStayCurrent)
     }
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.RevocationAfterPermissionKeepsFirstMemberAndDeniesRemainingMembers
+// business: Primary B/C1 协议及设备资源 / Revocation After Permission Keeps First Member And Denies Remaining Members
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.ResultAt(0, EffectKnowledge::ConfirmedApplied, 0, false, true, true, true)) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained()) | EXPECT_TRUE(fixture.output.roles.empty())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,RevocationAfterPermissionKeepsFirstMemberAndDeniesRemainingMembers)
 {
     RadioResourceTestFixture fixture;
@@ -1506,6 +2061,21 @@ TEST(TargetPrimaryB,RevocationAfterPermissionKeepsFirstMemberAndDeniesRemainingM
     EXPECT_TRUE(fixture.output.roles.empty());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1StopWithCheckInFlightDoesNotAuthorizeAnotherPhase
+// business: Primary B/C1 协议及设备资源 / C1 Stop With Check In Flight Does Not Authorize Another Phase
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.ResultAt(member, EffectKnowledge::ConfirmedApplied, 0)) | EXPECT_TRUE(fixture.output.roles.empty())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1StopWithCheckInFlightDoesNotAuthorizeAnotherPhase)
 {
     RadioResourceTestFixture fixture;
@@ -1523,6 +2093,21 @@ TEST(TargetPrimaryB,C1StopWithCheckInFlightDoesNotAuthorizeAnotherPhase)
     EXPECT_TRUE(fixture.output.roles.empty());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.StopDuringTopologyQualificationDeniesFinalPermission
+// business: Primary B/C1 协议及设备资源 / Stop During Topology Qualification Denies Final Permission
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(fixture.parameters.writes.size(), c1 ? 0u : 1u) | EXPECT_EQ(fixture.radio.SubmittedCommands(), 0u) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,StopDuringTopologyQualificationDeniesFinalPermission)
 {
     class FakePausingPrimaryTopologyPort final : public PrimaryTopologyPort {
@@ -1579,6 +2164,21 @@ TEST(TargetPrimaryB,StopDuringTopologyQualificationDeniesFinalPermission)
     }
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.TimeoutSealsPermissionBeforeBlockingInPlatformEnd
+// business: Primary B/C1 协议及设备资源 / Timeout Seals Permission Before Blocking In Platform End
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {-1, kLegacyLocalPointerNull})) | EXPECT_TRUE(fixture.ResultAt(0, EffectKnowledge::ConfirmedApplied, 0)) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {-1, kLegacyLocalPointerNull, 0}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,TimeoutSealsPermissionBeforeBlockingInPlatformEnd)
 {
     RadioResourceTestFixture fixture;
@@ -1644,6 +2244,21 @@ TEST(TargetPrimaryB,TimeoutSealsPermissionBeforeBlockingInPlatformEnd)
     EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {-1, kLegacyLocalPointerNull, 0}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.PlatformHandoffDoesNotHoldAssignmentCommitLock
+// business: Primary B/C1 协议及设备资源 / Platform Handoff Does Not Hold Assignment Commit Lock
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(readyWhileBlocked, std::future_status::ready) | EXPECT_TRUE(inspect.get())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,PlatformHandoffDoesNotHoldAssignmentCommitLock)
 {
     for (bool threePhase : {false, true}) {
@@ -1672,6 +2287,21 @@ TEST(TargetPrimaryB,PlatformHandoffDoesNotHoldAssignmentCommitLock)
     }
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine
+// business: Primary B/C1 协议及设备资源 / Resource Submit Duplicates Deduplicate And Conflicts Quarantine
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(duplicate.radio.ReadResourceState(duplicate.key),ResourceState::Available) | EXPECT_EQ(conflict.radio.ReadResourceState(conflict.key),ResourceState::Quarantined) | EXPECT_TRUE(conflict.completion.results.empty())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine)
 {
     RadioResourceTestFixture duplicate;
@@ -1700,6 +2330,21 @@ TEST(TargetPrimaryB,ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine)
     EXPECT_TRUE(conflict.completion.results.empty());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceSubmitConfirmedNotSentRejectsContradictoryCallback
+// business: Primary B/C1 协议及设备资源 / Resource Submit Confirmed Not Sent Rejects Contradictory Callback
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Quarantined) | EXPECT_TRUE(f.completion.results.empty())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceSubmitConfirmedNotSentRejectsContradictoryCallback)
 {
     RadioResourceTestFixture f;
@@ -1714,6 +2359,21 @@ TEST(TargetPrimaryB,ResourceSubmitConfirmedNotSentRejectsContradictoryCallback)
     EXPECT_TRUE(f.completion.results.empty());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit
+// business: Primary B/C1 协议及设备资源 / Resource Submit Member Cannot Duplicate Or Release Another In Submit
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: ResourceRadioRuntime::SwitchPrimaryRadio
+// production_source: device/resource/resource_radio_runtime.cpp
+// call_chain: ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(rivalCalls, 0u) | EXPECT_EQ(f.radio.ReadResourceState(f.key), ResourceState::Quarantined) | EXPECT_EQ(f.radio.ReadResourceState(f.key), ResourceState::Available)
+// breakpoints: device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::SwitchPrimaryRadio
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit)
 {
     RadioResourceTestFixture f;
@@ -1758,6 +2418,21 @@ TEST(TargetPrimaryB,ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit)
     EXPECT_EQ(f.radio.ReadResourceState(f.key), ResourceState::Available);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceStopSealsUnsubmittedMembersAndRetainsOriginalTransmission
+// business: Primary B/C1 协议及设备资源 / Resource Stop Seals Unsubmitted Members And Retains Original Transmission
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: ResourceRadioRuntime::SwitchPrimaryRadio
+// production_source: device/resource/resource_radio_runtime.cpp
+// call_chain: ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(fixture.radio.DeviceResourcesDrained()) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained()) | EXPECT_EQ(fixture.radio.ReadResourceState(fixture.key), ResourceState::Available)
+// breakpoints: device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::SwitchPrimaryRadio
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceStopSealsUnsubmittedMembersAndRetainsOriginalTransmission)
 {
     RadioResourceTestFixture fixture;
@@ -1789,6 +2464,21 @@ TEST(TargetPrimaryB,ResourceStopSealsUnsubmittedMembersAndRetainsOriginalTransmi
     EXPECT_EQ(fixture.radio.ReadResourceState(fixture.key), ResourceState::Available);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceBarrierIsNotAcquiredForC0
+// business: Primary B/C1 协议及设备资源 / Resource Barrier Is Not Acquired For C0
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Available) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{0}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceBarrierIsNotAcquiredForC0)
 {
     RadioResourceTestFixture f;
@@ -1799,6 +2489,21 @@ TEST(TargetPrimaryB,ResourceBarrierIsNotAcquiredForC0)
     EXPECT_EQ(f.completion.results,(std::vector<int32_t>{0}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceBarrierConfirmedNotSentReturnsAvailable
+// business: Primary B/C1 协议及设备资源 / Resource Barrier Confirmed Not Sent Returns Available
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull})) | EXPECT_TRUE(f.ResultAt(0, EffectKnowledge::ConfirmedApplied, 0)) | EXPECT_EQ(f.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull, 0}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceBarrierConfirmedNotSentReturnsAvailable)
 {
     RadioResourceTestFixture f;
@@ -1817,6 +2522,21 @@ TEST(TargetPrimaryB,ResourceBarrierConfirmedNotSentReturnsAvailable)
     EXPECT_EQ(f.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull, 0}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.UncertainPreferenceRetainsOriginalStoreReceiptWithoutRadioCommand
+// business: Primary B/C1 协议及设备资源 / Uncertain Preference Retains Original Store Receipt Without Radio Command
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::ReconcileC0Parameter
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull, -1})) | EXPECT_TRUE(fixture.ResultAt(0, EffectKnowledge::ConfirmedApplied, 0)) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull, -1, 0}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,UncertainPreferenceRetainsOriginalStoreReceiptWithoutRadioCommand)
 {
     RadioResourceTestFixture fixture;
@@ -1859,6 +2579,21 @@ TEST(TargetPrimaryB,UncertainPreferenceRetainsOriginalStoreReceiptWithoutRadioCo
     EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull, -1, 0}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.DeviceSuccessDoesNotRetireUncertainPrimaryParameter
+// business: Primary B/C1 协议及设备资源 / Device Success Does Not Retire Uncertain Primary Parameter
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::ReconcileC0Parameter
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull})) | EXPECT_FALSE(fixture.service->ReadC0Receipt()) | EXPECT_FALSE(fixture.service->ReadLegacyAssignment().lastPrimary)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,DeviceSuccessDoesNotRetireUncertainPrimaryParameter)
 {
     RadioResourceTestFixture fixture;
@@ -1891,6 +2626,21 @@ TEST(TargetPrimaryB,DeviceSuccessDoesNotRetireUncertainPrimaryParameter)
     EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.SuccessfulDeviceEndAfterBindingRemovalCannotReportBusinessSuccess
+// business: Primary B/C1 协议及设备资源 / Successful Device End After Binding Removal Cannot Report Business Success
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(fixture.service->ReadLegacyAssignment().lastPrimary) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull})) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,SuccessfulDeviceEndAfterBindingRemovalCannotReportBusinessSuccess)
 {
     RadioResourceTestFixture fixture;
@@ -1915,6 +2665,21 @@ TEST(TargetPrimaryB,SuccessfulDeviceEndAfterBindingRemovalCannotReportBusinessSu
     EXPECT_TRUE(fixture.radio.DeviceResourcesDrained());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceBarrierBEndsBeforeResultIsDelivered
+// business: Primary B/C1 协议及设备资源 / Resource Barrier B Ends Before Result Is Delivered
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Available) | EXPECT_FALSE(f.ResultAt(0,EffectKnowledge::ConfirmedApplied,0)) | EXPECT_EQ(f.radio.RejectedStaleResults(),1u)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceBarrierBEndsBeforeResultIsDelivered)
 {
     RadioResourceTestFixture f;
@@ -1933,6 +2698,21 @@ TEST(TargetPrimaryB,ResourceBarrierBEndsBeforeResultIsDelivered)
     EXPECT_EQ(f.parameters.values.at(kData),"1");
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceBarrierRejectsWrongBindingWithoutReleasingLease
+// business: Primary B/C1 协议及设备资源 / Resource Barrier Rejects Wrong Binding Without Releasing Lease
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(f.ResultAt(0,EffectKnowledge::ConfirmedApplied,0)) | EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Available) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{0}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceBarrierRejectsWrongBindingWithoutReleasingLease)
 {
     RadioResourceTestFixture f;
@@ -1949,6 +2729,21 @@ TEST(TargetPrimaryB,ResourceBarrierRejectsWrongBindingWithoutReleasingLease)
     EXPECT_EQ(f.completion.results,(std::vector<int32_t>{0}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceRejectsOldSerialOnCurrentTransportToken
+// business: Primary B/C1 协议及设备资源 / Resource Rejects Old Serial On Current Transport Token
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(f.radio.AcceptDeviceResult({sent.first,response,true,true})) | EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::InFlight) | EXPECT_EQ(f.radio.RejectedStaleResults(),2u)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceRejectsOldSerialOnCurrentTransportToken)
 {
     RadioResourceTestFixture f;
@@ -1963,6 +2758,21 @@ TEST(TargetPrimaryB,ResourceRejectsOldSerialOnCurrentTransportToken)
     EXPECT_EQ(f.radio.RejectedStaleResults(),2u);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceBarrierRejectsDuplicateMemberSubmission
+// business: Primary B/C1 协议及设备资源 / Resource Barrier Rejects Duplicate Member Submission
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: component_integration
+// entry_type: direct_component
+// production_entry: ResourceRadioRuntime::SwitchPrimaryRadio
+// production_source: device/resource/resource_radio_runtime.cpp
+// call_chain: ResourceRadioRuntime::SwitchPrimaryRadio
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.radio.SwitchPrimaryRadio(duplicate, kOnlyRadioQualification), RadioSubmitDisposition::HandoffUnknown) | EXPECT_EQ(f.platform.requests.size(),2u) | EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::InFlight)
+// breakpoints: device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::SwitchPrimaryRadio
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceBarrierRejectsDuplicateMemberSubmission)
 {
     RadioResourceTestFixture f;
@@ -1974,6 +2784,21 @@ TEST(TargetPrimaryB,ResourceBarrierRejectsDuplicateMemberSubmission)
     EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::InFlight);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceBarrierBTimeoutQuarantinesUntilRealRecovery
+// business: Primary B/C1 协议及设备资源 / Resource Barrier B Timeout Quarantines Until Real Recovery
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Quarantined) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{kLegacyLocalPointerNull}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceBarrierBTimeoutQuarantinesUntilRealRecovery)
 {
     RadioResourceTestFixture f;
@@ -1990,6 +2815,21 @@ TEST(TargetPrimaryB,ResourceBarrierBTimeoutQuarantinesUntilRealRecovery)
     EXPECT_EQ(f.completion.results,(std::vector<int32_t>{kLegacyLocalPointerNull}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceTimeoutDuringSubmitReleasesOnlyAfterConfirmedNotSent
+// business: Primary B/C1 协议及设备资源 / Resource Timeout During Submit Releases Only After Confirmed Not Sent
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout → ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(fixture.radio.ReadResourceState(fixture.key), ResourceState::Available) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained()) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceTimeoutDuringSubmitReleasesOnlyAfterConfirmedNotSent)
 {
     for (bool stopAfterTimeout : {false, true}) {
@@ -2022,6 +2862,21 @@ TEST(TargetPrimaryB,ResourceTimeoutDuringSubmitReleasesOnlyAfterConfirmedNotSent
     }
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceTimeoutDuringSubmitRetainsAcceptedOrUnknownHandoff
+// business: Primary B/C1 协议及设备资源 / Resource Timeout During Submit Retains Accepted Or Unknown Handoff
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.ResultAt(0, EffectKnowledge::ConfirmedNotApplied, kLegacyLocalPointerNull, false, true, true, true)) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained()) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceTimeoutDuringSubmitRetainsAcceptedOrUnknownHandoff)
 {
     for (auto disposition : {RadioSubmitDisposition::HandoffAccepted, RadioSubmitDisposition::HandoffUnknown}) {
@@ -2047,6 +2902,21 @@ TEST(TargetPrimaryB,ResourceTimeoutDuringSubmitRetainsAcceptedOrUnknownHandoff)
     }
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceBarrierLateBResultRecoversOnlyWithCurrentStateProof
+// business: Primary B/C1 协议及设备资源 / Resource Barrier Late B Result Recovers Only With Current State Proof
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Available) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_FALSE(f.service->ReadLegacyAssignment().lastPrimary.has_value())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceBarrierLateBResultRecoversOnlyWithCurrentStateProof)
 {
     RadioResourceTestFixture f;
@@ -2063,6 +2933,21 @@ TEST(TargetPrimaryB,ResourceBarrierLateBResultRecoversOnlyWithCurrentStateProof)
     EXPECT_FALSE(f.service->ReadLegacyAssignment().lastPrimary.has_value());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.BQueuedNormalEvidenceRemainsAttributableWhenTimeoutWins
+// business: Primary B/C1 协议及设备资源 / B Queued Normal Evidence Remains Attributable When Timeout Wins
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult → AssignmentService::AcceptPrimarySwitchTimeout
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(fixture.completion.results, (std::vector<int32_t> {kLegacyLocalPointerNull})) | EXPECT_TRUE(fixture.output.roles.empty()) | EXPECT_FALSE(fixture.service->ReadLegacyAssignment().lastPrimary)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,BQueuedNormalEvidenceRemainsAttributableWhenTimeoutWins)
 {
     RadioResourceTestFixture fixture;
@@ -2086,6 +2971,21 @@ TEST(TargetPrimaryB,BQueuedNormalEvidenceRemainsAttributableWhenTimeoutWins)
     EXPECT_TRUE(fixture.radio.OwnerCallbacksDrained());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.BSynchronousRecoveryBeforeUnknownHandoffReturnsPreservesEvidence
+// business: Primary B/C1 协议及设备资源 / B Synchronous Recovery Before Unknown Handoff Returns Preserves Evidence
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.radio.DeviceResourcesDrained()) | EXPECT_TRUE(fixture.output.roles.empty()) | EXPECT_TRUE(fixture.completion.results.empty())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,BSynchronousRecoveryBeforeUnknownHandoffReturnsPreservesEvidence)
 {
     struct FakeInlineRadioOwnerDispatchPort final : RadioOwnerDispatchPort {
@@ -2112,6 +3012,21 @@ TEST(TargetPrimaryB,BSynchronousRecoveryBeforeUnknownHandoffReturnsPreservesEvid
     EXPECT_TRUE(fixture.completion.results.empty());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceRetainsOwnerDeliveryWhenDispatchIsStopped
+// business: Primary B/C1 协议及设备资源 / Resource Retains Owner Delivery When Dispatch Is Stopped
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Available) | EXPECT_TRUE(f.service->ReadLegacyAssignment().primarySwitchInProgress) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{0}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceRetainsOwnerDeliveryWhenDispatchIsStopped)
 {
     RadioResourceTestFixture f;
@@ -2129,6 +3044,21 @@ TEST(TargetPrimaryB,ResourceRetainsOwnerDeliveryWhenDispatchIsStopped)
     EXPECT_TRUE(f.radio.OwnerCallbacksDrained());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceRequiresDispatcherBeforeProductSubmit
+// business: Primary B/C1 协议及设备资源 / Resource Requires Dispatcher Before Product Submit
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.platform.requests.size(),0u)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceRequiresDispatcherBeforeProductSubmit)
 {
     RadioResourceTestFixture f;
@@ -2140,6 +3070,21 @@ TEST(TargetPrimaryB,ResourceRequiresDispatcherBeforeProductSubmit)
     EXPECT_EQ(f.platform.requests.size(),0u);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceC1ConcurrentMemberCallbacksStayOwnerSerialized
+// business: Primary B/C1 协议及设备资源 / Resource C1 Concurrent Member Callbacks Stay Owner Serialized
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: ASSERT_TRUE(f.scheduler.WaitOwnerIdle()) | EXPECT_EQ(f.platform.requests.size(),4u) | EXPECT_TRUE(f.radio.ReadResourceState(f.key)==ResourceState::InFlight)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceC1ConcurrentMemberCallbacksStayOwnerSerialized)
 {
     RadioResourceTestFixture f;
@@ -2163,6 +3108,21 @@ TEST(TargetPrimaryB,ResourceC1ConcurrentMemberCallbacksStayOwnerSerialized)
     EXPECT_TRUE(f.radio.ReadResourceState(f.key)==ResourceState::InFlight);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceBarrierC1AutomaticallyRetriesOnlyAfterEachPhaseEnded
+// business: Primary B/C1 协议及设备资源 / Resource Barrier C1 Automatically Retries Only After Each Phase Ended
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.completion.results,(std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_EQ(f.output.phases.size(),12u) | EXPECT_TRUE(f.radio.DeviceResourcesDrained())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceBarrierC1AutomaticallyRetriesOnlyAfterEachPhaseEnded)
 {
     RadioResourceTestFixture f;
@@ -2197,6 +3157,21 @@ TEST(TargetPrimaryB,ResourceBarrierC1AutomaticallyRetriesOnlyAfterEachPhaseEnded
     EXPECT_TRUE(f.radio.DeviceResourcesDrained());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceBarrierC1UpdateNotifyCannotCompleteWithoutReuseEvidence
+// business: Primary B/C1 协议及设备资源 / Resource Barrier C1 Update Notify Cannot Complete Without Reuse Evidence
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(f.ResultAt(2,EffectKnowledge::ConfirmedApplied,0,true,true,true,true)) | EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Available) | EXPECT_EQ(f.completion.results.size(),1u)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceBarrierC1UpdateNotifyCannotCompleteWithoutReuseEvidence)
 {
     RadioResourceTestFixture f;
@@ -2221,6 +3196,21 @@ TEST(TargetPrimaryB,ResourceBarrierC1UpdateNotifyCannotCompleteWithoutReuseEvide
     EXPECT_EQ(f.completion.results.size(),1u);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceBarrierDoesNotScheduleRetryBeforeCompleteMembersEnd
+// business: Primary B/C1 协议及设备资源 / Resource Barrier Does Not Schedule Retry Before Complete Members End
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(f.ResultAt(2,EffectKnowledge::ConfirmedApplied,0)) | EXPECT_TRUE(f.ResultAt(3,EffectKnowledge::ConfirmedApplied,0)) | EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Available)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceBarrierDoesNotScheduleRetryBeforeCompleteMembersEnd)
 {
     RadioResourceTestFixture f;
@@ -2236,6 +3226,21 @@ TEST(TargetPrimaryB,ResourceBarrierDoesNotScheduleRetryBeforeCompleteMembersEnd)
     EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Available);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceCallbackAfterOwnerDestructionCannotAccessDanglingSink
+// business: Primary B/C1 协议及设备资源 / Resource Callback After Owner Destruction Cannot Access Dangling Sink
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(f.ResultAt(0,EffectKnowledge::ConfirmedApplied,0)) | EXPECT_EQ(f.completion.results.size(),0u) | EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Available)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceCallbackAfterOwnerDestructionCannotAccessDanglingSink)
 {
     RadioResourceTestFixture f;
@@ -2249,6 +3254,21 @@ TEST(TargetPrimaryB,ResourceCallbackAfterOwnerDestructionCannotAccessDanglingSin
     EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Available);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.ResourceBarrierStopSeparatesOwnerAndDeviceDrain
+// business: Primary B/C1 协议及设备资源 / Resource Barrier Stop Separates Owner And Device Drain
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(f.ResultAt(0,EffectKnowledge::ConfirmedApplied,0)) | EXPECT_TRUE(f.radio.DeviceResourcesDrained()) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{0}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,ResourceBarrierStopSeparatesOwnerAndDeviceDrain)
 {
     RadioResourceTestFixture f;
@@ -2263,6 +3283,21 @@ TEST(TargetPrimaryB,ResourceBarrierStopSeparatesOwnerAndDeviceDrain)
         {SynchronousCompletionRoute{SynchronousWaitRef{62}},false},std::nullopt,f.target}) == RequestId{});
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.BErrorKeepsPreviousRolesAndCompletesOriginalFailure
+// business: Primary B/C1 协议及设备资源 / B Error Keeps Previous Roles And Completes Original Failure
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(f.output.roles.empty()) | EXPECT_EQ(f.output.phases.back(),std::make_pair(std::string("done"),true)) | EXPECT_FALSE(f.service.ReadLegacyAssignment().primarySwitchInProgress)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,BErrorKeepsPreviousRolesAndCompletesOriginalFailure)
 {
     PrimaryServiceTestFixture f; const auto request=f.Start(); VerifyBRequest(f);
@@ -2278,6 +3313,21 @@ TEST(TargetPrimaryB,BErrorKeepsPreviousRolesAndCompletesOriginalFailure)
     RecordProperty("primary_observation",Observation(f,kLegacyLocalPointerNull));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply
+// business: Primary B/C1 协议及设备资源 / B Timeout At45000 Keeps Roles And Rejects Late Reply
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout → AssignmentService::AcceptRadioStep → AssignmentService::AcceptLateRadioEvidence
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(f.service.ReadLegacyAssignment().primarySwitchInProgress) | EXPECT_EQ(f.completion.results.size(),2u) | EXPECT_NE(f.completion.results.back(),0)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,BTimeoutAt45000KeepsRolesAndRejectsLateReply)
 {
     PrimaryServiceTestFixture f; const auto request=f.Start(); VerifyBRequest(f);
@@ -2303,6 +3353,21 @@ TEST(TargetPrimaryB,BTimeoutAt45000KeepsRolesAndRejectsLateReply)
     EXPECT_EQ(f.radio.requests.size(),1u);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.BindingChangeAndUnknownEffectsPreserveIsolation
+// business: Primary B/C1 协议及设备资源 / Binding Change And Unknown Effects Preserve Isolation
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep → AssignmentService::AcceptLateRadioEvidence
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(conflict.output.roles.empty()) | ASSERT_EQ(conflict.completion.results.size(),2u) | EXPECT_EQ(conflict.completion.results.size(),2u)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,BindingChangeAndUnknownEffectsPreserveIsolation)
 {
     PrimaryServiceTestFixture changed; const auto request=changed.Start(); ASSERT_EQ(changed.radio.requests.size(),1u);
@@ -2343,6 +3408,21 @@ TEST(TargetPrimaryB,BindingChangeAndUnknownEffectsPreserveIsolation)
     EXPECT_EQ(conflict.completion.results.size(),2u);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1ThreePhaseSuccessRejectsStaleSession
+// business: Primary B/C1 协议及设备资源 / C1 Three Phase Success Rejects Stale Session
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.completion.results,(std::vector<int32_t>{0})) | EXPECT_EQ(f.output.roles,(std::vector<std::string>{"primary","data"})) | EXPECT_EQ(f.output.phases,(std::vector<std::pair<std::string,bool>>{{"start",false},{"done",false}}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1ThreePhaseSuccessRejectsStaleSession)
 {
     PrimaryServiceTestFixture f; f.Start(true);
@@ -2387,6 +3467,21 @@ TEST(TargetPrimaryB,C1ThreePhaseSuccessRejectsStaleSession)
     RecordProperty("primary_observation",Observation(f,0));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1SharedWriteQualificationBlocksC0InDifferentDomainUntilRelease
+// business: Primary B/C1 协议及设备资源 / C1 Shared Write Qualification Blocks C0 In Different Domain Until Release
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.completion.results,(std::vector<int32_t>{-1})) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{-1,0})) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{-1,0,0}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1SharedWriteQualificationBlocksC0InDifferentDomainUntilRelease)
 {
     PrimaryServiceTestFixture f; f.Start(true);
@@ -2413,6 +3508,21 @@ TEST(TargetPrimaryB,C1SharedWriteQualificationBlocksC0InDifferentDomainUntilRele
     EXPECT_EQ(f.parameters.values.at(kData),"0");
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C0ReentrantPrimaryNotificationCannotAdmitConflictingRequest
+// business: Primary B/C1 协议及设备资源 / C0 Reentrant Primary Notification Cannot Admit Conflicting Request
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.completion.results,(std::vector<int32_t>{-1,0})) | EXPECT_EQ(f.output.roles,(std::vector<std::string>{"primary","data"}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C0ReentrantPrimaryNotificationCannotAdmitConflictingRequest)
 {
     PrimaryServiceTestFixture f; f.target=f.Seed(); f.radio.directSupported=false;
@@ -2430,6 +3540,21 @@ TEST(TargetPrimaryB,C0ReentrantPrimaryNotificationCannotAdmitConflictingRequest)
     EXPECT_EQ(f.output.roles,(std::vector<std::string>{"primary","data"}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1BindingChangeRestoresPrewrittenPrimaryParameters
+// business: Primary B/C1 协议及设备资源 / C1 Binding Change Restores Prewritten Primary Parameters
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.completion.results,(std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_FALSE(f.service.ReadLegacyAssignment().primarySwitchInProgress) | EXPECT_TRUE(f.output.roles.empty())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1BindingChangeRestoresPrewrittenPrimaryParameters)
 {
     PrimaryServiceTestFixture f; f.Start(true);
@@ -2453,6 +3578,21 @@ TEST(TargetPrimaryB,C1BindingChangeRestoresPrewrittenPrimaryParameters)
     EXPECT_TRUE(f.output.roles.empty());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1UncertainRollbackRetainsOriginalKeyAfterComplete
+// business: Primary B/C1 协议及设备资源 / C1 Uncertain Rollback Retains Original Key After Complete
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::ReconcileC0Parameter
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(fixture.output.phases, (std::vector<std::pair<std::string, bool>> {{"start", false}, {"done", false}})) | EXPECT_FALSE(fixture.service->ReadC0Receipt()) | EXPECT_TRUE(fixture.output.roles.empty())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1UncertainRollbackRetainsOriginalKeyAfterComplete)
 {
     RadioResourceTestFixture fixture;
@@ -2489,6 +3629,21 @@ TEST(TargetPrimaryB,C1UncertainRollbackRetainsOriginalKeyAfterComplete)
     EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1RecoveryOfFirstRestoreKeyContinuesOriginalIccidBeforeReleasing
+// business: Primary B/C1 协议及设备资源 / C1 Recovery Of First Restore Key Continues Original Iccid Before Releasing
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::ReconcileC0Parameter
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(fixture.service->ReadC0Receipt()) | EXPECT_EQ(fixture.service->ReadLegacyAssignment().lastPrimary, SlotId {0}) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1RecoveryOfFirstRestoreKeyContinuesOriginalIccidBeforeReleasing)
 {
     RadioResourceTestFixture fixture;
@@ -2548,6 +3703,21 @@ TEST(TargetPrimaryB,C1RecoveryOfFirstRestoreKeyContinuesOriginalIccidBeforeRelea
     EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1KnownUnappliedRestoreDoesNotProjectOldSlotOrRetry
+// business: Primary B/C1 协议及设备资源 / C1 Known Unapplied Restore Does Not Project Old Slot Or Retry
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: ASSERT_TRUE(fixture.service->ReadC0Receipt()) | EXPECT_EQ(fixture.service->ReadLegacyAssignment().lastPrimary, SlotId {1}) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1KnownUnappliedRestoreDoesNotProjectOldSlotOrRetry)
 {
     RadioResourceTestFixture fixture;
@@ -2565,6 +3735,21 @@ TEST(TargetPrimaryB,C1KnownUnappliedRestoreDoesNotProjectOldSlotOrRetry)
     EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1FailedSnapshotReadNeverActsLikeConfirmedEmptyOldValue
+// business: Primary B/C1 协议及设备资源 / C1 Failed Snapshot Read Never Acts Like Confirmed Empty Old Value
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.parameters.writes.empty()) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{-1}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1FailedSnapshotReadNeverActsLikeConfirmedEmptyOldValue)
 {
     RadioResourceTestFixture fixture;
@@ -2577,6 +3762,21 @@ TEST(TargetPrimaryB,C1FailedSnapshotReadNeverActsLikeConfirmedEmptyOldValue)
     EXPECT_FALSE(fixture.service->HasPendingDeviceEffects());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1UncertainPrewriteRetainsOriginalPrefixAndRestoresItAfterProof
+// business: Primary B/C1 协议及设备资源 / C1 Uncertain Prewrite Retains Original Prefix And Restores It After Proof
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::ReconcileC0Parameter
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_FALSE(fixture.service->ReadC0Receipt()) | EXPECT_EQ(fixture.service->ReadLegacyAssignment().lastPrimary, SlotId {0})
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1UncertainPrewriteRetainsOriginalPrefixAndRestoresItAfterProof)
 {
     RadioResourceTestFixture fixture;
@@ -2609,6 +3809,21 @@ TEST(TargetPrimaryB,C1UncertainPrewriteRetainsOriginalPrefixAndRestoresItAfterPr
     EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1BindingRevocationAfterSlotPrewriteRestoresOriginalKeysWithoutCheck
+// business: Primary B/C1 协议及设备资源 / C1 Binding Revocation After Slot Prewrite Restores Original Keys Without Check
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.output.roles.empty()) | EXPECT_FALSE(fixture.service->ReadC0Receipt()) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1BindingRevocationAfterSlotPrewriteRestoresOriginalKeysWithoutCheck)
 {
     RadioResourceTestFixture fixture;
@@ -2632,6 +3847,21 @@ TEST(TargetPrimaryB,C1BindingRevocationAfterSlotPrewriteRestoresOriginalKeysWith
     EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1ConfirmedUnsentFirstCheckRestoresOriginalPrewrite
+// business: Primary B/C1 协议及设备资源 / C1 Confirmed Unsent First Check Restores Original Prewrite
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(fixture.service->ReadLegacyAssignment().lastPrimary, SlotId {0}) | EXPECT_EQ(fixture.output.phases, (std::vector<std::pair<std::string, bool>> {{"start", false}, {"done", false}})) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1ConfirmedUnsentFirstCheckRestoresOriginalPrewrite)
 {
     RadioResourceTestFixture fixture;
@@ -2650,6 +3880,21 @@ TEST(TargetPrimaryB,C1ConfirmedUnsentFirstCheckRestoresOriginalPrewrite)
     EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1SnapshotDoesNotHoldAssignmentLockAndRechecksBinding
+// business: Primary B/C1 协议及设备资源 / C1 Snapshot Does Not Hold Assignment Lock And Rechecks Binding
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.parameters.writes.empty()) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{-1}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1SnapshotDoesNotHoldAssignmentLockAndRechecksBinding)
 {
     RadioResourceTestFixture fixture;
@@ -2682,6 +3927,21 @@ TEST(TargetPrimaryB,C1SnapshotDoesNotHoldAssignmentLockAndRechecksBinding)
     EXPECT_FALSE(fixture.service->HasPendingDeviceEffects());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1BackgroundRetryUsesControlledAsyncScheduler
+// business: Primary B/C1 协议及设备资源 / C1 Background Retry Uses Controlled Async Scheduler
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.completion.results,(std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_EQ(f.output.phases.size(),12u) | EXPECT_EQ(f.completion.results.size(),1u)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1BackgroundRetryUsesControlledAsyncScheduler)
 {
     AsyncPrimaryTestFixture f;
@@ -2723,6 +3983,21 @@ TEST(TargetPrimaryB,C1BackgroundRetryUsesControlledAsyncScheduler)
     EXPECT_EQ(audit.pending,0u);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1RetrySchedulerRejectsDuplicateAndBindingChange
+// business: Primary B/C1 协议及设备资源 / C1 Retry Scheduler Rejects Duplicate And Binding Change
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.completion.results.size(),1u) | EXPECT_FALSE(f.service->HasPendingDeviceEffects()) | EXPECT_FALSE(f.scheduler.RedeliverLastOnOwner(f.service))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1RetrySchedulerRejectsDuplicateAndBindingChange)
 {
     AsyncPrimaryTestFixture f;
@@ -2739,6 +4014,21 @@ TEST(TargetPrimaryB,C1RetrySchedulerRejectsDuplicateAndBindingChange)
     EXPECT_FALSE(f.scheduler.RedeliverLastOnOwner(f.service));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1RetryFreezesFreshNativeRoutesOnlyForNewAttempt
+// business: Primary B/C1 协议及设备资源 / C1 Retry Freezes Fresh Native Routes Only For New Attempt
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.ResultAt(9, EffectKnowledge::ConfirmedApplied, 0)) | EXPECT_TRUE(fixture.radio.DeviceResourcesDrained()) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1RetryFreezesFreshNativeRoutesOnlyForNewAttempt)
 {
     RadioResourceTestFixture fixture;
@@ -2778,6 +4068,21 @@ TEST(TargetPrimaryB,C1RetryFreezesFreshNativeRoutesOnlyForNewAttempt)
     EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1SchedulingTheOriginalRetryDoesNotHoldAssignmentCommitLock
+// business: Primary B/C1 协议及设备资源 / C1 Scheduling The Original Retry Does Not Hold Assignment Commit Lock
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.ResultAt(2, EffectKnowledge::ConfirmedApplied, 0)) | EXPECT_TRUE(completion.get()) | EXPECT_EQ(fixture.completion.results, (std::vector<int32_t>{kLegacyLocalPointerNull}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1SchedulingTheOriginalRetryDoesNotHoldAssignmentCommitLock)
 {
     for (const bool stop : {false, true}) {
@@ -2820,6 +4125,21 @@ TEST(TargetPrimaryB,C1SchedulingTheOriginalRetryDoesNotHoldAssignmentCommitLock)
     }
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1RetrySchedulerStopCancelsAndOldEpochCannotRun
+// business: Primary B/C1 协议及设备资源 / C1 Retry Scheduler Stop Cancels And Old Epoch Cannot Run
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.completion.results.size(),1u) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{kLegacyLocalPointerNull,-1}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1RetrySchedulerStopCancelsAndOldEpochCannotRun)
 {
     AsyncPrimaryTestFixture f;
@@ -2844,6 +4164,21 @@ TEST(TargetPrimaryB,C1RetrySchedulerStopCancelsAndOldEpochCannotRun)
     EXPECT_FALSE(f.service->AcceptScheduledC1Retry({staleEpoch,1,1}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1RetryDueAndStopRaceDrainsCallbackBeforeResultDecision
+// business: Primary B/C1 协议及设备资源 / C1 Retry Due And Stop Race Drains Callback Before Result Decision
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.completion.results,(std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_EQ(f.service->HasPendingDeviceEffects(),activeRound) | EXPECT_TRUE(f.service->StopAcceptingAndCancelScheduledRetries() == drained)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1RetryDueAndStopRaceDrainsCallbackBeforeResultDecision)
 {
     AsyncPrimaryTestFixture f;
@@ -2859,6 +4194,21 @@ TEST(TargetPrimaryB,C1RetryDueAndStopRaceDrainsCallbackBeforeResultDecision)
     EXPECT_TRUE(f.service->StopAcceptingAndCancelScheduledRetries() == drained);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1DestroyedOwnerRejectsQueuedRetryWithoutUaf
+// business: Primary B/C1 协议及设备资源 / C1 Destroyed Owner Rejects Queued Retry Without Uaf
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.radio.requests.size(),4u) | EXPECT_EQ(f.completion.results.size(),1u) | EXPECT_EQ(f.scheduler.Audit().rejected,1u)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1DestroyedOwnerRejectsQueuedRetryWithoutUaf)
 {
     AsyncPrimaryTestFixture f;
@@ -2875,6 +4225,21 @@ TEST(TargetPrimaryB,C1DestroyedOwnerRejectsQueuedRetryWithoutUaf)
     EXPECT_EQ(f.scheduler.Audit().rejected,1u);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1StopReportsDrainFailureUntilActiveDeviceResultEnds
+// business: Primary B/C1 协议及设备资源 / C1 Stop Reports Drain Failure Until Active Device Result Ends
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(f.service->StopAcceptingAndCancelScheduledRetries()) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{0})) | EXPECT_FALSE(f.scheduler.PostOwner([&] { ADD_FAILURE(); }))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1StopReportsDrainFailureUntilActiveDeviceResultEnds)
 {
     AsyncPrimaryTestFixture f;
@@ -2895,6 +4260,21 @@ TEST(TargetPrimaryB,C1StopReportsDrainFailureUntilActiveDeviceResultEnds)
     EXPECT_FALSE(f.scheduler.PostOwner([&] { ADD_FAILURE(); }));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1StopDuringActiveRoundCancelsRetryAfterConfirmedComplete
+// business: Primary B/C1 协议及设备资源 / C1 Stop During Active Round Cancels Retry After Confirmed Complete
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(f.service->HasPendingDeviceEffects()) | EXPECT_TRUE(f.service->StopAcceptingAndCancelScheduledRetries()) | EXPECT_EQ(f.radio.requests.size(),4u)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1StopDuringActiveRoundCancelsRetryAfterConfirmedComplete)
 {
     AsyncPrimaryTestFixture f;
@@ -2912,6 +4292,21 @@ TEST(TargetPrimaryB,C1StopDuringActiveRoundCancelsRetryAfterConfirmedComplete)
     EXPECT_EQ(f.radio.requests.size(),4u);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1StopAndQueuedRadioCallbacksRemainOwnerSerialized
+// business: Primary B/C1 协议及设备资源 / C1 Stop And Queued Radio Callbacks Remain Owner Serialized
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(service->StopAcceptingAndCancelScheduledRetries()) | EXPECT_EQ(f.completion.results,(std::vector<int32_t>{0})) | EXPECT_FALSE(f.service->HasPendingDeviceEffects())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1StopAndQueuedRadioCallbacksRemainOwnerSerialized)
 {
     AsyncPrimaryTestFixture f;
@@ -2942,6 +4337,21 @@ TEST(TargetPrimaryB,C1StopAndQueuedRadioCallbacksRemainOwnerSerialized)
     EXPECT_FALSE(f.service->HasPendingDeviceEffects());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1UnknownDoesNotScheduleRetry
+// business: Primary B/C1 协议及设备资源 / C1 Unknown Does Not Schedule Retry
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep → AssignmentService::AcceptLateRadioEvidence
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.completion.results,(std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_EQ(f.completion.results.size(),1u)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1UnknownDoesNotScheduleRetry)
 {
     AsyncPrimaryTestFixture f;
@@ -2960,6 +4370,21 @@ TEST(TargetPrimaryB,C1UnknownDoesNotScheduleRetry)
     EXPECT_TRUE(f.service->HasPendingDeviceEffects());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.C1CheckFailureRestoresAndExhaustsFiveRetries
+// business: Primary B/C1 协议及设备资源 / C1 Check Failure Restores And Exhausts Five Retries
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.output.phases.size(),12u) | EXPECT_FALSE(phase.second) | EXPECT_TRUE(f.output.roles.empty())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,C1CheckFailureRestoresAndExhaustsFiveRetries)
 {
     PrimaryServiceTestFixture f; const auto request=f.Start(true);
@@ -3003,6 +4428,21 @@ TEST(TargetPrimaryB,C1CheckFailureRestoresAndExhaustsFiveRetries)
     RecordProperty("primary_observation",Observation(f,kLegacyLocalPointerNull));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimaryB.RejectsWrongAssociationAndDoesNotAdvanceNewRequest
+// business: Primary B/C1 协议及设备资源 / Rejects Wrong Association And Does Not Advance New Request
+// preconditions: 受控 Radio 能力、请求代次和同一请求的回执/时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
+// test_doubles: RecordingRadioExecutionPort → RadioExecutionPort 或 FakeRadioPlatformPort → RadioPlatformPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRetryScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.completion.results,(std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_EQ(f.completion.results.size(),1u) | EXPECT_EQ(f.completion.results.back(),0)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimaryB,RejectsWrongAssociationAndDoesNotAdvanceNewRequest)
 {
     PrimaryServiceTestFixture f; const auto first=f.Start(); ASSERT_EQ(f.radio.requests.size(),1u);

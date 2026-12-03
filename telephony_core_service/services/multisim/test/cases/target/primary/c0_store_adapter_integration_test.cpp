@@ -110,6 +110,21 @@ void ExpectCommonSuccess(const PrimaryStoreAdapterTestFixture &f)
 }
 } // namespace
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetAdapterIntegration.C0UsesRealAssignmentStoreAdapter
+// business: Primary C0 参数适配 / C0 Uses Real Assignment Store Adapter
+// preconditions: 受控参数读写结果和完成证据
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeAssignmentParameterPort → AssignmentParameterPort；StubPrimaryTopologyPort → PrimaryTopologyPort；RecordingRadioExecutionPort → RadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(view.lastPrimary->legacySlotId, 1) | EXPECT_EQ(view.lastData->legacySlotId, 1) | EXPECT_FALSE(view.primarySwitchInProgress)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实系统参数和 Radio
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetAdapterIntegration, C0UsesRealAssignmentStoreAdapter)
 {
     PrimaryStoreAdapterTestFixture f;
@@ -130,6 +145,21 @@ TEST(TargetAdapterIntegration, C0UsesRealAssignmentStoreAdapter)
     RecordProperty("encoded_iccid", f.parameters.values[kIccid]);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetAdapterIntegration.C0PreservesLegacySuccessForCompletedParameterFailures
+// business: Primary C0 参数适配 / C0 Preserves Legacy Success For Completed Parameter Failures
+// preconditions: 受控参数读写结果和完成证据
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeAssignmentParameterPort → AssignmentParameterPort；StubPrimaryTopologyPort → PrimaryTopologyPort；RecordingRadioExecutionPort → RadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(data.completion.results, (std::vector<int32_t> {0})) | EXPECT_TRUE(data.service.ReadLegacyAssignment().lastPrimary.has_value()) | EXPECT_TRUE(data.service.ReadLegacyAssignment().lastData.has_value())
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实系统参数和 Radio
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetAdapterIntegration, C0PreservesLegacySuccessForCompletedParameterFailures)
 {
     PrimaryStoreAdapterTestFixture f;
@@ -154,6 +184,21 @@ TEST(TargetAdapterIntegration, C0PreservesLegacySuccessForCompletedParameterFail
     EXPECT_TRUE(data.service.ReadLegacyAssignment().lastData.has_value());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetAdapterIntegration.C0DoesNotCompleteUnconfirmedWrites
+// business: Primary C0 参数适配 / C0 Does Not Complete Unconfirmed Writes
+// preconditions: 受控参数读写结果和完成证据
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: FakeAssignmentParameterPort → AssignmentParameterPort；StubPrimaryTopologyPort → PrimaryTopologyPort；RecordingRadioExecutionPort → RadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(data.service.ReadLegacyAssignment().lastPrimary.has_value()) | EXPECT_FALSE(data.service.ReadLegacyAssignment().lastData.has_value()) | EXPECT_TRUE(data.service.ReadLegacyAssignment().primarySwitchInProgress)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实系统参数和 Radio
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetAdapterIntegration, C0DoesNotCompleteUnconfirmedWrites)
 {
     PrimaryStoreAdapterTestFixture f;
@@ -179,6 +224,21 @@ TEST(TargetAdapterIntegration, C0DoesNotCompleteUnconfirmedWrites)
     EXPECT_TRUE(data.service.ReadLegacyAssignment().primarySwitchInProgress);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetAdapterIntegration.RestoreKeepsLegacyValidSlotAndConditionalIccidRules
+// business: Primary C0 参数适配 / Restore Keeps Legacy Valid Slot And Conditional Iccid Rules
+// preconditions: 受控参数读写结果和完成证据
+// level: component_integration
+// entry_type: direct_component
+// production_entry: AssignmentStoreAdapter::RestorePrimaryIfLegacyValid
+// production_source: role_assignment/assignment_store_adapter.cpp
+// call_chain: AssignmentStoreAdapter::RestorePrimaryIfLegacyValid
+// test_doubles: FakeAssignmentParameterPort → AssignmentParameterPort；StubPrimaryTopologyPort → PrimaryTopologyPort；RecordingRadioExecutionPort → RadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: ASSERT_EQ(adapter.WritePrimaryParameters(SlotId {1}, "").parameterResult, 0) | ASSERT_EQ(parameters.calls.size(), writesBefore + 1u) | EXPECT_EQ(parameters.calls.back().key, kPrimary)
+// breakpoints: role_assignment/assignment_store_adapter.cpp#AssignmentStoreAdapter::RestorePrimaryIfLegacyValid
+// coverage_boundary: 完整 SimModule、真实系统参数和 Radio
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetAdapterIntegration, RestoreKeepsLegacyValidSlotAndConditionalIccidRules)
 {
     FakeAssignmentParameterPort parameters;

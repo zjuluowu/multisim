@@ -21,6 +21,21 @@ struct RecordingPhysicalCardUpdates {
     }
 };
 
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP21T01.PhysicalCardStateProjection
+// business: 物理卡状态及会话投影 / Physical Card State Projection
+// preconditions: 受控物理状态及 SessionRef
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SessionRegistry::ObservePhysicalCard
+// production_source: card/state/session_registry.cpp
+// call_chain: SessionRegistry::ObservePhysicalCard
+// test_doubles: 无；RecordingPhysicalCardUpdates 记录生产更新值
+// assertions: EXPECT_FALSE(registry.ObservePhysicalCard(slot, sequence, PhysicalIccStatus::Absent, PhysicalCardType::Unknown, origin)) | EXPECT_EQ(status.has_value(), observed) | EXPECT_EQ(status->reason, last->reason)
+// breakpoints: card/state/session_registry.cpp#SessionRegistry::ObservePhysicalCard
+// coverage_boundary: 产品可信观察、查询/通知接线
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(MigrationP21T01, PhysicalCardStateProjection)
 {
     constexpr RuntimeEpoch epoch {21};
@@ -93,6 +108,21 @@ TEST(MigrationP21T01, PhysicalCardStateProjection)
     RecordProperty("physical_card_state_observation", trace);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP21T01.SameRawReplacementInitializesNewSession
+// business: 物理卡状态及会话投影 / Same Raw Replacement Initializes New Session
+// preconditions: 受控物理状态及 SessionRef
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SessionRegistry::ObservePhysicalCard
+// production_source: card/state/session_registry.cpp
+// call_chain: SessionRegistry::ObservePhysicalCard
+// test_doubles: 无；RecordingPhysicalCardUpdates 记录生产更新值
+// assertions: EXPECT_EQ(unchanged->type, PhysicalCardType::Usim) | EXPECT_EQ(unchanged->reason, PhysicalLockReason::Puk) | EXPECT_EQ(registry.ReadLockState(adjacent), CardLockState::Locked)
+// breakpoints: card/state/session_registry.cpp#SessionRegistry::ObservePhysicalCard
+// coverage_boundary: 产品可信观察、查询/通知接线
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(MigrationP21T01, SameRawReplacementInitializesNewSession)
 {
     for (const auto raw : {PhysicalIccStatus::Pin, PhysicalIccStatus::Puk}) {

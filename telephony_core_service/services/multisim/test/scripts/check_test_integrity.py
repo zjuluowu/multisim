@@ -68,6 +68,8 @@ def check():
     from check_public_api import check as public_check
     public_check()
     subprocess.run(['python3','-B',str(TEST/'scripts/update_case_sources.py'),'--check'],check=True)
+    for script, arguments in [('check_test_naming.py', []), ('test_flow_catalog.py', ['--check'])]:
+        subprocess.run(['python3', '-B', str(TEST / 'scripts' / script), *arguments], check=True)
     print(f'integrity: PASS ({len(active)} exact archived originals; {len(edges)} dispositions; {protected} immutable live contracts/references)')
     return {'status':'PASS','archived_originals':len(active),'dispositions':len(edges),'protected_contracts':protected}
 if __name__=='__main__':check()

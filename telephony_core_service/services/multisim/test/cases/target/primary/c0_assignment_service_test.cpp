@@ -193,6 +193,21 @@ struct PrimaryAssignmentTestFixture {
 };
 } // namespace
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimary.C0AssignmentServiceAlreadyPrimary
+// business: Primary C0 操作 / C0 Assignment Service Already Primary
+// preconditions: 显式槽、绑定和完成路由
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: RecordingAssignmentStore → AssignmentStore；StubPrimaryTopologyPort → PrimaryTopologyPort；RecordingRadioExecutionPort → RadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(request.owner, RequestOwner::Assignment) | EXPECT_EQ(f.completion.results.size(), 1u) | EXPECT_FALSE(f.service.ReadLegacyAssignment().primarySwitchInProgress)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Topology 和持久化/Radio
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimary, C0AssignmentServiceAlreadyPrimary)
 {
     PrimaryAssignmentTestFixture f;
@@ -230,6 +245,21 @@ TEST(TargetPrimary, C0AssignmentServiceAlreadyPrimary)
     RecordProperty("target_business_path", "AssignmentService/PlanPrimarySwitch/AssignmentAggregate");
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimary.C0RejectsMissingInactiveOrChangedTopologyFacts
+// business: Primary C0 操作 / C0 Rejects Missing Inactive Or Changed Topology Facts
+// preconditions: 显式槽、绑定和完成路由
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: RecordingAssignmentStore → AssignmentStore；StubPrimaryTopologyPort → PrimaryTopologyPort；RecordingRadioExecutionPort → RadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(omitted.store.userWrites, 0u) | ASSERT_EQ(omitted.completion.results.size(), 1u) | EXPECT_NE(omitted.completion.results[0], 0)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Topology 和持久化/Radio
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimary, C0RejectsMissingInactiveOrChangedTopologyFacts)
 {
     PrimaryAssignmentTestFixture missing;
@@ -264,6 +294,21 @@ TEST(TargetPrimary, C0RejectsMissingInactiveOrChangedTopologyFacts)
     EXPECT_NE(omitted.completion.results[0], 0);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimary.C0RejectsUnknownStaleOrDifferentRadioObservation
+// business: Primary C0 操作 / C0 Rejects Unknown Stale Or Different Radio Observation
+// preconditions: 显式槽、绑定和完成路由
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: RecordingAssignmentStore → AssignmentStore；StubPrimaryTopologyPort → PrimaryTopologyPort；RecordingRadioExecutionPort → RadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(f.output.notifications.empty()) | ASSERT_EQ(f.completion.results.size(), 1u) | EXPECT_NE(f.completion.results[0], 0)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Topology 和持久化/Radio
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimary, C0RejectsUnknownStaleOrDifferentRadioObservation)
 {
     for (int mode = 0; mode < 2; ++mode) {
@@ -280,6 +325,21 @@ TEST(TargetPrimary, C0RejectsUnknownStaleOrDifferentRadioObservation)
     }
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimary.C0PreservesPartialEffectsWhenStoreWriteFails
+// business: Primary C0 操作 / C0 Preserves Partial Effects When Store Write Fails
+// preconditions: 显式槽、绑定和完成路由
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: RecordingAssignmentStore → AssignmentStore；StubPrimaryTopologyPort → PrimaryTopologyPort；RecordingRadioExecutionPort → RadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(primary.service.ReadLegacyAssignment().lastData.has_value()) | EXPECT_EQ(data.completion.results, (std::vector<int32_t> {0})) | EXPECT_EQ(data.output.notifications, (std::vector<std::string> {"primary:1", "data:1:1"}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Topology 和持久化/Radio
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimary, C0PreservesPartialEffectsWhenStoreWriteFails)
 {
     PrimaryAssignmentTestFixture preference;
@@ -315,6 +375,21 @@ TEST(TargetPrimary, C0PreservesPartialEffectsWhenStoreWriteFails)
     EXPECT_TRUE(view.lastData.has_value());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimary.C0RejectsConflictingRequestAndCanRestartAfterFailure
+// business: Primary C0 操作 / C0 Rejects Conflicting Request And Can Restart After Failure
+// preconditions: 显式槽、绑定和完成路由
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: RecordingAssignmentStore → AssignmentStore；StubPrimaryTopologyPort → PrimaryTopologyPort；RecordingRadioExecutionPort → RadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: ASSERT_EQ(retry.completion.results.size(), 2u) | EXPECT_NE(retry.completion.results[0], 0) | EXPECT_EQ(retry.completion.results[1], 0)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Topology 和持久化/Radio
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimary, C0RejectsConflictingRequestAndCanRestartAfterFailure)
 {
     PrimaryAssignmentTestFixture f;
@@ -344,6 +419,21 @@ TEST(TargetPrimary, C0RejectsConflictingRequestAndCanRestartAfterFailure)
     EXPECT_EQ(retry.store.dataSlot, 1);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimary.C0DifferentDomainsRejectNestedSharedRoleWrite
+// business: Primary C0 操作 / C0 Different Domains Reject Nested Shared Role Write
+// preconditions: 显式槽、绑定和完成路由
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: RecordingAssignmentStore → AssignmentStore；StubPrimaryTopologyPort → PrimaryTopologyPort；RecordingRadioExecutionPort → RadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(completion.results, (std::vector<int32_t> {-1, 0})) | EXPECT_EQ(store.roleWrites, 2u) | EXPECT_EQ(output.notifications, (std::vector<std::string> {"primary:0", "data:0:1"}))
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Topology 和持久化/Radio
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimary, C0DifferentDomainsRejectNestedSharedRoleWrite)
 {
     class StubDualSlotPrimaryTopologyPort final : public PrimaryTopologyPort {
@@ -387,6 +477,21 @@ TEST(TargetPrimary, C0DifferentDomainsRejectNestedSharedRoleWrite)
     EXPECT_EQ(output.notifications, (std::vector<std::string> {"primary:0", "data:0:1"}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimary.C0KeepsUnfinishedWritesUncommittedAndQualified
+// business: Primary C0 操作 / C0 Keeps Unfinished Writes Uncommitted And Qualified
+// preconditions: 显式槽、绑定和完成路由
+// level: service_integration
+// entry_type: direct_service
+// production_entry: AssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: AssignmentService::StartPrimarySwitch
+// test_doubles: RecordingAssignmentStore → AssignmentStore；StubPrimaryTopologyPort → PrimaryTopologyPort；RecordingRadioExecutionPort → RadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(data.service.ReadLegacyAssignment().lastPrimary.has_value()) | EXPECT_FALSE(data.service.ReadLegacyAssignment().lastData.has_value()) | EXPECT_TRUE(data.service.ReadLegacyAssignment().primarySwitchInProgress)
+// breakpoints: role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch
+// coverage_boundary: 完整 SimModule、真实 Topology 和持久化/Radio
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimary, C0KeepsUnfinishedWritesUncommittedAndQualified)
 {
     PrimaryAssignmentTestFixture preference;
@@ -419,6 +524,21 @@ TEST(TargetPrimary, C0KeepsUnfinishedWritesUncommittedAndQualified)
     EXPECT_TRUE(data.service.ReadLegacyAssignment().primarySwitchInProgress);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimary.C0OperationAdmissionRejectsOldEpochStepAndDuplicateCompletion
+// business: Primary C0 操作 / C0 Operation Admission Rejects Old Epoch Step And Duplicate Completion
+// preconditions: 显式槽、绑定和完成路由
+// level: component_integration
+// entry_type: direct_component
+// production_entry: RuntimeOperationStore::Begin
+// production_source: infrastructure/request/runtime_operation_store.h
+// call_chain: RuntimeOperationStore::Begin ⇢ 后续输入/回执：RuntimeOperationStore::AcceptResult → RuntimeOperationStore::AcceptLateEvidence
+// test_doubles: 无
+// assertions: EXPECT_TRUE(store.ClaimCompletion(request)) | EXPECT_FALSE(store.ClaimCompletion(request)) | EXPECT_EQ(operation->terminal, TerminalState::Succeeded)
+// breakpoints: infrastructure/request/runtime_operation_store.h#RuntimeOperationStore::Begin
+// coverage_boundary: 独立生产组件规则；完整 SimModule 与真实宿主调用
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimary, C0OperationAdmissionRejectsOldEpochStepAndDuplicateCompletion)
 {
     RuntimeOperationStore store({8, 3}, RequestOwner::Assignment);
@@ -446,6 +566,21 @@ TEST(TargetPrimary, C0OperationAdmissionRejectsOldEpochStepAndDuplicateCompletio
     EXPECT_EQ(operation->terminal, TerminalState::Succeeded);
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimary.RadioStepRegistrationDoesNotRequireACardApplication
+// business: Primary C0 操作 / Radio Step Registration Does Not Require A Card Application
+// preconditions: 显式槽、绑定和完成路由
+// level: component_integration
+// entry_type: direct_component
+// production_entry: RuntimeOperationStore::Begin
+// production_source: infrastructure/request/runtime_operation_store.h
+// call_chain: RuntimeOperationStore::Begin
+// test_doubles: 无
+// assertions: EXPECT_FALSE(record->context.sentSession) | ASSERT_TRUE(store.AdvanceStep(original, 2, 0, std::nullopt)) | EXPECT_TRUE(store.RecordRadioStep({request, 2, 0}))
+// breakpoints: infrastructure/request/runtime_operation_store.h#RuntimeOperationStore::Begin
+// coverage_boundary: 独立生产组件规则；完整 SimModule 与真实宿主调用
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimary, RadioStepRegistrationDoesNotRequireACardApplication)
 {
     RuntimeOperationStore store({8, 3}, RequestOwner::Assignment);
@@ -464,6 +599,21 @@ TEST(TargetPrimary, RadioStepRegistrationDoesNotRequireACardApplication)
     EXPECT_TRUE(store.RecordRadioStep({request, 2, 0}));
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimary.C0OperationConsumesNotSentAndKeepsLateEvidenceSeparate
+// business: Primary C0 操作 / C0 Operation Consumes Not Sent And Keeps Late Evidence Separate
+// preconditions: 显式槽、绑定和完成路由
+// level: component_integration
+// entry_type: direct_component
+// production_entry: RuntimeOperationStore::Begin
+// production_source: infrastructure/request/runtime_operation_store.h
+// call_chain: RuntimeOperationStore::Begin ⇢ 后续输入/回执：RuntimeOperationStore::AcceptResult → RuntimeOperationStore::AcceptLateEvidence
+// test_doubles: 无
+// assertions: ASSERT_TRUE(store.TryMarkTerminal(request, TerminalState::NeedsReconciliation)) | EXPECT_FALSE(store.TryMarkTerminal(request, TerminalState::Succeeded)) | EXPECT_TRUE(store.ClaimCompletion(request))
+// breakpoints: infrastructure/request/runtime_operation_store.h#RuntimeOperationStore::Begin
+// coverage_boundary: 独立生产组件规则；完整 SimModule 与真实宿主调用
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimary, C0OperationConsumesNotSentAndKeepsLateEvidenceSeparate)
 {
     RuntimeOperationStore store({8, 3}, RequestOwner::Assignment);
@@ -493,6 +643,21 @@ TEST(TargetPrimary, C0OperationConsumesNotSentAndKeepsLateEvidenceSeparate)
     EXPECT_FALSE(store.ReadLateEvidence(request).has_value());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: TargetPrimary.SharedWriteSetRejectsDifferentDomainButDisjointRoleAdvances
+// business: Primary C0 操作 / Shared Write Set Rejects Different Domain But Disjoint Role Advances
+// preconditions: 显式槽、绑定和完成路由
+// level: component_integration
+// entry_type: direct_component
+// production_entry: AssignmentAggregate::AdmitRoleWriteSet
+// production_source: role_assignment/assignment_aggregate.cpp
+// call_chain: AssignmentAggregate::AdmitRoleWriteSet
+// test_doubles: 无
+// assertions: EXPECT_TRUE(assignment.ReleaseRoleWriteSet(12, kVoiceParameters | kSmsParameters)) | EXPECT_TRUE(assignment.ReleaseRoleWriteSet(10, kPrimaryRoleWriteSet)) | EXPECT_TRUE(assignment.AdmitRoleWriteSet(11, kDefaultDataWriteSet))
+// breakpoints: role_assignment/assignment_aggregate.cpp#AssignmentAggregate::AdmitRoleWriteSet
+// coverage_boundary: 独立生产组件规则；完整 SimModule 与真实宿主调用
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
 TEST(TargetPrimary, SharedWriteSetRejectsDifferentDomainButDisjointRoleAdvances)
 {
     AssignmentAggregate assignment;
