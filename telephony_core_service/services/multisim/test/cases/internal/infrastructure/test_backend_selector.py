@@ -33,7 +33,8 @@ class BackendSelectorTest(unittest.TestCase):
         scenarios = json.loads((TEST / 'config/backend_capabilities.json').read_text())['scenarios']
         common = {row['id']: row for row in scenarios if row['differential'] == 'SUPPORTED'}
         common_target_cases = {row['target']['test'] for row in common.values()}
-        target = (TEST / 'cases/target/primary/c0_topology_integration_test.cpp').read_text()
+        from test_flow_catalog import load_flows
+        target = load_flows()
         legacy = (TEST / 'cases/internal/primary_initialization_test.cpp').read_text()
 
         def assert_registered(source, test_name):
@@ -49,12 +50,12 @@ class BackendSelectorTest(unittest.TestCase):
                 if 'shared_control' in row:
                     self.assertNotIn('common_scenario', row)
                     assert_registered(legacy, row['shared_control']['legacy'])
-                    assert_registered(target, row['shared_control']['target'])
+                    self.assertIn(row['shared_control']['target'], target)
                 else:
                     self.assertIn(row['common_scenario'], common)
                 self.assertTrue(row['target_host'])
                 for case in row['target_host']:
-                    assert_registered(target, case)
+                    self.assertIn(case, target)
                     self.assertNotIn(case, common_target_cases)
                 if 'legacy_host' in row:
                     self.assertEqual(row['legacy_host']['init_model'], 'single-active')

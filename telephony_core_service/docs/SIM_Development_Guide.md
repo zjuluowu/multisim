@@ -201,7 +201,7 @@ Legacy 按 WU 保留现行写入、执行及重试。由各业务 Owner 和 Infr
 | Target 角色服务 | `role_assignment/assignment_service.*` 的 `AssignmentService::StartPrimarySwitch`、`AcceptRadioStep`、`AcceptPrimarySwitchTimeout` | 固定原请求，组织 Primary 业务步骤、参数、重试和完成 |
 | 计划和状态 | `role_assignment/primary/primary_switch_plan.*` 的 `PlanPrimarySwitch`；`assignment_aggregate.*` 的 `AdmitTransitionWithRoleWriteSet`、`AcceptTransitionPhase` | 选择 C0/B/C1 路径并维护唯一角色转换状态 |
 | Store 与 Port | `assignment_store.h`、`assignment_store_adapter.*`、`primary/primary_topology_port.h`、`primary/radio_execution_port.h` | Account/持久化/Radio 通过窄端口进入业务，不直接暴露具体实现 |
-| 测试 | `test/cases/primary_test.cpp`；`test/cases/target/primary/c0_topology_integration_test.cpp` | 前者覆盖真实 Legacy 入口，后者覆盖 Target 拓扑、兼容入口和 Primary 生命周期 |
+| 测试 | `test/cases/primary_test.cpp`；`test/cases/target/infrastructure/sim_module_integration_test.cpp` | 前者覆盖真实 Legacy 入口，后者覆盖 Target 拓扑、兼容入口和 Primary 生命周期 |
 
 ### Account
 
@@ -214,7 +214,7 @@ Legacy 按 WU 保留现行写入、执行及重试。由各业务 Owner 和 Infr
 | Store 契约 | `account/account_store.h` 的 `AccountStore::LoadAccounts`、`MatchAccountByIccid`、`WriteDiscoveredAccount` | Account Owner 的持久化、查询和回执窄端口 |
 | Store 适配 | `account/account_store_adapter.*` 的 `AccountStoreAdapter` | 将 Store 契约连接到 Legacy Store/受控 Provider，不成为第二业务 Owner |
 | 对象图入口 | `SimModule::ReadAccount`、`SimModule::ReloadAccounts` 在 `infrastructure/assembly/sim_module.h` 声明，两个实现均位于 `infrastructure/assembly/sim_module_factory.cpp` | 提供正式 Target Host 对象图上的账户读取和 Reload 入口，实际委托给 `TopologyService` |
-| 测试 | `test/cases/target/primary/c0_topology_integration_test.cpp`，含 `TargetTopologyIntegration`、`AF2Discovery`、账户资料/Reload 用例 | 覆盖现有账户发现、Binding、稀疏 ID、资料、号码和 Reload 行为 |
+| 测试 | `test/cases/target/infrastructure/sim_module_integration_test.cpp`，含 `AF2Discovery`、账户资料/Reload 用例；直接服务用例见 `test/cases/target/account/discovery/topology_service_test.cpp` | 覆盖现有账户发现、Binding、稀疏 ID、资料、号码和 Reload 行为 |
 
 这两条路径只描述当前代码，不表示其中每项能力都已完成产品接入。
 从新的业务需求开始时，先确定旧入口和 Owner，再进入对应测试。

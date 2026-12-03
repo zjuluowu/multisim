@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 #include "card/state/session_registry.h"
-#include "../../shared/physical_card_state_scenario.h"
+#include "../../../shared/physical_card_state_scenario.h"
 
 namespace OHOS::Telephony::MultiSim::Test {
 namespace {

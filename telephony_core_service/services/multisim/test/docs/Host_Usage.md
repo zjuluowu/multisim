@@ -113,7 +113,7 @@ M2 的实时卡观察、账户绑定和可运行单例见下节。
 
 ## AF-2 M2 从实时卡观察单步
 
-从仓库根执行。首次构建按[测试入口](../README.md)设置固定依赖。用例位于 `test/cases/target/primary/c0_topology_integration_test.cpp`，其 fixture 接入可控制原操作证据的 Host Store 端口，其他对象由正式工厂创建。
+从仓库根执行。首次构建按[测试入口](../README.md)设置固定依赖。用例位于 `test/cases/target/infrastructure/sim_module_integration_test.cpp`，其 fixture 接入可控制原操作证据的 Host Store 端口，其他对象由正式工厂创建。
 
 ```sh
 TEST=telephony_core_service/services/multisim/test

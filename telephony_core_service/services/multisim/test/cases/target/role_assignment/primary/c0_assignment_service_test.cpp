@@ -1,4 +1,4 @@
-#include "../../shared/cellular_selection_scenario.h"
+#include "../../../shared/cellular_selection_scenario.h"
 #include <gtest/gtest.h>
 
 #include <functional>

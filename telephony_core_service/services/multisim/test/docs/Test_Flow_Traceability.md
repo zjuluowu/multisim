@@ -13,7 +13,7 @@
 
 ### `AF2AccountMetadata.FieldAndRowIsolationWhileOriginalWriteIsInFlight`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6996) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L419) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5476) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L419) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户显示名称及标签 / Field And Row Isolation While Original Write Is In Flight。受控账户和资料 Provider 反馈
 - 生产路径　SimModule::SetShowName → LegacySimFacade::SetShowName → TopologyService::SetDisplayName → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -24,7 +24,7 @@
 
 ### `AF2AccountMetadata.LegacyFieldContract`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6867) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L419) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5347) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L419) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户显示名称及标签 / Legacy Field Contract。受控账户和资料 Provider 反馈
 - 生产路径　SimModule::SetShowName → LegacySimFacade::SetShowName → TopologyService::SetDisplayName → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -35,7 +35,7 @@
 
 ### `AF2AccountMetadata.LiveDualSimMetadataAndFourRoles`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6780) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L419) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5260) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L419) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户显示名称及标签 / Live Dual Sim Metadata And Four Roles。受控账户和资料 Provider 反馈
 - 生产路径　SimModule::SetShowName → LegacySimFacade::SetShowName → TopologyService::SetDisplayName → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -46,7 +46,7 @@
 
 ### `AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6940) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L419) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5420) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L419) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户显示名称及标签 / Permission And Historical Identity Without Binding。受控账户和资料 Provider 反馈
 - 生产路径　SimModule::SetShowName → LegacySimFacade::SetShowName → TopologyService::SetDisplayName → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
@@ -57,7 +57,7 @@
 
 ### `AF2AccountMetadata.ReplacementDoesNotReceiveTheOriginalSlotWrite`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7098) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L419) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5578) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L419) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户显示名称及标签 / Replacement Does Not Receive The Original Slot Write。受控账户和资料 Provider 反馈
 - 生产路径　SimModule::SetShowName → LegacySimFacade::SetShowName → TopologyService::SetDisplayName → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -68,7 +68,7 @@
 
 ### `AF2AccountMetadata.UnknownRequiresExactOriginalEvidenceAfterStop`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7050) · [`SimModule::SetSimLabelIndexByIccId`](../../infrastructure/assembly/sim_module_factory.cpp#L439) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5530) · [`SimModule::SetSimLabelIndexByIccId`](../../infrastructure/assembly/sim_module_factory.cpp#L439) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户显示名称及标签 / Unknown Requires Exact Original Evidence After Stop。受控账户和资料 Provider 反馈
 - 生产路径　SimModule::SetSimLabelIndexByIccId → LegacySimFacade::SetSimLabelIndexByIccId → TopologyService::SetSimLabel → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
@@ -79,7 +79,7 @@
 
 ### `AF2CardComposition.MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L8670) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7150) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡侧跨操作资源与装配生命周期 / Mixed Graph Drains Original Owners Before Conflicting Rebuild。受控 Card/Radio/Store 边界的未结请求
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::ReloadAccounts → SimModule::StartPrimarySwitch → SimModule::AcceptIccidIoEvidence → SimModule::RefreshIccid
@@ -90,7 +90,7 @@
 
 ### `AF2CardComposition.OriginalPinCompletionDuringCloseInvalidatesFirstReceipt`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5241) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3721) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡侧跨操作资源与装配生命周期 / Original Pin Completion During Close Invalidates First Receipt。受控 Card/Radio/Store 边界的未结请求
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
@@ -101,7 +101,7 @@
 
 ### `AF2CardComposition.PinAndEfUseSharedResourceAndOriginalRequestNamespace`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5144) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3624) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡侧跨操作资源与装配生命周期 / Pin And Ef Use Shared Resource And Original Request Namespace。受控 Card/Radio/Store 边界的未结请求
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptIccidIoEvidence → SimModule::AcceptPinIoEvidence → SimModule::RefreshIccid → SimModule::StopAcceptingAndDrain
@@ -112,7 +112,7 @@
 
 ### `AF2CardComposition.RebuildRequiresPredecessorProofAndRejectsItsOldEfEvidence`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5298) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L792) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3778) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L792) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡侧跨操作资源与装配生命周期 / Rebuild Requires Predecessor Proof And Rejects Its Old Ef Evidence。受控 Card/Radio/Store 边界的未结请求
 - 生产路径　CreateCoreSimModule ⇢ 后续输入/回执：SimModule::AcceptIccidIoEvidence → SimModule::StopAcceptingAndDrain
@@ -123,7 +123,7 @@
 
 ### `AF2CardComposition.StopSeparatesPinDeviceAndIccidStoreEffects`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5196) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3676) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡侧跨操作资源与装配生命周期 / Stop Separates Pin Device And Iccid Store Effects。受控 Card/Radio/Store 边界的未结请求
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptIccidIoEvidence → SimModule::StopAcceptingAndDrain → SimModule::AcceptPinIoEvidence → SimModule::ReconcileDiscovery
@@ -134,7 +134,7 @@
 
 ### `AF2Data.AuthorizationPrecedesMissingCardAndMissingBinding`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6138) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4618) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Authorization Precedes Missing Card And Missing Binding。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
@@ -145,7 +145,7 @@
 
 ### `AF2Data.CompletedParameterFailurePreservesLegacyResultAndKnownDisposition`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6237) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4717) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Completed Parameter Failure Preserves Legacy Result And Known Disposition。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId → TopologyService::ReadPrimaryTarget → SetLegacyDefaultData → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -156,7 +156,7 @@
 
 ### `AF2Data.LiveDualSimSetDefaultDataThroughLegacyEntry`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6015) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4495) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Live Dual Sim Set Default Data Through Legacy Entry。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId → TopologyService::ReadPrimaryTarget → SetLegacyDefaultData → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -167,7 +167,7 @@
 
 ### `AF2Data.PrimaryAndDataRejectCompetingSharedWriteInBothOrders`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6182) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4662) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Primary And Data Reject Competing Shared Write In Both Orders。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId → TopologyService::ReadPrimaryTarget → SetLegacyDefaultData → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -178,7 +178,7 @@
 
 ### `AF2Data.RepeatedSelectionAndMoveBackEachPublish`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6104) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4584) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Repeated Selection And Move Back Each Publish。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId → TopologyService::ReadPrimaryTarget → SetLegacyDefaultData → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -189,7 +189,7 @@
 
 ### `AF2Data.ReplacementDuringOriginalWritePreventsProjectionToNewBinding`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6328) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4808) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Replacement During Original Write Prevents Projection To New Binding。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId → TopologyService::ReadPrimaryTarget → SetLegacyDefaultData → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -200,7 +200,7 @@
 
 ### `AF2Data.StopWaitsForParameterAndAccountNotification`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6372) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4852) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Stop Waits For Parameter And Account Notification。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId → TopologyService::ReadPrimaryTarget → SetLegacyDefaultData → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDataParameter
@@ -211,7 +211,7 @@
 
 ### `AF2Data.UnknownRetainsSharedWriteUntilOriginalEvidenceAfterStop`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6271) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4751) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L500) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Unknown Retains Shared Write Until Original Evidence After Stop。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId → TopologyService::ReadPrimaryTarget → SetLegacyDefaultData → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain → SimModule::ReconcileDataParameter
@@ -222,7 +222,7 @@
 
 ### `AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2392) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L872) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Application Precedes Identity And Stale Promotion Cannot Create Binding。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -233,7 +233,7 @@
 
 ### `AF2Discovery.CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3175) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1655) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Complete Column Evidence Still Needs Original Subscription After Stop。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
@@ -244,7 +244,7 @@
 
 ### `AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3213) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1693) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Known Card Reinsert Keeps Identity And Rejects Duplicate And Old Source。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
@@ -255,7 +255,7 @@
 
 ### `AF2Discovery.LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3548) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2028) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Live Bindings Feed Existing C0 And Stale Target Cannot Advance。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StartPrimarySwitch → SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
@@ -266,7 +266,7 @@
 
 ### `AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3138) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1618) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Live Card Discovery Creates Account And Binding。空账户图，槽 1 的 USIM 上传已确认 ICCID，Store 分配稀疏订阅 41
 - 生产路径　SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → TopologyService::RegisterCardDiscoveryObservation → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery → AssignmentService::AcceptDiscoveredRoleProjection → BindingIndex::PrepareBinding → AccountRegistry::PublishDiscovery → BindingIndex::PublishBinding
@@ -277,7 +277,7 @@
 
 ### `AF2Discovery.LostRoleReceiptIsReReadWithoutReplayingPublishOrWrite`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3470) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1950) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Lost Role Receipt Is Re Read Without Replaying Publish Or Write。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：TopologyService::ReconcileDiscovery
@@ -288,7 +288,7 @@
 
 ### `AF2Discovery.ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3505) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1985) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Reconcile Uses Original Confirmed Store Proof After Role Deferral。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：TopologyService::ReconcileDiscovery
@@ -299,7 +299,7 @@
 
 ### `AF2Discovery.SameSlotOriginalsRecoverIndependentlyInBothResultOrders`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3307) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1787) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Same Slot Originals Recover Independently In Both Result Orders。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
@@ -310,7 +310,7 @@
 
 ### `AF2Discovery.StopBeforeSendGrantSealsNewWork`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3402) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1882) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Stop Before Send Grant Seals New Work。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -321,7 +321,7 @@
 
 ### `AF2Discovery.StopWhileWriteExecutesWaitsForRealReturnAndAllowsOriginalDisposition`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3430) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1910) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Stop While Write Executes Waits For Real Return And Allows Original Disposition。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
@@ -332,7 +332,7 @@
 
 ### `AF2Discovery.UnreturnedMatchKeepsOriginalAndNeverAuthorizesWrite`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3368) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1848) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Unreturned Match Keeps Original And Never Authorizes Write。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
@@ -343,7 +343,7 @@
 
 ### `AF2Discovery.WrongProofAndPartialEvidenceKeepOriginalUntilAllColumnsAreProven`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3256) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1736) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Wrong Proof And Partial Evidence Keep Original Until All Columns Are Proven。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
@@ -354,7 +354,7 @@
 
 ### `AF2EfRecords.OriginalRouteRevisionGatesReadBinaryAndGid1FailureClearsItsField`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2562) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1042) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　EF Records 隔离与加载 / Original Route Revision Gates Read Binary And Gid1 Failure Clears Its Field。受控卡应用、EF 命令和带路由代次的回复
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadGid1 → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptGid1IoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
@@ -365,7 +365,7 @@
 
 ### `AF2EfRecords.RefreshIccidLeavesSameCardGid1AndNeighbourInFlight`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2480) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L960) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　EF Records 隔离与加载 / Refresh Iccid Leaves Same Card Gid1 And Neighbour In Flight。受控卡应用、EF 命令和带路由代次的回复
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
@@ -376,7 +376,7 @@
 
 ### `AF2Iccid.ConflictingIdentityInOneApplicationCannotReplaceRecordsOrBinding`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2948) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1428) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Conflicting Identity In One Application Cannot Replace Records Or Binding。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
@@ -387,7 +387,7 @@
 
 ### `AF2Iccid.ContradictoryEarlyReplyKeepsOriginalDeviceResponsibility`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2987) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1467) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Contradictory Early Reply Keeps Original Device Responsibility。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence
@@ -398,7 +398,7 @@
 
 ### `AF2Iccid.FailedAndMalformedRepliesCannotCreateBinding`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2702) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1182) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Failed And Malformed Replies Cannot Create Binding。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
@@ -409,7 +409,7 @@
 
 ### `AF2Iccid.FreshReadCanDiscoverAfterPriorMatchReleasesSameIdentity`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2864) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1344) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Fresh Read Can Discover After Prior Match Releases Same Identity。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
@@ -420,7 +420,7 @@
 
 ### `AF2Iccid.InlineRepliesRetainEachOriginalIoStep`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2668) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1148) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Inline Replies Retain Each Original Io Step。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
@@ -431,7 +431,7 @@
 
 ### `AF2Iccid.LateProofAfterUnknownReadClosesResourceWithoutPublishing`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3066) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1546) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Late Proof After Unknown Read Closes Resource Without Publishing。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
@@ -442,7 +442,7 @@
 
 ### `AF2Iccid.PaddedEfRetainsIdentityAlreadyReadFromCardState`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2911) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1391) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L750) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Padded Ef Retains Identity Already Read From Card State。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
@@ -453,7 +453,7 @@
 
 ### `AF2Iccid.PreIdentityApplicationReadsRawEfAndDiscoversOneAccount`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2609) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1089) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Pre Identity Application Reads Raw Ef And Discovers One Account。只观察卡应用，不提供可信 ICCID；交付两阶段 EF 响应
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead → TopologyService::RegisterCardDiscoveryObservation → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount
@@ -464,7 +464,7 @@
 
 ### `AF2Iccid.RefreshAfterGetResponseHandoffPreventsOldReadBinary`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2792) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1272) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Refresh After Get Response Handoff Prevents Old Read Binary。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence
@@ -475,7 +475,7 @@
 
 ### `AF2Iccid.RefreshRejectsOldReadAndLeavesNeighbourRunning`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2746) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1226) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Refresh Rejects Old Read And Leaves Neighbour Running。两个独立卡应用会话各接收 GET RESPONSE，刷新槽 1 后交付原 READ BINARY
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit ⇢ 刷新使用 SimModule::RefreshIccid → EfRecordsRuntime::Refresh → LoadSession::InvalidateAffectedReadMembers ⇢ 原/邻槽/重载回执：SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead → TopologyService::RegisterCardDiscoveryObservation → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount
@@ -486,7 +486,7 @@
 
 ### `AF2Iccid.RefreshRevokesOriginalProviderMatchBeforeItsWrite`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2823) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1303) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Refresh Revokes Original Provider Match Before Its Write。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
@@ -497,7 +497,7 @@
 
 ### `AF2Iccid.ReplacedApplicationCannotPublishOldIdentity`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3024) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1504) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Replaced Application Cannot Publish Old Identity。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
@@ -508,7 +508,7 @@
 
 ### `AF2Iccid.StopRetainsOriginalGetResponseAndRejectsContinuation`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3108) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1588) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Stop Retains Original Get Response And Rejects Continuation。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence
@@ -519,7 +519,7 @@
 
 ### `AF2ImsPreference.ConfirmedWriteAfterReplacementKeepsRawReturnWithoutAdvancingVersions`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7472) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L401) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5952) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L401) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMS 偏好读写 / Confirmed Write After Replacement Keeps Raw Return Without Advancing Versions。受控账户绑定及 Provider 反馈
 - 生产路径　SimModule::SaveImsSwitch → LegacySimFacade::SaveImsSwitch → TopologyService::SaveImsPreference → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -530,7 +530,7 @@
 
 ### `AF2ImsPreference.FieldIsolationAndStopDuringOriginalWrite`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7308) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L401) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5788) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L401) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMS 偏好读写 / Field Isolation And Stop During Original Write。受控账户绑定及 Provider 反馈
 - 生产路径　SimModule::SaveImsSwitch → LegacySimFacade::SaveImsSwitch → TopologyService::SaveImsPreference → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -541,7 +541,7 @@
 
 ### `AF2ImsPreference.LegacyProviderContract`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7208) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L401) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5688) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L401) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMS 偏好读写 / Legacy Provider Contract。受控账户绑定及 Provider 反馈
 - 生产路径　SimModule::SaveImsSwitch → LegacySimFacade::SaveImsSwitch → TopologyService::SaveImsPreference → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -552,7 +552,7 @@
 
 ### `AF2ImsPreference.LiveDualSimSavesAndQueriesProviderPreference`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7139) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L401) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5619) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L401) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMS 偏好读写 / Live Dual Sim Saves And Queries Provider Preference。受控账户绑定及 Provider 反馈
 - 生产路径　SimModule::SaveImsSwitch → LegacySimFacade::SaveImsSwitch → TopologyService::SaveImsPreference → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -563,7 +563,7 @@
 
 ### `AF2ImsPreference.MissingBindingDoesNotAddressEmptyIccid`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7271) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L401) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5751) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L401) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMS 偏好读写 / Missing Binding Does Not Address Empty Iccid。受控账户绑定及 Provider 反馈
 - 生产路径　SimModule::SaveImsSwitch → LegacySimFacade::SaveImsSwitch → TopologyService::SaveImsPreference → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -574,7 +574,7 @@
 
 ### `AF2ImsPreference.ReplacementDuringQueryKeepsOriginalIccidAndOpenCall`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7364) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L401) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5844) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L401) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMS 偏好读写 / Replacement During Query Keeps Original Iccid And Open Call。受控账户绑定及 Provider 反馈
 - 生产路径　SimModule::SaveImsSwitch → LegacySimFacade::SaveImsSwitch → TopologyService::SaveImsPreference → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -585,7 +585,7 @@
 
 ### `AF2ImsPreference.UnknownKeepsTheExactOriginalWriteUntilEvidenceAfterStop`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7422) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L401) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5902) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L401) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMS 偏好读写 / Unknown Keeps The Exact Original Write Until Evidence After Stop。受控账户绑定及 Provider 反馈
 - 生产路径　SimModule::SaveImsSwitch → LegacySimFacade::SaveImsSwitch → TopologyService::SaveImsPreference → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
@@ -596,7 +596,7 @@
 
 ### `AF2Imsi.ImsiRecordsValueContract`
 
-[测试源码](../cases/target/card/imsi_records_test.cpp#L83) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/card/records/imsi_records_test.cpp#L83) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMSI Records / Imsi Records Value Contract。USIM 卡应用会话收到多组 IMSI EF，命令由 FakeEfIoPort 原样记录
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeImsi → LoadSession::TryConsumeRead
@@ -607,7 +607,7 @@
 
 ### `AF2Imsi.RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource`
 
-[测试源码](../cases/target/card/imsi_records_test.cpp#L160) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/card/records/imsi_records_test.cpp#L160) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMSI Records / Refresh Invalidates Only Imsi And Retains Original In Flight Resource。模拟 SIM/USIM 应用会话和 EF 响应
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
@@ -618,7 +618,7 @@
 
 ### `AF2Imsi.RejectsMalformedLengthsDigitsTypeParityAndPadding`
 
-[测试源码](../cases/target/card/imsi_records_test.cpp#L112) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/card/records/imsi_records_test.cpp#L112) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMSI Records / Rejects Malformed Lengths Digits Type Parity And Padding。模拟 SIM/USIM 应用会话和 EF 响应
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
@@ -629,7 +629,7 @@
 
 ### `AF2Imsi.ReplacementAndStopKeepTransportEvidenceOnOriginalSession`
 
-[测试源码](../cases/target/card/imsi_records_test.cpp#L220) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/card/records/imsi_records_test.cpp#L220) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMSI Records / Replacement And Stop Keep Transport Evidence On Original Session。模拟 SIM/USIM 应用会话和 EF 响应
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
@@ -640,7 +640,7 @@
 
 ### `AF2Module.AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1812) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L292) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Already Primary Uses Live Modem Mapping After Endpoint Remap。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -651,7 +651,7 @@
 
 ### `AF2Module.ConcurrentStopDuringCompletionSealsOldEntryAndKeepsOriginalFrame`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2097) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L577) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Concurrent Stop During Completion Seals Old Entry And Keeps Original Frame。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -662,7 +662,7 @@
 
 ### `AF2Module.DeviceBranchesAreRejectedBeforeAnyWriteOrCommand`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2063) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L543) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Device Branches Are Rejected Before Any Write Or Command。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -673,7 +673,7 @@
 
 ### `AF2Module.FactoryPublishesRealTopologyAndRunsC0`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1770) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L792) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L250) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L792) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Factory Publishes Real Topology And Runs C0。通过 Factory 注入双槽目录和可控端口
 - 生产路径　CreateCoreSimModule ⇢ 后续输入/回执：SimModule::StartPrimarySwitch → SimModule::StopAcceptingAndDrain
@@ -684,7 +684,7 @@
 
 ### `AF2Module.MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2018) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L792) · component_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L498) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L792) · component_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Missing Port And Bad Evidence Never Publish And Release Partial Graph。通过 Factory 注入双槽目录和可控端口
 - 生产路径　CreateCoreSimModule
@@ -695,7 +695,7 @@
 
 ### `AF2Module.SharedResourceAllowsOnlyOneCompetingOwner`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2191) · [`ResourceBarrier::Acquire`](../../device/resource/resource_barrier.cpp#L54) · component_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L671) · [`ResourceBarrier::Acquire`](../../device/resource/resource_barrier.cpp#L54) · component_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Shared Resource Allows Only One Competing Owner。通过 Factory 注入双槽目录和可控端口
 - 生产路径　ResourceBarrier::Acquire ⇢ 后续输入/回执：ResourceBarrier::AcceptInitialRecoveryEvidence
@@ -706,7 +706,7 @@
 
 ### `AF2Module.StopClaimsOwnerSealOnceWhenAcceptedPostThrows`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1984) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L464) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Stop Claims Owner Seal Once When Accepted Post Throws。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StopAcceptingAndDrain
@@ -717,7 +717,7 @@
 
 ### `AF2Module.StopRetainsAcknowledgedSchedulerSealWhenRadioAuditFails`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1885) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L365) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Stop Retains Acknowledged Scheduler Seal When Radio Audit Fails。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StopAcceptingAndDrain
@@ -728,7 +728,7 @@
 
 ### `AF2Module.StopRetriesAReportedSchedulerSealFailureBeforePostingOwnerClose`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1848) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L328) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Stop Retries A Reported Scheduler Seal Failure Before Posting Owner Close。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StopAcceptingAndDrain ⇢ 后续输入/回执：SimModule::StartPrimarySwitch
@@ -739,7 +739,7 @@
 
 ### `AF2Module.StopRetriesFailedCancellationFromDeferredOwnerSeal`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1947) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L427) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Stop Retries Failed Cancellation From Deferred Owner Seal。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StopAcceptingAndDrain
@@ -750,7 +750,7 @@
 
 ### `AF2Module.StopRetriesUnpostedOwnerSealAfterDispatchException`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1916) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L396) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Stop Retries Unposted Owner Seal After Dispatch Exception。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StopAcceptingAndDrain
@@ -761,7 +761,7 @@
 
 ### `AF2Module.UnknownParameterEffectRetainsOriginalResponsibility`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2149) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L629) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Unknown Parameter Effect Retains Original Responsibility。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -772,7 +772,7 @@
 
 ### `AF2Primary.CompletedLegacyParameterErrorsReturnSuccessAndRetainOnlyIndeterminateEffects`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5874) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4354) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Completed Legacy Parameter Errors Return Success And Retain Only Indeterminate Effects。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain → SimModule::ReconcilePrimaryParameter
@@ -783,7 +783,7 @@
 
 ### `AF2Primary.DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4567) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3047) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Dedicated Switch Awaits Original Completion Through Formal Module。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch → PlanPrimarySwitch → AssignmentService::SubmitRadioOutsideCommit → ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → ResourceRadioRuntime::AcceptDeviceResult → AssignmentService::AcceptRadioStep
@@ -794,7 +794,7 @@
 
 ### `AF2Primary.EntryPreservesPermissionSlotAndMissingBindingOrder`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5690) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4170) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Entry Preserves Permission Slot And Missing Binding Order。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -805,7 +805,7 @@
 
 ### `AF2Primary.FormalC1BackgroundSuccessNotifiesOnceAfterOriginalCallerFails`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4410) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2890) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Background Success Notifies Once After Original Caller Fails。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
@@ -816,7 +816,7 @@
 
 ### `AF2Primary.FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4234) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2714) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Complete Receipted Before Timeout Still Accepts Original Whole Round Proof。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioC1RoundRecovery
@@ -827,7 +827,7 @@
 
 ### `AF2Primary.FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4180) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2660) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Late Failed Complete Does Not Consume Whole Round Recovery。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioC1RoundRecovery
@@ -838,7 +838,7 @@
 
 ### `AF2Primary.FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOriginalReceipt`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4008) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2488) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Partial Update After Stop Retains Whole Round And Republishes Original Receipt。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioC1RoundRecovery → SimModule::AcceptRadioDeviceResult
@@ -849,7 +849,7 @@
 
 ### `AF2Primary.FormalC1ProtocolDeadlineCannotConsumeTheOriginalStoreRestore`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4499) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2979) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Protocol Deadline Cannot Consume The Original Store Restore。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
@@ -860,7 +860,7 @@
 
 ### `AF2Primary.FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4118) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2598) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Recovery Protects Original Store Receipt Until Completion。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult → SimModule::ReconcilePrimaryParameter → SimModule::AcceptRadioC1RoundRecovery
@@ -871,7 +871,7 @@
 
 ### `AF2Primary.FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4464) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2944) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Rejected Retry Leaves Confirmed Original Round Drained。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -882,7 +882,7 @@
 
 ### `AF2Primary.FormalC1RetainsSharedCardResourceAcrossOwnerStageGaps`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3836) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2316) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Retains Shared Card Resource Across Owner Stage Gaps。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::RefreshIccid → SimModule::AcceptIccidIoEvidence → SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
@@ -893,7 +893,7 @@
 
 ### `AF2Primary.FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRoundEvidence`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3896) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2376) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Stop Before Check Owner Consumption Requires Original Whole Round Evidence。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioC1RoundRecovery
@@ -904,7 +904,7 @@
 
 ### `AF2Primary.FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3957) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2437) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Stop Before First Update Permit Recovers The Original Check。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioC1RoundRecovery → SimModule::AcceptRadioDeviceResult
@@ -915,7 +915,7 @@
 
 ### `AF2Primary.FormalC1SynchronousFirstCheckTimeoutRetainsFrozenUnsentMembers`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4069) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2549) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Synchronous First Check Timeout Retains Frozen Unsent Members。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult → SimModule::AcceptRadioC1RoundRecovery
@@ -926,7 +926,7 @@
 
 ### `AF2Primary.FormalC1WaitFallbackKeepsOriginalCheckGroupUntilRecoveryAfterStop`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4357) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2837) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Wait Fallback Keeps Original Check Group Until Recovery After Stop。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult
@@ -937,7 +937,7 @@
 
 ### `AF2Primary.FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4667) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3147) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal Dedicated Switch Handles Reply Before Submit Returns。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
@@ -948,7 +948,7 @@
 
 ### `AF2Primary.FormalDedicatedSwitchRetainsStoreReceiptDiscoveredAfterStartReturns`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4616) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3096) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal Dedicated Switch Retains Store Receipt Discovered After Start Returns。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain → SimModule::ReconcilePrimaryParameter
@@ -959,7 +959,7 @@
 
 ### `AF2Primary.FormalDedicatedTimeoutClosesOnlyAfterOriginalDeviceRecovery`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4699) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3179) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal Dedicated Timeout Closes Only After Original Device Recovery。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult
@@ -970,7 +970,7 @@
 
 ### `AF2Primary.FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4296) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2776) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal Three Phase Deadline And Legacy Wait Deny A Paused Original Send。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain
@@ -981,7 +981,7 @@
 
 ### `AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L3772) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2252) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal Three Phase Uses Two Native Members And Original Wait。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch → PlanPrimarySwitch → AssignmentService::SubmitRadioOutsideCommit → ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → ResourceRadioRuntime::AcceptDeviceResult → AssignmentService::AcceptRadioStep
@@ -992,7 +992,7 @@
 
 ### `AF2Primary.IndependentRepeatedSelectionPreservesLegacyMainAnnouncementDeduplication`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5978) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4458) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Independent Repeated Selection Preserves Legacy Main Announcement Deduplication。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1003,7 +1003,7 @@
 
 ### `AF2Primary.InterruptedIccidWriteRetainsPrefixAndOnlyAcceptsOriginalEvidenceAfterStop`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5772) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4252) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Interrupted Iccid Write Retains Prefix And Only Accepts Original Evidence After Stop。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcilePrimaryParameter
@@ -1014,7 +1014,7 @@
 
 ### `AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5646) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4126) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Live Dual Sim Set Primary Through Legacy Entry。两张可信 USIM 已发现，槽 1 已映射到 Radio 已主卡端点，调用者可写
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch → PlanPrimarySwitch → AssignmentService::RunTrackedPrimaryParameters → AssignmentService::WriteTrackedParameter → AssignmentStoreAdapter::WriteC0Parameter → AssignmentService::CompleteOnce → LegacyCompletion::CompleteLegacyInt → LegacyCompletion::TakeRoleResult ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1025,7 +1025,7 @@
 
 ### `AF2Primary.OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4740) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3220) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L553) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Original Radio Delivery Survives Unacknowledged Owner Post。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
@@ -1036,7 +1036,7 @@
 
 ### `AF2Primary.OriginalStoreReceiptCanBeReconciledDuringCloseObservation`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5832) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4312) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Original Store Receipt Can Be Reconciled During Close Observation。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::ReconcilePrimaryParameter → SimModule::StopAcceptingAndDrain
@@ -1047,7 +1047,7 @@
 
 ### `AF2Primary.ReplacementDuringPrimarySlotWriteRevokesRemainingKeys`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5730) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4210) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Replacement During Primary Slot Write Revokes Remaining Keys。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1058,7 +1058,7 @@
 
 ### `AF2Primary.StopInFlightAndDuringOriginalNotificationRetainsCallUntilReturn`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5933) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4413) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Stop In Flight And During Original Notification Retains Call Until Return。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1069,7 +1069,7 @@
 
 ### `AF2Reload.AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L8479) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6959) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Absent Membership Requires Coverage And Tombstone Rejects Reappearance。独立视图及可控加载回执
 - 生产路径　SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1080,7 +1080,7 @@
 
 ### `AF2Reload.FreshAccountReloadKeepsViewsIndependent`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L8187) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6667) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Fresh Account Reload Keeps Views Independent。独立视图及可控加载回执
 - 生产路径　SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload
@@ -1091,7 +1091,7 @@
 
 ### `AF2Reload.IndependentViewsValidateCompleteMembershipAndExactRoleIdentity`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L8425) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6905) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Independent Views Validate Complete Membership And Exact Role Identity。独立视图及可控加载回执
 - 生产路径　SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1102,7 +1102,7 @@
 
 ### `AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L8529) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7009) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Later Attempt And Stop Prevent An In Flight Read From Publishing。独立视图及可控加载回执
 - 生产路径　SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1113,7 +1113,7 @@
 
 ### `AF2Reload.LiveAccountsAndRolesSurviveStaleReload`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L8307) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6787) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Live Accounts And Roles Survive Stale Reload。独立视图及可控加载回执
 - 生产路径　SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
@@ -1124,7 +1124,7 @@
 
 ### `AF2Reload.ReadWhileMetadataWriteIsUnresolved`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L8617) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7097) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Read While Metadata Write Is Unresolved。独立视图及可控加载回执
 - 生产路径　SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
@@ -1135,7 +1135,7 @@
 
 ### `AF2Reload.RoleReceiptCanBeReadAgainWithoutReapplying`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L8582) · [`AccountRoleProtocol::AcceptReloadSet`](../../role_assignment/account_role_protocol.h#L113) · component_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7062) · [`AccountRoleProtocol::AcceptReloadSet`](../../role_assignment/account_role_protocol.h#L113) · component_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Role Receipt Can Be Read Again Without Reapplying。独立视图及可控加载回执
 - 生产路径　AccountRoleProtocol::AcceptReloadSet
@@ -1146,7 +1146,7 @@
 
 ### `AF2Reload.SparseAccountReloadKeepsPersistedIdentity`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L8207) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6687) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Sparse Account Reload Keeps Persisted Identity。独立视图及可控加载回执
 - 生产路径　SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload
@@ -1157,7 +1157,7 @@
 
 ### `AF2Reload.SparseAccountsRebindToTheObservedApplications`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L8227) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6707) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L119) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Sparse Accounts Rebind To The Observed Applications。独立视图及可控加载回执
 - 生产路径　SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
@@ -1168,7 +1168,7 @@
 
 ### `AF2SharedIccid.IccidFullDecimalContract`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L2447) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L927) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L743) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 完整值和十进制投影 / Iccid Full Decimal Contract。受控 GET RESPONSE 及 READ BINARY
 - 生产路径　SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
@@ -1179,7 +1179,7 @@
 
 ### `AF2ShowNumber.BackwriteRejectsStaleNumberRevisionOnSameBinding`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L8067) · [`SimModule::GetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L165) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6547) · [`SimModule::GetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L165) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Backwrite Rejects Stale Number Revision On Same Binding。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::GetShowNumber → LegacySimFacade::CheckNumberEntry → ShowNumberQuery::ReadAtLegacyExecutionPoint ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1190,7 +1190,7 @@
 
 ### `AF2ShowNumber.CardFailureAndReplacementDoNotPersist`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7885) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6365) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Card Failure And Replacement Do Not Persist。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
@@ -1201,7 +1201,7 @@
 
 ### `AF2ShowNumber.EarlyReplyAndStoreFailurePreserveSeparateEffects`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7797) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6277) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Early Reply And Store Failure Preserve Separate Effects。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
@@ -1212,7 +1212,7 @@
 
 ### `AF2ShowNumber.LiveCardNumberWriteUpdatesAccountAndCompletes`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7676) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6156) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Live Card Number Write Updates Account And Completes。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
@@ -1223,7 +1223,7 @@
 
 ### `AF2ShowNumber.ProviderAccountFallbackAfterOriginalCardFailure`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L8014) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6494) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Provider Account Fallback After Original Card Failure。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
@@ -1234,7 +1234,7 @@
 
 ### `AF2ShowNumber.QueryUsesRealSourcesAndBackwritePinsOriginalAccount`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7744) · [`SimModule::GetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L165) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6224) · [`SimModule::GetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L165) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Query Uses Real Sources And Backwrite Pins Original Account。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::GetShowNumber → LegacySimFacade::CheckNumberEntry → ShowNumberQuery::ReadAtLegacyExecutionPoint ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1245,7 +1245,7 @@
 
 ### `AF2ShowNumber.QueueAdmissionAndExecutionPointUseLegacyOrder`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7972) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6452) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Queue Admission And Execution Point Use Legacy Order。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
@@ -1256,7 +1256,7 @@
 
 ### `AF2ShowNumber.ReplacementBeforeCardSendPermissionDoesNotIssueOriginalCommand`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7623) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6103) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Replacement Before Card Send Permission Does Not Issue Original Command。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
@@ -1267,7 +1267,7 @@
 
 ### `AF2ShowNumber.TimeoutQuarantinesOriginalResourcesUntilCorrelatedProofAfterStop`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7838) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6318) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Timeout Quarantines Original Resources Until Correlated Proof After Stop。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptMsisdnEvidence
@@ -1278,7 +1278,7 @@
 
 ### `AF2ShowNumber.UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L7924) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6404) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L159) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Unresolved Store Retains Number Field And Uses Original Evidence。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
@@ -1289,7 +1289,7 @@
 
 ### `AF2UnlockPin.PermissionsAndQueueRejectionPrecedeTransport`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5610) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4090) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PIN 解锁和兼容回执 / Permissions And Queue Rejection Precede Transport。受控会话、锁状态和 PIN 设备回执
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1300,7 +1300,7 @@
 
 ### `AF2UnlockPin.PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5367) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3847) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PIN 解锁和兼容回执 / Pre Identity Application Completes Inline And Moves Only To Not Ready。受控会话、锁状态和 PIN 设备回执
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
@@ -1311,7 +1311,7 @@
 
 ### `AF2UnlockPin.ReplacedApplicationKeepsItsOwnLockedState`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5499) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3979) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PIN 解锁和兼容回执 / Replaced Application Keeps Its Own Locked State。受控会话、锁状态和 PIN 设备回执
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
@@ -1322,7 +1322,7 @@
 
 ### `AF2UnlockPin.TransportFailureAndWaitExpirationUseDistinctOriginalErrors`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5454) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3934) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PIN 解锁和兼容回执 / Transport Failure And Wait Expiration Use Distinct Original Errors。受控会话、锁状态和 PIN 设备回执
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
@@ -1333,7 +1333,7 @@
 
 ### `AF2UnlockPin.WrongPasswordPreservesSuccessfulApiAndRemainingAttemptsAcrossTwoCards`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5413) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3893) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PIN 解锁和兼容回执 / Wrong Password Preserves Successful Api And Remaining Attempts Across Two Cards。受控会话、锁状态和 PIN 设备回执
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
@@ -1344,7 +1344,7 @@
 
 ### `AF2UnlockPin.WrongThenSuccessfulUsesOriginalApiContract`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4919) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3399) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L335) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PIN 解锁和兼容回执 / Wrong Then Successful Uses Original Api Contract。受控会话、锁状态和 PIN 设备回执
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
@@ -1355,7 +1355,7 @@
 
 ### `AF2UnlockPuk.CharacterizesUnobservedRemovedAndUnavailableDevice`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5090) · [`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L341) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3570) · [`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L341) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PUK 解锁和原设备请求 / Characterizes Unobserved Removed And Unavailable Device。受控会话、锁状态和 PUK 设备回执
 - 生产路径　SimModule::UnlockPuk → SimModule::QueuePinEntry → PinUnlockRuntime::UnlockPuk → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
@@ -1366,7 +1366,7 @@
 
 ### `AF2UnlockPuk.ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5023) · [`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L341) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3503) · [`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L341) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PUK 解锁和原设备请求 / Confirms Only Original Command And Retains Shared Resource Until Device End。受控会话、锁状态和 PUK 设备回执
 - 生产路径　SimModule::UnlockPuk → SimModule::QueuePinEntry → PinUnlockRuntime::UnlockPuk → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
@@ -1377,7 +1377,7 @@
 
 ### `AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L4961) · [`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L341) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3441) · [`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L341) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PUK 解锁和原设备请求 / Wrong Then Successful Uses Original Api Contract。受控会话、锁状态和 PUK 设备回执
 - 生产路径　SimModule::UnlockPuk → SimModule::QueuePinEntry → PinUnlockRuntime::UnlockPuk → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
@@ -1388,7 +1388,7 @@
 
 ### `AF2VoiceSms.CurrentRoleVersionRejectsPreMutationReload`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6749) · [`AccountRoleProtocol::AcceptReloadSet`](../../role_assignment/account_role_protocol.h#L113) · component_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5229) · [`AccountRoleProtocol::AcceptReloadSet`](../../role_assignment/account_role_protocol.h#L113) · component_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / Current Role Version Rejects Pre Mutation Reload。受控双槽拓扑及角色 Provider 事务结果
 - 生产路径　AccountRoleProtocol::AcceptReloadSet ⇢ 后续输入/回执：AccountRoleProtocol::NoteLocalRoleMutation
@@ -1399,7 +1399,7 @@
 
 ### `AF2VoiceSms.DefaultSmsProviderAndNotificationContract`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6542) · [`SimModule::SetDefaultSmsSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L514) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5022) · [`SimModule::SetDefaultSmsSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L514) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / Default Sms Provider And Notification Contract。两张已发现卡；选择与清除角色，模拟一次 Provider 拒绝及通知失败
 - 生产路径　SimModule::SetDefaultSmsSlotId → SimModule::SetDefaultCallMessageRole → LegacySimFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → AssignmentService::SetDefaultRole
@@ -1410,7 +1410,7 @@
 
 ### `AF2VoiceSms.DefaultVoiceProviderAndNotificationContract`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6522) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L509) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5002) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L509) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / Default Voice Provider And Notification Contract。两张已发现卡；选择与清除角色，模拟一次 Provider 拒绝及通知失败
 - 生产路径　SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → LegacySimFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → AssignmentService::SetDefaultRole
@@ -1421,7 +1421,7 @@
 
 ### `AF2VoiceSms.InFlightVoiceOrdersOnlyIntersectingWriters`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6562) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L509) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5042) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L509) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / In Flight Voice Orders Only Intersecting Writers。受控双槽拓扑及角色 Provider 事务结果
 - 生产路径　SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → LegacySimFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileRoleProvider
@@ -1432,7 +1432,7 @@
 
 ### `AF2VoiceSms.KnownPartialAndStaleAppliedNeverCommitCurrentRoles`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6671) · [`SimModule::SetDefaultSmsSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L514) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5151) · [`SimModule::SetDefaultSmsSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L514) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / Known Partial And Stale Applied Never Commit Current Roles。受控双槽拓扑及角色 Provider 事务结果
 - 生产路径　SimModule::SetDefaultSmsSlotId → SimModule::SetDefaultCallMessageRole → LegacySimFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1443,7 +1443,7 @@
 
 ### `AF2VoiceSms.LiveDualSimSelectsFourRolesThroughLegacyEntries`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6419) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L509) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4899) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L509) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / Live Dual Sim Selects Four Roles Through Legacy Entries。受控双槽拓扑及角色 Provider 事务结果
 - 生产路径　SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → LegacySimFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1454,7 +1454,7 @@
 
 ### `AF2VoiceSms.PermissionsAndBindingRejectBeforeProvider`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6711) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L509) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5191) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L509) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / Permissions And Binding Reject Before Provider。受控双槽拓扑及角色 Provider 事务结果
 - 生产路径　SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → LegacySimFacade::SetDefaultCallMessageRole ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
@@ -1465,7 +1465,7 @@
 
 ### `AF2VoiceSms.StaleUnknownVoiceEffectRetainsOnlyItsOriginalWriteSet`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L6616) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L509) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5096) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L509) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / Stale Unknown Voice Effect Retains Only Its Original Write Set。受控双槽拓扑及角色 Provider 事务结果
 - 生产路径　SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → LegacySimFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::ReconcileRoleProvider → SimModule::StopAcceptingAndDrain
@@ -1476,7 +1476,7 @@
 
 ### `MigrationP21T01.PhysicalCardStateProjection`
 
-[测试源码](../cases/target/migration/p2_1_t01_test.cpp#L39) · [`SessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp#L85) · component_integration · sim_test_target_host
+[测试源码](../cases/target/card/runtime/physical_card_state_test.cpp#L39) · [`SessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp#L85) · component_integration · sim_test_target_host
 
 - 业务与输入　物理卡状态及会话投影 / Physical Card State Projection。受控物理状态及 SessionRef
 - 生产路径　SessionRegistry::ObservePhysicalCard
@@ -1487,7 +1487,7 @@
 
 ### `MigrationP21T01.SameRawReplacementInitializesNewSession`
 
-[测试源码](../cases/target/migration/p2_1_t01_test.cpp#L126) · [`SessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp#L85) · component_integration · sim_test_target_host
+[测试源码](../cases/target/card/runtime/physical_card_state_test.cpp#L126) · [`SessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp#L85) · component_integration · sim_test_target_host
 
 - 业务与输入　物理卡状态及会话投影 / Same Raw Replacement Initializes New Session。受控物理状态及 SessionRef
 - 生产路径　SessionRegistry::ObservePhysicalCard
@@ -1498,7 +1498,7 @@
 
 ### `MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L5533) · [`PinUnlockRuntime::Unlock`](../../card/security/pin_unlock_runtime.cpp#L14) · component_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4013) · [`PinUnlockRuntime::Unlock`](../../card/security/pin_unlock_runtime.cpp#L14) · component_integration · sim_test_target_host
 
 - 业务与输入　物理卡状态及会话投影 / Same Raw Replacement Publishes Only Its Own Pin Credential。独立装配 CardObservationRuntime、SessionRegistry 和 PinUnlockRuntime；USIM 同 raw PIN 状态换代
 - 生产路径　PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard → CardCommandTransport::Submit ⇢ 原回执：CardCommandTransport::AcceptEvidence
@@ -1509,7 +1509,7 @@
 
 ### `MigrationP21T02.PreservesCharacterizedBehavior`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L473) · [`CardObservationRuntime::ObserveVerifiedCard`](../../card/runtime/card_observation_runtime.cpp#L37) · component_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L124) · [`CardObservationRuntime::ObserveVerifiedCard`](../../card/runtime/card_observation_runtime.cpp#L37) · component_integration · sim_test_target_host
 
 - 业务与输入　可信观察与卡应用失效 / Preserves Characterized Behavior。手工装配 CardObservationRuntime、SessionRegistry 和 Topology
 - 生产路径　CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount ⇢ 后续输入/回执：CardObservationRuntime::InvalidateVerifiedCard
@@ -1520,7 +1520,7 @@
 
 ### `MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L550) · [`CardObservationRuntime::ObserveVerifiedCard`](../../card/runtime/card_observation_runtime.cpp#L37) · component_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L201) · [`CardObservationRuntime::ObserveVerifiedCard`](../../card/runtime/card_observation_runtime.cpp#L37) · component_integration · sim_test_target_host
 
 - 业务与输入　可信观察与卡应用失效 / Trusted Current Invalidation Clears Only Its Binding。手工装配 CardObservationRuntime、SessionRegistry 和 Topology
 - 生产路径　CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount ⇢ 后续输入/回执：CardObservationRuntime::InvalidateVerifiedCard
@@ -1531,7 +1531,7 @@
 
 ### `TargetAdapterIntegration.C0DoesNotCompleteUnconfirmedWrites`
 
-[测试源码](../cases/target/primary/c0_store_adapter_integration_test.cpp#L202) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L202) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 参数适配 / C0 Does Not Complete Unconfirmed Writes。受控参数读写结果和完成证据
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1542,7 +1542,7 @@
 
 ### `TargetAdapterIntegration.C0PreservesLegacySuccessForCompletedParameterFailures`
 
-[测试源码](../cases/target/primary/c0_store_adapter_integration_test.cpp#L163) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L163) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 参数适配 / C0 Preserves Legacy Success For Completed Parameter Failures。受控参数读写结果和完成证据
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1553,7 +1553,7 @@
 
 ### `TargetAdapterIntegration.C0UsesRealAssignmentStoreAdapter`
 
-[测试源码](../cases/target/primary/c0_store_adapter_integration_test.cpp#L128) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L128) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 参数适配 / C0 Uses Real Assignment Store Adapter。受控参数读写结果和完成证据
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1564,7 +1564,7 @@
 
 ### `TargetAdapterIntegration.RestoreKeepsLegacyValidSlotAndConditionalIccidRules`
 
-[测试源码](../cases/target/primary/c0_store_adapter_integration_test.cpp#L242) · [`AssignmentStoreAdapter::RestorePrimaryIfLegacyValid`](../../role_assignment/assignment_store_adapter.cpp#L170) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L242) · [`AssignmentStoreAdapter::RestorePrimaryIfLegacyValid`](../../role_assignment/assignment_store_adapter.cpp#L170) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 参数适配 / Restore Keeps Legacy Valid Slot And Conditional Iccid Rules。受控参数读写结果和完成证据
 - 生产路径　AssignmentStoreAdapter::RestorePrimaryIfLegacyValid
@@ -1575,7 +1575,7 @@
 
 ### `TargetArchitecture.C0PrimaryPlanUsesNoDeviceSwitch`
 
-[测试源码](../cases/target/architecture/primary_plan_test.cpp#L23) · [`PlanPrimarySwitch`](../../role_assignment/primary/primary_switch_plan.cpp#L21) · production_function_unit · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/primary_plan_test.cpp#L23) · [`PlanPrimarySwitch`](../../role_assignment/primary/primary_switch_plan.cpp#L21) · production_function_unit · sim_test_target_host
 
 - 业务与输入　Primary C0 计划 / C0 Primary Plan Uses No Device Switch。无设备切换的已主卡观察
 - 生产路径　PlanPrimarySwitch
@@ -1586,7 +1586,7 @@
 
 ### `TargetPrimary.C0AssignmentServiceAlreadyPrimary`
 
-[测试源码](../cases/target/primary/c0_assignment_service_test.cpp#L211) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L211) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Assignment Service Already Primary。显式槽、绑定和完成路由
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1597,7 +1597,7 @@
 
 ### `TargetPrimary.C0DifferentDomainsRejectNestedSharedRoleWrite`
 
-[测试源码](../cases/target/primary/c0_assignment_service_test.cpp#L437) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L437) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Different Domains Reject Nested Shared Role Write。显式槽、绑定和完成路由
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1608,7 +1608,7 @@
 
 ### `TargetPrimary.C0KeepsUnfinishedWritesUncommittedAndQualified`
 
-[测试源码](../cases/target/primary/c0_assignment_service_test.cpp#L495) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L495) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Keeps Unfinished Writes Uncommitted And Qualified。显式槽、绑定和完成路由
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1619,7 +1619,7 @@
 
 ### `TargetPrimary.C0OperationAdmissionRejectsOldEpochStepAndDuplicateCompletion`
 
-[测试源码](../cases/target/primary/c0_assignment_service_test.cpp#L542) · [`RuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L133) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L542) · [`RuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L133) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Operation Admission Rejects Old Epoch Step And Duplicate Completion。显式槽、绑定和完成路由
 - 生产路径　RuntimeOperationStore::Begin ⇢ 后续输入/回执：RuntimeOperationStore::AcceptResult → RuntimeOperationStore::AcceptLateEvidence
@@ -1630,7 +1630,7 @@
 
 ### `TargetPrimary.C0OperationConsumesNotSentAndKeepsLateEvidenceSeparate`
 
-[测试源码](../cases/target/primary/c0_assignment_service_test.cpp#L617) · [`RuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L133) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L617) · [`RuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L133) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Operation Consumes Not Sent And Keeps Late Evidence Separate。显式槽、绑定和完成路由
 - 生产路径　RuntimeOperationStore::Begin ⇢ 后续输入/回执：RuntimeOperationStore::AcceptResult → RuntimeOperationStore::AcceptLateEvidence
@@ -1641,7 +1641,7 @@
 
 ### `TargetPrimary.C0PreservesPartialEffectsWhenStoreWriteFails`
 
-[测试源码](../cases/target/primary/c0_assignment_service_test.cpp#L343) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L343) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Preserves Partial Effects When Store Write Fails。显式槽、绑定和完成路由
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1652,7 +1652,7 @@
 
 ### `TargetPrimary.C0RejectsConflictingRequestAndCanRestartAfterFailure`
 
-[测试源码](../cases/target/primary/c0_assignment_service_test.cpp#L393) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L393) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Rejects Conflicting Request And Can Restart After Failure。显式槽、绑定和完成路由
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1663,7 +1663,7 @@
 
 ### `TargetPrimary.C0RejectsMissingInactiveOrChangedTopologyFacts`
 
-[测试源码](../cases/target/primary/c0_assignment_service_test.cpp#L263) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L263) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Rejects Missing Inactive Or Changed Topology Facts。显式槽、绑定和完成路由
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1674,7 +1674,7 @@
 
 ### `TargetPrimary.C0RejectsUnknownStaleOrDifferentRadioObservation`
 
-[测试源码](../cases/target/primary/c0_assignment_service_test.cpp#L312) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L312) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Rejects Unknown Stale Or Different Radio Observation。显式槽、绑定和完成路由
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1685,7 +1685,7 @@
 
 ### `TargetPrimary.RadioStepRegistrationDoesNotRequireACardApplication`
 
-[测试源码](../cases/target/primary/c0_assignment_service_test.cpp#L584) · [`RuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L133) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L584) · [`RuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L133) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / Radio Step Registration Does Not Require A Card Application。显式槽、绑定和完成路由
 - 生产路径　RuntimeOperationStore::Begin
@@ -1696,7 +1696,7 @@
 
 ### `TargetPrimary.SharedWriteSetRejectsDifferentDomainButDisjointRoleAdvances`
 
-[测试源码](../cases/target/primary/c0_assignment_service_test.cpp#L661) · [`AssignmentAggregate::AdmitRoleWriteSet`](../../role_assignment/assignment_aggregate.cpp#L39) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L661) · [`AssignmentAggregate::AdmitRoleWriteSet`](../../role_assignment/assignment_aggregate.cpp#L39) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / Shared Write Set Rejects Different Domain But Disjoint Role Advances。显式槽、绑定和完成路由
 - 生产路径　AssignmentAggregate::AdmitRoleWriteSet
@@ -1707,7 +1707,7 @@
 
 ### `TargetPrimaryB.BErrorKeepsPreviousRolesAndCompletesOriginalFailure`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3301) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3301) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Error Keeps Previous Roles And Completes Original Failure。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
@@ -1718,7 +1718,7 @@
 
 ### `TargetPrimaryB.BQueuedNormalEvidenceRemainsAttributableWhenTimeoutWins`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2951) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2951) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Queued Normal Evidence Remains Attributable When Timeout Wins。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult → AssignmentService::AcceptPrimarySwitchTimeout
@@ -1729,7 +1729,7 @@
 
 ### `TargetPrimaryB.BSuccessCommitsOnlyAfterMatchingReply`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L694) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L694) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Success Commits Only After Matching Reply。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep → AssignmentService::AcceptPrimarySwitchTimeout
@@ -1740,7 +1740,7 @@
 
 ### `TargetPrimaryB.BSynchronousRecoveryBeforeUnknownHandoffReturnsPreservesEvidence`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2989) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2989) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Synchronous Recovery Before Unknown Handoff Returns Preserves Evidence。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -1751,7 +1751,7 @@
 
 ### `TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3331) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3331) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Timeout At45000 Keeps Roles And Rejects Late Reply。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout → AssignmentService::AcceptRadioStep → AssignmentService::AcceptLateRadioEvidence
@@ -1762,7 +1762,7 @@
 
 ### `TargetPrimaryB.BindingChangeAndUnknownEffectsPreserveIsolation`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3371) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3371) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Binding Change And Unknown Effects Preserve Isolation。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep → AssignmentService::AcceptLateRadioEvidence
@@ -1773,7 +1773,7 @@
 
 ### `TargetPrimaryB.C0ReentrantPrimaryNotificationCannotAdmitConflictingRequest`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3526) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3526) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C0 Reentrant Primary Notification Cannot Admit Conflicting Request。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1784,7 +1784,7 @@
 
 ### `TargetPrimaryB.C1BackgroundRetryUsesControlledAsyncScheduler`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3945) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3945) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Background Retry Uses Controlled Async Scheduler。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1795,7 +1795,7 @@
 
 ### `TargetPrimaryB.C1BindingChangeRestoresPrewrittenPrimaryParameters`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3558) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3558) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Binding Change Restores Prewritten Primary Parameters。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
@@ -1806,7 +1806,7 @@
 
 ### `TargetPrimaryB.C1BindingRevocationAfterSlotPrewriteRestoresOriginalKeysWithoutCheck`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3827) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3827) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Binding Revocation After Slot Prewrite Restores Original Keys Without Check。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1817,7 +1817,7 @@
 
 ### `TargetPrimaryB.C1BuffersSynchronousUpdateErrorAndNotifySeparately`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1591) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1591) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Buffers Synchronous Update Error And Notify Separately。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -1828,7 +1828,7 @@
 
 ### `TargetPrimaryB.C1CheckFailureRestoresAndExhaustsFiveRetries`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L4388) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4388) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Check Failure Restores And Exhausts Five Retries。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
@@ -1839,7 +1839,7 @@
 
 ### `TargetPrimaryB.C1CompletedPrewriteErrorKeepsLegacyReturnSemantics`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1903) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1903) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Completed Prewrite Error Keeps Legacy Return Semantics。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1850,7 +1850,7 @@
 
 ### `TargetPrimaryB.C1ConfirmedUnsentFirstCheckRestoresOriginalPrewrite`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3865) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3865) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Confirmed Unsent First Check Restores Original Prewrite。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1861,7 +1861,7 @@
 
 ### `TargetPrimaryB.C1DataReportUsesTheAlreadyAdmittedPublication`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1828) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1828) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Data Report Uses The Already Admitted Publication。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1872,7 +1872,7 @@
 
 ### `TargetPrimaryB.C1DestroyedOwnerRejectsQueuedRetryWithoutUaf`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L4212) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4212) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Destroyed Owner Rejects Queued Retry Without Uaf。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1883,7 +1883,7 @@
 
 ### `TargetPrimaryB.C1FailedSnapshotReadNeverActsLikeConfirmedEmptyOldValue`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3753) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3753) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Failed Snapshot Read Never Acts Like Confirmed Empty Old Value。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1894,7 +1894,7 @@
 
 ### `TargetPrimaryB.C1FinalStoreFollowsOriginalPublicationOrder`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1736) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1736) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Final Store Follows Original Publication Order。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1905,7 +1905,7 @@
 
 ### `TargetPrimaryB.C1FinalUnknownDataRetainsOriginalStoreResponsibility`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1777) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1777) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Final Unknown Data Retains Original Store Responsibility。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：PrimaryHostLifecycle::StopAcceptingAndDrain → AssignmentService::ReconcileC0Parameter
@@ -1916,7 +1916,7 @@
 
 ### `TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1417) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1417) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Inline Replies Finish Without Accessing Retired Round。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -1927,7 +1927,7 @@
 
 ### `TargetPrimaryB.C1KnownUnappliedRestoreDoesNotProjectOldSlotOrRetry`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3721) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3721) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Known Unapplied Restore Does Not Project Old Slot Or Retry。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1938,7 +1938,7 @@
 
 ### `TargetPrimaryB.C1LateUpdateErrorDoesNotRewriteSentComplete`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1637) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1637) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Late Update Error Does Not Rewrite Sent Complete。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -1949,7 +1949,7 @@
 
 ### `TargetPrimaryB.C1MissingNativeCapabilityDoesNotPrepareParameters`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1505) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1505) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Missing Native Capability Does Not Prepare Parameters。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1960,7 +1960,7 @@
 
 ### `TargetPrimaryB.C1RecoveryOfFirstRestoreKeyContinuesOriginalIccidBeforeReleasing`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3647) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3647) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Recovery Of First Restore Key Continues Original Iccid Before Releasing。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::ReconcileC0Parameter
@@ -1971,7 +1971,7 @@
 
 ### `TargetPrimaryB.C1RetainedUpdateAckCannotReplaceMissingMemberRecovery`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1697) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1697) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retained Update Ack Cannot Replace Missing Member Recovery。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout
@@ -1982,7 +1982,7 @@
 
 ### `TargetPrimaryB.C1RetryDueAndStopRaceDrainsCallbackBeforeResultDecision`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L4182) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4182) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retry Due And Stop Race Drains Callback Before Result Decision。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -1993,7 +1993,7 @@
 
 ### `TargetPrimaryB.C1RetryFreezesFreshNativeRoutesOnlyForNewAttempt`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L4032) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4032) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retry Freezes Fresh Native Routes Only For New Attempt。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2004,7 +2004,7 @@
 
 ### `TargetPrimaryB.C1RetrySchedulerRejectsDuplicateAndBindingChange`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L4001) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4001) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retry Scheduler Rejects Duplicate And Binding Change。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2015,7 +2015,7 @@
 
 ### `TargetPrimaryB.C1RetrySchedulerStopCancelsAndOldEpochCannotRun`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L4143) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4143) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retry Scheduler Stop Cancels And Old Epoch Cannot Run。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2026,7 +2026,7 @@
 
 ### `TargetPrimaryB.C1RevokedBindingCannotAcceptSuccessfulCompleteAsBusinessSuccess`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1864) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1864) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Revoked Binding Cannot Accept Successful Complete As Business Success。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2037,7 +2037,7 @@
 
 ### `TargetPrimaryB.C1SchedulingTheOriginalRetryDoesNotHoldAssignmentCommitLock`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L4086) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4086) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Scheduling The Original Retry Does Not Hold Assignment Commit Lock。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2048,7 +2048,7 @@
 
 ### `TargetPrimaryB.C1SharedWriteQualificationBlocksC0InDifferentDomainUntilRelease`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3485) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3485) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Shared Write Qualification Blocks C0 In Different Domain Until Release。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
@@ -2059,7 +2059,7 @@
 
 ### `TargetPrimaryB.C1SnapshotDoesNotHoldAssignmentLockAndRechecksBinding`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3898) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3898) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Snapshot Does Not Hold Assignment Lock And Rechecks Binding。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2070,7 +2070,7 @@
 
 ### `TargetPrimaryB.C1StopAndQueuedRadioCallbacksRemainOwnerSerialized`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L4310) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4310) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Stop And Queued Radio Callbacks Remain Owner Serialized。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
@@ -2081,7 +2081,7 @@
 
 ### `TargetPrimaryB.C1StopDuringActiveRoundCancelsRetryAfterConfirmedComplete`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L4278) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4278) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Stop During Active Round Cancels Retry After Confirmed Complete。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
@@ -2092,7 +2092,7 @@
 
 ### `TargetPrimaryB.C1StopReportsDrainFailureUntilActiveDeviceResultEnds`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L4243) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4243) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Stop Reports Drain Failure Until Active Device Result Ends。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
@@ -2103,7 +2103,7 @@
 
 ### `TargetPrimaryB.C1StopWithCheckInFlightDoesNotAuthorizeAnotherPhase`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2079) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2079) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Stop With Check In Flight Does Not Authorize Another Phase。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2114,7 +2114,7 @@
 
 ### `TargetPrimaryB.C1ThreePhaseSuccessRejectsStaleSession`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3426) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3426) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Three Phase Success Rejects Stale Session。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
@@ -2125,7 +2125,7 @@
 
 ### `TargetPrimaryB.C1UncertainPrewriteRetainsOriginalPrefixAndRestoresItAfterProof`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3780) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3780) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Uncertain Prewrite Retains Original Prefix And Restores It After Proof。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::ReconcileC0Parameter
@@ -2136,7 +2136,7 @@
 
 ### `TargetPrimaryB.C1UncertainRollbackRetainsOriginalKeyAfterComplete`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3596) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3596) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Uncertain Rollback Retains Original Key After Complete。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::ReconcileC0Parameter
@@ -2147,7 +2147,7 @@
 
 ### `TargetPrimaryB.C1UnknownDoesNotScheduleRetry`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L4355) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4355) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Unknown Does Not Schedule Retry。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep → AssignmentService::AcceptLateRadioEvidence
@@ -2158,7 +2158,7 @@
 
 ### `TargetPrimaryB.C1UpdateErrorAckAndNotifyHaveIndependentResponsibilities`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1532) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1532) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Update Error Ack And Notify Have Independent Responsibilities。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2169,7 +2169,7 @@
 
 ### `TargetPrimaryB.ConflictingNativeMemberRoutesRejectBeforeStoreAndSubmit`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1934) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1934) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Conflicting Native Member Routes Reject Before Store And Submit。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2180,7 +2180,7 @@
 
 ### `TargetPrimaryB.DeviceSuccessDoesNotRetireUncertainPrimaryParameter`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2597) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2597) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Device Success Does Not Retire Uncertain Primary Parameter。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::ReconcileC0Parameter
@@ -2191,7 +2191,7 @@
 
 ### `TargetPrimaryB.HostLifecycleCancelsQueuedRetryAndOldEpochCannotRun`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1013) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1013) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Cancels Queued Retry And Old Epoch Cannot Run。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2202,7 +2202,7 @@
 
 ### `TargetPrimaryB.HostLifecycleCloseIntentRejectsStartBeforeOwnerSeal`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L817) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L817) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Close Intent Rejects Start Before Owner Seal。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain ⇢ 后续输入/回执：AssignmentService::StartPrimarySwitch → ResourceRadioRuntime::AcceptDeviceResult
@@ -2213,7 +2213,7 @@
 
 ### `TargetPrimaryB.HostLifecycleConcurrentStopCannotDrainBeforeSeals`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L884) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L884) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Concurrent Stop Cannot Drain Before Seals。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2224,7 +2224,7 @@
 
 ### `TargetPrimaryB.HostLifecycleConcurrentStopHasOneCleaner`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L914) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L914) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Concurrent Stop Has One Cleaner。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2235,7 +2235,7 @@
 
 ### `TargetPrimaryB.HostLifecycleDoesNotStopUnrelatedSharedRilConsumer`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1078) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1078) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Does Not Stop Unrelated Shared Ril Consumer。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2246,7 +2246,7 @@
 
 ### `TargetPrimaryB.HostLifecycleHandoffUnknownKeepsDeviceResponsibility`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1267) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1267) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Handoff Unknown Keeps Device Responsibility。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2257,7 +2257,7 @@
 
 ### `TargetPrimaryB.HostLifecycleOldAndNewInstancesRemainIsolated`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1112) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1112) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Old And New Instances Remain Isolated。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2268,7 +2268,7 @@
 
 ### `TargetPrimaryB.HostLifecycleOldHandleRejectedAndAcceptedRequestCompletes`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L778) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L778) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Old Handle Rejected And Accepted Request Completes。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain ⇢ 后续输入/回执：AssignmentService::StartPrimarySwitch
@@ -2279,7 +2279,7 @@
 
 ### `TargetPrimaryB.HostLifecycleOwnerDispatchFailureIsNotDeviceDrain`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L948) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L948) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Owner Dispatch Failure Is Not Device Drain。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2290,7 +2290,7 @@
 
 ### `TargetPrimaryB.HostLifecyclePostedSealOutlivesCoordinator`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L855) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L855) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Posted Seal Outlives Coordinator。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2301,7 +2301,7 @@
 
 ### `TargetPrimaryB.HostLifecycleQuarantinedResultIsNotDrained`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1300) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1300) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Quarantined Result Is Not Drained。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2312,7 +2312,7 @@
 
 ### `TargetPrimaryB.HostLifecycleStopAndExternalResultRaceCompletesOnce`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1182) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1182) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Stop And External Result Race Completes Once。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep → AssignmentService::AcceptPrimarySwitchTimeout
@@ -2323,7 +2323,7 @@
 
 ### `TargetPrimaryB.HostLifecycleStopAndLateEvidencePreserveOriginalCompletion`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1225) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1225) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Stop And Late Evidence Preserve Original Completion。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep → AssignmentService::AcceptLateRadioEvidence
@@ -2334,7 +2334,7 @@
 
 ### `TargetPrimaryB.HostLifecycleStopDuringC1CheckPreservesMemberResponsibility`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1149) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1149) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Stop During C1 Check Preserves Member Responsibility。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2345,7 +2345,7 @@
 
 ### `TargetPrimaryB.HostLifecycleStopOnEmptyHostIsIdempotent`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L984) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L984) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Stop On Empty Host Is Idempotent。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2356,7 +2356,7 @@
 
 ### `TargetPrimaryB.HostLifecycleStopRequestedFromOwnerCallbackDoesNotJoinSelf`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1045) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1045) · [`PrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp#L17) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Stop Requested From Owner Callback Does Not Join Self。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　PrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2367,7 +2367,7 @@
 
 ### `TargetPrimaryB.PlatformHandoffDoesNotHoldAssignmentCommitLock`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2262) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2262) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Platform Handoff Does Not Hold Assignment Commit Lock。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2378,7 +2378,7 @@
 
 ### `TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1456) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1456) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Radio Protocols Use Native Members Instead Of Endpoint Count。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2389,7 +2389,7 @@
 
 ### `TargetPrimaryB.RejectsWrongAssociationAndDoesNotAdvanceNewRequest`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L4446) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4446) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Rejects Wrong Association And Does Not Advance New Request。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptRadioStep
@@ -2400,7 +2400,7 @@
 
 ### `TargetPrimaryB.RemovedBindingDeniesSendEvenWhenNativeRoutesStayCurrent`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2002) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2002) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Removed Binding Denies Send Even When Native Routes Stay Current。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2411,7 +2411,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierBEndsBeforeResultIsDelivered`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2683) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2683) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier B Ends Before Result Is Delivered。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2422,7 +2422,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierBTimeoutQuarantinesUntilRealRecovery`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2802) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2802) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier B Timeout Quarantines Until Real Recovery。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout
@@ -2433,7 +2433,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierC1AutomaticallyRetriesOnlyAfterEachPhaseEnded`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3126) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3126) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier C1 Automatically Retries Only After Each Phase Ended。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2444,7 +2444,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierC1UpdateNotifyCannotCompleteWithoutReuseEvidence`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3175) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3175) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier C1 Update Notify Cannot Complete Without Reuse Evidence。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2455,7 +2455,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierCheckingBlocksSendUntilInitialRecovery`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L736) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L736) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Checking Blocks Send Until Initial Recovery。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio
@@ -2466,7 +2466,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierConfirmedNotSentReturnsAvailable`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2507) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2507) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Confirmed Not Sent Returns Available。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2477,7 +2477,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierDoesNotScheduleRetryBeforeCompleteMembersEnd`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3214) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3214) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Does Not Schedule Retry Before Complete Members End。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2488,7 +2488,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierIsNotAcquiredForC0`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2482) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2482) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Is Not Acquired For C0。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2499,7 +2499,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierLateBResultRecoversOnlyWithCurrentStateProof`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2920) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2920) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Late B Result Recovers Only With Current State Proof。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout
@@ -2510,7 +2510,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierRejectsDuplicateMemberSubmission`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2776) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2776) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Rejects Duplicate Member Submission。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio
@@ -2521,7 +2521,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierRejectsWrongBindingWithoutReleasingLease`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2716) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2716) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Rejects Wrong Binding Without Releasing Lease。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2532,7 +2532,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierStopSeparatesOwnerAndDeviceDrain`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3272) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3272) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Stop Separates Owner And Device Drain。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2543,7 +2543,7 @@
 
 ### `TargetPrimaryB.ResourceC1ConcurrentMemberCallbacksStayOwnerSerialized`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3088) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3088) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource C1 Concurrent Member Callbacks Stay Owner Serialized。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2554,7 +2554,7 @@
 
 ### `TargetPrimaryB.ResourceCallbackAfterOwnerDestructionCannotAccessDanglingSink`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3244) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3244) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Callback After Owner Destruction Cannot Access Dangling Sink。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2565,7 +2565,7 @@
 
 ### `TargetPrimaryB.ResourceHandoffAcceptedRequiresExpectedSerial`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1331) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1331) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Handoff Accepted Requires Expected Serial。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio
@@ -2576,7 +2576,7 @@
 
 ### `TargetPrimaryB.ResourceRejectsOldSerialOnCurrentTransportToken`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2747) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2747) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Rejects Old Serial On Current Transport Token。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2587,7 +2587,7 @@
 
 ### `TargetPrimaryB.ResourceRequiresDispatcherBeforeProductSubmit`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3062) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3062) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Requires Dispatcher Before Product Submit。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2598,7 +2598,7 @@
 
 ### `TargetPrimaryB.ResourceRetainsOwnerDeliveryWhenDispatchIsStopped`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L3030) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3030) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Retains Owner Delivery When Dispatch Is Stopped。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2609,7 +2609,7 @@
 
 ### `TargetPrimaryB.ResourceStopSealsUnsubmittedMembersAndRetainsOriginalTransmission`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2436) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2436) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Stop Seals Unsubmitted Members And Retains Original Transmission。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2620,7 +2620,7 @@
 
 ### `TargetPrimaryB.ResourceSubmitConfirmedNotSentRejectsContradictoryCallback`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2348) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2348) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Submit Confirmed Not Sent Rejects Contradictory Callback。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2631,7 +2631,7 @@
 
 ### `TargetPrimaryB.ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2305) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2305) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Submit Duplicates Deduplicate And Conflicts Quarantine。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2642,7 +2642,7 @@
 
 ### `TargetPrimaryB.ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2377) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2377) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Submit Member Cannot Duplicate Or Release Another In Submit。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2653,7 +2653,7 @@
 
 ### `TargetPrimaryB.ResourceSubmitResponseBeforeReturnIsBufferedUntilHandoffClassified`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1387) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1387) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Submit Response Before Return Is Buffered Until Handoff Classified。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2664,7 +2664,7 @@
 
 ### `TargetPrimaryB.ResourceSubmitUnknownQuarantinesInsteadOfConfirmedCancel`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1357) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1357) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Submit Unknown Quarantines Instead Of Confirmed Cancel。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout
@@ -2675,7 +2675,7 @@
 
 ### `TargetPrimaryB.ResourceTimeoutDuringSubmitReleasesOnlyAfterConfirmedNotSent`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2833) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2833) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Timeout During Submit Releases Only After Confirmed Not Sent。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout → ResourceRadioRuntime::AcceptDeviceResult
@@ -2686,7 +2686,7 @@
 
 ### `TargetPrimaryB.ResourceTimeoutDuringSubmitRetainsAcceptedOrUnknownHandoff`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2880) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2880) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Timeout During Submit Retains Accepted Or Unknown Handoff。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout
@@ -2697,7 +2697,7 @@
 
 ### `TargetPrimaryB.RevocationAfterPermissionKeepsFirstMemberAndDeniesRemainingMembers`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2041) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2041) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Revocation After Permission Keeps First Member And Denies Remaining Members。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2708,7 +2708,7 @@
 
 ### `TargetPrimaryB.RouteRevocationStopsUnsentMemberAndKeepsOriginalRound`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L1961) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1961) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Route Revocation Stops Unsent Member And Keeps Original Round。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2719,7 +2719,7 @@
 
 ### `TargetPrimaryB.StopDuringTopologyQualificationDeniesFinalPermission`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2111) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2111) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Stop During Topology Qualification Denies Final Permission。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2730,7 +2730,7 @@
 
 ### `TargetPrimaryB.SuccessfulDeviceEndAfterBindingRemovalCannotReportBusinessSuccess`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2644) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2644) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Successful Device End After Binding Removal Cannot Report Business Success。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2741,7 +2741,7 @@
 
 ### `TargetPrimaryB.TimeoutSealsPermissionBeforeBlockingInPlatformEnd`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2182) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2182) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Timeout Seals Permission Before Blocking In Platform End。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::AcceptPrimarySwitchTimeout
@@ -2752,7 +2752,7 @@
 
 ### `TargetPrimaryB.UncertainPreferenceRetainsOriginalStoreReceiptWithoutRadioCommand`
 
-[测试源码](../cases/target/primary/b_async_primary_test.cpp#L2540) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2540) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Uncertain Preference Retains Original Store Receipt Without Radio Command。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：AssignmentService::ReconcileC0Parameter
@@ -2763,7 +2763,7 @@
 
 ### `TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult`
 
-[测试源码](../cases/target/primary/radio_receipt_test.cpp#L376) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/device/radio_receipt_test.cpp#L376) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Radio 回执及 Owner 交付 / Early Delivery Cannot Overwrite Original Submit Result。受控 Submit 回执和 Owner 队列
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2774,7 +2774,7 @@
 
 ### `TargetRadioReceipt.FinishedDeliveryDuringOwnerAuditInvalidatesTheOriginalObservation`
 
-[测试源码](../cases/target/primary/radio_receipt_test.cpp#L217) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/device/radio_receipt_test.cpp#L217) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Radio 回执及 Owner 交付 / Finished Delivery During Owner Audit Invalidates The Original Observation。受控 Submit 回执和 Owner 队列
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2785,7 +2785,7 @@
 
 ### `TargetRadioReceipt.FlushCannotRepostWhileOriginalPostIsStillInFlight`
 
-[测试源码](../cases/target/primary/radio_receipt_test.cpp#L313) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/device/radio_receipt_test.cpp#L313) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Radio 回执及 Owner 交付 / Flush Cannot Repost While Original Post Is Still In Flight。受控 Submit 回执和 Owner 队列
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2796,7 +2796,7 @@
 
 ### `TargetRadioReceipt.NewDeliveryDuringOwnerAuditPreventsDrainAndRepost`
 
-[测试源码](../cases/target/primary/radio_receipt_test.cpp#L153) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/device/radio_receipt_test.cpp#L153) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Radio 回执及 Owner 交付 / New Delivery During Owner Audit Prevents Drain And Repost。受控 Submit 回执和 Owner 队列
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2807,7 +2807,7 @@
 
 ### `TargetRadioReceipt.OwnerAuditLetsAnotherThreadReadTheOriginalResource`
 
-[测试源码](../cases/target/primary/radio_receipt_test.cpp#L104) · [`ResourceRadioRuntime::OwnerCallbacksDrained`](../../device/resource/resource_radio_runtime.cpp#L85) · component_integration · sim_test_target_host
+[测试源码](../cases/target/device/radio_receipt_test.cpp#L104) · [`ResourceRadioRuntime::OwnerCallbacksDrained`](../../device/resource/resource_radio_runtime.cpp#L85) · component_integration · sim_test_target_host
 
 - 业务与输入　Radio 回执及 Owner 交付 / Owner Audit Lets Another Thread Read The Original Resource。受控 Submit 回执和 Owner 队列
 - 生产路径　ResourceRadioRuntime::OwnerCallbacksDrained
@@ -2818,7 +2818,7 @@
 
 ### `TargetRadioReceipt.RefusedPostDoesNotRemoveAnotherRequestsReceipt`
 
-[测试源码](../cases/target/primary/radio_receipt_test.cpp#L260) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/device/radio_receipt_test.cpp#L260) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Radio 回执及 Owner 交付 / Refused Post Does Not Remove Another Requests Receipt。受控 Submit 回执和 Owner 队列
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2840,7 +2840,7 @@
 
 ### `TargetTopologyIntegration.BindingAbaAndAccountViewLifetimeProtectC0`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1491) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1142) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / Binding Aba And Account View Lifetime Protect C0。受控账户行/ICCID 观察和回执
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2851,7 +2851,7 @@
 
 ### `TargetTopologyIntegration.BindingChangeDuringAssignmentReadRejectsOldRequest`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1540) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1191) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / Binding Change During Assignment Read Rejects Old Request。受控账户行/ICCID 观察和回执
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2862,7 +2862,7 @@
 
 ### `TargetTopologyIntegration.C0RejectsUnboundInactiveChangedAndStaleIdentity`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1450) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1101) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / C0 Rejects Unbound Inactive Changed And Stale Identity。受控账户行/ICCID 观察和回执
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2873,7 +2873,7 @@
 
 ### `TargetTopologyIntegration.C0UsesRealRegistryBindingIndexAndTopologyService`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1412) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1063) · [`AssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L305) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / C0 Uses Real Registry Binding Index And Topology Service。受控账户行/ICCID 观察和回执
 - 生产路径　AssignmentService::StartPrimarySwitch
@@ -2884,7 +2884,7 @@
 
 ### `TargetTopologyIntegration.T1ConcurrentInvalidationRejectsBlockedProviderReturn`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L809) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L460) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Concurrent Invalidation Rejects Blocked Provider Return。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery
@@ -2895,7 +2895,7 @@
 
 ### `TargetTopologyIntegration.T1ConfirmedNotAppliedDoesNotCreateBinding`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L869) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L520) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Confirmed Not Applied Does Not Create Binding。首次 USIM 观察，Store 报告 ConfirmedNotApplied
 - 生产路径　TopologyService::DiscoverAccount → DiscoveryObservationLedger::BeginStore → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery（Store 原回执为 ConfirmedNotApplied）
@@ -2906,7 +2906,7 @@
 
 ### `TargetTopologyIntegration.T1DuplicateObservationDoesNotRepeatStore`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L754) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L405) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Duplicate Observation Does Not Repeat Store。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery
@@ -2917,7 +2917,7 @@
 
 ### `TargetTopologyIntegration.T1KnownAccountAlreadyBoundCannotShadowMove`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L726) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L377) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Known Account Already Bound Cannot Shadow Move。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery
@@ -2928,7 +2928,7 @@
 
 ### `TargetTopologyIntegration.T1KnownIccidReusesIdentityWithoutNewInsertSemantics`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L700) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L351) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Known Iccid Reuses Identity Without New Insert Semantics。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery
@@ -2939,7 +2939,7 @@
 
 ### `TargetTopologyIntegration.T1MatchFailureBeforeWriteDoesNotReserveProviderEffect`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L948) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L599) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Match Failure Before Write Does Not Reserve Provider Effect。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount
@@ -2950,7 +2950,7 @@
 
 ### `TargetTopologyIntegration.T1NewDiscoveryExecutesOneProviderWriteAndAcceptsTARoles`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L631) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L282) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 New Discovery Executes One Provider Write And Accepts TA Roles。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery
@@ -2961,7 +2961,7 @@
 
 ### `TargetTopologyIntegration.T1ObservationInvalidatedDuringWriteKeepsEffectWithoutBinding`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L780) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L431) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Observation Invalidated During Write Keeps Effect Without Binding。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery
@@ -2972,7 +2972,7 @@
 
 ### `TargetTopologyIntegration.T1OldEpochCannotEnterNewTopology`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1388) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1039) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Old Epoch Cannot Enter New Topology。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount
@@ -2983,7 +2983,7 @@
 
 ### `TargetTopologyIntegration.T1PendingDiscoveryPreventsReloadedRoleReplacement`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L893) · [`TopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L501) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L544) · [`TopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L501) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Pending Discovery Prevents Reloaded Role Replacement。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::PrepareAccountReload ⇢ 后续输入/回执：TopologyService::AcceptAccountReload
@@ -2994,7 +2994,7 @@
 
 ### `TargetTopologyIntegration.T1ProviderIdentityMismatchForKnownIccidIsRejected`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L923) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L574) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Provider Identity Mismatch For Known Iccid Is Rejected。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery
@@ -3005,7 +3005,7 @@
 
 ### `TargetTopologyIntegration.T1ProviderIoDoesNotHoldTLockAcrossAReadWrite`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L668) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L319) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Provider Io Does Not Hold T Lock Across A Read Write。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：AssignmentService::StartPrimarySwitch
@@ -3016,7 +3016,7 @@
 
 ### `TargetTopologyIntegration.T1ProviderReconnectRequiresFreshObservationNotCachedRetry`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1061) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L712) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Provider Reconnect Requires Fresh Observation Not Cached Retry。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：TopologyService::ReconcileDiscovery
@@ -3027,7 +3027,7 @@
 
 ### `TargetTopologyIntegration.T1SameSlotNewCardDoesNotInheritOldCompletedWrite`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1094) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L745) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Same Slot New Card Does Not Inherit Old Completed Write。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery
@@ -3038,7 +3038,7 @@
 
 ### `TargetTopologyIntegration.T1UnknownStoreEffectIsNotRetriedByDuplicateObservation`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L843) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L494) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Unknown Store Effect Is Not Retried By Duplicate Observation。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery
@@ -3049,7 +3049,7 @@
 
 ### `TargetTopologyIntegration.T2AcceptedRoleReservationSurvivesLaterUnrelatedRoleMutation`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L974) · [`AccountRoleProtocol::Prepare`](../../role_assignment/account_role_protocol.h#L28) · component_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L625) · [`AccountRoleProtocol::Prepare`](../../role_assignment/account_role_protocol.h#L28) · component_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Accepted Role Reservation Survives Later Unrelated Role Mutation。受控账户行/ICCID 观察和回执
 - 生产路径　AccountRoleProtocol::Prepare ⇢ 后续输入/回执：AccountRoleProtocol::NoteLocalRoleMutation
@@ -3060,7 +3060,7 @@
 
 ### `TargetTopologyIntegration.T2C1InFlightDoesNotBlockUnrelatedDiscoveryReservation`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1162) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L813) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 C1 In Flight Does Not Block Unrelated Discovery Reservation。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：AssignmentService::StartPrimarySwitch
@@ -3071,7 +3071,7 @@
 
 ### `TargetTopologyIntegration.T2FailedViewDoesNotClearOtherOrSameView`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1265) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L916) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Failed View Does Not Clear Other Or Same View。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：TopologyService::AcceptAccountReload
@@ -3082,7 +3082,7 @@
 
 ### `TargetTopologyIntegration.T2OlderReloadCannotOverwriteFieldUpdatedAfterAttempt`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1298) · [`TopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L501) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L949) · [`TopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L501) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Older Reload Cannot Overwrite Field Updated After Attempt。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::PrepareAccountReload ⇢ 后续输入/回执：TopologyService::AcceptAccountReload
@@ -3093,7 +3093,7 @@
 
 ### `TargetTopologyIntegration.T2OutOfOrderAttemptsUseLatestOnly`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1328) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L979) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Out Of Order Attempts Use Latest Only。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：TopologyService::AcceptAccountReload
@@ -3104,7 +3104,7 @@
 
 ### `TargetTopologyIntegration.T2RecoveryDoesNotReleaseRoleForMissingProviderRow`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1030) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L681) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Recovery Does Not Release Role For Missing Provider Row。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：TopologyService::ReconcileDiscovery
@@ -3115,7 +3115,7 @@
 
 ### `TargetTopologyIntegration.T2ReloadCurrentAndHistoricalAcceptIndependentAttempts`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1230) · [`TopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L501) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L881) · [`TopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L501) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Reload Current And Historical Accept Independent Attempts。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::PrepareAccountReload ⇢ 后续输入/回执：TopologyService::AcceptAccountReload
@@ -3126,7 +3126,7 @@
 
 ### `TargetTopologyIntegration.T2ReloadDoesNotRemovePostAttemptNewAccount`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1358) · [`TopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L501) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1009) · [`TopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L501) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Reload Does Not Remove Post Attempt New Account。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::PrepareAccountReload ⇢ 后续输入/回执：TopologyService::AcceptAccountReload
@@ -3137,7 +3137,7 @@
 
 ### `TargetTopologyIntegration.T2SameIccidDifferentSlotIsRejectedBeforeProviderWrite`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1128) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L779) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Same Iccid Different Slot Is Rejected Before Provider Write。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount
@@ -3148,7 +3148,7 @@
 
 ### `TargetTopologyIntegration.T2StaleAppliedCanReconcileWithoutRestoringOldBinding`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1000) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L651) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Stale Applied Can Reconcile Without Restoring Old Binding。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：TopologyService::ReconcileDiscovery
@@ -3159,7 +3159,7 @@
 
 ### `TargetTopologyIntegration.T2UnrelatedDiscoveryDoesNotSharePendingRoleReservation`
 
-[测试源码](../cases/target/primary/c0_topology_integration_test.cpp#L1191) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L842) · [`TopologyService::DiscoverAccount`](../../account/topology_service.cpp#L101) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Unrelated Discovery Does Not Share Pending Role Reservation。受控账户行/ICCID 观察和回执
 - 生产路径　TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery

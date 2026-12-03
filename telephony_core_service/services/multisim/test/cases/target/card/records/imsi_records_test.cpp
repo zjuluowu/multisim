@@ -4,7 +4,7 @@
  */
 #include <gtest/gtest.h>
 
-#include "../../shared/imsi_records_scenario.h"
+#include "../../../shared/imsi_records_scenario.h"
 #include "ef_module_fixture.h"
 
 namespace OHOS::Telephony::MultiSim::Test {

@@ -15,7 +15,7 @@
 #include <thread>
 #include <type_traits>
 #include <vector>
-#include "../../shared/primary_b_c1_iccid_scenario.h"
+#include "../../../shared/primary_b_c1_iccid_scenario.h"
 #include "account/topology_service.h"
 #include "device/resource/resource_radio_runtime.h"
 #include "infrastructure/assembly/primary_host_lifecycle.h"

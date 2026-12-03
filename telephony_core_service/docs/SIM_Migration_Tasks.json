@@ -77,8 +77,8 @@
           "case": "AF2Module.FactoryPublishesRealTopologyAndRunsC0",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 1039
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 250
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -194,8 +194,8 @@
           "case": "AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 5850
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 7009
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -340,7 +340,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/compatibility/real_sim_count_test.cpp",
-              "line": 21
+              "line": 37
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -383,8 +383,8 @@
           "case": "AF2Data.AuthorizationPrecedesMissingCardAndMissingBinding",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 4104
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 4618
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -547,7 +547,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/compatibility/real_sim_count_test.cpp",
-              "line": 21
+              "line": 37
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -797,8 +797,8 @@
           "case": "AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 1481
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 872
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -923,8 +923,8 @@
           "case": "AF2UnlockPin.WrongThenSuccessfulUsesOriginalApiContract",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 3307
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 3399
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -943,8 +943,8 @@
           "case": "AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 3334
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 3441
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -1512,8 +1512,8 @@
           "case": "AF2EfRecords.RefreshIccidLeavesSameCardGid1AndNeighbourInFlight",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 1543
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 960
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -1768,8 +1768,8 @@
           "case": "AF2EfRecords.RefreshIccidLeavesSameCardGid1AndNeighbourInFlight",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 1543
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 960
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -1895,8 +1895,8 @@
           "case": "AF2Imsi.ImsiRecordsValueContract",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/card/imsi_records_test.cpp",
-              "line": 64
+              "path": "services/multisim/test/cases/target/card/records/imsi_records_test.cpp",
+              "line": 83
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -2354,8 +2354,8 @@
           "case": "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 1976
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 1618
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -2568,8 +2568,8 @@
           "case": "AF2Reload.SparseAccountReloadKeepsPersistedIdentity",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 5603
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 6687
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -2588,8 +2588,8 @@
           "case": "AF2Reload.LiveAccountsAndRolesSurviveStaleReload",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 5673
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 6787
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -2619,8 +2619,8 @@
           "case": "AF2Reload.FreshAccountReloadKeepsViewsIndependent",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 5598
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 6667
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -2870,8 +2870,8 @@
           "case": "AF2Reload.SparseAccountsRebindToTheObservedApplications",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 5608
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 6707
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -2890,8 +2890,8 @@
           "case": "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 1976
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 1618
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3118,8 +3118,8 @@
           "case": "AF2AccountMetadata.LegacyFieldContract",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 4608
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 5347
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3363,8 +3363,8 @@
           "case": "AF2VoiceSms.DefaultVoiceProviderAndNotificationContract",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 4383
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 5002
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3522,8 +3522,8 @@
           "case": "AF2VoiceSms.DefaultSmsProviderAndNotificationContract",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 4388
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 5022
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3664,8 +3664,8 @@
           "case": "AF2Data.LiveDualSimSetDefaultDataThroughLegacyEntry",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 4011
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 4495
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3819,8 +3819,8 @@
           "case": "TargetPrimary.C0AssignmentServiceAlreadyPrimary",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp",
-              "line": 196
+              "path": "services/multisim/test/cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
+              "line": 211
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3954,8 +3954,8 @@
           "case": "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/b_async_primary_test.cpp",
-              "line": 1087
+              "path": "services/multisim/test/cases/target/role_assignment/primary/b_async_primary_test.cpp",
+              "line": 1417
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -4206,8 +4206,8 @@
           "case": "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 4666
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 5420
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -5330,8 +5330,8 @@
           "case": "AF2ImsPreference.LegacyProviderContract",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 4859
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 5688
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -6300,8 +6300,8 @@
           "case": "AF2Reload.IndependentViewsValidateCompleteMembershipAndExactRoleIdentity",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp",
-              "line": 5776
+              "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+              "line": 6905
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -6594,8 +6594,8 @@
           "case": "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
           "source": [
             {
-              "path": "services/multisim/test/cases/target/primary/radio_receipt_test.cpp",
-              "line": 286
+              "path": "services/multisim/test/cases/target/device/radio_receipt_test.cpp",
+              "line": 376
             }
           ],
           "status": "SOURCE_PRESENT",

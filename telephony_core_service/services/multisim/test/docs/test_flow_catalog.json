@@ -4,8 +4,8 @@
     {
       "test_id": "AF2AccountMetadata.FieldAndRowIsolationWhileOriginalWriteIsInFlight",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6996,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5476,
       "production_line": 419,
       "breakpoints": [
         {
@@ -29,8 +29,8 @@
     {
       "test_id": "AF2AccountMetadata.LegacyFieldContract",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6867,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5347,
       "production_line": 419,
       "breakpoints": [
         {
@@ -54,8 +54,8 @@
     {
       "test_id": "AF2AccountMetadata.LiveDualSimMetadataAndFourRoles",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6780,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5260,
       "production_line": 419,
       "breakpoints": [
         {
@@ -79,8 +79,8 @@
     {
       "test_id": "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6940,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5420,
       "production_line": 419,
       "breakpoints": [
         {
@@ -104,8 +104,8 @@
     {
       "test_id": "AF2AccountMetadata.ReplacementDoesNotReceiveTheOriginalSlotWrite",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7098,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5578,
       "production_line": 419,
       "breakpoints": [
         {
@@ -129,8 +129,8 @@
     {
       "test_id": "AF2AccountMetadata.UnknownRequiresExactOriginalEvidenceAfterStop",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7050,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5530,
       "production_line": 439,
       "breakpoints": [
         {
@@ -154,8 +154,8 @@
     {
       "test_id": "AF2CardComposition.MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 8670,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 7150,
       "production_line": 335,
       "breakpoints": [
         {
@@ -179,8 +179,8 @@
     {
       "test_id": "AF2CardComposition.OriginalPinCompletionDuringCloseInvalidatesFirstReceipt",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5241,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3721,
       "production_line": 335,
       "breakpoints": [
         {
@@ -204,8 +204,8 @@
     {
       "test_id": "AF2CardComposition.PinAndEfUseSharedResourceAndOriginalRequestNamespace",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5144,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3624,
       "production_line": 335,
       "breakpoints": [
         {
@@ -229,8 +229,8 @@
     {
       "test_id": "AF2CardComposition.RebuildRequiresPredecessorProofAndRejectsItsOldEfEvidence",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5298,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3778,
       "production_line": 792,
       "breakpoints": [
         {
@@ -254,8 +254,8 @@
     {
       "test_id": "AF2CardComposition.StopSeparatesPinDeviceAndIccidStoreEffects",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5196,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3676,
       "production_line": 335,
       "breakpoints": [
         {
@@ -279,8 +279,8 @@
     {
       "test_id": "AF2Data.AuthorizationPrecedesMissingCardAndMissingBinding",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6138,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4618,
       "production_line": 500,
       "breakpoints": [
         {
@@ -304,8 +304,8 @@
     {
       "test_id": "AF2Data.CompletedParameterFailurePreservesLegacyResultAndKnownDisposition",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6237,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4717,
       "production_line": 500,
       "breakpoints": [
         {
@@ -329,8 +329,8 @@
     {
       "test_id": "AF2Data.LiveDualSimSetDefaultDataThroughLegacyEntry",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6015,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4495,
       "production_line": 500,
       "breakpoints": [
         {
@@ -354,8 +354,8 @@
     {
       "test_id": "AF2Data.PrimaryAndDataRejectCompetingSharedWriteInBothOrders",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6182,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4662,
       "production_line": 500,
       "breakpoints": [
         {
@@ -379,8 +379,8 @@
     {
       "test_id": "AF2Data.RepeatedSelectionAndMoveBackEachPublish",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6104,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4584,
       "production_line": 500,
       "breakpoints": [
         {
@@ -404,8 +404,8 @@
     {
       "test_id": "AF2Data.ReplacementDuringOriginalWritePreventsProjectionToNewBinding",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6328,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4808,
       "production_line": 500,
       "breakpoints": [
         {
@@ -429,8 +429,8 @@
     {
       "test_id": "AF2Data.StopWaitsForParameterAndAccountNotification",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6372,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4852,
       "production_line": 500,
       "breakpoints": [
         {
@@ -454,8 +454,8 @@
     {
       "test_id": "AF2Data.UnknownRetainsSharedWriteUntilOriginalEvidenceAfterStop",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6271,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4751,
       "production_line": 500,
       "breakpoints": [
         {
@@ -479,8 +479,8 @@
     {
       "test_id": "AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2392,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 872,
       "production_line": 750,
       "breakpoints": [
         {
@@ -504,8 +504,8 @@
     {
       "test_id": "AF2Discovery.CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3175,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1655,
       "production_line": 750,
       "breakpoints": [
         {
@@ -529,8 +529,8 @@
     {
       "test_id": "AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3213,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1693,
       "production_line": 750,
       "breakpoints": [
         {
@@ -554,8 +554,8 @@
     {
       "test_id": "AF2Discovery.LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3548,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2028,
       "production_line": 750,
       "breakpoints": [
         {
@@ -579,8 +579,8 @@
     {
       "test_id": "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3138,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1618,
       "production_line": 750,
       "breakpoints": [
         {
@@ -614,8 +614,8 @@
     {
       "test_id": "AF2Discovery.LostRoleReceiptIsReReadWithoutReplayingPublishOrWrite",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3470,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1950,
       "production_line": 101,
       "breakpoints": [
         {
@@ -639,8 +639,8 @@
     {
       "test_id": "AF2Discovery.ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3505,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1985,
       "production_line": 101,
       "breakpoints": [
         {
@@ -664,8 +664,8 @@
     {
       "test_id": "AF2Discovery.SameSlotOriginalsRecoverIndependentlyInBothResultOrders",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3307,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1787,
       "production_line": 750,
       "breakpoints": [
         {
@@ -689,8 +689,8 @@
     {
       "test_id": "AF2Discovery.StopBeforeSendGrantSealsNewWork",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3402,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1882,
       "production_line": 750,
       "breakpoints": [
         {
@@ -714,8 +714,8 @@
     {
       "test_id": "AF2Discovery.StopWhileWriteExecutesWaitsForRealReturnAndAllowsOriginalDisposition",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3430,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1910,
       "production_line": 750,
       "breakpoints": [
         {
@@ -739,8 +739,8 @@
     {
       "test_id": "AF2Discovery.UnreturnedMatchKeepsOriginalAndNeverAuthorizesWrite",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3368,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1848,
       "production_line": 750,
       "breakpoints": [
         {
@@ -764,8 +764,8 @@
     {
       "test_id": "AF2Discovery.WrongProofAndPartialEvidenceKeepOriginalUntilAllColumnsAreProven",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3256,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1736,
       "production_line": 750,
       "breakpoints": [
         {
@@ -789,8 +789,8 @@
     {
       "test_id": "AF2EfRecords.OriginalRouteRevisionGatesReadBinaryAndGid1FailureClearsItsField",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2562,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1042,
       "production_line": 743,
       "breakpoints": [
         {
@@ -814,8 +814,8 @@
     {
       "test_id": "AF2EfRecords.RefreshIccidLeavesSameCardGid1AndNeighbourInFlight",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2480,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 960,
       "production_line": 743,
       "breakpoints": [
         {
@@ -839,8 +839,8 @@
     {
       "test_id": "AF2Iccid.ConflictingIdentityInOneApplicationCannotReplaceRecordsOrBinding",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2948,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1428,
       "production_line": 743,
       "breakpoints": [
         {
@@ -864,8 +864,8 @@
     {
       "test_id": "AF2Iccid.ContradictoryEarlyReplyKeepsOriginalDeviceResponsibility",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2987,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1467,
       "production_line": 743,
       "breakpoints": [
         {
@@ -889,8 +889,8 @@
     {
       "test_id": "AF2Iccid.FailedAndMalformedRepliesCannotCreateBinding",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2702,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1182,
       "production_line": 743,
       "breakpoints": [
         {
@@ -914,8 +914,8 @@
     {
       "test_id": "AF2Iccid.FreshReadCanDiscoverAfterPriorMatchReleasesSameIdentity",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2864,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1344,
       "production_line": 743,
       "breakpoints": [
         {
@@ -939,8 +939,8 @@
     {
       "test_id": "AF2Iccid.InlineRepliesRetainEachOriginalIoStep",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2668,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1148,
       "production_line": 743,
       "breakpoints": [
         {
@@ -964,8 +964,8 @@
     {
       "test_id": "AF2Iccid.LateProofAfterUnknownReadClosesResourceWithoutPublishing",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3066,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1546,
       "production_line": 743,
       "breakpoints": [
         {
@@ -989,8 +989,8 @@
     {
       "test_id": "AF2Iccid.PaddedEfRetainsIdentityAlreadyReadFromCardState",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2911,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1391,
       "production_line": 750,
       "breakpoints": [
         {
@@ -1014,8 +1014,8 @@
     {
       "test_id": "AF2Iccid.PreIdentityApplicationReadsRawEfAndDiscoversOneAccount",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2609,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1089,
       "production_line": 743,
       "breakpoints": [
         {
@@ -1059,8 +1059,8 @@
     {
       "test_id": "AF2Iccid.RefreshAfterGetResponseHandoffPreventsOldReadBinary",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2792,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1272,
       "production_line": 743,
       "breakpoints": [
         {
@@ -1084,8 +1084,8 @@
     {
       "test_id": "AF2Iccid.RefreshRejectsOldReadAndLeavesNeighbourRunning",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2746,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1226,
       "production_line": 743,
       "breakpoints": [
         {
@@ -1129,8 +1129,8 @@
     {
       "test_id": "AF2Iccid.RefreshRevokesOriginalProviderMatchBeforeItsWrite",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2823,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1303,
       "production_line": 743,
       "breakpoints": [
         {
@@ -1154,8 +1154,8 @@
     {
       "test_id": "AF2Iccid.ReplacedApplicationCannotPublishOldIdentity",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3024,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1504,
       "production_line": 743,
       "breakpoints": [
         {
@@ -1179,8 +1179,8 @@
     {
       "test_id": "AF2Iccid.StopRetainsOriginalGetResponseAndRejectsContinuation",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3108,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 1588,
       "production_line": 743,
       "breakpoints": [
         {
@@ -1204,8 +1204,8 @@
     {
       "test_id": "AF2ImsPreference.ConfirmedWriteAfterReplacementKeepsRawReturnWithoutAdvancingVersions",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7472,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5952,
       "production_line": 401,
       "breakpoints": [
         {
@@ -1229,8 +1229,8 @@
     {
       "test_id": "AF2ImsPreference.FieldIsolationAndStopDuringOriginalWrite",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7308,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5788,
       "production_line": 401,
       "breakpoints": [
         {
@@ -1254,8 +1254,8 @@
     {
       "test_id": "AF2ImsPreference.LegacyProviderContract",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7208,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5688,
       "production_line": 401,
       "breakpoints": [
         {
@@ -1279,8 +1279,8 @@
     {
       "test_id": "AF2ImsPreference.LiveDualSimSavesAndQueriesProviderPreference",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7139,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5619,
       "production_line": 401,
       "breakpoints": [
         {
@@ -1304,8 +1304,8 @@
     {
       "test_id": "AF2ImsPreference.MissingBindingDoesNotAddressEmptyIccid",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7271,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5751,
       "production_line": 401,
       "breakpoints": [
         {
@@ -1329,8 +1329,8 @@
     {
       "test_id": "AF2ImsPreference.ReplacementDuringQueryKeepsOriginalIccidAndOpenCall",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7364,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5844,
       "production_line": 401,
       "breakpoints": [
         {
@@ -1354,8 +1354,8 @@
     {
       "test_id": "AF2ImsPreference.UnknownKeepsTheExactOriginalWriteUntilEvidenceAfterStop",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7422,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5902,
       "production_line": 401,
       "breakpoints": [
         {
@@ -1379,7 +1379,7 @@
     {
       "test_id": "AF2Imsi.ImsiRecordsValueContract",
       "macro": "TEST_F",
-      "test_source": "cases/target/card/imsi_records_test.cpp",
+      "test_source": "cases/target/card/records/imsi_records_test.cpp",
       "test_line": 83,
       "production_line": 743,
       "breakpoints": [
@@ -1424,7 +1424,7 @@
     {
       "test_id": "AF2Imsi.RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource",
       "macro": "TEST_F",
-      "test_source": "cases/target/card/imsi_records_test.cpp",
+      "test_source": "cases/target/card/records/imsi_records_test.cpp",
       "test_line": 160,
       "production_line": 743,
       "breakpoints": [
@@ -1449,7 +1449,7 @@
     {
       "test_id": "AF2Imsi.RejectsMalformedLengthsDigitsTypeParityAndPadding",
       "macro": "TEST_F",
-      "test_source": "cases/target/card/imsi_records_test.cpp",
+      "test_source": "cases/target/card/records/imsi_records_test.cpp",
       "test_line": 112,
       "production_line": 743,
       "breakpoints": [
@@ -1474,7 +1474,7 @@
     {
       "test_id": "AF2Imsi.ReplacementAndStopKeepTransportEvidenceOnOriginalSession",
       "macro": "TEST_F",
-      "test_source": "cases/target/card/imsi_records_test.cpp",
+      "test_source": "cases/target/card/records/imsi_records_test.cpp",
       "test_line": 220,
       "production_line": 743,
       "breakpoints": [
@@ -1499,8 +1499,8 @@
     {
       "test_id": "AF2Module.AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1812,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 292,
       "production_line": 553,
       "breakpoints": [
         {
@@ -1524,8 +1524,8 @@
     {
       "test_id": "AF2Module.ConcurrentStopDuringCompletionSealsOldEntryAndKeepsOriginalFrame",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2097,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 577,
       "production_line": 553,
       "breakpoints": [
         {
@@ -1549,8 +1549,8 @@
     {
       "test_id": "AF2Module.DeviceBranchesAreRejectedBeforeAnyWriteOrCommand",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2063,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 543,
       "production_line": 553,
       "breakpoints": [
         {
@@ -1574,8 +1574,8 @@
     {
       "test_id": "AF2Module.FactoryPublishesRealTopologyAndRunsC0",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1770,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 250,
       "production_line": 792,
       "breakpoints": [
         {
@@ -1599,8 +1599,8 @@
     {
       "test_id": "AF2Module.MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2018,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 498,
       "production_line": 792,
       "breakpoints": [
         {
@@ -1624,8 +1624,8 @@
     {
       "test_id": "AF2Module.SharedResourceAllowsOnlyOneCompetingOwner",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2191,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 671,
       "production_line": 54,
       "breakpoints": [
         {
@@ -1649,8 +1649,8 @@
     {
       "test_id": "AF2Module.StopClaimsOwnerSealOnceWhenAcceptedPostThrows",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1984,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 464,
       "production_line": 620,
       "breakpoints": [
         {
@@ -1674,8 +1674,8 @@
     {
       "test_id": "AF2Module.StopRetainsAcknowledgedSchedulerSealWhenRadioAuditFails",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1885,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 365,
       "production_line": 620,
       "breakpoints": [
         {
@@ -1699,8 +1699,8 @@
     {
       "test_id": "AF2Module.StopRetriesAReportedSchedulerSealFailureBeforePostingOwnerClose",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1848,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 328,
       "production_line": 620,
       "breakpoints": [
         {
@@ -1724,8 +1724,8 @@
     {
       "test_id": "AF2Module.StopRetriesFailedCancellationFromDeferredOwnerSeal",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1947,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 427,
       "production_line": 620,
       "breakpoints": [
         {
@@ -1749,8 +1749,8 @@
     {
       "test_id": "AF2Module.StopRetriesUnpostedOwnerSealAfterDispatchException",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1916,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 396,
       "production_line": 620,
       "breakpoints": [
         {
@@ -1774,8 +1774,8 @@
     {
       "test_id": "AF2Module.UnknownParameterEffectRetainsOriginalResponsibility",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2149,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 629,
       "production_line": 553,
       "breakpoints": [
         {
@@ -1799,8 +1799,8 @@
     {
       "test_id": "AF2Primary.CompletedLegacyParameterErrorsReturnSuccessAndRetainOnlyIndeterminateEffects",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5874,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4354,
       "production_line": 481,
       "breakpoints": [
         {
@@ -1824,8 +1824,8 @@
     {
       "test_id": "AF2Primary.DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4567,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3047,
       "production_line": 481,
       "breakpoints": [
         {
@@ -1869,8 +1869,8 @@
     {
       "test_id": "AF2Primary.EntryPreservesPermissionSlotAndMissingBindingOrder",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5690,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4170,
       "production_line": 481,
       "breakpoints": [
         {
@@ -1894,8 +1894,8 @@
     {
       "test_id": "AF2Primary.FormalC1BackgroundSuccessNotifiesOnceAfterOriginalCallerFails",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4410,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2890,
       "production_line": 481,
       "breakpoints": [
         {
@@ -1919,8 +1919,8 @@
     {
       "test_id": "AF2Primary.FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4234,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2714,
       "production_line": 553,
       "breakpoints": [
         {
@@ -1944,8 +1944,8 @@
     {
       "test_id": "AF2Primary.FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4180,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2660,
       "production_line": 553,
       "breakpoints": [
         {
@@ -1969,8 +1969,8 @@
     {
       "test_id": "AF2Primary.FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOriginalReceipt",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4008,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2488,
       "production_line": 553,
       "breakpoints": [
         {
@@ -1994,8 +1994,8 @@
     {
       "test_id": "AF2Primary.FormalC1ProtocolDeadlineCannotConsumeTheOriginalStoreRestore",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4499,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2979,
       "production_line": 481,
       "breakpoints": [
         {
@@ -2019,8 +2019,8 @@
     {
       "test_id": "AF2Primary.FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4118,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2598,
       "production_line": 553,
       "breakpoints": [
         {
@@ -2044,8 +2044,8 @@
     {
       "test_id": "AF2Primary.FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4464,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2944,
       "production_line": 481,
       "breakpoints": [
         {
@@ -2069,8 +2069,8 @@
     {
       "test_id": "AF2Primary.FormalC1RetainsSharedCardResourceAcrossOwnerStageGaps",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3836,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2316,
       "production_line": 481,
       "breakpoints": [
         {
@@ -2094,8 +2094,8 @@
     {
       "test_id": "AF2Primary.FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRoundEvidence",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3896,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2376,
       "production_line": 553,
       "breakpoints": [
         {
@@ -2119,8 +2119,8 @@
     {
       "test_id": "AF2Primary.FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3957,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2437,
       "production_line": 553,
       "breakpoints": [
         {
@@ -2144,8 +2144,8 @@
     {
       "test_id": "AF2Primary.FormalC1SynchronousFirstCheckTimeoutRetainsFrozenUnsentMembers",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4069,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2549,
       "production_line": 553,
       "breakpoints": [
         {
@@ -2169,8 +2169,8 @@
     {
       "test_id": "AF2Primary.FormalC1WaitFallbackKeepsOriginalCheckGroupUntilRecoveryAfterStop",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4357,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2837,
       "production_line": 481,
       "breakpoints": [
         {
@@ -2194,8 +2194,8 @@
     {
       "test_id": "AF2Primary.FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4667,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3147,
       "production_line": 481,
       "breakpoints": [
         {
@@ -2219,8 +2219,8 @@
     {
       "test_id": "AF2Primary.FormalDedicatedSwitchRetainsStoreReceiptDiscoveredAfterStartReturns",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4616,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3096,
       "production_line": 553,
       "breakpoints": [
         {
@@ -2244,8 +2244,8 @@
     {
       "test_id": "AF2Primary.FormalDedicatedTimeoutClosesOnlyAfterOriginalDeviceRecovery",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4699,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3179,
       "production_line": 481,
       "breakpoints": [
         {
@@ -2269,8 +2269,8 @@
     {
       "test_id": "AF2Primary.FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4296,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2776,
       "production_line": 481,
       "breakpoints": [
         {
@@ -2294,8 +2294,8 @@
     {
       "test_id": "AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 3772,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2252,
       "production_line": 481,
       "breakpoints": [
         {
@@ -2339,8 +2339,8 @@
     {
       "test_id": "AF2Primary.IndependentRepeatedSelectionPreservesLegacyMainAnnouncementDeduplication",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5978,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4458,
       "production_line": 481,
       "breakpoints": [
         {
@@ -2364,8 +2364,8 @@
     {
       "test_id": "AF2Primary.InterruptedIccidWriteRetainsPrefixAndOnlyAcceptsOriginalEvidenceAfterStop",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5772,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4252,
       "production_line": 481,
       "breakpoints": [
         {
@@ -2389,8 +2389,8 @@
     {
       "test_id": "AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5646,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4126,
       "production_line": 481,
       "breakpoints": [
         {
@@ -2434,8 +2434,8 @@
     {
       "test_id": "AF2Primary.OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4740,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3220,
       "production_line": 553,
       "breakpoints": [
         {
@@ -2459,8 +2459,8 @@
     {
       "test_id": "AF2Primary.OriginalStoreReceiptCanBeReconciledDuringCloseObservation",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5832,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4312,
       "production_line": 481,
       "breakpoints": [
         {
@@ -2484,8 +2484,8 @@
     {
       "test_id": "AF2Primary.ReplacementDuringPrimarySlotWriteRevokesRemainingKeys",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5730,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4210,
       "production_line": 481,
       "breakpoints": [
         {
@@ -2509,8 +2509,8 @@
     {
       "test_id": "AF2Primary.StopInFlightAndDuringOriginalNotificationRetainsCallUntilReturn",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5933,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4413,
       "production_line": 481,
       "breakpoints": [
         {
@@ -2534,8 +2534,8 @@
     {
       "test_id": "AF2Reload.AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 8479,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6959,
       "production_line": 119,
       "breakpoints": [
         {
@@ -2559,8 +2559,8 @@
     {
       "test_id": "AF2Reload.FreshAccountReloadKeepsViewsIndependent",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 8187,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6667,
       "production_line": 119,
       "breakpoints": [
         {
@@ -2584,8 +2584,8 @@
     {
       "test_id": "AF2Reload.IndependentViewsValidateCompleteMembershipAndExactRoleIdentity",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 8425,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6905,
       "production_line": 119,
       "breakpoints": [
         {
@@ -2609,8 +2609,8 @@
     {
       "test_id": "AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 8529,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 7009,
       "production_line": 119,
       "breakpoints": [
         {
@@ -2634,8 +2634,8 @@
     {
       "test_id": "AF2Reload.LiveAccountsAndRolesSurviveStaleReload",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 8307,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6787,
       "production_line": 119,
       "breakpoints": [
         {
@@ -2659,8 +2659,8 @@
     {
       "test_id": "AF2Reload.ReadWhileMetadataWriteIsUnresolved",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 8617,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 7097,
       "production_line": 119,
       "breakpoints": [
         {
@@ -2684,8 +2684,8 @@
     {
       "test_id": "AF2Reload.RoleReceiptCanBeReadAgainWithoutReapplying",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 8582,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 7062,
       "production_line": 113,
       "breakpoints": [
         {
@@ -2709,8 +2709,8 @@
     {
       "test_id": "AF2Reload.SparseAccountReloadKeepsPersistedIdentity",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 8207,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6687,
       "production_line": 119,
       "breakpoints": [
         {
@@ -2734,8 +2734,8 @@
     {
       "test_id": "AF2Reload.SparseAccountsRebindToTheObservedApplications",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 8227,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6707,
       "production_line": 119,
       "breakpoints": [
         {
@@ -2759,8 +2759,8 @@
     {
       "test_id": "AF2SharedIccid.IccidFullDecimalContract",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 2447,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 927,
       "production_line": 743,
       "breakpoints": [
         {
@@ -2784,8 +2784,8 @@
     {
       "test_id": "AF2ShowNumber.BackwriteRejectsStaleNumberRevisionOnSameBinding",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 8067,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6547,
       "production_line": 165,
       "breakpoints": [
         {
@@ -2809,8 +2809,8 @@
     {
       "test_id": "AF2ShowNumber.CardFailureAndReplacementDoNotPersist",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7885,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6365,
       "production_line": 159,
       "breakpoints": [
         {
@@ -2834,8 +2834,8 @@
     {
       "test_id": "AF2ShowNumber.EarlyReplyAndStoreFailurePreserveSeparateEffects",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7797,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6277,
       "production_line": 159,
       "breakpoints": [
         {
@@ -2859,8 +2859,8 @@
     {
       "test_id": "AF2ShowNumber.LiveCardNumberWriteUpdatesAccountAndCompletes",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7676,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6156,
       "production_line": 159,
       "breakpoints": [
         {
@@ -2884,8 +2884,8 @@
     {
       "test_id": "AF2ShowNumber.ProviderAccountFallbackAfterOriginalCardFailure",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 8014,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6494,
       "production_line": 159,
       "breakpoints": [
         {
@@ -2909,8 +2909,8 @@
     {
       "test_id": "AF2ShowNumber.QueryUsesRealSourcesAndBackwritePinsOriginalAccount",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7744,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6224,
       "production_line": 165,
       "breakpoints": [
         {
@@ -2934,8 +2934,8 @@
     {
       "test_id": "AF2ShowNumber.QueueAdmissionAndExecutionPointUseLegacyOrder",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7972,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6452,
       "production_line": 159,
       "breakpoints": [
         {
@@ -2959,8 +2959,8 @@
     {
       "test_id": "AF2ShowNumber.ReplacementBeforeCardSendPermissionDoesNotIssueOriginalCommand",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7623,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6103,
       "production_line": 159,
       "breakpoints": [
         {
@@ -2984,8 +2984,8 @@
     {
       "test_id": "AF2ShowNumber.TimeoutQuarantinesOriginalResourcesUntilCorrelatedProofAfterStop",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7838,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6318,
       "production_line": 159,
       "breakpoints": [
         {
@@ -3009,8 +3009,8 @@
     {
       "test_id": "AF2ShowNumber.UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 7924,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 6404,
       "production_line": 159,
       "breakpoints": [
         {
@@ -3034,8 +3034,8 @@
     {
       "test_id": "AF2UnlockPin.PermissionsAndQueueRejectionPrecedeTransport",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5610,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4090,
       "production_line": 335,
       "breakpoints": [
         {
@@ -3059,8 +3059,8 @@
     {
       "test_id": "AF2UnlockPin.PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5367,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3847,
       "production_line": 335,
       "breakpoints": [
         {
@@ -3084,8 +3084,8 @@
     {
       "test_id": "AF2UnlockPin.ReplacedApplicationKeepsItsOwnLockedState",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5499,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3979,
       "production_line": 335,
       "breakpoints": [
         {
@@ -3109,8 +3109,8 @@
     {
       "test_id": "AF2UnlockPin.TransportFailureAndWaitExpirationUseDistinctOriginalErrors",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5454,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3934,
       "production_line": 335,
       "breakpoints": [
         {
@@ -3134,8 +3134,8 @@
     {
       "test_id": "AF2UnlockPin.WrongPasswordPreservesSuccessfulApiAndRemainingAttemptsAcrossTwoCards",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5413,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3893,
       "production_line": 335,
       "breakpoints": [
         {
@@ -3159,8 +3159,8 @@
     {
       "test_id": "AF2UnlockPin.WrongThenSuccessfulUsesOriginalApiContract",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4919,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3399,
       "production_line": 335,
       "breakpoints": [
         {
@@ -3184,8 +3184,8 @@
     {
       "test_id": "AF2UnlockPuk.CharacterizesUnobservedRemovedAndUnavailableDevice",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5090,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3570,
       "production_line": 341,
       "breakpoints": [
         {
@@ -3209,8 +3209,8 @@
     {
       "test_id": "AF2UnlockPuk.ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5023,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3503,
       "production_line": 341,
       "breakpoints": [
         {
@@ -3234,8 +3234,8 @@
     {
       "test_id": "AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 4961,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 3441,
       "production_line": 341,
       "breakpoints": [
         {
@@ -3259,8 +3259,8 @@
     {
       "test_id": "AF2VoiceSms.CurrentRoleVersionRejectsPreMutationReload",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6749,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5229,
       "production_line": 113,
       "breakpoints": [
         {
@@ -3284,8 +3284,8 @@
     {
       "test_id": "AF2VoiceSms.DefaultSmsProviderAndNotificationContract",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6542,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5022,
       "production_line": 514,
       "breakpoints": [
         {
@@ -3309,8 +3309,8 @@
     {
       "test_id": "AF2VoiceSms.DefaultVoiceProviderAndNotificationContract",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6522,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5002,
       "production_line": 509,
       "breakpoints": [
         {
@@ -3334,8 +3334,8 @@
     {
       "test_id": "AF2VoiceSms.InFlightVoiceOrdersOnlyIntersectingWriters",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6562,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5042,
       "production_line": 509,
       "breakpoints": [
         {
@@ -3359,8 +3359,8 @@
     {
       "test_id": "AF2VoiceSms.KnownPartialAndStaleAppliedNeverCommitCurrentRoles",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6671,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5151,
       "production_line": 514,
       "breakpoints": [
         {
@@ -3384,8 +3384,8 @@
     {
       "test_id": "AF2VoiceSms.LiveDualSimSelectsFourRolesThroughLegacyEntries",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6419,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4899,
       "production_line": 509,
       "breakpoints": [
         {
@@ -3409,8 +3409,8 @@
     {
       "test_id": "AF2VoiceSms.PermissionsAndBindingRejectBeforeProvider",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6711,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5191,
       "production_line": 509,
       "breakpoints": [
         {
@@ -3434,8 +3434,8 @@
     {
       "test_id": "AF2VoiceSms.StaleUnknownVoiceEffectRetainsOnlyItsOriginalWriteSet",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 6616,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 5096,
       "production_line": 509,
       "breakpoints": [
         {
@@ -3459,7 +3459,7 @@
     {
       "test_id": "MigrationP21T01.PhysicalCardStateProjection",
       "macro": "TEST",
-      "test_source": "cases/target/migration/p2_1_t01_test.cpp",
+      "test_source": "cases/target/card/runtime/physical_card_state_test.cpp",
       "test_line": 39,
       "production_line": 85,
       "breakpoints": [
@@ -3484,7 +3484,7 @@
     {
       "test_id": "MigrationP21T01.SameRawReplacementInitializesNewSession",
       "macro": "TEST",
-      "test_source": "cases/target/migration/p2_1_t01_test.cpp",
+      "test_source": "cases/target/card/runtime/physical_card_state_test.cpp",
       "test_line": 126,
       "production_line": 85,
       "breakpoints": [
@@ -3509,8 +3509,8 @@
     {
       "test_id": "MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 5533,
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 4013,
       "production_line": 14,
       "breakpoints": [
         {
@@ -3534,8 +3534,8 @@
     {
       "test_id": "MigrationP21T02.PreservesCharacterizedBehavior",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 473,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 124,
       "production_line": 37,
       "breakpoints": [
         {
@@ -3559,8 +3559,8 @@
     {
       "test_id": "MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 550,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 201,
       "production_line": 37,
       "breakpoints": [
         {
@@ -3584,7 +3584,7 @@
     {
       "test_id": "TargetAdapterIntegration.C0DoesNotCompleteUnconfirmedWrites",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_store_adapter_integration_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp",
       "test_line": 202,
       "production_line": 305,
       "breakpoints": [
@@ -3609,7 +3609,7 @@
     {
       "test_id": "TargetAdapterIntegration.C0PreservesLegacySuccessForCompletedParameterFailures",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_store_adapter_integration_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp",
       "test_line": 163,
       "production_line": 305,
       "breakpoints": [
@@ -3634,7 +3634,7 @@
     {
       "test_id": "TargetAdapterIntegration.C0UsesRealAssignmentStoreAdapter",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_store_adapter_integration_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp",
       "test_line": 128,
       "production_line": 305,
       "breakpoints": [
@@ -3659,7 +3659,7 @@
     {
       "test_id": "TargetAdapterIntegration.RestoreKeepsLegacyValidSlotAndConditionalIccidRules",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_store_adapter_integration_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp",
       "test_line": 242,
       "production_line": 170,
       "breakpoints": [
@@ -3684,7 +3684,7 @@
     {
       "test_id": "TargetArchitecture.C0PrimaryPlanUsesNoDeviceSwitch",
       "macro": "TEST",
-      "test_source": "cases/target/architecture/primary_plan_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/primary_plan_test.cpp",
       "test_line": 23,
       "production_line": 21,
       "breakpoints": [
@@ -3709,7 +3709,7 @@
     {
       "test_id": "TargetPrimary.C0AssignmentServiceAlreadyPrimary",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_assignment_service_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 211,
       "production_line": 305,
       "breakpoints": [
@@ -3734,7 +3734,7 @@
     {
       "test_id": "TargetPrimary.C0DifferentDomainsRejectNestedSharedRoleWrite",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_assignment_service_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 437,
       "production_line": 305,
       "breakpoints": [
@@ -3759,7 +3759,7 @@
     {
       "test_id": "TargetPrimary.C0KeepsUnfinishedWritesUncommittedAndQualified",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_assignment_service_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 495,
       "production_line": 305,
       "breakpoints": [
@@ -3784,7 +3784,7 @@
     {
       "test_id": "TargetPrimary.C0OperationAdmissionRejectsOldEpochStepAndDuplicateCompletion",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_assignment_service_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 542,
       "production_line": 133,
       "breakpoints": [
@@ -3809,7 +3809,7 @@
     {
       "test_id": "TargetPrimary.C0OperationConsumesNotSentAndKeepsLateEvidenceSeparate",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_assignment_service_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 617,
       "production_line": 133,
       "breakpoints": [
@@ -3834,7 +3834,7 @@
     {
       "test_id": "TargetPrimary.C0PreservesPartialEffectsWhenStoreWriteFails",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_assignment_service_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 343,
       "production_line": 305,
       "breakpoints": [
@@ -3859,7 +3859,7 @@
     {
       "test_id": "TargetPrimary.C0RejectsConflictingRequestAndCanRestartAfterFailure",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_assignment_service_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 393,
       "production_line": 305,
       "breakpoints": [
@@ -3884,7 +3884,7 @@
     {
       "test_id": "TargetPrimary.C0RejectsMissingInactiveOrChangedTopologyFacts",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_assignment_service_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 263,
       "production_line": 305,
       "breakpoints": [
@@ -3909,7 +3909,7 @@
     {
       "test_id": "TargetPrimary.C0RejectsUnknownStaleOrDifferentRadioObservation",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_assignment_service_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 312,
       "production_line": 305,
       "breakpoints": [
@@ -3934,7 +3934,7 @@
     {
       "test_id": "TargetPrimary.RadioStepRegistrationDoesNotRequireACardApplication",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_assignment_service_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 584,
       "production_line": 133,
       "breakpoints": [
@@ -3959,7 +3959,7 @@
     {
       "test_id": "TargetPrimary.SharedWriteSetRejectsDifferentDomainButDisjointRoleAdvances",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_assignment_service_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
       "test_line": 661,
       "production_line": 39,
       "breakpoints": [
@@ -3984,7 +3984,7 @@
     {
       "test_id": "TargetPrimaryB.BErrorKeepsPreviousRolesAndCompletesOriginalFailure",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3301,
       "production_line": 305,
       "breakpoints": [
@@ -4009,7 +4009,7 @@
     {
       "test_id": "TargetPrimaryB.BQueuedNormalEvidenceRemainsAttributableWhenTimeoutWins",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2951,
       "production_line": 305,
       "breakpoints": [
@@ -4034,7 +4034,7 @@
     {
       "test_id": "TargetPrimaryB.BSuccessCommitsOnlyAfterMatchingReply",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 694,
       "production_line": 305,
       "breakpoints": [
@@ -4059,7 +4059,7 @@
     {
       "test_id": "TargetPrimaryB.BSynchronousRecoveryBeforeUnknownHandoffReturnsPreservesEvidence",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2989,
       "production_line": 305,
       "breakpoints": [
@@ -4084,7 +4084,7 @@
     {
       "test_id": "TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3331,
       "production_line": 305,
       "breakpoints": [
@@ -4109,7 +4109,7 @@
     {
       "test_id": "TargetPrimaryB.BindingChangeAndUnknownEffectsPreserveIsolation",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3371,
       "production_line": 305,
       "breakpoints": [
@@ -4134,7 +4134,7 @@
     {
       "test_id": "TargetPrimaryB.C0ReentrantPrimaryNotificationCannotAdmitConflictingRequest",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3526,
       "production_line": 305,
       "breakpoints": [
@@ -4159,7 +4159,7 @@
     {
       "test_id": "TargetPrimaryB.C1BackgroundRetryUsesControlledAsyncScheduler",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3945,
       "production_line": 305,
       "breakpoints": [
@@ -4184,7 +4184,7 @@
     {
       "test_id": "TargetPrimaryB.C1BindingChangeRestoresPrewrittenPrimaryParameters",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3558,
       "production_line": 305,
       "breakpoints": [
@@ -4209,7 +4209,7 @@
     {
       "test_id": "TargetPrimaryB.C1BindingRevocationAfterSlotPrewriteRestoresOriginalKeysWithoutCheck",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3827,
       "production_line": 305,
       "breakpoints": [
@@ -4234,7 +4234,7 @@
     {
       "test_id": "TargetPrimaryB.C1BuffersSynchronousUpdateErrorAndNotifySeparately",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1591,
       "production_line": 305,
       "breakpoints": [
@@ -4259,7 +4259,7 @@
     {
       "test_id": "TargetPrimaryB.C1CheckFailureRestoresAndExhaustsFiveRetries",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4388,
       "production_line": 305,
       "breakpoints": [
@@ -4284,7 +4284,7 @@
     {
       "test_id": "TargetPrimaryB.C1CompletedPrewriteErrorKeepsLegacyReturnSemantics",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1903,
       "production_line": 305,
       "breakpoints": [
@@ -4309,7 +4309,7 @@
     {
       "test_id": "TargetPrimaryB.C1ConfirmedUnsentFirstCheckRestoresOriginalPrewrite",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3865,
       "production_line": 305,
       "breakpoints": [
@@ -4334,7 +4334,7 @@
     {
       "test_id": "TargetPrimaryB.C1DataReportUsesTheAlreadyAdmittedPublication",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1828,
       "production_line": 305,
       "breakpoints": [
@@ -4359,7 +4359,7 @@
     {
       "test_id": "TargetPrimaryB.C1DestroyedOwnerRejectsQueuedRetryWithoutUaf",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4212,
       "production_line": 305,
       "breakpoints": [
@@ -4384,7 +4384,7 @@
     {
       "test_id": "TargetPrimaryB.C1FailedSnapshotReadNeverActsLikeConfirmedEmptyOldValue",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3753,
       "production_line": 305,
       "breakpoints": [
@@ -4409,7 +4409,7 @@
     {
       "test_id": "TargetPrimaryB.C1FinalStoreFollowsOriginalPublicationOrder",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1736,
       "production_line": 305,
       "breakpoints": [
@@ -4434,7 +4434,7 @@
     {
       "test_id": "TargetPrimaryB.C1FinalUnknownDataRetainsOriginalStoreResponsibility",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1777,
       "production_line": 305,
       "breakpoints": [
@@ -4459,7 +4459,7 @@
     {
       "test_id": "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1417,
       "production_line": 305,
       "breakpoints": [
@@ -4484,7 +4484,7 @@
     {
       "test_id": "TargetPrimaryB.C1KnownUnappliedRestoreDoesNotProjectOldSlotOrRetry",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3721,
       "production_line": 305,
       "breakpoints": [
@@ -4509,7 +4509,7 @@
     {
       "test_id": "TargetPrimaryB.C1LateUpdateErrorDoesNotRewriteSentComplete",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1637,
       "production_line": 305,
       "breakpoints": [
@@ -4534,7 +4534,7 @@
     {
       "test_id": "TargetPrimaryB.C1MissingNativeCapabilityDoesNotPrepareParameters",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1505,
       "production_line": 305,
       "breakpoints": [
@@ -4559,7 +4559,7 @@
     {
       "test_id": "TargetPrimaryB.C1RecoveryOfFirstRestoreKeyContinuesOriginalIccidBeforeReleasing",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3647,
       "production_line": 305,
       "breakpoints": [
@@ -4584,7 +4584,7 @@
     {
       "test_id": "TargetPrimaryB.C1RetainedUpdateAckCannotReplaceMissingMemberRecovery",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1697,
       "production_line": 305,
       "breakpoints": [
@@ -4609,7 +4609,7 @@
     {
       "test_id": "TargetPrimaryB.C1RetryDueAndStopRaceDrainsCallbackBeforeResultDecision",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4182,
       "production_line": 305,
       "breakpoints": [
@@ -4634,7 +4634,7 @@
     {
       "test_id": "TargetPrimaryB.C1RetryFreezesFreshNativeRoutesOnlyForNewAttempt",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4032,
       "production_line": 305,
       "breakpoints": [
@@ -4659,7 +4659,7 @@
     {
       "test_id": "TargetPrimaryB.C1RetrySchedulerRejectsDuplicateAndBindingChange",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4001,
       "production_line": 305,
       "breakpoints": [
@@ -4684,7 +4684,7 @@
     {
       "test_id": "TargetPrimaryB.C1RetrySchedulerStopCancelsAndOldEpochCannotRun",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4143,
       "production_line": 305,
       "breakpoints": [
@@ -4709,7 +4709,7 @@
     {
       "test_id": "TargetPrimaryB.C1RevokedBindingCannotAcceptSuccessfulCompleteAsBusinessSuccess",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1864,
       "production_line": 305,
       "breakpoints": [
@@ -4734,7 +4734,7 @@
     {
       "test_id": "TargetPrimaryB.C1SchedulingTheOriginalRetryDoesNotHoldAssignmentCommitLock",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4086,
       "production_line": 305,
       "breakpoints": [
@@ -4759,7 +4759,7 @@
     {
       "test_id": "TargetPrimaryB.C1SharedWriteQualificationBlocksC0InDifferentDomainUntilRelease",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3485,
       "production_line": 305,
       "breakpoints": [
@@ -4784,7 +4784,7 @@
     {
       "test_id": "TargetPrimaryB.C1SnapshotDoesNotHoldAssignmentLockAndRechecksBinding",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3898,
       "production_line": 305,
       "breakpoints": [
@@ -4809,7 +4809,7 @@
     {
       "test_id": "TargetPrimaryB.C1StopAndQueuedRadioCallbacksRemainOwnerSerialized",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4310,
       "production_line": 305,
       "breakpoints": [
@@ -4834,7 +4834,7 @@
     {
       "test_id": "TargetPrimaryB.C1StopDuringActiveRoundCancelsRetryAfterConfirmedComplete",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4278,
       "production_line": 305,
       "breakpoints": [
@@ -4859,7 +4859,7 @@
     {
       "test_id": "TargetPrimaryB.C1StopReportsDrainFailureUntilActiveDeviceResultEnds",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4243,
       "production_line": 305,
       "breakpoints": [
@@ -4884,7 +4884,7 @@
     {
       "test_id": "TargetPrimaryB.C1StopWithCheckInFlightDoesNotAuthorizeAnotherPhase",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2079,
       "production_line": 305,
       "breakpoints": [
@@ -4909,7 +4909,7 @@
     {
       "test_id": "TargetPrimaryB.C1ThreePhaseSuccessRejectsStaleSession",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3426,
       "production_line": 305,
       "breakpoints": [
@@ -4934,7 +4934,7 @@
     {
       "test_id": "TargetPrimaryB.C1UncertainPrewriteRetainsOriginalPrefixAndRestoresItAfterProof",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3780,
       "production_line": 305,
       "breakpoints": [
@@ -4959,7 +4959,7 @@
     {
       "test_id": "TargetPrimaryB.C1UncertainRollbackRetainsOriginalKeyAfterComplete",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3596,
       "production_line": 305,
       "breakpoints": [
@@ -4984,7 +4984,7 @@
     {
       "test_id": "TargetPrimaryB.C1UnknownDoesNotScheduleRetry",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4355,
       "production_line": 305,
       "breakpoints": [
@@ -5009,7 +5009,7 @@
     {
       "test_id": "TargetPrimaryB.C1UpdateErrorAckAndNotifyHaveIndependentResponsibilities",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1532,
       "production_line": 305,
       "breakpoints": [
@@ -5034,7 +5034,7 @@
     {
       "test_id": "TargetPrimaryB.ConflictingNativeMemberRoutesRejectBeforeStoreAndSubmit",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1934,
       "production_line": 305,
       "breakpoints": [
@@ -5059,7 +5059,7 @@
     {
       "test_id": "TargetPrimaryB.DeviceSuccessDoesNotRetireUncertainPrimaryParameter",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2597,
       "production_line": 305,
       "breakpoints": [
@@ -5084,7 +5084,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleCancelsQueuedRetryAndOldEpochCannotRun",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1013,
       "production_line": 17,
       "breakpoints": [
@@ -5109,7 +5109,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleCloseIntentRejectsStartBeforeOwnerSeal",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 817,
       "production_line": 17,
       "breakpoints": [
@@ -5134,7 +5134,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleConcurrentStopCannotDrainBeforeSeals",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 884,
       "production_line": 17,
       "breakpoints": [
@@ -5159,7 +5159,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleConcurrentStopHasOneCleaner",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 914,
       "production_line": 17,
       "breakpoints": [
@@ -5184,7 +5184,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleDoesNotStopUnrelatedSharedRilConsumer",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1078,
       "production_line": 17,
       "breakpoints": [
@@ -5209,7 +5209,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleHandoffUnknownKeepsDeviceResponsibility",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1267,
       "production_line": 17,
       "breakpoints": [
@@ -5234,7 +5234,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleOldAndNewInstancesRemainIsolated",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1112,
       "production_line": 17,
       "breakpoints": [
@@ -5259,7 +5259,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleOldHandleRejectedAndAcceptedRequestCompletes",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 778,
       "production_line": 17,
       "breakpoints": [
@@ -5284,7 +5284,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleOwnerDispatchFailureIsNotDeviceDrain",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 948,
       "production_line": 17,
       "breakpoints": [
@@ -5309,7 +5309,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecyclePostedSealOutlivesCoordinator",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 855,
       "production_line": 17,
       "breakpoints": [
@@ -5334,7 +5334,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleQuarantinedResultIsNotDrained",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1300,
       "production_line": 17,
       "breakpoints": [
@@ -5359,7 +5359,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleStopAndExternalResultRaceCompletesOnce",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1182,
       "production_line": 17,
       "breakpoints": [
@@ -5384,7 +5384,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleStopAndLateEvidencePreserveOriginalCompletion",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1225,
       "production_line": 17,
       "breakpoints": [
@@ -5409,7 +5409,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleStopDuringC1CheckPreservesMemberResponsibility",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1149,
       "production_line": 17,
       "breakpoints": [
@@ -5434,7 +5434,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleStopOnEmptyHostIsIdempotent",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 984,
       "production_line": 17,
       "breakpoints": [
@@ -5459,7 +5459,7 @@
     {
       "test_id": "TargetPrimaryB.HostLifecycleStopRequestedFromOwnerCallbackDoesNotJoinSelf",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1045,
       "production_line": 17,
       "breakpoints": [
@@ -5484,7 +5484,7 @@
     {
       "test_id": "TargetPrimaryB.PlatformHandoffDoesNotHoldAssignmentCommitLock",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2262,
       "production_line": 305,
       "breakpoints": [
@@ -5509,7 +5509,7 @@
     {
       "test_id": "TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1456,
       "production_line": 305,
       "breakpoints": [
@@ -5534,7 +5534,7 @@
     {
       "test_id": "TargetPrimaryB.RejectsWrongAssociationAndDoesNotAdvanceNewRequest",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 4446,
       "production_line": 305,
       "breakpoints": [
@@ -5559,7 +5559,7 @@
     {
       "test_id": "TargetPrimaryB.RemovedBindingDeniesSendEvenWhenNativeRoutesStayCurrent",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2002,
       "production_line": 305,
       "breakpoints": [
@@ -5584,7 +5584,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceBarrierBEndsBeforeResultIsDelivered",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2683,
       "production_line": 305,
       "breakpoints": [
@@ -5609,7 +5609,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceBarrierBTimeoutQuarantinesUntilRealRecovery",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2802,
       "production_line": 305,
       "breakpoints": [
@@ -5634,7 +5634,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceBarrierC1AutomaticallyRetriesOnlyAfterEachPhaseEnded",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3126,
       "production_line": 305,
       "breakpoints": [
@@ -5659,7 +5659,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceBarrierC1UpdateNotifyCannotCompleteWithoutReuseEvidence",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3175,
       "production_line": 305,
       "breakpoints": [
@@ -5684,7 +5684,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceBarrierCheckingBlocksSendUntilInitialRecovery",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 736,
       "production_line": 199,
       "breakpoints": [
@@ -5709,7 +5709,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceBarrierConfirmedNotSentReturnsAvailable",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2507,
       "production_line": 305,
       "breakpoints": [
@@ -5734,7 +5734,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceBarrierDoesNotScheduleRetryBeforeCompleteMembersEnd",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3214,
       "production_line": 305,
       "breakpoints": [
@@ -5759,7 +5759,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceBarrierIsNotAcquiredForC0",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2482,
       "production_line": 305,
       "breakpoints": [
@@ -5784,7 +5784,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceBarrierLateBResultRecoversOnlyWithCurrentStateProof",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2920,
       "production_line": 305,
       "breakpoints": [
@@ -5809,7 +5809,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceBarrierRejectsDuplicateMemberSubmission",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2776,
       "production_line": 199,
       "breakpoints": [
@@ -5834,7 +5834,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceBarrierRejectsWrongBindingWithoutReleasingLease",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2716,
       "production_line": 305,
       "breakpoints": [
@@ -5859,7 +5859,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceBarrierStopSeparatesOwnerAndDeviceDrain",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3272,
       "production_line": 305,
       "breakpoints": [
@@ -5884,7 +5884,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceC1ConcurrentMemberCallbacksStayOwnerSerialized",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3088,
       "production_line": 305,
       "breakpoints": [
@@ -5909,7 +5909,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceCallbackAfterOwnerDestructionCannotAccessDanglingSink",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3244,
       "production_line": 305,
       "breakpoints": [
@@ -5934,7 +5934,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceHandoffAcceptedRequiresExpectedSerial",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1331,
       "production_line": 199,
       "breakpoints": [
@@ -5959,7 +5959,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceRejectsOldSerialOnCurrentTransportToken",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2747,
       "production_line": 305,
       "breakpoints": [
@@ -5984,7 +5984,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceRequiresDispatcherBeforeProductSubmit",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3062,
       "production_line": 305,
       "breakpoints": [
@@ -6009,7 +6009,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceRetainsOwnerDeliveryWhenDispatchIsStopped",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 3030,
       "production_line": 305,
       "breakpoints": [
@@ -6034,7 +6034,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceStopSealsUnsubmittedMembersAndRetainsOriginalTransmission",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2436,
       "production_line": 199,
       "breakpoints": [
@@ -6059,7 +6059,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceSubmitConfirmedNotSentRejectsContradictoryCallback",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2348,
       "production_line": 305,
       "breakpoints": [
@@ -6084,7 +6084,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2305,
       "production_line": 305,
       "breakpoints": [
@@ -6109,7 +6109,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2377,
       "production_line": 199,
       "breakpoints": [
@@ -6134,7 +6134,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceSubmitResponseBeforeReturnIsBufferedUntilHandoffClassified",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1387,
       "production_line": 305,
       "breakpoints": [
@@ -6159,7 +6159,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceSubmitUnknownQuarantinesInsteadOfConfirmedCancel",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1357,
       "production_line": 305,
       "breakpoints": [
@@ -6184,7 +6184,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceTimeoutDuringSubmitReleasesOnlyAfterConfirmedNotSent",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2833,
       "production_line": 305,
       "breakpoints": [
@@ -6209,7 +6209,7 @@
     {
       "test_id": "TargetPrimaryB.ResourceTimeoutDuringSubmitRetainsAcceptedOrUnknownHandoff",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2880,
       "production_line": 305,
       "breakpoints": [
@@ -6234,7 +6234,7 @@
     {
       "test_id": "TargetPrimaryB.RevocationAfterPermissionKeepsFirstMemberAndDeniesRemainingMembers",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2041,
       "production_line": 305,
       "breakpoints": [
@@ -6259,7 +6259,7 @@
     {
       "test_id": "TargetPrimaryB.RouteRevocationStopsUnsentMemberAndKeepsOriginalRound",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 1961,
       "production_line": 305,
       "breakpoints": [
@@ -6284,7 +6284,7 @@
     {
       "test_id": "TargetPrimaryB.StopDuringTopologyQualificationDeniesFinalPermission",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2111,
       "production_line": 305,
       "breakpoints": [
@@ -6309,7 +6309,7 @@
     {
       "test_id": "TargetPrimaryB.SuccessfulDeviceEndAfterBindingRemovalCannotReportBusinessSuccess",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2644,
       "production_line": 305,
       "breakpoints": [
@@ -6334,7 +6334,7 @@
     {
       "test_id": "TargetPrimaryB.TimeoutSealsPermissionBeforeBlockingInPlatformEnd",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2182,
       "production_line": 305,
       "breakpoints": [
@@ -6359,7 +6359,7 @@
     {
       "test_id": "TargetPrimaryB.UncertainPreferenceRetainsOriginalStoreReceiptWithoutRadioCommand",
       "macro": "TEST",
-      "test_source": "cases/target/primary/b_async_primary_test.cpp",
+      "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
       "test_line": 2540,
       "production_line": 305,
       "breakpoints": [
@@ -6384,7 +6384,7 @@
     {
       "test_id": "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
       "macro": "TEST",
-      "test_source": "cases/target/primary/radio_receipt_test.cpp",
+      "test_source": "cases/target/device/radio_receipt_test.cpp",
       "test_line": 376,
       "production_line": 199,
       "breakpoints": [
@@ -6409,7 +6409,7 @@
     {
       "test_id": "TargetRadioReceipt.FinishedDeliveryDuringOwnerAuditInvalidatesTheOriginalObservation",
       "macro": "TEST",
-      "test_source": "cases/target/primary/radio_receipt_test.cpp",
+      "test_source": "cases/target/device/radio_receipt_test.cpp",
       "test_line": 217,
       "production_line": 199,
       "breakpoints": [
@@ -6434,7 +6434,7 @@
     {
       "test_id": "TargetRadioReceipt.FlushCannotRepostWhileOriginalPostIsStillInFlight",
       "macro": "TEST",
-      "test_source": "cases/target/primary/radio_receipt_test.cpp",
+      "test_source": "cases/target/device/radio_receipt_test.cpp",
       "test_line": 313,
       "production_line": 199,
       "breakpoints": [
@@ -6459,7 +6459,7 @@
     {
       "test_id": "TargetRadioReceipt.NewDeliveryDuringOwnerAuditPreventsDrainAndRepost",
       "macro": "TEST",
-      "test_source": "cases/target/primary/radio_receipt_test.cpp",
+      "test_source": "cases/target/device/radio_receipt_test.cpp",
       "test_line": 153,
       "production_line": 199,
       "breakpoints": [
@@ -6484,7 +6484,7 @@
     {
       "test_id": "TargetRadioReceipt.OwnerAuditLetsAnotherThreadReadTheOriginalResource",
       "macro": "TEST",
-      "test_source": "cases/target/primary/radio_receipt_test.cpp",
+      "test_source": "cases/target/device/radio_receipt_test.cpp",
       "test_line": 104,
       "production_line": 85,
       "breakpoints": [
@@ -6509,7 +6509,7 @@
     {
       "test_id": "TargetRadioReceipt.RefusedPostDoesNotRemoveAnotherRequestsReceipt",
       "macro": "TEST",
-      "test_source": "cases/target/primary/radio_receipt_test.cpp",
+      "test_source": "cases/target/device/radio_receipt_test.cpp",
       "test_line": 260,
       "production_line": 199,
       "breakpoints": [
@@ -6559,8 +6559,8 @@
     {
       "test_id": "TargetTopologyIntegration.BindingAbaAndAccountViewLifetimeProtectC0",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1491,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 1142,
       "production_line": 305,
       "breakpoints": [
         {
@@ -6584,8 +6584,8 @@
     {
       "test_id": "TargetTopologyIntegration.BindingChangeDuringAssignmentReadRejectsOldRequest",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1540,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 1191,
       "production_line": 305,
       "breakpoints": [
         {
@@ -6609,8 +6609,8 @@
     {
       "test_id": "TargetTopologyIntegration.C0RejectsUnboundInactiveChangedAndStaleIdentity",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1450,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 1101,
       "production_line": 305,
       "breakpoints": [
         {
@@ -6634,8 +6634,8 @@
     {
       "test_id": "TargetTopologyIntegration.C0UsesRealRegistryBindingIndexAndTopologyService",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1412,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 1063,
       "production_line": 305,
       "breakpoints": [
         {
@@ -6659,8 +6659,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1ConcurrentInvalidationRejectsBlockedProviderReturn",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 809,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 460,
       "production_line": 101,
       "breakpoints": [
         {
@@ -6684,8 +6684,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1ConfirmedNotAppliedDoesNotCreateBinding",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 869,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 520,
       "production_line": 101,
       "breakpoints": [
         {
@@ -6714,8 +6714,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1DuplicateObservationDoesNotRepeatStore",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 754,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 405,
       "production_line": 101,
       "breakpoints": [
         {
@@ -6739,8 +6739,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1KnownAccountAlreadyBoundCannotShadowMove",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 726,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 377,
       "production_line": 101,
       "breakpoints": [
         {
@@ -6764,8 +6764,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1KnownIccidReusesIdentityWithoutNewInsertSemantics",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 700,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 351,
       "production_line": 101,
       "breakpoints": [
         {
@@ -6789,8 +6789,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1MatchFailureBeforeWriteDoesNotReserveProviderEffect",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 948,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 599,
       "production_line": 101,
       "breakpoints": [
         {
@@ -6814,8 +6814,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1NewDiscoveryExecutesOneProviderWriteAndAcceptsTARoles",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 631,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 282,
       "production_line": 101,
       "breakpoints": [
         {
@@ -6839,8 +6839,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1ObservationInvalidatedDuringWriteKeepsEffectWithoutBinding",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 780,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 431,
       "production_line": 101,
       "breakpoints": [
         {
@@ -6864,8 +6864,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1OldEpochCannotEnterNewTopology",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1388,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 1039,
       "production_line": 101,
       "breakpoints": [
         {
@@ -6889,8 +6889,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1PendingDiscoveryPreventsReloadedRoleReplacement",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 893,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 544,
       "production_line": 501,
       "breakpoints": [
         {
@@ -6914,8 +6914,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1ProviderIdentityMismatchForKnownIccidIsRejected",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 923,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 574,
       "production_line": 101,
       "breakpoints": [
         {
@@ -6939,8 +6939,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1ProviderIoDoesNotHoldTLockAcrossAReadWrite",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 668,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 319,
       "production_line": 101,
       "breakpoints": [
         {
@@ -6964,8 +6964,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1ProviderReconnectRequiresFreshObservationNotCachedRetry",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1061,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 712,
       "production_line": 101,
       "breakpoints": [
         {
@@ -6989,8 +6989,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1SameSlotNewCardDoesNotInheritOldCompletedWrite",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1094,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 745,
       "production_line": 101,
       "breakpoints": [
         {
@@ -7014,8 +7014,8 @@
     {
       "test_id": "TargetTopologyIntegration.T1UnknownStoreEffectIsNotRetriedByDuplicateObservation",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 843,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 494,
       "production_line": 101,
       "breakpoints": [
         {
@@ -7039,8 +7039,8 @@
     {
       "test_id": "TargetTopologyIntegration.T2AcceptedRoleReservationSurvivesLaterUnrelatedRoleMutation",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 974,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 625,
       "production_line": 28,
       "breakpoints": [
         {
@@ -7064,8 +7064,8 @@
     {
       "test_id": "TargetTopologyIntegration.T2C1InFlightDoesNotBlockUnrelatedDiscoveryReservation",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1162,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 813,
       "production_line": 101,
       "breakpoints": [
         {
@@ -7089,8 +7089,8 @@
     {
       "test_id": "TargetTopologyIntegration.T2FailedViewDoesNotClearOtherOrSameView",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1265,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 916,
       "production_line": 101,
       "breakpoints": [
         {
@@ -7114,8 +7114,8 @@
     {
       "test_id": "TargetTopologyIntegration.T2OlderReloadCannotOverwriteFieldUpdatedAfterAttempt",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1298,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 949,
       "production_line": 501,
       "breakpoints": [
         {
@@ -7139,8 +7139,8 @@
     {
       "test_id": "TargetTopologyIntegration.T2OutOfOrderAttemptsUseLatestOnly",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1328,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 979,
       "production_line": 101,
       "breakpoints": [
         {
@@ -7164,8 +7164,8 @@
     {
       "test_id": "TargetTopologyIntegration.T2RecoveryDoesNotReleaseRoleForMissingProviderRow",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1030,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 681,
       "production_line": 101,
       "breakpoints": [
         {
@@ -7189,8 +7189,8 @@
     {
       "test_id": "TargetTopologyIntegration.T2ReloadCurrentAndHistoricalAcceptIndependentAttempts",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1230,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 881,
       "production_line": 501,
       "breakpoints": [
         {
@@ -7214,8 +7214,8 @@
     {
       "test_id": "TargetTopologyIntegration.T2ReloadDoesNotRemovePostAttemptNewAccount",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1358,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 1009,
       "production_line": 501,
       "breakpoints": [
         {
@@ -7239,8 +7239,8 @@
     {
       "test_id": "TargetTopologyIntegration.T2SameIccidDifferentSlotIsRejectedBeforeProviderWrite",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1128,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 779,
       "production_line": 101,
       "breakpoints": [
         {
@@ -7264,8 +7264,8 @@
     {
       "test_id": "TargetTopologyIntegration.T2StaleAppliedCanReconcileWithoutRestoringOldBinding",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1000,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 651,
       "production_line": 101,
       "breakpoints": [
         {
@@ -7289,8 +7289,8 @@
     {
       "test_id": "TargetTopologyIntegration.T2UnrelatedDiscoveryDoesNotSharePendingRoleReservation",
       "macro": "TEST",
-      "test_source": "cases/target/primary/c0_topology_integration_test.cpp",
-      "test_line": 1191,
+      "test_source": "cases/target/account/discovery/topology_service_test.cpp",
+      "test_line": 842,
       "production_line": 101,
       "breakpoints": [
         {

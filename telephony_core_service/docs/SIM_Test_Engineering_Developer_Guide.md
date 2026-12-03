@@ -80,9 +80,11 @@ services/multisim/
     │   │   └── cellular_selection_scenario.h
     │   │
     │   ├── target/
-    │   │   └── primary/
-    │   │       ├── c0_assignment_service_test.cpp
-    │   │       └── c0_topology_integration_test.cpp
+    │   │   ├── account/discovery/
+    │   │   ├── role_assignment/primary/
+    │   │   ├── card/records/
+    │   │   ├── card/runtime/
+    │   │   └── infrastructure/sim_module_integration_test.cpp
     │   │
     │   ├── internal/
     │   ├── architecture/
@@ -268,7 +270,7 @@ Target 独有的测试放在：
 
 例如：
 
-`cases/target/primary/c0_topology_integration_test.cpp`
+`cases/target/infrastructure/sim_module_integration_test.cpp`
 
 主要用于验证：
 
@@ -459,7 +461,7 @@ SendDefaultCellularDataBroadCast
 
 测试文件：
 
-`cases/target/primary/c0_assignment_service_test.cpp`
+`cases/target/role_assignment/primary/c0_assignment_service_test.cpp`
 
 测试用例：
 
@@ -537,7 +539,7 @@ TEST(TargetPrimary, C0AssignmentServiceAlreadyPrimary)
 
 测试文件：
 
-`cases/target/primary/c0_topology_integration_test.cpp`
+`cases/target/infrastructure/sim_module_integration_test.cpp`
 
 测试用例：
 
@@ -1369,8 +1371,8 @@ Legacy 使用普通 Verify 构建，其 ELF 已保留 DWARF；不要给 Legacy �
 
 - [SIM 测试工程](../services/multisim/test/)
 - [Legacy 主卡测试](../services/multisim/test/cases/primary_test.cpp)
-- [Target C0 组件测试](../services/multisim/test/cases/target/primary/c0_assignment_service_test.cpp)
-- [Target 正式主卡入口测试](../services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp)
+- [Target C0 组件测试](../services/multisim/test/cases/target/role_assignment/primary/c0_assignment_service_test.cpp)
+- [Target 正式主卡入口测试](../services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp)
 - [双后端能力矩阵](../services/multisim/test/config/backend_capabilities.json)
 - [统一测试入口](../services/multisim/test/scripts/test.py)
 
