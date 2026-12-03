@@ -52,7 +52,7 @@
 | [MSA-05](#msa-05) | P2 | 命名/函数副作用 | Account | FIXED | HIGH |
 | [MSA-06](#msa-06) | P2 | 接口/结果命名 | Card | FIXED | HIGH |
 | [MSA-07](#msa-07) | P3 | 命名/计量单位 | Card | FIXED | HIGH |
-| [MSA-08](#msa-08) | P2 | 命名/关闭阶段 | Device | EXISTING_TECH_DEBT | HIGH |
+| [MSA-08](#msa-08) | P2 | 命名/关闭阶段 | Device | FIXED | HIGH |
 | [MSA-09](#msa-09) | P2 | 接口/策略参数 | Role Assignment | EXISTING_TECH_DEBT | HIGH |
 | [MSA-10](#msa-10) | P2 | 命名/通知参数 | Role Assignment | EXISTING_TECH_DEBT | HIGH |
 | [MSA-11](#msa-11) | P2 | 复杂度/可维护性 | Role Assignment | EXISTING_TECH_DEBT | HIGH |
@@ -184,6 +184,7 @@
 - **修复方向** 文档明确返回的是排空观测，未来是否拆开封口与状态查询由架构负责人决定。
 - **预计修改范围** ResourceRadioRuntime 及 PrimaryHostLifecycle、Radio receipt 测试调用方。
 - **后续验证** 保持封口后现有原操作许可和排空布尔含义，测试只核对接口契约与名称。
+- **本轮状态** `FIXED`。内部入口更名为 `StopAcceptingAndObserveDrained`，公共注释明确副作用与返回值分别表示封口和当前排空观测；关闭顺序、设备责任与回调时序不变。102 项 Device/Primary 定向测试、完整性检查及架构/GN 门禁 PASS。提交 `ca7480721a50520e7e8b17a8048443e813d49d05`。
 
 <a id="msa-09"></a>
 
