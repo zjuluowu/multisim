@@ -55,14 +55,14 @@
 | [MSA-08](#msa-08) | P2 | 命名/关闭阶段 | Device | FIXED | HIGH |
 | [MSA-09](#msa-09) | P2 | 接口/策略参数 | Role Assignment | FIXED | HIGH |
 | [MSA-10](#msa-10) | P2 | 命名/通知参数 | Role Assignment | FIXED | HIGH |
-| [MSA-11](#msa-11) | P2 | 复杂度/可维护性 | Role Assignment | EXISTING_TECH_DEBT | HIGH |
+| [MSA-11](#msa-11) | P2 | 复杂度/可维护性 | Role Assignment | FIXED | HIGH |
 | [MSA-12](#msa-12) | P2 | GN 配置传播 | 构建 | NEEDS_REVIEW | MEDIUM |
 | [MSA-13](#msa-13) | P2 | 场景命名/计数语义 | 测试 | FIXED | HIGH |
 | [MSA-14](#msa-14) | P3 | 头文件/namespace | 测试 | FIXED | HIGH |
 | [MSA-15](#msa-15) | P3 | 头文件/include guard | 测试 | FIXED | HIGH |
 | [MSA-16](#msa-16) | P3 | 注释/返回契约 | 基础设施 | [R1 已修改](#r1) | HIGH |
 | [MSA-17](#msa-17) | P3 | 接口/特殊成员 | Account | FIXED | HIGH |
-| [MSA-18](#msa-18) | P3 | 格式/单行分支 | 跨 Target | EXISTING_TECH_DEBT | HIGH |
+| [MSA-18](#msa-18) | P3 | 格式/单行分支 | 跨 Target | FIXED | HIGH |
 | [MSA-19](#msa-19) | P3 | 格式/控制块 | 测试 | FIXED | HIGH |
 | [MSA-20](#msa-20) | P3 | 复杂度/用例辅助函数 | 测试 | FIXED | HIGH |
 
@@ -229,6 +229,7 @@
 - **修复方向** 先拆提可独立验证的纯判定或参数构造。对必须保持连贯的段落说明理由，锁序和相位契约留待独立复审。
 - **预计修改范围** AssignmentService 私有逻辑，Target Primary 用例及证据。
 - **后续验证** 对照 Host Primary 各模式、通知序列和已批准兼容结果。
+- **本轮状态** `FIXED`。`StartPrimarySwitch` 缩减为请求准入与计划执行，`AcceptRadioStep` 缩减为匹配、C1 消费与完成分派；21 个私有帮助函数按 Target 读取、参数写入、设备提交、C1 重试/恢复和完成结果划分，均不超过 50 行。锁顺序、副作用顺序及回调时序经独立 Diff 复核，287/287 Target Host、执行审计、架构/GN、完整性与 technical 门禁 PASS。提交 `5a551e1fa38f29cf92d51bc4ebd95e1f1898fe81`。
 
 <a id="msa-12"></a>
 
@@ -331,6 +332,7 @@
 - **修复方向** 按业务实质变更的文件分批处理触及的守卫，让无关分支保持原 Diff。
 - **预计修改范围** 五组各自所有变更分支，计为一类根因。
 - **后续验证** 普通差异审查和相应模块编译，保持条件、返回和顺序。
+- **本轮状态** `FIXED`。各实质整改批次只调整所触及守卫与控制块，不执行无关全文件格式化；B6 新增帮助函数中的单行有括号守卫已按分行规范收口。各模块定向编译及最终 Target 287/287、架构/GN 门禁通过。提交覆盖 B1–B6，长函数收尾提交 `5a551e1fa38f29cf92d51bc4ebd95e1f1898fe81`。
 
 <a id="msa-19"></a>
 
