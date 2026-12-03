@@ -57,14 +57,14 @@
 | [MSA-10](#msa-10) | P2 | 命名/通知参数 | Role Assignment | FIXED | HIGH |
 | [MSA-11](#msa-11) | P2 | 复杂度/可维护性 | Role Assignment | EXISTING_TECH_DEBT | HIGH |
 | [MSA-12](#msa-12) | P2 | GN 配置传播 | 构建 | NEEDS_REVIEW | MEDIUM |
-| [MSA-13](#msa-13) | P2 | 场景命名/计数语义 | 测试 | EXISTING_TECH_DEBT | HIGH |
-| [MSA-14](#msa-14) | P3 | 头文件/namespace | 测试 | EXISTING_TECH_DEBT | HIGH |
-| [MSA-15](#msa-15) | P3 | 头文件/include guard | 测试 | EXISTING_TECH_DEBT | HIGH |
+| [MSA-13](#msa-13) | P2 | 场景命名/计数语义 | 测试 | FIXED | HIGH |
+| [MSA-14](#msa-14) | P3 | 头文件/namespace | 测试 | FIXED | HIGH |
+| [MSA-15](#msa-15) | P3 | 头文件/include guard | 测试 | FIXED | HIGH |
 | [MSA-16](#msa-16) | P3 | 注释/返回契约 | 基础设施 | [R1 已修改](#r1) | HIGH |
 | [MSA-17](#msa-17) | P3 | 接口/特殊成员 | Account | FIXED | HIGH |
 | [MSA-18](#msa-18) | P3 | 格式/单行分支 | 跨 Target | EXISTING_TECH_DEBT | HIGH |
-| [MSA-19](#msa-19) | P3 | 格式/控制块 | 测试 | EXISTING_TECH_DEBT | HIGH |
-| [MSA-20](#msa-20) | P3 | 复杂度/用例辅助函数 | 测试 | EXISTING_TECH_DEBT | HIGH |
+| [MSA-19](#msa-19) | P3 | 格式/控制块 | 测试 | FIXED | HIGH |
+| [MSA-20](#msa-20) | P3 | 复杂度/用例辅助函数 | 测试 | FIXED | HIGH |
 
 ## 问题明细
 
@@ -257,6 +257,7 @@
 - **修复方向** 改为具名动作与对应跟踪文本，保留测试注册 ID 和三条路径。
 - **预计修改范围** radio_receipt_test.cpp 的一个测试，测试追溯入口如受影响同期核对。
 - **后续验证** 单例对照三种路径均执行，既有断言与注册 ID 保持。
+- **本轮状态** `FIXED`。数字模式替换为 `OwnerDrainObservationPath` 和具名追踪文本，观察、刷新、封口三条路径与注册 ID/断言保持；287/287 Target Host、命名和追溯门禁 PASS。提交 `1d7b5d647deb3a228435f5e431f681ab7cec95eb`。
 
 <a id="msa-14"></a>
 
@@ -271,6 +272,7 @@
 - **修复方向** 限于自有活动头，采用限定名或本模块命名空间内的必要单名导入。
 - **预计修改范围** 列出的六个头及直接 include 的 Legacy、Target 用例。归档证据保持。
 - **后续验证** 执行对应活动用例编译、头独立包含和测试注册核对。
+- **本轮状态** `FIXED`。六个活动头的 11 处整命名空间导入改为模块内单名导入、命名空间别名或显式作用域；补齐直接消费者所需窄导入。Target 287 项、Legacy 定向消费者编译与 2 项角色回归、命名和追溯门禁 PASS。提交 `1d7b5d647deb3a228435f5e431f681ab7cec95eb`。
 
 <a id="msa-15"></a>
 
@@ -285,6 +287,7 @@
 - **修复方向** 后续只更新自有入口的防重保护形式，保持文件和公开测试类型名称。
 - **预计修改范围** 两个测试头和以它们为入口的 Host、原生路径。
 - **后续验证** 重复包含和单头编译检查，核对测试注册和入口一致。
+- **本轮状态** `FIXED`。`sim_test.h`、`sim_protocol_test.h` 改用唯一宏保护，公开类型与 include 路径不变；Target/Legacy Host 编译及 287 项 Target 回归 PASS。提交 `1d7b5d647deb3a228435f5e431f681ab7cec95eb`。
 
 <a id="msa-16"></a>
 
@@ -342,6 +345,7 @@
 - **修复方向** 仅在改到的自有函数中明确块边界，避免改写条件或测试流程。
 - **预计修改范围** 原生测试框架对应函数，不涉及 Legacy 生产实现。
 - **后续验证** 原生编译入口检查适用时执行，按 Diff 核对现有行为。
+- **本轮状态** `FIXED`。只为 `Resource` 初始化、文件读取早退与 `SimTest::TearDown` 增加花括号，条件、返回和资源流程不变；相关 Host 编译与 Diff 行为复核 PASS，原生产品构建未执行。提交 `1d7b5d647deb3a228435f5e431f681ab7cec95eb`。
 
 <a id="msa-20"></a>
 
@@ -356,6 +360,7 @@
 - **修复方向** 利用既有测试资源及观察接口整理装配和结果记录，保留场景输入与断言。
 - **预计修改范围** 此测试文件的本地帮助函数。
 - **后续验证** 两项现有 GoogleTest 选择名保持，核对测试期望、观察和 Both 映射。
+- **本轮状态** `FIXED`。Provider、通知与观察记录分别提取为窄帮助函数，`VerifyDefaultRoleContract` 仅编排既有场景；保留两个 GoogleTest ID 与全部断言。Voice/SMS 两项 Legacy 回归、目标 Target 编译和追溯门禁 PASS。提交 `1d7b5d647deb3a228435f5e431f681ab7cec95eb`。
 
 <a id="accepted-exceptions"></a>
 
