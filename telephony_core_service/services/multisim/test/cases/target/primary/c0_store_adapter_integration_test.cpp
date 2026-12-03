@@ -7,7 +7,7 @@
 #include "role_assignment/assignment_service.h"
 #include "role_assignment/assignment_store_adapter.h"
 
-using namespace OHOS::Telephony::MultiSim;
+namespace OHOS::Telephony::MultiSim::Test {
 namespace {
 constexpr auto kRawIccid = "8900000000000000001";
 constexpr auto kEncodedIccid = "AB2FA72FFEABDAB4E56CB9230C9A119AB236ECE269144D4E335A36E2D26558F2";
@@ -16,12 +16,12 @@ constexpr auto kIccid = "persist.telephony.MainCard.Iccid";
 constexpr auto kData = "persist.telephony.MainCellularDataSlotId";
 constexpr auto kPreference = "persist.telephony.userPreferPrimarySlot";
 
-struct ParameterCall { std::string key; std::string value; AssignmentParameterResult result; };
-class ControlledParameters final : public AssignmentParameterPort {
+struct ParameterWriteTestRecord { std::string key; std::string value; AssignmentParameterResult result; };
+class FakeAssignmentParameterPort final : public AssignmentParameterPort {
 public:
     std::map<std::string, std::string> values {{kPrimary, "0"}, {kIccid, "previous"},
         {kData, "0"}, {kPreference, "false"}};
-    std::vector<ParameterCall> calls;
+    std::vector<ParameterWriteTestRecord> calls;
     std::map<std::string, AssignmentParameterResult> next;
     std::map<std::string, bool> applyWhenUnfinished;
     AssignmentParameterResult Read(const std::string &key, const std::string &fallback,
@@ -42,14 +42,14 @@ public:
         return result;
     }
 };
-class Topology final : public PrimaryTopologyPort {
+class StubPrimaryTopologyPort final : public PrimaryTopologyPort {
 public:
     std::optional<PrimaryTargetFacts> ReadPrimaryTarget(SlotId slot) const override
     { return PrimaryTargetFacts {{SubscriptionId {1}, slot, 4}, kRawIccid, true}; }
     RequestId BeginRouteMapping(const StepRef &, SlotTarget) override
     { ADD_FAILURE(); return {}; }
 };
-class Radio final : public RadioExecutionPort {
+class RecordingRadioExecutionPort final : public RadioExecutionPort {
 public:
     unsigned switches {0};
     PrimaryRadioObservation ReadPrimaryRadioObservation(SlotId slot) const override
@@ -58,7 +58,7 @@ public:
     { ++switches; return RadioSubmitDisposition::HandoffAccepted; }
     void EndLegacySenseSwitch(const StepRef &, const RadioDomainId &) override { ++switches; }
 };
-class Output final : public AssignmentOutputPort {
+class RecordingAssignmentOutputPort final : public AssignmentOutputPort {
 public:
     std::vector<std::string> events;
     void PublishPrimaryPhase(bool, bool) override {}
@@ -66,7 +66,7 @@ public:
     void ReportDefaultDataSelection(SlotId) override {}
     void PublishDefaultDataChanged(SlotId, SubscriptionId) override { events.emplace_back("data"); }
 };
-class Completion final : public LegacyIntCompletionPort {
+class RecordingLegacyIntCompletionPort final : public LegacyIntCompletionPort {
 public:
     std::vector<int32_t> results;
     void CompleteLegacyInt(const CompletionPlan &, int32_t result) override { results.push_back(result); }
@@ -84,16 +84,16 @@ SwitchPrimaryCommand Command()
         {SynchronousCompletionRoute {SynchronousWaitRef {7}}, false}, std::nullopt,
         BindingRef {{1}, {1}, 4}};
 }
-struct Fixture {
-    ControlledParameters parameters;
+struct PrimaryStoreAdapterTestFixture {
+    FakeAssignmentParameterPort parameters;
     AssignmentStoreAdapter store {parameters};
-    Radio radio;
-    Output output;
-    Topology topology;
-    Completion completion;
+    RecordingRadioExecutionPort radio;
+    RecordingAssignmentOutputPort output;
+    StubPrimaryTopologyPort topology;
+    RecordingLegacyIntCompletionPort completion;
     AssignmentService service {Catalog(), store, radio, output, topology, completion, RuntimeEpoch {11, 2}};
 };
-void ExpectCommonSuccess(const Fixture &f)
+void ExpectCommonSuccess(const PrimaryStoreAdapterTestFixture &f)
 {
     ASSERT_EQ(f.parameters.calls.size(), 4u);
     EXPECT_EQ(f.parameters.calls[0].key, kPreference);
@@ -112,7 +112,7 @@ void ExpectCommonSuccess(const Fixture &f)
 
 TEST(TargetAdapterIntegration, C0UsesRealAssignmentStoreAdapter)
 {
-    Fixture f;
+    PrimaryStoreAdapterTestFixture f;
     f.service.StartPrimarySwitch(Command());
     ExpectCommonSuccess(f);
     EXPECT_EQ(f.parameters.values[kPreference], "true");
@@ -132,7 +132,7 @@ TEST(TargetAdapterIntegration, C0UsesRealAssignmentStoreAdapter)
 
 TEST(TargetAdapterIntegration, C0PreservesLegacySuccessForCompletedParameterFailures)
 {
-    Fixture f;
+    PrimaryStoreAdapterTestFixture f;
     f.parameters.next[kIccid] = {73, true};
     f.service.StartPrimarySwitch(Command());
     EXPECT_EQ(f.completion.results, (std::vector<int32_t> {0}));
@@ -142,7 +142,7 @@ TEST(TargetAdapterIntegration, C0PreservesLegacySuccessForCompletedParameterFail
     EXPECT_EQ(f.output.events, (std::vector<std::string> {"primary", "data"}));
     EXPECT_EQ(f.parameters.values[kData], "1");
 
-    Fixture data;
+    PrimaryStoreAdapterTestFixture data;
     data.parameters.next[kData] = {74, true};
     data.service.StartPrimarySwitch(Command());
     EXPECT_EQ(data.completion.results, (std::vector<int32_t> {0}));
@@ -156,7 +156,7 @@ TEST(TargetAdapterIntegration, C0PreservesLegacySuccessForCompletedParameterFail
 
 TEST(TargetAdapterIntegration, C0DoesNotCompleteUnconfirmedWrites)
 {
-    Fixture f;
+    PrimaryStoreAdapterTestFixture f;
     f.parameters.next[kIccid] = {0, false};
     f.parameters.applyWhenUnfinished[kIccid] = true;
     f.service.StartPrimarySwitch(Command());
@@ -167,7 +167,7 @@ TEST(TargetAdapterIntegration, C0DoesNotCompleteUnconfirmedWrites)
     EXPECT_TRUE(f.service.ReadLegacyAssignment().primarySwitchInProgress);
     EXPECT_FALSE(f.service.ReadLegacyAssignment().lastPrimary.has_value());
 
-    Fixture data;
+    PrimaryStoreAdapterTestFixture data;
     data.parameters.next[kData] = {0, false};
     data.parameters.applyWhenUnfinished[kData] = true;
     data.service.StartPrimarySwitch(Command());
@@ -181,7 +181,7 @@ TEST(TargetAdapterIntegration, C0DoesNotCompleteUnconfirmedWrites)
 
 TEST(TargetAdapterIntegration, RestoreKeepsLegacyValidSlotAndConditionalIccidRules)
 {
-    ControlledParameters parameters;
+    FakeAssignmentParameterPort parameters;
     AssignmentStoreAdapter adapter(parameters);
     const auto snapshot = adapter.ReadPrimaryParameters();
     EXPECT_EQ(snapshot.slotText, "0");
@@ -199,3 +199,4 @@ TEST(TargetAdapterIntegration, RestoreKeepsLegacyValidSlotAndConditionalIccidRul
     EXPECT_EQ(parameters.calls.back().key, kPrimary);
     EXPECT_EQ(parameters.values[kIccid], "old-encoded");
 }
+} // namespace OHOS::Telephony::MultiSim::Test

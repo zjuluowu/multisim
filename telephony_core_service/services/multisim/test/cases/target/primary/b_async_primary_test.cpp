@@ -22,7 +22,7 @@
 #include "role_assignment/assignment_service.h"
 #include "role_assignment/assignment_store_adapter.h"
 
-using namespace OHOS::Telephony::MultiSim;
+namespace OHOS::Telephony::MultiSim::Test {
 namespace {
 constexpr int32_t kLegacyLocalPointerNull = 83886087;
 constexpr auto kRaw1 = "8900000000000000001";
@@ -33,7 +33,7 @@ constexpr auto kIccid = "persist.telephony.MainCard.Iccid";
 constexpr auto kData = "persist.telephony.MainCellularDataSlotId";
 constexpr auto kPreference = "persist.telephony.userPreferPrimarySlot";
 
-class AccountStorePort final : public AccountStore {
+class StubRejectingAccountStore final : public AccountStore {
 public:
     AccountStoreWriteResult WriteDisplayNumber(const AccountNumberPatch &) override { return {-1,false,true}; }
     AccountStoreWriteResult WriteActiveProjection(const AccountActivePatch &) override { return {-1,false,true}; }
@@ -45,7 +45,7 @@ public:
     { return {-1,std::nullopt,false,true,EffectKnowledge::Rejected}; }
     AccountStoreWriteResult WriteRemoval(const AccountRemovalPatch &) override { return {-1,false,true}; }
 };
-class Parameters final : public AssignmentParameterPort {
+class FakeAssignmentParameterPort final : public AssignmentParameterPort {
 public:
     std::map<std::string,std::string> values {{kPrimary,"0"},{kData,"0"},{kIccid,kEncoded0},{kPreference,"false"}};
     std::vector<std::pair<std::string,std::string>> writes;
@@ -90,7 +90,7 @@ const RadioSendQualification kOnlyRadioQualification = [](const RadioPermissionR
     return permit([] { return true; });
 };
 
-class Radio final : public RadioExecutionPort {
+class RecordingRadioExecutionPort final : public RadioExecutionPort {
 public:
     bool directSupported {true};
     PrimaryRadioObservation ReadPrimaryRadioObservation(SlotId slot) const override
@@ -111,7 +111,7 @@ public:
     std::vector<RadioSwitchRequest> requests;
     unsigned ended {0};
 };
-class Output final : public AssignmentOutputPort {
+class RecordingAssignmentOutputPort final : public AssignmentOutputPort {
 public:
     std::vector<std::pair<std::string,bool>> phases;
     std::vector<std::string> roles;
@@ -139,7 +139,7 @@ public:
         if (onEvent) { onEvent("data"); }
     }
 };
-class Completion final : public LegacyIntCompletionPort {
+class RecordingLegacyIntCompletionPort final : public LegacyIntCompletionPort {
 public:
     std::vector<int32_t> results;
     std::function<void()> onComplete;
@@ -160,10 +160,10 @@ CardDiscoveryObservation Discovery(int slot,uint64_t generation,const std::strin
 AccountDiscoveryStoreResult Stored(SubscriptionId id)
 { return {0,id,true,true,EffectKnowledge::ConfirmedApplied}; }
 
-class ControlledRetryScheduler final : public RetrySchedulerPort, public RadioOwnerDispatchPort {
+class FakeRetryScheduler final : public RetrySchedulerPort, public RadioOwnerDispatchPort {
 public:
-    ControlledRetryScheduler() { worker_ = std::thread([this] { Worker(); }); }
-    ~ControlledRetryScheduler() { StopAndJoin(); }
+    FakeRetryScheduler() { worker_ = std::thread([this] { Worker(); }); }
+    ~FakeRetryScheduler() { StopAndJoin(); }
     std::function<void()> beforeSchedule;
 
     std::optional<uint64_t> ScheduleRetry(const ScheduledRetryEvent &event, uint64_t delayMilliseconds,
@@ -409,17 +409,17 @@ private:
     std::optional<ScheduledRetryEvent> lastDelivered_;
 };
 
-struct Fixture {
+struct PrimaryServiceTestFixture {
     SlotCatalog catalog {{
         {SlotId{0},EndpointKind::Physical,0,RadioDomainId{"m0"},VisibilityClass::Ordinary,false},
         {SlotId{1},EndpointKind::Physical,1,RadioDomainId{"m1"},VisibilityClass::Ordinary,false}}, {2,2,2,2,2}};
-    AccountStorePort accountStore;
+    StubRejectingAccountStore accountStore;
     TopologyService topology {catalog,accountStore,RuntimeEpoch{6,2}};
-    Parameters parameters;
+    FakeAssignmentParameterPort parameters;
     AssignmentStoreAdapter store {parameters};
-    Radio radio;
-    Output output;
-    Completion completion;
+    RecordingRadioExecutionPort radio;
+    RecordingAssignmentOutputPort output;
+    RecordingLegacyIntCompletionPort completion;
     AssignmentService service {catalog,store,radio,output,topology,completion,RuntimeEpoch{6,2}};
     BindingRef target;
     BindingRef Seed()
@@ -445,7 +445,7 @@ struct Fixture {
 RadioSwitchResult Result(const RadioSwitchRequest &request, EffectKnowledge effect, int32_t legacyResult,
     bool notify = false);
 
-class ResourcePlatform final : public RadioPlatformPort {
+class FakeRadioPlatformPort final : public RadioPlatformPort {
 public:
     bool submitAllowed {true};
     bool omitSerial {false};
@@ -490,24 +490,24 @@ public:
     unsigned ended {0};
 };
 
-struct ResourceFixture {
+struct RadioResourceTestFixture {
     SlotCatalog catalog;
-    AccountStorePort accountStore;
+    StubRejectingAccountStore accountStore;
     TopologyService topology {catalog,accountStore,RuntimeEpoch{6,2}};
-    Parameters parameters;
+    FakeAssignmentParameterPort parameters;
     AssignmentStoreAdapter store {parameters};
-    ResourcePlatform platform;
-    Output output;
-    Completion completion;
+    FakeRadioPlatformPort platform;
+    RecordingAssignmentOutputPort output;
+    RecordingLegacyIntCompletionPort completion;
     const ResourceKey key {"host-primary-radio:conservative-shared"};
     ResourceBarrier barrier {{6,2}};
     ResourceRadioRuntime radio {barrier, platform, {key}, ResourceRadioRuntime::Mode::Execute};
     std::shared_ptr<AssignmentService> service=std::make_shared<AssignmentService>(catalog,store,radio,
         output,topology,completion,RuntimeEpoch{6,2});
-    std::shared_ptr<ControlledRetryScheduler> schedulerOwner=std::make_shared<ControlledRetryScheduler>();
-    ControlledRetryScheduler &scheduler=*schedulerOwner;
+    std::shared_ptr<FakeRetryScheduler> schedulerOwner=std::make_shared<FakeRetryScheduler>();
+    FakeRetryScheduler &scheduler=*schedulerOwner;
     BindingRef target;
-    explicit ResourceFixture(std::vector<SlotDescriptor> endpoints = {
+    explicit RadioResourceTestFixture(std::vector<SlotDescriptor> endpoints = {
         {{0}, EndpointKind::Physical, 0, RadioDomainId {"m0"}, VisibilityClass::Ordinary, false},
         {{1}, EndpointKind::Physical, 1, RadioDomainId {"m1"}, VisibilityClass::Ordinary, false}})
         : catalog(std::move(endpoints), {2, 2, 2, 2, 2})
@@ -518,7 +518,7 @@ struct ResourceFixture {
         radio.BindOwnerDispatch(schedulerOwner);
         service->BindRetryScheduler(schedulerOwner);
     }
-    ~ResourceFixture() { scheduler.StopAndJoin(); }
+    ~RadioResourceTestFixture() { scheduler.StopAndJoin(); }
     BindingRef Seed()
     {
         EXPECT_TRUE(topology.AcceptSlotAssembly({0},true));
@@ -579,24 +579,24 @@ struct ResourceFixture {
     }
 };
 
-struct AsyncFixture {
+struct AsyncPrimaryTestFixture {
     SlotCatalog catalog {{
         {SlotId{0},EndpointKind::Physical,0,RadioDomainId{"m0"},VisibilityClass::Ordinary,false},
         {SlotId{1},EndpointKind::Physical,1,RadioDomainId{"m1"},VisibilityClass::Ordinary,false}}, {2,2,2,2,2}};
-    AccountStorePort accountStore;
+    StubRejectingAccountStore accountStore;
     TopologyService topology {catalog,accountStore,RuntimeEpoch{6,2}};
-    Parameters parameters;
+    FakeAssignmentParameterPort parameters;
     AssignmentStoreAdapter store {parameters};
-    Radio radio;
-    Output output;
-    Completion completion;
+    RecordingRadioExecutionPort radio;
+    RecordingAssignmentOutputPort output;
+    RecordingLegacyIntCompletionPort completion;
     std::shared_ptr<AssignmentService> service = std::make_shared<AssignmentService>(catalog, store, radio,
         output, topology, completion, RuntimeEpoch{6,2});
-    std::shared_ptr<ControlledRetryScheduler> schedulerOwner=std::make_shared<ControlledRetryScheduler>();
-    ControlledRetryScheduler &scheduler=*schedulerOwner;
+    std::shared_ptr<FakeRetryScheduler> schedulerOwner=std::make_shared<FakeRetryScheduler>();
+    FakeRetryScheduler &scheduler=*schedulerOwner;
     BindingRef target;
-    AsyncFixture() { service->BindRetryScheduler(schedulerOwner); }
-    ~AsyncFixture()
+    AsyncPrimaryTestFixture() { service->BindRetryScheduler(schedulerOwner); }
+    ~AsyncPrimaryTestFixture()
     {
         scheduler.StopAndJoin();
         service.reset();
@@ -646,7 +646,7 @@ struct AsyncFixture {
 RadioSwitchResult Result(const RadioSwitchRequest &request, EffectKnowledge effect, int32_t legacyResult,
     bool notify)
 { return {request.step,request.target,request.expectedBinding,request.protocolSession,request.phase,notify,effect,legacyResult}; }
-std::string Observation(const Fixture &f,int api)
+std::string Observation(const PrimaryServiceTestFixture &f,int api)
 {
     std::set<uint32_t> sessions;
     for (const auto &request : f.radio.requests) { sessions.insert(request.protocolSession); }
@@ -664,7 +664,7 @@ std::string Observation(const Fixture &f,int api)
         ",\"retry_count\":"+std::to_string(retries)+
         ",\"switching\":"+(f.service.ReadLegacyAssignment().primarySwitchInProgress?"true":"false")+"}";
 }
-void VerifyBRequest(const Fixture &f)
+void VerifyBRequest(const PrimaryServiceTestFixture &f)
 {
     ASSERT_EQ(f.radio.requests.size(),1u);
     EXPECT_EQ(f.radio.requests[0].mode,PrimarySwitchMode::WithoutModemRestart);
@@ -678,7 +678,7 @@ void VerifyBRequest(const Fixture &f)
 
 TEST(TargetPrimaryB,BSuccessCommitsOnlyAfterMatchingReply)
 {
-    Fixture f; const auto request=f.Start(); VerifyBRequest(f);
+    PrimaryServiceTestFixture f; const auto request=f.Start(); VerifyBRequest(f);
     SimGuard::ExercisePrimaryAsyncReplyGate([&](bool replyVisible, bool roleVisible) {
         if (!replyVisible) {
             EXPECT_TRUE(f.completion.results.empty());
@@ -708,17 +708,17 @@ TEST(TargetPrimaryB,ResourceBarrierCheckingBlocksSendUntilInitialRecovery)
     SlotCatalog catalog {{
         {SlotId{0},EndpointKind::Physical,0,RadioDomainId{"m0"},VisibilityClass::Ordinary,false},
         {SlotId{1},EndpointKind::Physical,1,RadioDomainId{"m1"},VisibilityClass::Ordinary,false}}, {2,2,2,2,2}};
-    ResourcePlatform platform;
+    FakeRadioPlatformPort platform;
     const ResourceKey key {"host-primary-radio:checking"};
     ResourceBarrier barrier({6,2});
     ASSERT_TRUE(barrier.RegisterForInitialCheck(key));
     ResourceRadioRuntime radio(barrier,platform,{key},ResourceRadioRuntime::Mode::Execute);
-    class Sink final : public RadioResultSink {
+    class RecordingRadioResultSink final : public RadioResultSink {
     public:
         void AcceptRadioStep(const RadioSwitchResult &) override {}
         void AcceptLateRadioEvidence(const RadioSwitchResult &) override {}
     };
-    auto sink=std::make_shared<Sink>();
+    auto sink=std::make_shared<RecordingRadioResultSink>();
     radio.BindResultSink(sink);
     const RadioSwitchRequest request {{RequestId{1,{6,2},RequestOwner::Assignment},2,0},
         {1},{"m1"},PrimarySwitchMode::WithoutModemRestart,std::nullopt,1,0,1};
@@ -732,7 +732,7 @@ TEST(TargetPrimaryB,ResourceBarrierCheckingBlocksSendUntilInitialRecovery)
 
 TEST(TargetPrimaryB,HostLifecycleOldHandleRejectedAndAcceptedRequestCompletes)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     const auto request=f.Start(false);
     ASSERT_EQ(f.platform.requests.size(),1u);
     PrimaryHostLifecycle lifecycle(f.service,f.radio,f.scheduler,f.schedulerOwner);
@@ -756,7 +756,7 @@ TEST(TargetPrimaryB,HostLifecycleOldHandleRejectedAndAcceptedRequestCompletes)
 
 TEST(TargetPrimaryB,HostLifecycleCloseIntentRejectsStartBeforeOwnerSeal)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     const auto request=f.Start(false);
     f.scheduler.BlockOwnerQueue();
     PrimaryHostLifecycle lifecycle(f.service,f.radio,f.scheduler,f.schedulerOwner);
@@ -779,7 +779,7 @@ TEST(TargetPrimaryB,HostLifecycleCloseIntentRejectsStartBeforeOwnerSeal)
 
 TEST(TargetPrimaryB,HostLifecyclePostedSealOutlivesCoordinator)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.scheduler.BlockOwnerQueue();
     auto lifecycle=std::make_unique<PrimaryHostLifecycle>(f.service,f.radio,
         f.scheduler,f.schedulerOwner);
@@ -793,7 +793,7 @@ TEST(TargetPrimaryB,HostLifecyclePostedSealOutlivesCoordinator)
 
 TEST(TargetPrimaryB,HostLifecycleConcurrentStopCannotDrainBeforeSeals)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     PrimaryHostLifecycle lifecycle(f.service,f.radio,f.scheduler,f.schedulerOwner);
     f.scheduler.BlockStopGate();
     auto first=std::async(std::launch::async,[&] { return lifecycle.StopAcceptingAndDrain(); });
@@ -808,7 +808,7 @@ TEST(TargetPrimaryB,HostLifecycleConcurrentStopCannotDrainBeforeSeals)
 
 TEST(TargetPrimaryB,HostLifecycleConcurrentStopHasOneCleaner)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(false);
     PrimaryHostLifecycle lifecycle(f.service,f.radio,f.scheduler,f.schedulerOwner);
     f.scheduler.BlockOwnerQueue();
@@ -827,7 +827,7 @@ TEST(TargetPrimaryB,HostLifecycleConcurrentStopHasOneCleaner)
 
 TEST(TargetPrimaryB,HostLifecycleOwnerDispatchFailureIsNotDeviceDrain)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(false);
     PrimaryHostLifecycle lifecycle(f.service,f.radio,f.scheduler,f.schedulerOwner);
     f.scheduler.rejectOwnerDispatch=true;
@@ -848,7 +848,7 @@ TEST(TargetPrimaryB,HostLifecycleOwnerDispatchFailureIsNotDeviceDrain)
 
 TEST(TargetPrimaryB,HostLifecycleStopOnEmptyHostIsIdempotent)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     PrimaryHostLifecycle lifecycle(f.service,f.radio,f.scheduler,f.schedulerOwner);
     f.scheduler.BlockOwnerQueue();
     EXPECT_EQ(lifecycle.StopAcceptingAndDrain(),PrimaryHostLifecycle::DrainResult::CallbacksStillInFlight);
@@ -862,7 +862,7 @@ TEST(TargetPrimaryB,HostLifecycleStopOnEmptyHostIsIdempotent)
 
 TEST(TargetPrimaryB,HostLifecycleCancelsQueuedRetryAndOldEpochCannotRun)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     const auto request=f.Start(true);
     f.DeliverRound(0);
     EXPECT_EQ(f.scheduler.Audit().scheduled,1u);
@@ -879,7 +879,7 @@ TEST(TargetPrimaryB,HostLifecycleCancelsQueuedRetryAndOldEpochCannotRun)
 
 TEST(TargetPrimaryB,HostLifecycleStopRequestedFromOwnerCallbackDoesNotJoinSelf)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(false);
     PrimaryHostLifecycle lifecycle(f.service,f.radio,f.scheduler,f.schedulerOwner);
     std::promise<PrimaryHostLifecycle::DrainResult> result;
@@ -897,7 +897,7 @@ TEST(TargetPrimaryB,HostLifecycleStopRequestedFromOwnerCallbackDoesNotJoinSelf)
 
 TEST(TargetPrimaryB,HostLifecycleDoesNotStopUnrelatedSharedRilConsumer)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     const auto request=f.Start(false);
     PrimaryHostLifecycle lifecycle(f.service,f.radio,f.scheduler,f.schedulerOwner);
     f.scheduler.BlockOwnerQueue();
@@ -916,7 +916,7 @@ TEST(TargetPrimaryB,HostLifecycleDoesNotStopUnrelatedSharedRilConsumer)
 
 TEST(TargetPrimaryB,HostLifecycleOldAndNewInstancesRemainIsolated)
 {
-    ResourceFixture oldHost;
+    RadioResourceTestFixture oldHost;
     oldHost.Start(false);
     PrimaryHostLifecycle oldLifecycle(oldHost.service,oldHost.radio,
         oldHost.scheduler,oldHost.schedulerOwner);
@@ -928,7 +928,7 @@ TEST(TargetPrimaryB,HostLifecycleOldAndNewInstancesRemainIsolated)
     EXPECT_TRUE(oldHost.ResultAt(0,EffectKnowledge::ConfirmedApplied,0));
     EXPECT_EQ(oldLifecycle.StopAcceptingAndDrain(),PrimaryHostLifecycle::DrainResult::Drained);
 
-    ResourceFixture newHost;
+    RadioResourceTestFixture newHost;
     newHost.Start(false);
     ASSERT_EQ(newHost.platform.requests.size(),1u);
     EXPECT_TRUE(newHost.ResultAt(0,EffectKnowledge::ConfirmedApplied,0));
@@ -938,7 +938,7 @@ TEST(TargetPrimaryB,HostLifecycleOldAndNewInstancesRemainIsolated)
 
 TEST(TargetPrimaryB,HostLifecycleStopDuringC1CheckPreservesMemberResponsibility)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(true);
     ASSERT_EQ(f.platform.requests.size(),2u);
     PrimaryHostLifecycle lifecycle(f.service,f.radio,f.scheduler,f.schedulerOwner);
@@ -956,7 +956,7 @@ TEST(TargetPrimaryB,HostLifecycleStopDuringC1CheckPreservesMemberResponsibility)
 
 TEST(TargetPrimaryB,HostLifecycleStopAndExternalResultRaceCompletesOnce)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(false);
     PrimaryHostLifecycle lifecycle(f.service,f.radio,f.scheduler,f.schedulerOwner);
     f.scheduler.BlockStopGate();
@@ -984,7 +984,7 @@ TEST(TargetPrimaryB,HostLifecycleStopAndExternalResultRaceCompletesOnce)
 
 TEST(TargetPrimaryB,HostLifecycleStopAndLateEvidencePreserveOriginalCompletion)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(false);
     const auto unknown=Result(f.platform.requests[0].second,EffectKnowledge::Unknown,83886087);
     f.service->AcceptRadioStep(unknown);
@@ -1011,7 +1011,7 @@ TEST(TargetPrimaryB,HostLifecycleStopAndLateEvidencePreserveOriginalCompletion)
 
 TEST(TargetPrimaryB,HostLifecycleHandoffUnknownKeepsDeviceResponsibility)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.platform.submitAllowed=false;
     f.Start(false);
     EXPECT_EQ(f.radio.ReadResourceState(f.key),ResourceState::Quarantined);
@@ -1029,7 +1029,7 @@ TEST(TargetPrimaryB,HostLifecycleHandoffUnknownKeepsDeviceResponsibility)
 
 TEST(TargetPrimaryB,HostLifecycleQuarantinedResultIsNotDrained)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(false);
     PrimaryHostLifecycle lifecycle(f.service,f.radio,f.scheduler,f.schedulerOwner);
     f.scheduler.BlockOwnerQueue();
@@ -1045,7 +1045,7 @@ TEST(TargetPrimaryB,HostLifecycleQuarantinedResultIsNotDrained)
 
 TEST(TargetPrimaryB,ResourceHandoffAcceptedRequiresExpectedSerial)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.platform.omitSerial=true;
     const RadioSwitchRequest request {{RequestId{1,{6,2},RequestOwner::Assignment},2,0},
         {0},{"m1"},PrimarySwitchMode::WithoutModemRestart,std::nullopt,1,0,1};
@@ -1056,7 +1056,7 @@ TEST(TargetPrimaryB,ResourceHandoffAcceptedRequiresExpectedSerial)
 
 TEST(TargetPrimaryB,ResourceSubmitUnknownQuarantinesInsteadOfConfirmedCancel)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.platform.submitAllowed=false;
     const auto request = f.Start(false);
     EXPECT_EQ(f.platform.requests.size(),0u);
@@ -1071,7 +1071,7 @@ TEST(TargetPrimaryB,ResourceSubmitUnknownQuarantinesInsteadOfConfirmedCancel)
 
 TEST(TargetPrimaryB,ResourceSubmitResponseBeforeReturnIsBufferedUntilHandoffClassified)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.platform.onSynchronousResponse=[&](uint64_t token,const RadioSwitchRequest &request) {
         EXPECT_TRUE(f.radio.AcceptDeviceResult({token,
             Result(request,EffectKnowledge::ConfirmedApplied,0),true,true,false,
@@ -1086,12 +1086,12 @@ TEST(TargetPrimaryB,ResourceSubmitResponseBeforeReturnIsBufferedUntilHandoffClas
 
 TEST(TargetPrimaryB,C1InlineRepliesFinishWithoutAccessingRetiredRound)
 {
-    struct InlineOwner : RadioOwnerDispatchPort {
+    struct FakeInlineRadioOwnerDispatchPort : RadioOwnerDispatchPort {
         bool PostRadioOwnerTask(std::function<void()> task) override { task(); return true; }
         bool RadioOwnerCallbacksDrained() const override { return true; }
     };
-    ResourceFixture f;
-    auto owner = std::make_shared<InlineOwner>();
+    RadioResourceTestFixture f;
+    auto owner = std::make_shared<FakeInlineRadioOwnerDispatchPort>();
     f.radio.BindOwnerDispatch(owner);
     f.platform.onSynchronousResponse = [&](uint64_t token, const RadioSwitchRequest &request) {
         EXPECT_TRUE(f.radio.AcceptDeviceResult({token,
@@ -1110,7 +1110,7 @@ TEST(TargetPrimaryB,C1InlineRepliesFinishWithoutAccessingRetiredRound)
 
 TEST(TargetPrimaryB,RadioProtocolsUseNativeMembersInsteadOfEndpointCount)
 {
-    ResourceFixture fixture({
+    RadioResourceTestFixture fixture({
         {{0}, EndpointKind::Physical, 0, RadioDomainId {"m0"}, VisibilityClass::Ordinary, false},
         {{1}, EndpointKind::Physical, 1, RadioDomainId {"m1"}, VisibilityClass::Ordinary, false},
         {{2}, EndpointKind::Physical, 0, RadioDomainId {"m0"}, VisibilityClass::Ordinary, false},
@@ -1144,7 +1144,7 @@ TEST(TargetPrimaryB,RadioProtocolsUseNativeMembersInsteadOfEndpointCount)
 
 TEST(TargetPrimaryB,C1MissingNativeCapabilityDoesNotPrepareParameters)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.platform.protocolMembers.front().capability.reset();
     fixture.Start(true);
     EXPECT_TRUE(fixture.parameters.writes.empty());
@@ -1158,7 +1158,7 @@ TEST(TargetPrimaryB,C1UpdateErrorAckAndNotifyHaveIndependentResponsibilities)
 {
     for (const bool errorAfterNotify : {false, true}) {
         SCOPED_TRACE(errorAfterNotify);
-        ResourceFixture fixture;
+        RadioResourceTestFixture fixture;
         fixture.Start(true);
         ASSERT_EQ(fixture.platform.requests.size(), 2u);
         EXPECT_TRUE(fixture.ResultAt(0, EffectKnowledge::ConfirmedApplied, 0));
@@ -1200,7 +1200,7 @@ TEST(TargetPrimaryB,C1UpdateErrorAckAndNotifyHaveIndependentResponsibilities)
 
 TEST(TargetPrimaryB,C1BuffersSynchronousUpdateErrorAndNotifySeparately)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.platform.onSynchronousResponse = [&](uint64_t token, const RadioSwitchRequest &request) {
         if (request.phase != 2 || !(request.target == SlotId {0})) { return; }
         const auto serial = static_cast<int32_t>(token);
@@ -1233,7 +1233,7 @@ TEST(TargetPrimaryB,C1LateUpdateErrorDoesNotRewriteSentComplete)
 {
     for (const bool synchronous : {false, true}) {
         SCOPED_TRACE(synchronous);
-        ResourceFixture fixture;
+        RadioResourceTestFixture fixture;
         if (synchronous) {
             fixture.platform.onSynchronousResponse = [&](uint64_t token, const RadioSwitchRequest &request) {
                 if (request.phase != 2) { return; }
@@ -1276,7 +1276,7 @@ TEST(TargetPrimaryB,C1LateUpdateErrorDoesNotRewriteSentComplete)
 
 TEST(TargetPrimaryB,C1RetainedUpdateAckCannotReplaceMissingMemberRecovery)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     const auto request = fixture.Start(true);
     ASSERT_EQ(fixture.platform.requests.size(), 2u);
     EXPECT_TRUE(fixture.ResultAt(0, EffectKnowledge::ConfirmedApplied, 0));
@@ -1300,7 +1300,7 @@ TEST(TargetPrimaryB,C1RetainedUpdateAckCannotReplaceMissingMemberRecovery)
 
 TEST(TargetPrimaryB,C1FinalStoreFollowsOriginalPublicationOrder)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     std::vector<std::string> events;
     fixture.output.onEvent = [&](const char *event) { events.emplace_back(event); };
     fixture.parameters.beforeTrackedWriteReturns = [&](const C0ParameterOperation &operation) {
@@ -1328,7 +1328,7 @@ TEST(TargetPrimaryB,C1FinalUnknownDataRetainsOriginalStoreResponsibility)
 {
     for (const bool callFinished : {false, true}) {
         SCOPED_TRACE(callFinished);
-        ResourceFixture fixture;
+        RadioResourceTestFixture fixture;
         fixture.parameters.uncertainKey = C0ParameterKey::DefaultData;
         fixture.parameters.uncertainOutcome = {{-1, callFinished}, EffectKnowledge::Unknown};
         const auto request = fixture.Start(true);
@@ -1362,7 +1362,7 @@ TEST(TargetPrimaryB,C1FinalUnknownDataRetainsOriginalStoreResponsibility)
 
 TEST(TargetPrimaryB,C1DataReportUsesTheAlreadyAdmittedPublication)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     std::vector<std::string> events;
     fixture.output.onEvent = [&](const char *event) {
         events.emplace_back(event);
@@ -1383,7 +1383,7 @@ TEST(TargetPrimaryB,C1DataReportUsesTheAlreadyAdmittedPublication)
 
 TEST(TargetPrimaryB,C1RevokedBindingCannotAcceptSuccessfulCompleteAsBusinessSuccess)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.Start(true);
     ASSERT_NO_FATAL_FAILURE(fixture.DeliverSuccessfulCheckAndUpdate());
     EXPECT_TRUE(fixture.ResultAt(4, EffectKnowledge::ConfirmedApplied, 0));
@@ -1407,7 +1407,7 @@ TEST(TargetPrimaryB,C1RevokedBindingCannotAcceptSuccessfulCompleteAsBusinessSucc
 
 TEST(TargetPrimaryB,C1CompletedPrewriteErrorKeepsLegacyReturnSemantics)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.parameters.uncertainKey = C0ParameterKey::PrimarySlot;
     fixture.parameters.uncertainOutcome = {{-1, true}, EffectKnowledge::ConfirmedNotApplied};
     fixture.Start(true);
@@ -1423,7 +1423,7 @@ TEST(TargetPrimaryB,C1CompletedPrewriteErrorKeepsLegacyReturnSemantics)
 
 TEST(TargetPrimaryB,ConflictingNativeMemberRoutesRejectBeforeStoreAndSubmit)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.platform.protocolMembers.push_back({200, {2}, 11});
     fixture.Start(true);
 
@@ -1435,7 +1435,7 @@ TEST(TargetPrimaryB,ConflictingNativeMemberRoutesRejectBeforeStoreAndSubmit)
 
 TEST(TargetPrimaryB,RouteRevocationStopsUnsentMemberAndKeepsOriginalRound)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.platform.beforeSendPermission = [&](const RadioSwitchRequest &request) {
         if (request.target == SlotId {1}) { ++fixture.platform.protocolMembers.back().routeRevision; }
     };
@@ -1463,7 +1463,7 @@ TEST(TargetPrimaryB,RemovedBindingDeniesSendEvenWhenNativeRoutesStayCurrent)
 {
     for (bool threePhase : {false, true}) {
         SCOPED_TRACE(threePhase);
-        ResourceFixture fixture;
+        RadioResourceTestFixture fixture;
         unsigned attempted = 0;
         fixture.platform.beforeSendPermission = [&](const RadioSwitchRequest &) {
             ++attempted;
@@ -1485,7 +1485,7 @@ TEST(TargetPrimaryB,RemovedBindingDeniesSendEvenWhenNativeRoutesStayCurrent)
 
 TEST(TargetPrimaryB,RevocationAfterPermissionKeepsFirstMemberAndDeniesRemainingMembers)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.platform.onSynchronousResponse = [&](uint64_t, const RadioSwitchRequest &request) {
         EXPECT_EQ(request.target, SlotId {0});
         fixture.topology.AcceptCardRemoval(fixture.target);
@@ -1508,7 +1508,7 @@ TEST(TargetPrimaryB,RevocationAfterPermissionKeepsFirstMemberAndDeniesRemainingM
 
 TEST(TargetPrimaryB,C1StopWithCheckInFlightDoesNotAuthorizeAnotherPhase)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.Start(true);
     ASSERT_EQ(fixture.platform.requests.size(), 2u);
 
@@ -1525,9 +1525,9 @@ TEST(TargetPrimaryB,C1StopWithCheckInFlightDoesNotAuthorizeAnotherPhase)
 
 TEST(TargetPrimaryB,StopDuringTopologyQualificationDeniesFinalPermission)
 {
-    class PausingTopology final : public PrimaryTopologyPort {
+    class FakePausingPrimaryTopologyPort final : public PrimaryTopologyPort {
     public:
-        explicit PausingTopology(TopologyService &source) : source_(source), resume_(release.get_future()) {}
+        explicit FakePausingPrimaryTopologyPort(TopologyService &source) : source_(source), resume_(release.get_future()) {}
         std::optional<PrimaryTargetFacts> ReadPrimaryTarget(SlotId slot) const override
         {
             return source_.ReadPrimaryTarget(slot);
@@ -1556,8 +1556,8 @@ TEST(TargetPrimaryB,StopDuringTopologyQualificationDeniesFinalPermission)
     };
     for (const bool c1 : {false, true}) {
         SCOPED_TRACE(c1);
-        ResourceFixture fixture;
-        PausingTopology topology(fixture.topology);
+        RadioResourceTestFixture fixture;
+        FakePausingPrimaryTopologyPort topology(fixture.topology);
         auto entered = topology.entered.get_future();
         fixture.service = std::make_shared<AssignmentService>(fixture.catalog, fixture.store, fixture.radio,
             fixture.output, topology, fixture.completion, RuntimeEpoch {6, 2});
@@ -1581,7 +1581,7 @@ TEST(TargetPrimaryB,StopDuringTopologyQualificationDeniesFinalPermission)
 
 TEST(TargetPrimaryB,TimeoutSealsPermissionBeforeBlockingInPlatformEnd)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     std::promise<RequestId> platformEntered;
     auto entered = platformEntered.get_future();
     std::promise<void> releasePermission;
@@ -1648,7 +1648,7 @@ TEST(TargetPrimaryB,PlatformHandoffDoesNotHoldAssignmentCommitLock)
 {
     for (bool threePhase : {false, true}) {
         SCOPED_TRACE(threePhase ? "C1 CHECK" : "B");
-        ResourceFixture fixture;
+        RadioResourceTestFixture fixture;
         std::promise<void> entered;
         auto platformEntered = entered.get_future();
         std::promise<void> release;
@@ -1674,7 +1674,7 @@ TEST(TargetPrimaryB,PlatformHandoffDoesNotHoldAssignmentCommitLock)
 
 TEST(TargetPrimaryB,ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine)
 {
-    ResourceFixture duplicate;
+    RadioResourceTestFixture duplicate;
     duplicate.platform.onSynchronousResponse=[&](uint64_t token,const RadioSwitchRequest &request) {
         const RadioDeviceResult evidence {token,Result(request,EffectKnowledge::ConfirmedApplied,0),true,true,
             false,std::make_optional(static_cast<int32_t>(token))};
@@ -1686,7 +1686,7 @@ TEST(TargetPrimaryB,ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine)
     EXPECT_EQ(duplicate.completion.results,(std::vector<int32_t>{0}));
     EXPECT_EQ(duplicate.radio.ReadResourceState(duplicate.key),ResourceState::Available);
 
-    ResourceFixture conflict;
+    RadioResourceTestFixture conflict;
     conflict.platform.onSynchronousResponse=[&](uint64_t token,const RadioSwitchRequest &request) {
         EXPECT_TRUE(conflict.radio.AcceptDeviceResult({token,
             Result(request,EffectKnowledge::ConfirmedApplied,0),true,true,false,
@@ -1702,7 +1702,7 @@ TEST(TargetPrimaryB,ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine)
 
 TEST(TargetPrimaryB,ResourceSubmitConfirmedNotSentRejectsContradictoryCallback)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.platform.disposition=RadioSubmitDisposition::ConfirmedNotSent;
     f.platform.onSynchronousResponse=[&](uint64_t token,const RadioSwitchRequest &request) {
         EXPECT_TRUE(f.radio.AcceptDeviceResult({token,
@@ -1716,7 +1716,7 @@ TEST(TargetPrimaryB,ResourceSubmitConfirmedNotSentRejectsContradictoryCallback)
 
 TEST(TargetPrimaryB,ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     const RadioSwitchRequest first {{RequestId{1,{6,2},RequestOwner::Assignment},2,0},
         {0},{"m1"},PrimarySwitchMode::ThreePhaseProtocol,std::nullopt,1,1,2,
         f.platform.protocolMembers.front(), std::nullopt, f.platform.protocolMembers};
@@ -1760,7 +1760,7 @@ TEST(TargetPrimaryB,ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit)
 
 TEST(TargetPrimaryB,ResourceStopSealsUnsubmittedMembersAndRetainsOriginalTransmission)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     const RadioSwitchRequest original {{RequestId {1, {6, 2}, RequestOwner::Assignment}, 2, 0},
         {0}, {"m1"}, PrimarySwitchMode::ThreePhaseProtocol, std::nullopt, 1, 1, 2,
         fixture.platform.protocolMembers.front(), std::nullopt, fixture.platform.protocolMembers};
@@ -1791,7 +1791,7 @@ TEST(TargetPrimaryB,ResourceStopSealsUnsubmittedMembersAndRetainsOriginalTransmi
 
 TEST(TargetPrimaryB,ResourceBarrierIsNotAcquiredForC0)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.platform.alreadyPrimary=true;
     f.StartC0();
     EXPECT_TRUE(f.platform.requests.empty());
@@ -1801,7 +1801,7 @@ TEST(TargetPrimaryB,ResourceBarrierIsNotAcquiredForC0)
 
 TEST(TargetPrimaryB,ResourceBarrierConfirmedNotSentReturnsAvailable)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.platform.disposition=RadioSubmitDisposition::ConfirmedNotSent;
     f.Start(false);
     EXPECT_TRUE(f.platform.requests.empty());
@@ -1819,7 +1819,7 @@ TEST(TargetPrimaryB,ResourceBarrierConfirmedNotSentReturnsAvailable)
 
 TEST(TargetPrimaryB,UncertainPreferenceRetainsOriginalStoreReceiptWithoutRadioCommand)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.parameters.uncertainKey = C0ParameterKey::Preference;
     const auto original = fixture.Start(false);
     ASSERT_TRUE(fixture.parameters.uncertainWrite);
@@ -1861,7 +1861,7 @@ TEST(TargetPrimaryB,UncertainPreferenceRetainsOriginalStoreReceiptWithoutRadioCo
 
 TEST(TargetPrimaryB,DeviceSuccessDoesNotRetireUncertainPrimaryParameter)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.parameters.uncertainKey = C0ParameterKey::PrimaryIccid;
     const auto request = fixture.Start(false);
     ASSERT_EQ(fixture.platform.requests.size(), 1u);
@@ -1893,7 +1893,7 @@ TEST(TargetPrimaryB,DeviceSuccessDoesNotRetireUncertainPrimaryParameter)
 
 TEST(TargetPrimaryB,SuccessfulDeviceEndAfterBindingRemovalCannotReportBusinessSuccess)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.Start(false);
     ASSERT_EQ(fixture.platform.requests.size(), 1u);
     const auto original = fixture.platform.requests.front().second.step;
@@ -1917,7 +1917,7 @@ TEST(TargetPrimaryB,SuccessfulDeviceEndAfterBindingRemovalCannotReportBusinessSu
 
 TEST(TargetPrimaryB,ResourceBarrierBEndsBeforeResultIsDelivered)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(false);
     ASSERT_EQ(f.platform.requests.size(),1u);
     EXPECT_EQ(f.radio.ReadTransportSerial(f.platform.requests[0].first),
@@ -1935,7 +1935,7 @@ TEST(TargetPrimaryB,ResourceBarrierBEndsBeforeResultIsDelivered)
 
 TEST(TargetPrimaryB,ResourceBarrierRejectsWrongBindingWithoutReleasingLease)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(false);
     ASSERT_EQ(f.platform.requests.size(),1u);
     auto wrong=Result(f.platform.requests[0].second,EffectKnowledge::ConfirmedApplied,0);
@@ -1951,7 +1951,7 @@ TEST(TargetPrimaryB,ResourceBarrierRejectsWrongBindingWithoutReleasingLease)
 
 TEST(TargetPrimaryB,ResourceRejectsOldSerialOnCurrentTransportToken)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(true);
     ASSERT_EQ(f.platform.requests.size(),2u);
     const auto &sent=f.platform.requests[1];
@@ -1965,7 +1965,7 @@ TEST(TargetPrimaryB,ResourceRejectsOldSerialOnCurrentTransportToken)
 
 TEST(TargetPrimaryB,ResourceBarrierRejectsDuplicateMemberSubmission)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(true);
     ASSERT_EQ(f.platform.requests.size(),2u);
     const auto duplicate=f.platform.requests[0].second;
@@ -1976,7 +1976,7 @@ TEST(TargetPrimaryB,ResourceBarrierRejectsDuplicateMemberSubmission)
 
 TEST(TargetPrimaryB,ResourceBarrierBTimeoutQuarantinesUntilRealRecovery)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     const auto request=f.Start(false);
     ASSERT_EQ(f.platform.requests.size(),1u);
     EXPECT_TRUE(f.service->AcceptPrimarySwitchTimeout(request,45000));
@@ -1994,7 +1994,7 @@ TEST(TargetPrimaryB,ResourceTimeoutDuringSubmitReleasesOnlyAfterConfirmedNotSent
 {
     for (bool stopAfterTimeout : {false, true}) {
         SCOPED_TRACE(stopAfterTimeout);
-        ResourceFixture fixture;
+        RadioResourceTestFixture fixture;
         fixture.platform.disposition = RadioSubmitDisposition::ConfirmedNotSent;
         std::optional<std::pair<uint64_t, RadioSwitchRequest>> original;
         fixture.platform.onSynchronousResponse = [&](uint64_t token, const auto &request) {
@@ -2026,7 +2026,7 @@ TEST(TargetPrimaryB,ResourceTimeoutDuringSubmitRetainsAcceptedOrUnknownHandoff)
 {
     for (auto disposition : {RadioSubmitDisposition::HandoffAccepted, RadioSubmitDisposition::HandoffUnknown}) {
         SCOPED_TRACE(static_cast<int>(disposition));
-        ResourceFixture fixture;
+        RadioResourceTestFixture fixture;
         fixture.platform.disposition = disposition;
         fixture.platform.onSynchronousResponse = [&](uint64_t, const auto &request) {
             EXPECT_FALSE(fixture.radio.StopAccepting());
@@ -2049,7 +2049,7 @@ TEST(TargetPrimaryB,ResourceTimeoutDuringSubmitRetainsAcceptedOrUnknownHandoff)
 
 TEST(TargetPrimaryB,ResourceBarrierLateBResultRecoversOnlyWithCurrentStateProof)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     const auto request=f.Start(false);
     ASSERT_EQ(f.platform.requests.size(),1u);
     ASSERT_TRUE(f.service->AcceptPrimarySwitchTimeout(request,45000));
@@ -2065,7 +2065,7 @@ TEST(TargetPrimaryB,ResourceBarrierLateBResultRecoversOnlyWithCurrentStateProof)
 
 TEST(TargetPrimaryB,BQueuedNormalEvidenceRemainsAttributableWhenTimeoutWins)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     const auto request = fixture.Start(false);
     ASSERT_EQ(fixture.platform.requests.size(), 1u);
     const auto &[token, original] = fixture.platform.requests.front();
@@ -2088,12 +2088,12 @@ TEST(TargetPrimaryB,BQueuedNormalEvidenceRemainsAttributableWhenTimeoutWins)
 
 TEST(TargetPrimaryB,BSynchronousRecoveryBeforeUnknownHandoffReturnsPreservesEvidence)
 {
-    struct InlineOwner final : RadioOwnerDispatchPort {
+    struct FakeInlineRadioOwnerDispatchPort final : RadioOwnerDispatchPort {
         bool PostRadioOwnerTask(std::function<void()> task) override { task(); return true; }
         bool RadioOwnerCallbacksDrained() const override { return true; }
     };
-    ResourceFixture fixture;
-    auto owner = std::make_shared<InlineOwner>();
+    RadioResourceTestFixture fixture;
+    auto owner = std::make_shared<FakeInlineRadioOwnerDispatchPort>();
     fixture.radio.BindOwnerDispatch(owner);
     fixture.platform.disposition = RadioSubmitDisposition::HandoffUnknown;
     fixture.platform.onSynchronousResponse = [&](uint64_t token, const RadioSwitchRequest &original) {
@@ -2114,7 +2114,7 @@ TEST(TargetPrimaryB,BSynchronousRecoveryBeforeUnknownHandoffReturnsPreservesEvid
 
 TEST(TargetPrimaryB,ResourceRetainsOwnerDeliveryWhenDispatchIsStopped)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(false);
     f.scheduler.rejectOwnerDispatch=true;
     EXPECT_FALSE(f.ResultAt(0,EffectKnowledge::ConfirmedApplied,0));
@@ -2131,7 +2131,7 @@ TEST(TargetPrimaryB,ResourceRetainsOwnerDeliveryWhenDispatchIsStopped)
 
 TEST(TargetPrimaryB,ResourceRequiresDispatcherBeforeProductSubmit)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.radio.BindOwnerDispatch(nullptr);
     EXPECT_EQ(f.platform.requests.size(),0u);
     f.target=f.Seed();
@@ -2142,7 +2142,7 @@ TEST(TargetPrimaryB,ResourceRequiresDispatcherBeforeProductSubmit)
 
 TEST(TargetPrimaryB,ResourceC1ConcurrentMemberCallbacksStayOwnerSerialized)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(true);
     ASSERT_EQ(f.platform.requests.size(),2u);
     auto first=std::async(std::launch::async,[&] {
@@ -2165,7 +2165,7 @@ TEST(TargetPrimaryB,ResourceC1ConcurrentMemberCallbacksStayOwnerSerialized)
 
 TEST(TargetPrimaryB,ResourceBarrierC1AutomaticallyRetriesOnlyAfterEachPhaseEnded)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     const auto request=f.Start(true);
     ASSERT_EQ(f.platform.requests.size(),2u);
     for (uint32_t round=0;round<6;++round) {
@@ -2199,7 +2199,7 @@ TEST(TargetPrimaryB,ResourceBarrierC1AutomaticallyRetriesOnlyAfterEachPhaseEnded
 
 TEST(TargetPrimaryB,ResourceBarrierC1UpdateNotifyCannotCompleteWithoutReuseEvidence)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(true);
     EXPECT_TRUE(f.ResultAt(0,EffectKnowledge::ConfirmedApplied,0));
     EXPECT_TRUE(f.ResultAt(1,EffectKnowledge::ConfirmedApplied,0));
@@ -2223,7 +2223,7 @@ TEST(TargetPrimaryB,ResourceBarrierC1UpdateNotifyCannotCompleteWithoutReuseEvide
 
 TEST(TargetPrimaryB,ResourceBarrierDoesNotScheduleRetryBeforeCompleteMembersEnd)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     const auto request=f.Start(true);
     EXPECT_TRUE(f.ResultAt(0,EffectKnowledge::ConfirmedNotApplied,kLegacyLocalPointerNull));
     EXPECT_TRUE(f.ResultAt(1,EffectKnowledge::ConfirmedNotApplied,kLegacyLocalPointerNull));
@@ -2238,7 +2238,7 @@ TEST(TargetPrimaryB,ResourceBarrierDoesNotScheduleRetryBeforeCompleteMembersEnd)
 
 TEST(TargetPrimaryB,ResourceCallbackAfterOwnerDestructionCannotAccessDanglingSink)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(false);
     ASSERT_EQ(f.platform.requests.size(),1u);
     const auto weak=std::weak_ptr<AssignmentService>(f.service);
@@ -2251,7 +2251,7 @@ TEST(TargetPrimaryB,ResourceCallbackAfterOwnerDestructionCannotAccessDanglingSin
 
 TEST(TargetPrimaryB,ResourceBarrierStopSeparatesOwnerAndDeviceDrain)
 {
-    ResourceFixture f;
+    RadioResourceTestFixture f;
     f.Start(false);
     EXPECT_FALSE(f.radio.StopAccepting());
     EXPECT_FALSE(f.radio.DeviceResourcesDrained());
@@ -2265,7 +2265,7 @@ TEST(TargetPrimaryB,ResourceBarrierStopSeparatesOwnerAndDeviceDrain)
 
 TEST(TargetPrimaryB,BErrorKeepsPreviousRolesAndCompletesOriginalFailure)
 {
-    Fixture f; const auto request=f.Start(); VerifyBRequest(f);
+    PrimaryServiceTestFixture f; const auto request=f.Start(); VerifyBRequest(f);
     f.service.AcceptRadioStep(Result(f.radio.requests[0],EffectKnowledge::ConfirmedNotApplied,
         kLegacyLocalPointerNull));
     EXPECT_EQ(f.completion.results,(std::vector<int32_t>{kLegacyLocalPointerNull}));
@@ -2280,7 +2280,7 @@ TEST(TargetPrimaryB,BErrorKeepsPreviousRolesAndCompletesOriginalFailure)
 
 TEST(TargetPrimaryB,BTimeoutAt45000KeepsRolesAndRejectsLateReply)
 {
-    Fixture f; const auto request=f.Start(); VerifyBRequest(f);
+    PrimaryServiceTestFixture f; const auto request=f.Start(); VerifyBRequest(f);
     EXPECT_FALSE(f.service.AcceptPrimarySwitchTimeout(request,44999));
     EXPECT_TRUE(f.service.AcceptPrimarySwitchTimeout(request,45000));
     EXPECT_EQ(f.completion.results,(std::vector<int32_t>{kLegacyLocalPointerNull}));
@@ -2305,7 +2305,7 @@ TEST(TargetPrimaryB,BTimeoutAt45000KeepsRolesAndRejectsLateReply)
 
 TEST(TargetPrimaryB,BindingChangeAndUnknownEffectsPreserveIsolation)
 {
-    Fixture changed; const auto request=changed.Start(); ASSERT_EQ(changed.radio.requests.size(),1u);
+    PrimaryServiceTestFixture changed; const auto request=changed.Start(); ASSERT_EQ(changed.radio.requests.size(),1u);
     changed.topology.AcceptCardRemoval(changed.target);
     EXPECT_FALSE(changed.topology.ReadPrimaryTarget({1}).has_value());
     const auto replacement=changed.topology.AcceptStoredDiscovery(Discovery(1,3,"replacement-card"),
@@ -2320,7 +2320,7 @@ TEST(TargetPrimaryB,BindingChangeAndUnknownEffectsPreserveIsolation)
         {SynchronousCompletionRoute{SynchronousWaitRef{47}},false},std::nullopt,*replacement});
     EXPECT_EQ(changed.radio.requests.size(),1u);
 
-    Fixture unknown; unknown.Start(); ASSERT_EQ(unknown.radio.requests.size(),1u);
+    PrimaryServiceTestFixture unknown; unknown.Start(); ASSERT_EQ(unknown.radio.requests.size(),1u);
     unknown.service.AcceptRadioStep(Result(unknown.radio.requests[0],EffectKnowledge::Unknown,-1));
     EXPECT_TRUE(unknown.output.roles.empty());
     EXPECT_EQ(unknown.parameters.values.at(kPrimary),"0");
@@ -2329,7 +2329,7 @@ TEST(TargetPrimaryB,BindingChangeAndUnknownEffectsPreserveIsolation)
         {SynchronousCompletionRoute{SynchronousWaitRef{48}},false},std::nullopt,unknown.target});
     EXPECT_EQ(unknown.radio.requests.size(),1u);
 
-    Fixture conflict; conflict.Start();
+    PrimaryServiceTestFixture conflict; conflict.Start();
     conflict.service.AcceptRadioStep(Result(conflict.radio.requests[0],EffectKnowledge::ConfirmedApplied,
         kLegacyLocalPointerNull));
     EXPECT_EQ(conflict.parameters.values.at(kPrimary),"0");
@@ -2345,7 +2345,7 @@ TEST(TargetPrimaryB,BindingChangeAndUnknownEffectsPreserveIsolation)
 
 TEST(TargetPrimaryB,C1ThreePhaseSuccessRejectsStaleSession)
 {
-    Fixture f; f.Start(true);
+    PrimaryServiceTestFixture f; f.Start(true);
     ASSERT_EQ(f.radio.requests.size(),2u);
     EXPECT_EQ(f.radio.requests[0].mode,PrimarySwitchMode::ThreePhaseProtocol);
     EXPECT_EQ(f.radio.requests[0].phase,1u);
@@ -2389,7 +2389,7 @@ TEST(TargetPrimaryB,C1ThreePhaseSuccessRejectsStaleSession)
 
 TEST(TargetPrimaryB,C1SharedWriteQualificationBlocksC0InDifferentDomainUntilRelease)
 {
-    Fixture f; f.Start(true);
+    PrimaryServiceTestFixture f; f.Start(true);
     ASSERT_EQ(f.radio.requests.size(),2u);
     const auto slot0=f.topology.ReadPrimaryTarget({0}); ASSERT_TRUE(slot0.has_value());
     const auto command=SwitchPrimaryCommand{SlotTarget{{0}},true,
@@ -2415,7 +2415,7 @@ TEST(TargetPrimaryB,C1SharedWriteQualificationBlocksC0InDifferentDomainUntilRele
 
 TEST(TargetPrimaryB,C0ReentrantPrimaryNotificationCannotAdmitConflictingRequest)
 {
-    Fixture f; f.target=f.Seed(); f.radio.directSupported=false;
+    PrimaryServiceTestFixture f; f.target=f.Seed(); f.radio.directSupported=false;
     const auto slot0=f.topology.ReadPrimaryTarget({0}); ASSERT_TRUE(slot0.has_value());
     f.output.onPrimaryRole=[&] {
         f.service.StartPrimarySwitch({SlotTarget{{1}},true,
@@ -2432,7 +2432,7 @@ TEST(TargetPrimaryB,C0ReentrantPrimaryNotificationCannotAdmitConflictingRequest)
 
 TEST(TargetPrimaryB,C1BindingChangeRestoresPrewrittenPrimaryParameters)
 {
-    Fixture f; f.Start(true);
+    PrimaryServiceTestFixture f; f.Start(true);
     ASSERT_EQ(f.radio.requests.size(),2u);
     EXPECT_EQ(f.parameters.values.at(kPrimary),"1");
     for (size_t i=0;i<2;++i) { f.service.AcceptRadioStep(Result(f.radio.requests[i],
@@ -2455,7 +2455,7 @@ TEST(TargetPrimaryB,C1BindingChangeRestoresPrewrittenPrimaryParameters)
 
 TEST(TargetPrimaryB,C1UncertainRollbackRetainsOriginalKeyAfterComplete)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     const auto request = fixture.Start(true);
     ASSERT_EQ(fixture.platform.requests.size(), 2u);
     ASSERT_EQ(fixture.parameters.values[kIccid], kEncoded1);
@@ -2491,7 +2491,7 @@ TEST(TargetPrimaryB,C1UncertainRollbackRetainsOriginalKeyAfterComplete)
 
 TEST(TargetPrimaryB,C1RecoveryOfFirstRestoreKeyContinuesOriginalIccidBeforeReleasing)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     const auto request = fixture.Start(true);
     ASSERT_EQ(fixture.platform.requests.size(), 2u);
     fixture.parameters.uncertainKey = C0ParameterKey::PrimarySlot;
@@ -2550,7 +2550,7 @@ TEST(TargetPrimaryB,C1RecoveryOfFirstRestoreKeyContinuesOriginalIccidBeforeRelea
 
 TEST(TargetPrimaryB,C1KnownUnappliedRestoreDoesNotProjectOldSlotOrRetry)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.Start(true);
     ASSERT_EQ(fixture.platform.requests.size(), 2u);
     fixture.parameters.uncertainKey = C0ParameterKey::PrimarySlot;
@@ -2567,7 +2567,7 @@ TEST(TargetPrimaryB,C1KnownUnappliedRestoreDoesNotProjectOldSlotOrRetry)
 
 TEST(TargetPrimaryB,C1FailedSnapshotReadNeverActsLikeConfirmedEmptyOldValue)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.parameters.unreadableKey = kPrimary;
     fixture.Start(true);
 
@@ -2579,7 +2579,7 @@ TEST(TargetPrimaryB,C1FailedSnapshotReadNeverActsLikeConfirmedEmptyOldValue)
 
 TEST(TargetPrimaryB,C1UncertainPrewriteRetainsOriginalPrefixAndRestoresItAfterProof)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.parameters.uncertainKey = C0ParameterKey::PrimaryIccid;
     const auto request = fixture.Start(true);
     EXPECT_TRUE(fixture.platform.requests.empty());
@@ -2611,7 +2611,7 @@ TEST(TargetPrimaryB,C1UncertainPrewriteRetainsOriginalPrefixAndRestoresItAfterPr
 
 TEST(TargetPrimaryB,C1BindingRevocationAfterSlotPrewriteRestoresOriginalKeysWithoutCheck)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     bool revoked = false;
     fixture.parameters.beforeTrackedWriteReturns = [&](const C0ParameterOperation &operation) {
         if (operation.key == C0ParameterKey::PrimarySlot && !revoked) {
@@ -2634,7 +2634,7 @@ TEST(TargetPrimaryB,C1BindingRevocationAfterSlotPrewriteRestoresOriginalKeysWith
 
 TEST(TargetPrimaryB,C1ConfirmedUnsentFirstCheckRestoresOriginalPrewrite)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     fixture.platform.disposition = RadioSubmitDisposition::ConfirmedNotSent;
     fixture.Start(true);
 
@@ -2652,7 +2652,7 @@ TEST(TargetPrimaryB,C1ConfirmedUnsentFirstCheckRestoresOriginalPrewrite)
 
 TEST(TargetPrimaryB,C1SnapshotDoesNotHoldAssignmentLockAndRechecksBinding)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     std::promise<void> entered;
     auto reading = entered.get_future();
     std::promise<void> release;
@@ -2684,7 +2684,7 @@ TEST(TargetPrimaryB,C1SnapshotDoesNotHoldAssignmentLockAndRechecksBinding)
 
 TEST(TargetPrimaryB,C1BackgroundRetryUsesControlledAsyncScheduler)
 {
-    AsyncFixture f;
+    AsyncPrimaryTestFixture f;
     const auto request=f.StartC1();
     ASSERT_EQ(f.radio.requests.size(),2u);
     for (uint32_t round=0;round<6;++round) {
@@ -2725,7 +2725,7 @@ TEST(TargetPrimaryB,C1BackgroundRetryUsesControlledAsyncScheduler)
 
 TEST(TargetPrimaryB,C1RetrySchedulerRejectsDuplicateAndBindingChange)
 {
-    AsyncFixture f;
+    AsyncPrimaryTestFixture f;
     f.StartC1();
     f.DeliverRound(0);
     EXPECT_EQ(f.scheduler.Audit().scheduled,1u);
@@ -2741,7 +2741,7 @@ TEST(TargetPrimaryB,C1RetrySchedulerRejectsDuplicateAndBindingChange)
 
 TEST(TargetPrimaryB,C1RetryFreezesFreshNativeRoutesOnlyForNewAttempt)
 {
-    ResourceFixture fixture;
+    RadioResourceTestFixture fixture;
     const auto request = fixture.Start(true);
     ASSERT_EQ(fixture.platform.requests.size(), 2u);
     fixture.DeliverRound(0);
@@ -2782,7 +2782,7 @@ TEST(TargetPrimaryB,C1SchedulingTheOriginalRetryDoesNotHoldAssignmentCommitLock)
 {
     for (const bool stop : {false, true}) {
         SCOPED_TRACE(stop);
-        ResourceFixture fixture;
+        RadioResourceTestFixture fixture;
         fixture.Start(true);
         ASSERT_EQ(fixture.platform.requests.size(), 2u);
         EXPECT_TRUE(fixture.ResultAt(0, EffectKnowledge::ConfirmedNotApplied, kLegacyLocalPointerNull));
@@ -2822,7 +2822,7 @@ TEST(TargetPrimaryB,C1SchedulingTheOriginalRetryDoesNotHoldAssignmentCommitLock)
 
 TEST(TargetPrimaryB,C1RetrySchedulerStopCancelsAndOldEpochCannotRun)
 {
-    AsyncFixture f;
+    AsyncPrimaryTestFixture f;
     f.StartC1();
     f.DeliverRound(0);
     EXPECT_EQ(f.scheduler.Audit().scheduled,1u);
@@ -2846,7 +2846,7 @@ TEST(TargetPrimaryB,C1RetrySchedulerStopCancelsAndOldEpochCannotRun)
 
 TEST(TargetPrimaryB,C1RetryDueAndStopRaceDrainsCallbackBeforeResultDecision)
 {
-    AsyncFixture f;
+    AsyncPrimaryTestFixture f;
     f.StartC1();
     f.DeliverRound(0);
     f.scheduler.Advance(1000);
@@ -2861,7 +2861,7 @@ TEST(TargetPrimaryB,C1RetryDueAndStopRaceDrainsCallbackBeforeResultDecision)
 
 TEST(TargetPrimaryB,C1DestroyedOwnerRejectsQueuedRetryWithoutUaf)
 {
-    AsyncFixture f;
+    AsyncPrimaryTestFixture f;
     f.StartC1();
     f.DeliverRound(0);
     ASSERT_EQ(f.scheduler.Audit().scheduled,1u);
@@ -2877,7 +2877,7 @@ TEST(TargetPrimaryB,C1DestroyedOwnerRejectsQueuedRetryWithoutUaf)
 
 TEST(TargetPrimaryB,C1StopReportsDrainFailureUntilActiveDeviceResultEnds)
 {
-    AsyncFixture f;
+    AsyncPrimaryTestFixture f;
     f.StartC1();
     for (size_t i=0;i<2;++i) { f.service->AcceptRadioStep(Result(f.radio.requests[i],
         EffectKnowledge::ConfirmedApplied,0)); }
@@ -2897,7 +2897,7 @@ TEST(TargetPrimaryB,C1StopReportsDrainFailureUntilActiveDeviceResultEnds)
 
 TEST(TargetPrimaryB,C1StopDuringActiveRoundCancelsRetryAfterConfirmedComplete)
 {
-    AsyncFixture f;
+    AsyncPrimaryTestFixture f;
     f.StartC1();
     for (size_t i=0;i<2;++i) { f.service->AcceptRadioStep(Result(f.radio.requests[i],
         EffectKnowledge::ConfirmedNotApplied,kLegacyLocalPointerNull)); }
@@ -2914,7 +2914,7 @@ TEST(TargetPrimaryB,C1StopDuringActiveRoundCancelsRetryAfterConfirmedComplete)
 
 TEST(TargetPrimaryB,C1StopAndQueuedRadioCallbacksRemainOwnerSerialized)
 {
-    AsyncFixture f;
+    AsyncPrimaryTestFixture f;
     f.StartC1();
     for (size_t i=0;i<2;++i) {
         ASSERT_TRUE(f.scheduler.PostOwner([&, request=f.radio.requests[i], service=f.service] {
@@ -2944,7 +2944,7 @@ TEST(TargetPrimaryB,C1StopAndQueuedRadioCallbacksRemainOwnerSerialized)
 
 TEST(TargetPrimaryB,C1UnknownDoesNotScheduleRetry)
 {
-    AsyncFixture f;
+    AsyncPrimaryTestFixture f;
     f.StartC1();
     ASSERT_EQ(f.radio.requests.size(),2u);
     f.scheduler.OwnerCall([&] {
@@ -2962,7 +2962,7 @@ TEST(TargetPrimaryB,C1UnknownDoesNotScheduleRetry)
 
 TEST(TargetPrimaryB,C1CheckFailureRestoresAndExhaustsFiveRetries)
 {
-    Fixture f; const auto request=f.Start(true);
+    PrimaryServiceTestFixture f; const auto request=f.Start(true);
     ASSERT_EQ(f.radio.requests.size(),2u);
     const auto originalIccid=kEncoded0;
     for (uint32_t round=0; round<6; ++round) {
@@ -3005,7 +3005,7 @@ TEST(TargetPrimaryB,C1CheckFailureRestoresAndExhaustsFiveRetries)
 
 TEST(TargetPrimaryB,RejectsWrongAssociationAndDoesNotAdvanceNewRequest)
 {
-    Fixture f; const auto first=f.Start(); ASSERT_EQ(f.radio.requests.size(),1u);
+    PrimaryServiceTestFixture f; const auto first=f.Start(); ASSERT_EQ(f.radio.requests.size(),1u);
     auto wrong=f.radio.requests[0]; wrong.step.step++;
     f.service.AcceptRadioStep(Result(wrong,EffectKnowledge::ConfirmedApplied,0));
     auto old=f.radio.requests[0];
@@ -3028,3 +3028,4 @@ TEST(TargetPrimaryB,RejectsWrongAssociationAndDoesNotAdvanceNewRequest)
     EXPECT_EQ(f.completion.results.back(),0);
     EXPECT_NE(first.value,second.value);
 }
+} // namespace OHOS::Telephony::MultiSim::Test

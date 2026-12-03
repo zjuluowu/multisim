@@ -9,17 +9,16 @@
 #include <functional>
 #include "infrastructure/assembly/sim_module.h"
 
-namespace SimGuard {
-using namespace OHOS::Telephony::MultiSim;
+namespace OHOS::Telephony::MultiSim::Test {
 
 constexpr auto kIccidMetadata = "0000000A0000040000000000000000";
 constexpr auto kFirstRawIccid = "980000000000000000F1";
 constexpr auto kGid1Metadata = "000000020000040000000000000000";
 constexpr auto kImsiMetadata = "000000090000040000000000000000";
 
-class EfDevice final : public EfIoPort {
+class FakeEfIoPort final : public EfIoPort {
 public:
-    explicit EfDevice(bool withGid1 = false) : withGid1_(withGid1) {}
+    explicit FakeEfIoPort(bool withGid1 = false) : withGid1_(withGid1) {}
 
     std::vector<ResourceKey> InitialResources() const override
     {
@@ -77,12 +76,12 @@ private:
     bool withGid1_;
 };
 
-struct EfModuleFixture {
+struct EfModuleTestFixture {
     CoreSimModuleHandle module;
     // ICCID can reach discovery; independent Records fields cannot.
     std::function<std::pair<unsigned, unsigned>()> discoveryCalls;
 };
 
-EfModuleFixture MakeEfModule(const std::shared_ptr<EfIoPort> &device);
-} // namespace SimGuard
+EfModuleTestFixture MakeEfModule(const std::shared_ptr<EfIoPort> &device);
+} // namespace OHOS::Telephony::MultiSim::Test
 #endif

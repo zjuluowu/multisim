@@ -7,7 +7,7 @@
 #include <vector>
 #include "role_assignment/assignment_service.h"
 
-using namespace OHOS::Telephony::MultiSim;
+namespace OHOS::Telephony::MultiSim::Test {
 namespace {
 constexpr auto kRawIccid = "8900000000000000001";
 constexpr auto kEncodedIccid = "AB2FA72FFEABDAB4E56CB9230C9A119AB236ECE269144D4E335A36E2D26558F2";
@@ -16,13 +16,13 @@ constexpr auto kUserWriteFailure = 41;
 constexpr auto kPrimaryWriteFailure = 42;
 constexpr auto kDataWriteFailure = 43;
 
-struct Timeline {
+struct AssignmentTestTimeline {
     std::vector<std::string> events;
 };
 
-class RecordingStore final : public AssignmentStore {
+class RecordingAssignmentStore final : public AssignmentStore {
 public:
-    explicit RecordingStore(Timeline &timeline) : timeline_(timeline) {}
+    explicit RecordingAssignmentStore(AssignmentTestTimeline &timeline) : timeline_(timeline) {}
     int userResult {0};
     int primaryResult {0};
     int dataResult {0};
@@ -73,12 +73,12 @@ public:
     AssignmentParameterResult RestorePrimaryIfLegacyValid(const PrimaryParameterSnapshot &) override
     { return {-1, true}; }
 private:
-    Timeline &timeline_;
+    AssignmentTestTimeline &timeline_;
 };
 
-class RecordingOutput final : public AssignmentOutputPort {
+class RecordingAssignmentOutputPort final : public AssignmentOutputPort {
 public:
-    explicit RecordingOutput(Timeline &timeline) : timeline_(timeline) {}
+    explicit RecordingAssignmentOutputPort(AssignmentTestTimeline &timeline) : timeline_(timeline) {}
     std::vector<std::string> notifications;
     void PublishPrimaryPhase(bool, bool) override { notifications.emplace_back("phase"); }
     void PublishMainCardChanged(SlotId slot) override
@@ -94,10 +94,10 @@ public:
             std::to_string(subscription.legacySimId));
     }
 private:
-    Timeline &timeline_;
+    AssignmentTestTimeline &timeline_;
 };
 
-class ControlledTopology final : public PrimaryTopologyPort {
+class StubPrimaryTopologyPort final : public PrimaryTopologyPort {
 public:
     bool present {true};
     bool active {true};
@@ -112,7 +112,7 @@ public:
     { ADD_FAILURE() << "C0 must not route-map"; return {}; }
 };
 
-class ControlledRadio final : public RadioExecutionPort {
+class RecordingRadioExecutionPort final : public RadioExecutionPort {
 public:
     bool known {true};
     bool stale {false};
@@ -122,7 +122,7 @@ public:
     unsigned retries {0};
     PrimaryRadioObservation ReadPrimaryRadioObservation(SlotId slot) const override
     {
-        ++const_cast<ControlledRadio *>(this)->reads;
+        ++const_cast<RecordingRadioExecutionPort *>(this)->reads;
         return {slot, known ? std::optional<int32_t>{modem} : std::nullopt, false, false,
             stale ? 0u : 9u};
     }
@@ -131,9 +131,9 @@ public:
     void EndLegacySenseSwitch(const StepRef &, const RadioDomainId &) override { ++switches; }
 };
 
-class RecordingCompletion final : public LegacyIntCompletionPort {
+class RecordingLegacyIntCompletionPort final : public LegacyIntCompletionPort {
 public:
-    explicit RecordingCompletion(Timeline &timeline) : timeline_(timeline) {}
+    explicit RecordingLegacyIntCompletionPort(AssignmentTestTimeline &timeline) : timeline_(timeline) {}
     std::vector<int32_t> results;
     void CompleteLegacyInt(const CompletionPlan &, int32_t legacyResult) override
     {
@@ -141,7 +141,7 @@ public:
         results.push_back(legacyResult);
     }
 private:
-    Timeline &timeline_;
+    AssignmentTestTimeline &timeline_;
 };
 
 const SlotCatalog &Catalog()
@@ -160,8 +160,8 @@ SwitchPrimaryCommand C0Command(BindingRef binding = {{1}, {1}, 4})
 }
 
 std::string JsonInt(int value) { return std::to_string(value); }
-std::string Observation(const RecordingStore &store, const RecordingOutput &output,
-    const ControlledRadio &radio, const RecordingCompletion &completion, const AssignmentView &view)
+std::string Observation(const RecordingAssignmentStore &store, const RecordingAssignmentOutputPort &output,
+    const RecordingRadioExecutionPort &radio, const RecordingLegacyIntCompletionPort &completion, const AssignmentView &view)
 {
     const int primaryRole = view.lastPrimary ? view.lastPrimary->legacySlotId : store.primarySlot;
     const int dataRole = view.lastData ? view.lastData->legacySlotId : store.dataSlot;
@@ -182,20 +182,20 @@ std::string Observation(const RecordingStore &store, const RecordingOutput &outp
         (view.primarySwitchInProgress ? "true" : "false") + "}";
 }
 
-struct Fixture {
-    Timeline timeline;
-    RecordingStore store {timeline};
-    RecordingOutput output {timeline};
-    ControlledTopology topology;
-    ControlledRadio radio;
-    RecordingCompletion completion {timeline};
+struct PrimaryAssignmentTestFixture {
+    AssignmentTestTimeline timeline;
+    RecordingAssignmentStore store {timeline};
+    RecordingAssignmentOutputPort output {timeline};
+    StubPrimaryTopologyPort topology;
+    RecordingRadioExecutionPort radio;
+    RecordingLegacyIntCompletionPort completion {timeline};
     AssignmentService service {Catalog(), store, radio, output, topology, completion, RuntimeEpoch {8, 3}};
 };
 } // namespace
 
 TEST(TargetPrimary, C0AssignmentServiceAlreadyPrimary)
 {
-    Fixture f;
+    PrimaryAssignmentTestFixture f;
     SimGuard::ExerciseC0Selection(
         [&](int target) {
             auto command = C0Command();
@@ -232,21 +232,21 @@ TEST(TargetPrimary, C0AssignmentServiceAlreadyPrimary)
 
 TEST(TargetPrimary, C0RejectsMissingInactiveOrChangedTopologyFacts)
 {
-    Fixture missing;
+    PrimaryAssignmentTestFixture missing;
     missing.topology.present = false;
     missing.service.StartPrimarySwitch(C0Command());
     EXPECT_EQ(missing.store.userWrites, 0u);
     ASSERT_EQ(missing.completion.results.size(), 1u);
     EXPECT_NE(missing.completion.results[0], 0);
 
-    Fixture inactive;
+    PrimaryAssignmentTestFixture inactive;
     inactive.topology.active = false;
     inactive.service.StartPrimarySwitch(C0Command());
     EXPECT_EQ(inactive.store.userWrites, 0u);
     ASSERT_EQ(inactive.completion.results.size(), 1u);
     EXPECT_NE(inactive.completion.results[0], 0);
 
-    Fixture changed;
+    PrimaryAssignmentTestFixture changed;
     changed.topology.binding.bindingRevision = 3; // Identity revision no longer matches the C0 request.
     changed.service.StartPrimarySwitch(C0Command({{1}, {1}, 4}));
     EXPECT_EQ(changed.store.userWrites, 0u);
@@ -255,7 +255,7 @@ TEST(TargetPrimary, C0RejectsMissingInactiveOrChangedTopologyFacts)
     EXPECT_NE(changed.completion.results[0], 0);
     EXPECT_EQ(changed.radio.switches, 0u);
 
-    Fixture omitted;
+    PrimaryAssignmentTestFixture omitted;
     auto command = C0Command();
     command.expectedBinding.reset();
     omitted.service.StartPrimarySwitch(command);
@@ -267,7 +267,7 @@ TEST(TargetPrimary, C0RejectsMissingInactiveOrChangedTopologyFacts)
 TEST(TargetPrimary, C0RejectsUnknownStaleOrDifferentRadioObservation)
 {
     for (int mode = 0; mode < 2; ++mode) {
-        Fixture f;
+        PrimaryAssignmentTestFixture f;
         f.radio.known = mode != 0;
         f.radio.stale = mode == 1;
         f.radio.modem = 0;
@@ -282,7 +282,7 @@ TEST(TargetPrimary, C0RejectsUnknownStaleOrDifferentRadioObservation)
 
 TEST(TargetPrimary, C0PreservesPartialEffectsWhenStoreWriteFails)
 {
-    Fixture preference;
+    PrimaryAssignmentTestFixture preference;
     preference.store.userResult = kUserWriteFailure;
     preference.service.StartPrimarySwitch(C0Command());
     EXPECT_EQ(preference.completion.results, (std::vector<int32_t> {0}));
@@ -291,7 +291,7 @@ TEST(TargetPrimary, C0PreservesPartialEffectsWhenStoreWriteFails)
     EXPECT_TRUE(preference.service.ReadLegacyAssignment().lastPrimary.has_value());
     EXPECT_TRUE(preference.service.ReadLegacyAssignment().lastData.has_value());
 
-    Fixture primary;
+    PrimaryAssignmentTestFixture primary;
     primary.store.primaryResult = kPrimaryWriteFailure;
     primary.service.StartPrimarySwitch(C0Command());
     EXPECT_EQ(primary.completion.results, (std::vector<int32_t> {0}));
@@ -302,7 +302,7 @@ TEST(TargetPrimary, C0PreservesPartialEffectsWhenStoreWriteFails)
     EXPECT_TRUE(primary.service.ReadLegacyAssignment().lastPrimary.has_value());
     EXPECT_TRUE(primary.service.ReadLegacyAssignment().lastData.has_value());
 
-    Fixture data;
+    PrimaryAssignmentTestFixture data;
     data.store.dataResult = kDataWriteFailure;
     data.service.StartPrimarySwitch(C0Command());
     EXPECT_EQ(data.completion.results, (std::vector<int32_t> {0}));
@@ -317,7 +317,7 @@ TEST(TargetPrimary, C0PreservesPartialEffectsWhenStoreWriteFails)
 
 TEST(TargetPrimary, C0RejectsConflictingRequestAndCanRestartAfterFailure)
 {
-    Fixture f;
+    PrimaryAssignmentTestFixture f;
     std::vector<int32_t> nestedResults;
     f.store.onFirstUserWrite = [&f, &nestedResults] {
         f.service.StartPrimarySwitch(C0Command());
@@ -331,7 +331,7 @@ TEST(TargetPrimary, C0RejectsConflictingRequestAndCanRestartAfterFailure)
     EXPECT_EQ(f.store.primaryWrites, 1u);
     EXPECT_EQ(f.output.notifications, (std::vector<std::string> {"primary:1", "data:1:1"}));
 
-    Fixture retry;
+    PrimaryAssignmentTestFixture retry;
     retry.radio.known = false;
     retry.service.StartPrimarySwitch(C0Command());
     retry.radio.known = true;
@@ -346,7 +346,7 @@ TEST(TargetPrimary, C0RejectsConflictingRequestAndCanRestartAfterFailure)
 
 TEST(TargetPrimary, C0DifferentDomainsRejectNestedSharedRoleWrite)
 {
-    class BothTopology final : public PrimaryTopologyPort {
+    class StubDualSlotPrimaryTopologyPort final : public PrimaryTopologyPort {
     public:
         std::optional<PrimaryTargetFacts> ReadPrimaryTarget(SlotId slot) const override
         {
@@ -355,12 +355,12 @@ TEST(TargetPrimary, C0DifferentDomainsRejectNestedSharedRoleWrite)
         }
         RequestId BeginRouteMapping(const StepRef &, SlotTarget) override { return {}; }
     };
-    Timeline timeline;
-    RecordingStore store {timeline};
-    RecordingOutput output {timeline};
-    ControlledRadio radio;
-    RecordingCompletion completion {timeline};
-    BothTopology topology;
+    AssignmentTestTimeline timeline;
+    RecordingAssignmentStore store {timeline};
+    RecordingAssignmentOutputPort output {timeline};
+    RecordingRadioExecutionPort radio;
+    RecordingLegacyIntCompletionPort completion {timeline};
+    StubDualSlotPrimaryTopologyPort topology;
     const SlotCatalog catalog({
         {SlotId {0}, EndpointKind::Physical, 0, RadioDomainId {"c0-0"}, VisibilityClass::Ordinary, false},
         {SlotId {1}, EndpointKind::Physical, 0, RadioDomainId {"c0-1"}, VisibilityClass::Ordinary, false}},
@@ -389,7 +389,7 @@ TEST(TargetPrimary, C0DifferentDomainsRejectNestedSharedRoleWrite)
 
 TEST(TargetPrimary, C0KeepsUnfinishedWritesUncommittedAndQualified)
 {
-    Fixture preference;
+    PrimaryAssignmentTestFixture preference;
     preference.store.userFinished = false;
     preference.service.StartPrimarySwitch(C0Command());
     EXPECT_TRUE(preference.completion.results.empty());
@@ -400,7 +400,7 @@ TEST(TargetPrimary, C0KeepsUnfinishedWritesUncommittedAndQualified)
     EXPECT_EQ(preference.completion.results, (std::vector<int32_t> {-1}));
     EXPECT_EQ(preference.store.userWrites, 1u);
 
-    Fixture primary;
+    PrimaryAssignmentTestFixture primary;
     primary.store.primaryFinished = false;
     primary.service.StartPrimarySwitch(C0Command());
     EXPECT_TRUE(primary.completion.results.empty());
@@ -409,7 +409,7 @@ TEST(TargetPrimary, C0KeepsUnfinishedWritesUncommittedAndQualified)
     EXPECT_FALSE(primary.service.ReadLegacyAssignment().lastPrimary.has_value());
     EXPECT_TRUE(primary.service.ReadLegacyAssignment().primarySwitchInProgress);
 
-    Fixture data;
+    PrimaryAssignmentTestFixture data;
     data.store.dataFinished = false;
     data.service.StartPrimarySwitch(C0Command());
     EXPECT_TRUE(data.completion.results.empty());
@@ -506,3 +506,4 @@ TEST(TargetPrimary, SharedWriteSetRejectsDifferentDomainButDisjointRoleAdvances)
     EXPECT_TRUE(assignment.ReleaseRoleWriteSet(10, kPrimaryRoleWriteSet));
     EXPECT_TRUE(assignment.AdmitRoleWriteSet(11, kDefaultDataWriteSet));
 }
+} // namespace OHOS::Telephony::MultiSim::Test

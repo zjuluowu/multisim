@@ -2,11 +2,11 @@
 #include "card/state/session_registry.h"
 #include "../../shared/physical_card_state_scenario.h"
 
-namespace OHOS::Telephony::MultiSim {
+namespace OHOS::Telephony::MultiSim::Test {
 namespace {
 using namespace SimGuard;
 
-struct OutputCapture {
+struct RecordingPhysicalCardUpdates {
     int states = 0;
     int types = 0;
     std::optional<PhysicalCardStatus> lastState;
@@ -29,7 +29,7 @@ TEST(MigrationP21T01, PhysicalCardStateProjection)
     for (const auto &source : sources) {
         EXPECT_FALSE(registry.ReadPhysicalCard(source.application.slot));
     }
-    std::array<OutputCapture, 2> outputs;
+    std::array<RecordingPhysicalCardUpdates, 2> outputs;
     std::optional<SessionRef> held;
     uint64_t heldSequence = 0;
     uint64_t sequence = 0;

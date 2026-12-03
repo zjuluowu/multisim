@@ -7,16 +7,18 @@
 #include "../../shared/imsi_records_scenario.h"
 #include "ef_module_fixture.h"
 
-namespace SimGuard {
+namespace OHOS::Telephony::MultiSim::Test {
 namespace {
+using SimGuard::ExerciseImsiRecords;
+using SimGuard::ImsiRecordsInput;
 constexpr auto kFirstImsi = "080910102143658709";
 constexpr auto kSecondImsi = "0801101021436587f9";
 constexpr auto kShortImsi = "04011010f2ffffffff";
 
-class AF2Imsi : public testing::Test {
+class ImsiRecordsTestFixture : public testing::Test {
 protected:
-    const std::shared_ptr<EfDevice> device = std::make_shared<EfDevice>(true);
-    const EfModuleFixture fixture = MakeEfModule(device);
+    const std::shared_ptr<FakeEfIoPort> device = std::make_shared<FakeEfIoPort>(true);
+    const EfModuleTestFixture fixture = MakeEfModule(device);
     const CoreSimModuleHandle module = fixture.module;
 
     void LoadAndReply(const SessionRef &session, const std::string &raw)
@@ -60,6 +62,8 @@ protected:
         EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     }
 };
+
+using AF2Imsi = ImsiRecordsTestFixture;
 
 TEST_F(AF2Imsi, ImsiRecordsValueContract)
 {
@@ -180,4 +184,4 @@ TEST_F(AF2Imsi, ReplacementAndStopKeepTransportEvidenceOnOriginalSession)
     EXPECT_EQ(fixture.discoveryCalls(), (std::pair {0u, 0u}));
 }
 } // namespace
-} // namespace SimGuard
+} // namespace OHOS::Telephony::MultiSim::Test

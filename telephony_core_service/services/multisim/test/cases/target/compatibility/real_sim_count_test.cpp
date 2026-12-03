@@ -2,11 +2,12 @@
 #include "infrastructure/compatibility/api/real_sim_count_query.h"
 #include "../../shared/real_sim_count_scenario.h"
 
+namespace OHOS::Telephony::MultiSim::Test {
 namespace {
 using OHOS::Telephony::MultiSim::RealSimCountHostPort;
 using OHOS::Telephony::MultiSim::RealSimCountQuery;
 
-class CountSource final : public RealSimCountHostPort {
+class RecordingRealSimCountHostPort final : public RealSimCountHostPort {
 public:
     int32_t ReadLegacyRealSimCount() override
     {
@@ -20,7 +21,7 @@ public:
 
 TEST(TargetRealSimCount, ThirdSlotVisibilityFollowsCaller)
 {
-    CountSource source;
+    RecordingRealSimCountHostPort source;
     RealSimCountQuery query(source);
     SimGuard::ExerciseRealSimCountForCaller([&](int32_t count, bool mayAccessThirdSlot) {
         source.count = count;
@@ -31,3 +32,4 @@ TEST(TargetRealSimCount, ThirdSlotVisibilityFollowsCaller)
     });
 }
 }
+} // namespace OHOS::Telephony::MultiSim::Test

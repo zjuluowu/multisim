@@ -6,14 +6,14 @@
 #include <future>
 #include <gtest/gtest.h>
 #include "device/resource/resource_radio_runtime.h"
-namespace OHOS::Telephony::MultiSim {
+namespace OHOS::Telephony::MultiSim::Test {
 namespace {
 constexpr RuntimeEpoch epoch{6,2};
 const ResourceKey key{"same-physical-modem"};
 const RadioSendQualification kOnlyRadioQualification = [](const RadioPermissionRegistration &permit) {
     return permit([] { return true; });
 };
-struct Sink : RadioResultSink {
+struct RecordingRadioResultSink : RadioResultSink {
     std::vector<uint64_t> deliveries;
     std::function<void()> onDelivery;
     void AcceptRadioStep(const RadioSwitchResult &r) override
@@ -23,7 +23,7 @@ struct Sink : RadioResultSink {
     }
     void AcceptLateRadioEvidence(const RadioSwitchResult &) override {}
 };
-struct Dispatcher : RadioOwnerDispatchPort {
+struct FakeRadioOwnerDispatchPort : RadioOwnerDispatchPort {
     mutable std::mutex mutex;
     std::condition_variable changed;
     unsigned posts = 0;
@@ -51,7 +51,7 @@ struct Dispatcher : RadioOwnerDispatchPort {
         return !second;
     }
 };
-struct Device : RadioPlatformPort {
+struct FakeRadioPlatformPort : RadioPlatformPort {
     std::function<RadioSubmitResult(const RadioSwitchRequest &, uint64_t)> onSubmit;
     PrimaryRadioObservation ReadPrimaryRadioObservation(SlotId slot) const override { return {slot}; }
     RadioSubmitResult SubmitPrimaryRadio(const RadioSwitchRequest &request, uint64_t token,
@@ -63,7 +63,7 @@ struct Device : RadioPlatformPort {
     }
     void EndLegacySenseSwitch(const StepRef &, const RadioDomainId &) override {}
 };
-struct InlineDispatch final : RadioOwnerDispatchPort {
+struct FakeInlineRadioOwnerDispatchPort final : RadioOwnerDispatchPort {
     std::function<void(std::function<void()>)> onPost;
     std::function<bool()> onAudit;
     bool PostRadioOwnerTask(std::function<void()> task) override
@@ -91,9 +91,9 @@ TEST(TargetRadioReceipt, OwnerAuditLetsAnotherThreadReadTheOriginalResource)
     for (const int operation : {0, 1, 2}) {
         SCOPED_TRACE(operation);
         ResourceBarrier barrier{epoch};
-        Device device;
-        auto sink = std::make_shared<Sink>();
-        auto dispatch = std::make_shared<InlineDispatch>();
+        FakeRadioPlatformPort device;
+        auto sink = std::make_shared<RecordingRadioResultSink>();
+        auto dispatch = std::make_shared<FakeInlineRadioOwnerDispatchPort>();
         ResourceRadioRuntime runtime{barrier, device, {key}, ResourceRadioRuntime::Mode::Execute};
         ASSERT_TRUE(barrier.RegisterForInitialCheck(key));
         ASSERT_TRUE(runtime.Initialize(key, {epoch, true, true}));
@@ -125,9 +125,9 @@ TEST(TargetRadioReceipt, NewDeliveryDuringOwnerAuditPreventsDrainAndRepost)
     for (const bool flush : {false, true}) {
         SCOPED_TRACE(flush);
         ResourceBarrier barrier{epoch};
-        Device device;
-        auto sink = std::make_shared<Sink>();
-        auto dispatch = std::make_shared<InlineDispatch>();
+        FakeRadioPlatformPort device;
+        auto sink = std::make_shared<RecordingRadioResultSink>();
+        auto dispatch = std::make_shared<FakeInlineRadioOwnerDispatchPort>();
         ResourceRadioRuntime runtime{barrier, device, {key}, ResourceRadioRuntime::Mode::Execute};
         ASSERT_TRUE(barrier.RegisterForInitialCheck(key));
         ASSERT_TRUE(runtime.Initialize(key, {epoch, true, true}));
@@ -172,9 +172,9 @@ TEST(TargetRadioReceipt, NewDeliveryDuringOwnerAuditPreventsDrainAndRepost)
 TEST(TargetRadioReceipt, FinishedDeliveryDuringOwnerAuditInvalidatesTheOriginalObservation)
 {
     ResourceBarrier barrier {epoch};
-    Device device;
-    const auto sink = std::make_shared<Sink>();
-    const auto dispatch = std::make_shared<InlineDispatch>();
+    FakeRadioPlatformPort device;
+    const auto sink = std::make_shared<RecordingRadioResultSink>();
+    const auto dispatch = std::make_shared<FakeInlineRadioOwnerDispatchPort>();
     ResourceRadioRuntime runtime {barrier, device, {key}, ResourceRadioRuntime::Mode::Execute};
     ASSERT_TRUE(barrier.RegisterForInitialCheck(key));
     ASSERT_TRUE(runtime.Initialize(key, {epoch, true, true}));
@@ -200,9 +200,9 @@ TEST(TargetRadioReceipt, FinishedDeliveryDuringOwnerAuditInvalidatesTheOriginalO
 TEST(TargetRadioReceipt, RefusedPostDoesNotRemoveAnotherRequestsReceipt)
 {
     ResourceBarrier barrier{epoch};
-    Device device;
-    auto sink = std::make_shared<Sink>();
-    auto dispatch = std::make_shared<Dispatcher>();
+    FakeRadioPlatformPort device;
+    auto sink = std::make_shared<RecordingRadioResultSink>();
+    auto dispatch = std::make_shared<FakeRadioOwnerDispatchPort>();
     ResourceRadioRuntime runtime{barrier, device, {key}, ResourceRadioRuntime::Mode::Execute};
     ASSERT_TRUE(barrier.RegisterForInitialCheck(key));
     ASSERT_TRUE(runtime.Initialize(key, {epoch, true, true}));
@@ -238,9 +238,9 @@ TEST(TargetRadioReceipt, RefusedPostDoesNotRemoveAnotherRequestsReceipt)
 TEST(TargetRadioReceipt, FlushCannotRepostWhileOriginalPostIsStillInFlight)
 {
     ResourceBarrier barrier{epoch};
-    Device device;
-    auto sink = std::make_shared<Sink>();
-    auto dispatch = std::make_shared<Dispatcher>();
+    FakeRadioPlatformPort device;
+    auto sink = std::make_shared<RecordingRadioResultSink>();
+    auto dispatch = std::make_shared<FakeRadioOwnerDispatchPort>();
     ResourceRadioRuntime runtime{barrier, device, {key}, ResourceRadioRuntime::Mode::Execute};
     ASSERT_TRUE(barrier.RegisterForInitialCheck(key));
     ASSERT_TRUE(runtime.Initialize(key, {epoch, true, true}));
@@ -286,9 +286,9 @@ TEST(TargetRadioReceipt, FlushCannotRepostWhileOriginalPostIsStillInFlight)
 TEST(TargetRadioReceipt, EarlyDeliveryCannotOverwriteOriginalSubmitResult)
 {
     ResourceBarrier barrier{epoch};
-    Device device;
-    auto sink = std::make_shared<Sink>();
-    auto dispatch = std::make_shared<InlineDispatch>();
+    FakeRadioPlatformPort device;
+    auto sink = std::make_shared<RecordingRadioResultSink>();
+    auto dispatch = std::make_shared<FakeInlineRadioOwnerDispatchPort>();
     ResourceRadioRuntime runtime{barrier, device, {key}, ResourceRadioRuntime::Mode::Execute};
     ASSERT_TRUE(barrier.RegisterForInitialCheck(key));
     ASSERT_TRUE(runtime.Initialize(key, {epoch, true, true}));

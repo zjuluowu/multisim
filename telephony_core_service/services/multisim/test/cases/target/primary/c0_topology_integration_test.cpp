@@ -31,7 +31,7 @@
 #include "role_assignment/assignment_service.h"
 #include "role_assignment/assignment_store_adapter.h"
 
-using namespace OHOS::Telephony::MultiSim;
+namespace OHOS::Telephony::MultiSim::Test {
 namespace {
 constexpr auto kRaw0 = "8900000000000000000";
 constexpr auto kRaw1 = "8900000000000000001";
@@ -41,7 +41,7 @@ constexpr auto kIccid = "persist.telephony.MainCard.Iccid";
 constexpr auto kData = "persist.telephony.MainCellularDataSlotId";
 constexpr auto kPreference = "persist.telephony.userPreferPrimarySlot";
 
-class UnsupportedAccountStore final : public AccountStore {
+class StubRejectingAccountStore final : public AccountStore {
 public:
     AccountStoreWriteResult WriteDisplayNumber(const AccountNumberPatch &) override { return {-1, false, true}; }
     AccountStoreWriteResult WriteActiveProjection(const AccountActivePatch &) override { return {-1, false, true}; }
@@ -54,7 +54,7 @@ public:
     AccountStoreWriteResult WriteRemoval(const AccountRemovalPatch &) override { return {-1, false, true}; }
 };
 
-class ControlledDiscoveryStore final : public AccountStore {
+class FakeDiscoveryAccountStore final : public AccountStore {
 public:
     std::optional<AccountStorageRow> matched;
     int32_t matchResult {0};
@@ -157,7 +157,7 @@ private:
     }
 };
 
-class Parameters final : public AssignmentParameterPort {
+class FakeAssignmentParameterPort final : public AssignmentParameterPort {
 public:
     std::map<std::string, std::string> values {{kPrimary, "0"}, {kData, "0"},
         {kIccid, "previous"}, {kPreference, "false"}};
@@ -190,13 +190,13 @@ public:
         return result;
     }
 };
-class Radio final : public RadioExecutionPort {
+class RecordingRadioExecutionPort final : public RadioExecutionPort {
 public:
     unsigned switches {0};
     mutable std::function<void()> beforeRead;
     PrimaryRadioObservation ReadPrimaryRadioObservation(SlotId slot) const override
     {
-        if (beforeRead) { const_cast<Radio *>(this)->beforeRead(); beforeRead = {}; }
+        if (beforeRead) { const_cast<RecordingRadioExecutionPort *>(this)->beforeRead(); beforeRead = {}; }
         return {slot, slot == SlotId {1} ? 0 : 1, false, false, 9, true,
             PrimaryProtocolRouting {slot == SlotId {0} ? 100u : 200u,
                 {{100, {0}, 8, RadioProtocolCapability {1, 0x22}},
@@ -206,7 +206,7 @@ public:
     { ++switches; return RadioSubmitDisposition::HandoffAccepted; }
     void EndLegacySenseSwitch(const StepRef &, const RadioDomainId &) override { ++switches; }
 };
-class RoleProvider final : public AssignmentRoleProviderPort {
+class FakeAssignmentRoleProviderPort final : public AssignmentRoleProviderPort {
 public:
     bool independent {true};
     std::function<RoleProviderOutcome(const RoleProviderOperation &)> control;
@@ -240,7 +240,7 @@ public:
         return originalEvidence;
     }
 };
-class Output final : public AssignmentOutputPort {
+class RecordingAssignmentOutputPort final : public AssignmentOutputPort {
 public:
     std::vector<std::string> events;
     std::vector<std::pair<SlotId, SubscriptionId>> mainChanges;
@@ -280,7 +280,7 @@ public:
         if (onDataChanged) { onDataChanged(subscription); }
     }
 };
-class Completion final : public LegacyIntCompletionPort {
+class RecordingLegacyIntCompletionPort final : public LegacyIntCompletionPort {
 public:
     std::vector<int32_t> results;
     std::function<void()> callback;
@@ -305,38 +305,38 @@ CardDiscoveryObservation Discovery(int slot, uint64_t generation, const std::str
 AccountDiscoveryStoreResult Stored(SubscriptionId subscription)
 { return {0, subscription, true, true, EffectKnowledge::ConfirmedApplied}; }
 
-struct DiscoveryFixture {
+struct TopologyDiscoveryTestFixture {
     SlotCatalog catalog {{
         {SlotId {0}, EndpointKind::Physical, 1, RadioDomainId {"modem-1"}, VisibilityClass::Ordinary, false},
         {SlotId {1}, EndpointKind::Physical, 0, RadioDomainId {"modem-0"}, VisibilityClass::Ordinary, false}},
         {2, 2, 2, 2, 2}};
-    ControlledDiscoveryStore accountStore;
+    FakeDiscoveryAccountStore accountStore;
     TopologyService topology {catalog, accountStore, RuntimeEpoch {5, 9}};
-    Parameters parameters;
+    FakeAssignmentParameterPort parameters;
     AssignmentStoreAdapter store {parameters};
-    Radio radio;
-    Output output;
-    Completion completion;
+    RecordingRadioExecutionPort radio;
+    RecordingAssignmentOutputPort output;
+    RecordingLegacyIntCompletionPort completion;
     AssignmentService service {catalog, store, radio, output, topology, completion, RuntimeEpoch {5, 9}};
-    DiscoveryFixture()
+    TopologyDiscoveryTestFixture()
     {
         topology.BindRolePlanner(service);
         EXPECT_TRUE(topology.AcceptSlotAssembly({1},true));
     }
 };
 
-struct Fixture {
+struct PrimaryTopologyTestFixture {
     SlotCatalog catalog {{
         {SlotId {0}, EndpointKind::Physical, 1, RadioDomainId {"modem-1"}, VisibilityClass::Ordinary, false},
         {SlotId {1}, EndpointKind::Physical, 0, RadioDomainId {"modem-0"}, VisibilityClass::Ordinary, false}},
         {2, 2, 2, 2, 2}};
-    UnsupportedAccountStore accountStore;
+    StubRejectingAccountStore accountStore;
     TopologyService topology {catalog, accountStore, RuntimeEpoch {5, 9}};
-    Parameters parameters;
+    FakeAssignmentParameterPort parameters;
     AssignmentStoreAdapter store {parameters};
-    Radio radio;
-    Output output;
-    Completion completion;
+    RecordingRadioExecutionPort radio;
+    RecordingAssignmentOutputPort output;
+    RecordingLegacyIntCompletionPort completion;
     AssignmentService service {catalog, store, radio, output, topology, completion, RuntimeEpoch {5, 9}};
     uint64_t discoveryGeneration {0};
     BindingRef seed(int slot, SubscriptionId subscription, const std::string &iccid, bool active = true)
@@ -391,12 +391,12 @@ auto AccountFields(const std::optional<AccountView> &account)
         account->legacyLabel}};
 }
 
-struct VerifiedCardIsolationGraph {
-    DiscoveryFixture graph;
+struct CardObservationTestFixture {
+    TopologyDiscoveryTestFixture graph;
     SessionRegistry sessions {{5, 9}};
     CardObservationRuntime card {graph.catalog, sessions, graph.topology, {5, 9}};
 
-    VerifiedCardIsolationGraph()
+    CardObservationTestFixture()
     {
         EXPECT_TRUE(graph.topology.AcceptSlotAssembly(kAdjacentSlot, true));
         graph.accountStore.persistRows = true;
@@ -459,7 +459,7 @@ TEST(MigrationP21T02, PreservesCharacterizedBehavior)
 {
     for (const bool sameIccid : {true, false}) {
         SCOPED_TRACE(sameIccid ? "same identity" : "different identity");
-        VerifiedCardIsolationGraph f;
+        CardObservationTestFixture f;
         const auto adjacent = f.card.ObserveVerifiedCard({kAdjacentSlot, "USIM"}, 1, kRaw0);
         ASSERT_TRUE(adjacent);
         const auto adjacentBinding = f.graph.topology.FindBinding(kAdjacentSlot);
@@ -519,7 +519,7 @@ TEST(MigrationP21T02, PreservesCharacterizedBehavior)
 
 TEST(MigrationP21T02, TrustedCurrentInvalidationClearsOnlyItsBinding)
 {
-    VerifiedCardIsolationGraph f;
+    CardObservationTestFixture f;
     const auto adjacent = f.card.ObserveVerifiedCard({kAdjacentSlot, "USIM"}, 1, kRaw0);
     ASSERT_TRUE(adjacent);
     const auto adjacentBinding = f.graph.topology.FindBinding(kAdjacentSlot);
@@ -585,7 +585,7 @@ TEST(MigrationP21T02, TrustedCurrentInvalidationClearsOnlyItsBinding)
 
 TEST(TargetTopologyIntegration, T1NewDiscoveryExecutesOneProviderWriteAndAcceptsTARoles)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     auto observation=Discovery(1,1,kRaw1);
     observation.legacyLabel=2;
     observation.isEsim=true;
@@ -607,7 +607,7 @@ TEST(TargetTopologyIntegration, T1NewDiscoveryExecutesOneProviderWriteAndAccepts
 
 TEST(TargetTopologyIntegration, T1ProviderIoDoesNotHoldTLockAcrossAReadWrite)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     EXPECT_TRUE(f.topology.AcceptSlotAssembly({0},true));
     auto zero=f.topology.AcceptStoredDiscovery(Discovery(0,1,kRaw0),
         Account({2},kRaw0),Stored({2}));
@@ -624,7 +624,7 @@ TEST(TargetTopologyIntegration, T1ProviderIoDoesNotHoldTLockAcrossAReadWrite)
 
 TEST(TargetTopologyIntegration, T1KnownIccidReusesIdentityWithoutNewInsertSemantics)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     f.accountStore.matched=AccountStorageRow{{7},kRaw1,SlotId{0},u"old",u"100",true,3,0};
     f.accountStore.stored={0,SubscriptionId{7},true,true,EffectKnowledge::ConfirmedApplied};
     const auto acceptance=f.topology.DiscoverAccount(Discovery(1,2,kRaw1));
@@ -635,7 +635,7 @@ TEST(TargetTopologyIntegration, T1KnownIccidReusesIdentityWithoutNewInsertSemant
 
 TEST(TargetTopologyIntegration, T1KnownAccountAlreadyBoundCannotShadowMove)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     EXPECT_TRUE(f.topology.AcceptSlotAssembly({0},true));
     f.accountStore.matched=AccountStorageRow{{7},kRaw1,SlotId{0},u"",u"",true,std::nullopt,0};
     f.accountStore.stored={0,SubscriptionId{7},true,true,EffectKnowledge::ConfirmedApplied};
@@ -648,7 +648,7 @@ TEST(TargetTopologyIntegration, T1KnownAccountAlreadyBoundCannotShadowMove)
 
 TEST(TargetTopologyIntegration, T1DuplicateObservationDoesNotRepeatStore)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     const auto observation=Discovery(1,1,kRaw1);
     EXPECT_TRUE(f.topology.DiscoverAccount(observation).bindingAccepted);
     const auto duplicate=f.topology.DiscoverAccount(observation);
@@ -659,7 +659,7 @@ TEST(TargetTopologyIntegration, T1DuplicateObservationDoesNotRepeatStore)
 
 TEST(TargetTopologyIntegration, T1ObservationInvalidatedDuringWriteKeepsEffectWithoutBinding)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     const auto observation=Discovery(1,1,kRaw1);
     f.accountStore.beforeStoreReturn=[&](const AccountDiscoveryWritePlan &) {
         f.topology.AcceptCardSessionInvalidation({observation.session,observation.observationSequence+1});
@@ -673,7 +673,7 @@ TEST(TargetTopologyIntegration, T1ObservationInvalidatedDuringWriteKeepsEffectWi
 
 TEST(TargetTopologyIntegration, T1ConcurrentInvalidationRejectsBlockedProviderReturn)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     std::promise<void> entered,release;
     auto released=release.get_future().share();
     const auto observation=Discovery(1,1,kRaw1);
@@ -692,7 +692,7 @@ TEST(TargetTopologyIntegration, T1ConcurrentInvalidationRejectsBlockedProviderRe
 
 TEST(TargetTopologyIntegration, T1UnknownStoreEffectIsNotRetriedByDuplicateObservation)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     f.accountStore.stored={-1,SubscriptionId{41},false,true,EffectKnowledge::Unknown};
     const auto observation=Discovery(1,1,kRaw1);
     EXPECT_FALSE(f.topology.DiscoverAccount(observation).bindingAccepted);
@@ -703,7 +703,7 @@ TEST(TargetTopologyIntegration, T1UnknownStoreEffectIsNotRetriedByDuplicateObser
 
 TEST(TargetTopologyIntegration, T1ConfirmedNotAppliedDoesNotCreateBinding)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     f.accountStore.stored={0,std::nullopt,false,true,EffectKnowledge::ConfirmedNotApplied};
     EXPECT_FALSE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted);
     EXPECT_FALSE(f.topology.FindBinding({1}).has_value());
@@ -712,7 +712,7 @@ TEST(TargetTopologyIntegration, T1ConfirmedNotAppliedDoesNotCreateBinding)
 
 TEST(TargetTopologyIntegration, T1PendingDiscoveryPreventsReloadedRoleReplacement)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     ASSERT_TRUE(f.topology.AcceptSlotAssembly({1}, true));
     f.accountStore.beforeStoreReturn = [&](const AccountDiscoveryWritePlan &) {
         const auto reload = f.topology.PrepareAccountReload(AccountReadView::Current, 1);
@@ -727,7 +727,7 @@ TEST(TargetTopologyIntegration, T1PendingDiscoveryPreventsReloadedRoleReplacemen
 
 TEST(TargetTopologyIntegration, T1ProviderIdentityMismatchForKnownIccidIsRejected)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     f.accountStore.matched=AccountStorageRow{{7},kRaw1,SlotId{0},u"",u"",true,std::nullopt,0};
     f.accountStore.stored={0,SubscriptionId{9},true,true,EffectKnowledge::ConfirmedApplied};
     EXPECT_FALSE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted);
@@ -737,7 +737,7 @@ TEST(TargetTopologyIntegration, T1ProviderIdentityMismatchForKnownIccidIsRejecte
 
 TEST(TargetTopologyIntegration, T1MatchFailureBeforeWriteDoesNotReserveProviderEffect)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     f.accountStore.matchFinished=false;
     f.accountStore.matchResult=-1;
     const auto result=f.topology.DiscoverAccount(Discovery(1,1,kRaw1));
@@ -759,7 +759,7 @@ TEST(TargetTopologyIntegration, T2AcceptedRoleReservationSurvivesLaterUnrelatedR
 
 TEST(TargetTopologyIntegration, T2StaleAppliedCanReconcileWithoutRestoringOldBinding)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     auto observation=Discovery(1,1,kRaw1);
     f.accountStore.beforeStoreReturn=[&](const AccountDiscoveryWritePlan &) {
         f.topology.AcceptCardSessionInvalidation({observation.session,observation.observationSequence+1});
@@ -774,7 +774,7 @@ TEST(TargetTopologyIntegration, T2StaleAppliedCanReconcileWithoutRestoringOldBin
 
 TEST(TargetTopologyIntegration, T2RecoveryDoesNotReleaseRoleForMissingProviderRow)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     f.accountStore.stored={-1,SubscriptionId{41},false,true,EffectKnowledge::Unknown};
     const auto observation=Discovery(1,1,kRaw1);
     EXPECT_FALSE(f.topology.DiscoverAccount(observation).bindingAccepted);
@@ -790,7 +790,7 @@ TEST(TargetTopologyIntegration, T2RecoveryDoesNotReleaseRoleForMissingProviderRo
 
 TEST(TargetTopologyIntegration, T1ProviderReconnectRequiresFreshObservationNotCachedRetry)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     f.accountStore.matchFinished=false;
     f.accountStore.matchResult=-1;
     EXPECT_FALSE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted);
@@ -808,7 +808,7 @@ TEST(TargetTopologyIntegration, T1ProviderReconnectRequiresFreshObservationNotCa
 
 TEST(TargetTopologyIntegration, T1SameSlotNewCardDoesNotInheritOldCompletedWrite)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     const auto old=Discovery(1,1,"old-card");
     f.accountStore.beforeStoreReturn=[&](const AccountDiscoveryWritePlan &) {
         f.topology.AcceptCardSessionInvalidation({old.session,old.observationSequence+1});
@@ -827,7 +827,7 @@ TEST(TargetTopologyIntegration, T1SameSlotNewCardDoesNotInheritOldCompletedWrite
 
 TEST(TargetTopologyIntegration, T2SameIccidDifferentSlotIsRejectedBeforeProviderWrite)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     EXPECT_TRUE(f.topology.AcceptSlotAssembly({0},true));
     std::promise<void> entered,release;
     auto released=release.get_future().share();
@@ -846,7 +846,7 @@ TEST(TargetTopologyIntegration, T2SameIccidDifferentSlotIsRejectedBeforeProvider
 
 TEST(TargetTopologyIntegration, T2C1InFlightDoesNotBlockUnrelatedDiscoveryReservation)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     EXPECT_TRUE(f.topology.AcceptSlotAssembly({0},true));
     const auto zero=f.topology.AcceptStoredDiscovery(Discovery(0,1,kRaw0),
         Account({2},kRaw0),Stored({2}));
@@ -860,7 +860,7 @@ TEST(TargetTopologyIntegration, T2C1InFlightDoesNotBlockUnrelatedDiscoveryReserv
 
 TEST(TargetTopologyIntegration, T2UnrelatedDiscoveryDoesNotSharePendingRoleReservation)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     EXPECT_TRUE(f.topology.AcceptSlotAssembly({0},true));
     std::promise<void> entered,release;
     auto released=release.get_future().share();
@@ -884,7 +884,7 @@ TEST(TargetTopologyIntegration, T2UnrelatedDiscoveryDoesNotSharePendingRoleReser
 
 TEST(TargetTopologyIntegration, T2ReloadCurrentAndHistoricalAcceptIndependentAttempts)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     f.accountStore.stored={0,SubscriptionId{41},true,true,EffectKnowledge::ConfirmedApplied};
     ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted);
     const auto current=f.topology.PrepareAccountReload(AccountReadView::Current,91);
@@ -904,7 +904,7 @@ TEST(TargetTopologyIntegration, T2ReloadCurrentAndHistoricalAcceptIndependentAtt
 
 TEST(TargetTopologyIntegration, T2FailedViewDoesNotClearOtherOrSameView)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     f.accountStore.stored={0,SubscriptionId{41},true,true,EffectKnowledge::ConfirmedApplied};
     ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted);
     const auto original=f.topology.ReadAccount({41},AccountReadView::Current);
@@ -922,7 +922,7 @@ TEST(TargetTopologyIntegration, T2FailedViewDoesNotClearOtherOrSameView)
 
 TEST(TargetTopologyIntegration, T2OlderReloadCannotOverwriteFieldUpdatedAfterAttempt)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     f.accountStore.stored={0,SubscriptionId{41},true,true,EffectKnowledge::ConfirmedApplied};
     ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted);
     auto before=f.topology.ReadAccount({41},AccountReadView::Current);
@@ -937,7 +937,7 @@ TEST(TargetTopologyIntegration, T2OlderReloadCannotOverwriteFieldUpdatedAfterAtt
 
 TEST(TargetTopologyIntegration, T2OutOfOrderAttemptsUseLatestOnly)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     f.accountStore.stored={0,SubscriptionId{41},true,true,EffectKnowledge::ConfirmedApplied};
     ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted);
     auto first=f.topology.PrepareAccountReload(AccountReadView::Current,1);
@@ -952,7 +952,7 @@ TEST(TargetTopologyIntegration, T2OutOfOrderAttemptsUseLatestOnly)
 
 TEST(TargetTopologyIntegration, T2ReloadDoesNotRemovePostAttemptNewAccount)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     f.accountStore.stored={0,SubscriptionId{41},true,true,EffectKnowledge::ConfirmedApplied};
     ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted);
     const auto reload=f.topology.PrepareAccountReload(AccountReadView::Current,1);
@@ -967,7 +967,7 @@ TEST(TargetTopologyIntegration, T2ReloadDoesNotRemovePostAttemptNewAccount)
 
 TEST(TargetTopologyIntegration, T1OldEpochCannotEnterNewTopology)
 {
-    DiscoveryFixture f;
+    TopologyDiscoveryTestFixture f;
     CardDiscoveryObservation old {{RuntimeEpoch{4,9},CardApplicationTarget{{1},"USIM"},1},11,kRaw1};
     EXPECT_FALSE(f.topology.DiscoverAccount(old).bindingAccepted);
     EXPECT_EQ(f.accountStore.matches,0u);
@@ -976,7 +976,7 @@ TEST(TargetTopologyIntegration, T1OldEpochCannotEnterNewTopology)
 
 TEST(TargetTopologyIntegration, C0UsesRealRegistryBindingIndexAndTopologyService)
 {
-    Fixture f;
+    PrimaryTopologyTestFixture f;
     const auto zero = f.seed(0, {2}, kRaw0);
     const auto target = f.seed(1, {1}, kRaw1);
     const auto facts = f.topology.ReadPrimaryTarget(SlotId {1});
@@ -999,7 +999,7 @@ TEST(TargetTopologyIntegration, C0UsesRealRegistryBindingIndexAndTopologyService
 
 TEST(TargetTopologyIntegration, C0RejectsUnboundInactiveChangedAndStaleIdentity)
 {
-    Fixture f;
+    PrimaryTopologyTestFixture f;
     f.topology.AcceptSlotAssembly(SlotId {1}, true);
     const auto wrongSubscription = f.topology.AcceptStoredDiscovery(Discovery(1, 1, kRaw1),
         Account({1}, kRaw1), Stored({9}));
@@ -1025,7 +1025,7 @@ TEST(TargetTopologyIntegration, C0RejectsUnboundInactiveChangedAndStaleIdentity)
 
 TEST(TargetTopologyIntegration, BindingAbaAndAccountViewLifetimeProtectC0)
 {
-    Fixture f;
+    PrimaryTopologyTestFixture f;
     auto first = f.seed(1, {1}, kRaw1);
     f.topology.AcceptCardRemoval(first);
     auto same = f.seed(1, {1}, kRaw1);
@@ -1059,7 +1059,7 @@ TEST(TargetTopologyIntegration, BindingAbaAndAccountViewLifetimeProtectC0)
 
 TEST(TargetTopologyIntegration, BindingChangeDuringAssignmentReadRejectsOldRequest)
 {
-    Fixture f;
+    PrimaryTopologyTestFixture f;
     const auto old = f.seed(1, {1}, kRaw1);
     f.radio.beforeRead = [&] {
         f.topology.AcceptCardRemoval(old);
@@ -1074,7 +1074,7 @@ TEST(TargetTopologyIntegration, BindingChangeDuringAssignmentReadRejectsOldReque
 }
 
 namespace {
-class ModuleRadio final : public RadioPlatformPort {
+class FakeRadioPlatformPort final : public RadioPlatformPort {
 public:
     bool requiresDevice {false};
     SlotId primaryEndpoint {1};
@@ -1104,7 +1104,7 @@ public:
     void EndLegacySenseSwitch(const StepRef &, const RadioDomainId &) override { ++commands; }
 };
 
-class ModuleDispatch final : public RetrySchedulerPort, public RadioOwnerDispatchPort {
+class FakeModuleOwnerScheduler final : public RetrySchedulerPort, public RadioOwnerDispatchPort {
 public:
     bool defer {false};
     bool rejectOwnerPost {false};
@@ -1238,28 +1238,28 @@ private:
     size_t ownerRunning_ {0};
 };
 
-struct ModuleInputs {
+struct ModuleTestPorts {
     std::shared_ptr<SlotCatalog> catalog = std::make_shared<SlotCatalog>(std::vector<SlotDescriptor> {
         {{0}, EndpointKind::Physical, 1, RadioDomainId {"m1"}, VisibilityClass::Ordinary, false},
         {{1}, EndpointKind::Physical, 0, RadioDomainId {"m0"}, VisibilityClass::Ordinary, false}},
         LegacyCapacityMeasures {2, 2, 2, 2, 2});
-    std::shared_ptr<Parameters> parameters = std::make_shared<Parameters>();
-    std::shared_ptr<ModuleRadio> radio = std::make_shared<ModuleRadio>();
-    std::shared_ptr<Output> output = std::make_shared<Output>();
-    std::shared_ptr<Completion> completion = std::make_shared<Completion>();
-    std::shared_ptr<ModuleDispatch> dispatch = std::make_shared<ModuleDispatch>();
-    std::shared_ptr<AccountStore> accountStore = std::make_shared<UnsupportedAccountStore>();
-    CoreSimModulePorts Ports(std::shared_ptr<RoleProvider> provider = {})
+    std::shared_ptr<FakeAssignmentParameterPort> parameters = std::make_shared<FakeAssignmentParameterPort>();
+    std::shared_ptr<FakeRadioPlatformPort> radio = std::make_shared<FakeRadioPlatformPort>();
+    std::shared_ptr<RecordingAssignmentOutputPort> output = std::make_shared<RecordingAssignmentOutputPort>();
+    std::shared_ptr<RecordingLegacyIntCompletionPort> completion = std::make_shared<RecordingLegacyIntCompletionPort>();
+    std::shared_ptr<FakeModuleOwnerScheduler> dispatch = std::make_shared<FakeModuleOwnerScheduler>();
+    std::shared_ptr<AccountStore> accountStore = std::make_shared<StubRejectingAccountStore>();
+    CoreSimModulePorts Ports(std::shared_ptr<FakeAssignmentRoleProviderPort> provider = {})
     {
         // The adapter borrows the parameter port; keep the pair in one shared control block.
-        struct ParameterAdapter {
-            ParameterAdapter(std::shared_ptr<Parameters> port, std::shared_ptr<RoleProvider> database)
+        struct AssignmentStoreTestPorts {
+            AssignmentStoreTestPorts(std::shared_ptr<FakeAssignmentParameterPort> port, std::shared_ptr<FakeAssignmentRoleProviderPort> database)
                 : parameters(std::move(port)), provider(std::move(database)), store(*parameters, provider.get()) {}
-            std::shared_ptr<Parameters> parameters;
-            std::shared_ptr<RoleProvider> provider;
+            std::shared_ptr<FakeAssignmentParameterPort> parameters;
+            std::shared_ptr<FakeAssignmentRoleProviderPort> provider;
             AssignmentStoreAdapter store;
         };
-        const auto adapter = std::make_shared<ParameterAdapter>(parameters, std::move(provider));
+        const auto adapter = std::make_shared<AssignmentStoreTestPorts>(parameters, std::move(provider));
         return {accountStore, std::shared_ptr<AssignmentStore>(adapter, &adapter->store),
             output, completion, radio, dispatch, dispatch, [](const ResourceKey &key, RuntimeEpoch epoch) {
                 EXPECT_EQ(key.verifiedPhysicalDomain, "primary-shared");
@@ -1274,7 +1274,7 @@ struct ModuleInputs {
 
 TEST(AF2Module, FactoryPublishesRealTopologyAndRunsC0)
 {
-    ModuleInputs input;
+    ModuleTestPorts input;
     auto result = CreateCoreSimModule(input.Ports(), input.catalog, input.accounts);
     ASSERT_TRUE(std::holds_alternative<CoreSimModuleHandle>(result));
     auto module = std::get<CoreSimModuleHandle>(std::move(result));
@@ -1301,7 +1301,7 @@ TEST(AF2Module, FactoryPublishesRealTopologyAndRunsC0)
 
 TEST(AF2Module, AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap)
 {
-    ModuleInputs input;
+    ModuleTestPorts input;
     input.radio->primaryEndpoint = {0};
     auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
     const auto current = module->FindBinding({0});
@@ -1322,7 +1322,7 @@ TEST(AF2Module, AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap)
 
 TEST(AF2Module, StopRetriesAReportedSchedulerSealFailureBeforePostingOwnerClose)
 {
-    ModuleInputs input;
+    ModuleTestPorts input;
     input.dispatch->failNextSeal = true;
     input.dispatch->defer = true;
     auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
@@ -1344,7 +1344,7 @@ TEST(AF2Module, StopRetriesAReportedSchedulerSealFailureBeforePostingOwnerClose)
 
 TEST(AF2Module, StopRetainsAcknowledgedSchedulerSealWhenRadioAuditFails)
 {
-    ModuleInputs input;
+    ModuleTestPorts input;
     auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
     input.dispatch->failNextOwnerAudit = true;
     using Drain = SimModule::DrainResult;
@@ -1360,7 +1360,7 @@ TEST(AF2Module, StopRetainsAcknowledgedSchedulerSealWhenRadioAuditFails)
 
 TEST(AF2Module, StopRetriesUnpostedOwnerSealAfterDispatchException)
 {
-    ModuleInputs input;
+    ModuleTestPorts input;
     auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
     input.dispatch->failNextOwnerPost = true;
     using Drain = SimModule::DrainResult;
@@ -1376,7 +1376,7 @@ TEST(AF2Module, StopRetriesUnpostedOwnerSealAfterDispatchException)
 
 TEST(AF2Module, StopRetriesFailedCancellationFromDeferredOwnerSeal)
 {
-    ModuleInputs input;
+    ModuleTestPorts input;
     auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
     input.dispatch->defer = true;
     input.dispatch->failNextOwnerCancel = true;
@@ -1398,7 +1398,7 @@ TEST(AF2Module, StopRetriesFailedCancellationFromDeferredOwnerSeal)
 
 TEST(AF2Module, StopClaimsOwnerSealOnceWhenAcceptedPostThrows)
 {
-    ModuleInputs input;
+    ModuleTestPorts input;
     auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
     input.dispatch->defer = true;
     input.dispatch->failNextOwnerPostAfterEnqueue = true;
@@ -1418,13 +1418,13 @@ TEST(AF2Module, StopClaimsOwnerSealOnceWhenAcceptedPostThrows)
 TEST(AF2Module, MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph)
 {
     using Stage = SimModuleInitFailure::Stage;
-    ModuleInputs input;
+    ModuleTestPorts input;
     auto ports = input.Ports();
     ports.output.reset();
     EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.catalog, {})).stage,
         Stage::BindHostPorts);
     ports = input.Ports();
-    ports.accountStore = std::make_shared<UnsupportedAccountStore>();
+    ports.accountStore = std::make_shared<StubRejectingAccountStore>();
     const std::weak_ptr<AccountStore> released = ports.accountStore;
     ports.initialEvidence = [](const ResourceKey &, RuntimeEpoch epoch) {
         ++epoch[1];
@@ -1435,7 +1435,7 @@ TEST(AF2Module, MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph)
     EXPECT_TRUE(released.expired());
 
     ports = input.Ports();
-    ports.accountStore = std::make_shared<UnsupportedAccountStore>();
+    ports.accountStore = std::make_shared<StubRejectingAccountStore>();
     const std::weak_ptr<AccountStore> seedFailed = ports.accountStore;
     auto accounts = input.accounts;
     accounts.back().stored.writeConfirmed = false;
@@ -1447,7 +1447,7 @@ TEST(AF2Module, MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph)
 
 TEST(AF2Module, DeviceBranchesAreRejectedBeforeAnyWriteOrCommand)
 {
-    ModuleInputs input;
+    ModuleTestPorts input;
     input.radio->requiresDevice = true;
     auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
     const auto binding = module->FindBinding({1});
@@ -1458,7 +1458,7 @@ TEST(AF2Module, DeviceBranchesAreRejectedBeforeAnyWriteOrCommand)
     EXPECT_EQ(input.radio->commands, 0u);
     EXPECT_EQ(input.completion->results, std::vector<int32_t> {-1});
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
-    ModuleInputs nextInput;
+    ModuleTestPorts nextInput;
     auto next = std::get<CoreSimModuleHandle>(CreateCoreSimModule(nextInput.Ports(), nextInput.catalog, {}));
     EXPECT_NE(next->Epoch(), module->Epoch());
     EXPECT_EQ(next->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
@@ -1466,7 +1466,7 @@ TEST(AF2Module, DeviceBranchesAreRejectedBeforeAnyWriteOrCommand)
 
 TEST(AF2Module, ConcurrentStopDuringCompletionSealsOldEntryAndKeepsOriginalFrame)
 {
-    ModuleInputs input;
+    ModuleTestPorts input;
     auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
@@ -1503,7 +1503,7 @@ TEST(AF2Module, ConcurrentStopDuringCompletionSealsOldEntryAndKeepsOriginalFrame
 
 TEST(AF2Module, UnknownParameterEffectRetainsOriginalResponsibility)
 {
-    ModuleInputs input;
+    ModuleTestPorts input;
     input.parameters->writeResult = [](const std::string &key) {
         return key == kData ? AssignmentParameterResult {-1, false} : AssignmentParameterResult {0, true};
     };
@@ -1559,7 +1559,7 @@ TEST(AF2Module, SharedResourceAllowsOnlyOneCompetingOwner)
 }
 
 namespace {
-class MetadataProvider final : public AccountMetadataProviderPort {
+class FakeAccountMetadataProviderPort final : public AccountMetadataProviderPort {
 public:
     struct Write {
         AccountMetadataOperation operation;
@@ -1635,20 +1635,20 @@ private:
     std::map<std::string, int32_t> ims_;
 };
 
-struct MetadataStorePorts {
-    std::shared_ptr<ControlledDiscoveryStore> discovery;
-    std::shared_ptr<MetadataProvider> provider;
+struct MetadataStoreTestPorts {
+    std::shared_ptr<FakeDiscoveryAccountStore> discovery;
+    std::shared_ptr<FakeAccountMetadataProviderPort> provider;
     AccountStoreAdapter adapter;
 };
 
-struct LiveDiscoveryFixture {
-    ModuleInputs input;
-    std::shared_ptr<ControlledDiscoveryStore> store = std::make_shared<ControlledDiscoveryStore>();
+struct LiveCardDiscoveryTestFixture {
+    ModuleTestPorts input;
+    std::shared_ptr<FakeDiscoveryAccountStore> store = std::make_shared<FakeDiscoveryAccountStore>();
     CoreSimModuleHandle module;
 
-    explicit LiveDiscoveryFixture(std::shared_ptr<LegacyPrimaryHostPort> primaryHost = {},
-        std::shared_ptr<SlotCatalog> catalog = {}, std::shared_ptr<RoleProvider> provider = {},
-        std::shared_ptr<MetadataProvider> metadata = {},
+    explicit LiveCardDiscoveryTestFixture(std::shared_ptr<LegacyPrimaryHostPort> primaryHost = {},
+        std::shared_ptr<SlotCatalog> catalog = {}, std::shared_ptr<FakeAssignmentRoleProviderPort> provider = {},
+        std::shared_ptr<FakeAccountMetadataProviderPort> metadata = {},
         std::shared_ptr<LegacyNumberHostPort> numberHost = {}, std::shared_ptr<MsisdnPlatformPort> msisdn = {},
         std::shared_ptr<EfIoPort> efIo = {}, std::shared_ptr<PinIoPort> pinIo = {},
         std::shared_ptr<LegacyPinHostPort> pinHost = {})
@@ -1657,7 +1657,7 @@ struct LiveDiscoveryFixture {
         store->persistRows = true;
         input.accountStore = store;
         if (metadata) {
-            auto owner = std::make_shared<MetadataStorePorts>(MetadataStorePorts {
+            auto owner = std::make_shared<MetadataStoreTestPorts>(MetadataStoreTestPorts {
                 store, metadata, AccountStoreAdapter(*store, *metadata)});
             input.accountStore = std::shared_ptr<AccountStore>(owner, &owner->adapter);
         }
@@ -1679,9 +1679,9 @@ struct LiveDiscoveryFixture {
     }
 };
 
-class LostRoleReceipt final : public AccountRolePlanningPort {
+class FaultInjectingAccountRolePlanningPort final : public AccountRolePlanningPort {
 public:
-    explicit LostRoleReceipt(AssignmentService &owner) : owner_(owner) {}
+    explicit FaultInjectingAccountRolePlanningPort(AssignmentService &owner) : owner_(owner) {}
     bool refuseFirstProjection {false};
     unsigned projectionAttempts {0};
     unsigned finalizations {0};
@@ -1716,7 +1716,7 @@ private:
 
 TEST(AF2Discovery, ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding)
 {
-    LiveDiscoveryFixture f;
+    LiveCardDiscoveryTestFixture f;
     const CardApplicationTarget application {{1}, "USIM"};
     const auto first = f.module->ObserveCardApplication(application, 1);
     ASSERT_TRUE(first);
@@ -1741,27 +1741,23 @@ TEST(AF2Discovery, ApplicationPrecedesIdentityAndStalePromotionCannotCreateBindi
 }
 
 namespace {
-using SimGuard::EfDevice;
-using SimGuard::kFirstRawIccid;
-using SimGuard::kGid1Metadata;
-using SimGuard::kIccidMetadata;
 
-struct IccidFixture {
-    std::shared_ptr<EfDevice> io = std::make_shared<EfDevice>();
-    LiveDiscoveryFixture live {{}, {}, {}, {}, {}, {}, io};
+struct IccidRecordsTestFixture {
+    std::shared_ptr<FakeEfIoPort> io = std::make_shared<FakeEfIoPort>();
+    LiveCardDiscoveryTestFixture live {{}, {}, {}, {}, {}, {}, io};
 };
 } // namespace
 
-SimGuard::EfModuleFixture SimGuard::MakeEfModule(const std::shared_ptr<EfIoPort> &device)
+EfModuleTestFixture MakeEfModule(const std::shared_ptr<EfIoPort> &device)
 {
-    LiveDiscoveryFixture fixture {{}, {}, {}, {}, {}, {}, device};
+    LiveCardDiscoveryTestFixture fixture {{}, {}, {}, {}, {}, {}, device};
     return {fixture.module, [store = fixture.store] { return std::pair {store->matches, store->writes}; }};
 }
 
 TEST(AF2SharedIccid, IccidFullDecimalContract)
 {
     SimGuard::ExerciseIccidEfContract([&](const char *raw, const char *full, const char *decimal) {
-        IccidFixture fixture;
+        IccidRecordsTestFixture fixture;
         const auto &module = fixture.live.module;
         const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
         ASSERT_TRUE(session);
@@ -1778,8 +1774,8 @@ TEST(AF2SharedIccid, IccidFullDecimalContract)
 
 TEST(AF2EfRecords, RefreshIccidLeavesSameCardGid1AndNeighbourInFlight)
 {
-    const auto io = std::make_shared<EfDevice>(true);
-    LiveDiscoveryFixture fixture {{}, {}, {}, {}, {}, {}, io};
+    const auto io = std::make_shared<FakeEfIoPort>(true);
+    LiveCardDiscoveryTestFixture fixture {{}, {}, {}, {}, {}, {}, io};
     const auto module = fixture.module;
     const auto current = module->ObserveCardApplication({{1}, "USIM"}, 1);
     const auto neighbour = module->ObserveCardApplication({{0}, "SIM"}, 1);
@@ -1845,8 +1841,8 @@ TEST(AF2EfRecords, RefreshIccidLeavesSameCardGid1AndNeighbourInFlight)
 
 TEST(AF2EfRecords, OriginalRouteRevisionGatesReadBinaryAndGid1FailureClearsItsField)
 {
-    const auto io = std::make_shared<EfDevice>(true);
-    LiveDiscoveryFixture fixture {{}, {}, {}, {}, {}, {}, io};
+    const auto io = std::make_shared<FakeEfIoPort>(true);
+    LiveCardDiscoveryTestFixture fixture {{}, {}, {}, {}, {}, {}, io};
     const auto module = fixture.module;
     const auto session = module->ObserveCardApplication({{1}, "SIM"}, 1);
     ASSERT_TRUE(session);
@@ -1877,7 +1873,7 @@ TEST(AF2EfRecords, OriginalRouteRevisionGatesReadBinaryAndGid1FailureClearsItsFi
 
 TEST(AF2Iccid, PreIdentityApplicationReadsRawEfAndDiscoversOneAccount)
 {
-    IccidFixture fixture;
+    IccidRecordsTestFixture fixture;
     auto &module = fixture.live.module;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
@@ -1921,7 +1917,7 @@ TEST(AF2Iccid, PreIdentityApplicationReadsRawEfAndDiscoversOneAccount)
 
 TEST(AF2Iccid, InlineRepliesRetainEachOriginalIoStep)
 {
-    IccidFixture fixture;
+    IccidRecordsTestFixture fixture;
     auto &module = fixture.live.module;
     const auto session = module->ObserveCardApplication({{1}, "SIM"}, 1);
     ASSERT_TRUE(session);
@@ -1940,7 +1936,7 @@ TEST(AF2Iccid, InlineRepliesRetainEachOriginalIoStep)
 
 TEST(AF2Iccid, FailedAndMalformedRepliesCannotCreateBinding)
 {
-    IccidFixture fixture;
+    IccidRecordsTestFixture fixture;
     auto &module = fixture.live.module;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
@@ -1969,7 +1965,7 @@ TEST(AF2Iccid, FailedAndMalformedRepliesCannotCreateBinding)
 
 TEST(AF2Iccid, RefreshRejectsOldReadAndLeavesNeighbourRunning)
 {
-    IccidFixture fixture;
+    IccidRecordsTestFixture fixture;
     auto &module = fixture.live.module;
     const auto old = module->ObserveCardApplication({{1}, "USIM"}, 1);
     const auto peer = module->ObserveCardApplication({{0}, "SIM"}, 1);
@@ -2000,7 +1996,7 @@ TEST(AF2Iccid, RefreshRejectsOldReadAndLeavesNeighbourRunning)
 
 TEST(AF2Iccid, RefreshAfterGetResponseHandoffPreventsOldReadBinary)
 {
-    IccidFixture fixture;
+    IccidRecordsTestFixture fixture;
     auto &module = fixture.live.module;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
@@ -2016,7 +2012,7 @@ TEST(AF2Iccid, RefreshAfterGetResponseHandoffPreventsOldReadBinary)
 
 TEST(AF2Iccid, RefreshRevokesOriginalProviderMatchBeforeItsWrite)
 {
-    IccidFixture fixture;
+    IccidRecordsTestFixture fixture;
     auto &module = fixture.live.module;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
@@ -2042,7 +2038,7 @@ TEST(AF2Iccid, RefreshRevokesOriginalProviderMatchBeforeItsWrite)
 
 TEST(AF2Iccid, FreshReadCanDiscoverAfterPriorMatchReleasesSameIdentity)
 {
-    IccidFixture fixture;
+    IccidRecordsTestFixture fixture;
     auto &module = fixture.live.module;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
@@ -2074,7 +2070,7 @@ TEST(AF2Iccid, FreshReadCanDiscoverAfterPriorMatchReleasesSameIdentity)
 
 TEST(AF2Iccid, PaddedEfRetainsIdentityAlreadyReadFromCardState)
 {
-    IccidFixture fixture;
+    IccidRecordsTestFixture fixture;
     auto &module = fixture.live.module;
     const auto session = module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1);
     ASSERT_TRUE(session);
@@ -2096,7 +2092,7 @@ TEST(AF2Iccid, PaddedEfRetainsIdentityAlreadyReadFromCardState)
 
 TEST(AF2Iccid, ConflictingIdentityInOneApplicationCannotReplaceRecordsOrBinding)
 {
-    IccidFixture fixture;
+    IccidRecordsTestFixture fixture;
     auto &module = fixture.live.module;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
@@ -2120,7 +2116,7 @@ TEST(AF2Iccid, ConflictingIdentityInOneApplicationCannotReplaceRecordsOrBinding)
 
 TEST(AF2Iccid, ContradictoryEarlyReplyKeepsOriginalDeviceResponsibility)
 {
-    IccidFixture fixture;
+    IccidRecordsTestFixture fixture;
     auto &module = fixture.live.module;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
@@ -2142,7 +2138,7 @@ TEST(AF2Iccid, ContradictoryEarlyReplyKeepsOriginalDeviceResponsibility)
 
 TEST(AF2Iccid, ReplacedApplicationCannotPublishOldIdentity)
 {
-    IccidFixture fixture;
+    IccidRecordsTestFixture fixture;
     auto &module = fixture.live.module;
     const auto original = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(original);
@@ -2169,7 +2165,7 @@ TEST(AF2Iccid, ReplacedApplicationCannotPublishOldIdentity)
 
 TEST(AF2Iccid, LateProofAfterUnknownReadClosesResourceWithoutPublishing)
 {
-    IccidFixture fixture;
+    IccidRecordsTestFixture fixture;
     auto &module = fixture.live.module;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
@@ -2196,7 +2192,7 @@ TEST(AF2Iccid, LateProofAfterUnknownReadClosesResourceWithoutPublishing)
 
 TEST(AF2Iccid, StopRetainsOriginalGetResponseAndRejectsContinuation)
 {
-    IccidFixture fixture;
+    IccidRecordsTestFixture fixture;
     auto &module = fixture.live.module;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
@@ -2211,7 +2207,7 @@ TEST(AF2Iccid, StopRetainsOriginalGetResponseAndRejectsContinuation)
 
 TEST(AF2Discovery, LiveCardDiscoveryCreatesAccountAndBinding)
 {
-    LiveDiscoveryFixture f;
+    LiveCardDiscoveryTestFixture f;
     ASSERT_FALSE(f.module->FindBinding({1}));
     ASSERT_TRUE(f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
     EXPECT_EQ(f.store->writes, 1u);
@@ -2233,7 +2229,7 @@ TEST(AF2Discovery, LiveCardDiscoveryCreatesAccountAndBinding)
 
 TEST(AF2Discovery, CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop)
 {
-    LiveDiscoveryFixture f;
+    LiveCardDiscoveryTestFixture f;
     f.store->stored = {0, {}, true, true, EffectKnowledge::ConfirmedApplied};
     ASSERT_TRUE(f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
     ASSERT_TRUE(f.store->lastPlan);
@@ -2256,7 +2252,7 @@ TEST(AF2Discovery, CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop
 
 TEST(AF2Discovery, KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource)
 {
-    LiveDiscoveryFixture f;
+    LiveCardDiscoveryTestFixture f;
     f.store->rows.emplace(kRaw1, AccountStorageRow {{77}, kRaw1, SlotId {1}, u"known", u"22", true, 3, {}});
     f.store->stored.assignedSubscription = SubscriptionId {77};
     auto first = f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1);
@@ -2284,7 +2280,7 @@ TEST(AF2Discovery, KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource
 
 TEST(AF2Discovery, WrongProofAndPartialEvidenceKeepOriginalUntilAllColumnsAreProven)
 {
-    LiveDiscoveryFixture f;
+    LiveCardDiscoveryTestFixture f;
     f.store->stored = {-1, {}, false, true, EffectKnowledge::Unknown};
     ASSERT_TRUE(f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
     const auto original = *f.store->lastPlan;
@@ -2321,7 +2317,7 @@ TEST(AF2Discovery, WrongProofAndPartialEvidenceKeepOriginalUntilAllColumnsArePro
 TEST(AF2Discovery, SameSlotOriginalsRecoverIndependentlyInBothResultOrders)
 {
     for (const bool newerFirst : {false, true}) {
-        LiveDiscoveryFixture f;
+        LiveCardDiscoveryTestFixture f;
         f.store->stored = {-1, {}, false, true, EffectKnowledge::Unknown};
         const auto old = f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw0);
         ASSERT_TRUE(old);
@@ -2366,7 +2362,7 @@ TEST(AF2Discovery, SameSlotOriginalsRecoverIndependentlyInBothResultOrders)
 
 TEST(AF2Discovery, UnreturnedMatchKeepsOriginalAndNeverAuthorizesWrite)
 {
-    LiveDiscoveryFixture f;
+    LiveCardDiscoveryTestFixture f;
     f.store->matchFinished = false;
     f.store->matchResult = -1;
     ASSERT_TRUE(f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
@@ -2385,7 +2381,7 @@ TEST(AF2Discovery, UnreturnedMatchKeepsOriginalAndNeverAuthorizesWrite)
 
 TEST(AF2Discovery, StopBeforeSendGrantSealsNewWork)
 {
-    LiveDiscoveryFixture f;
+    LiveCardDiscoveryTestFixture f;
     f.store->beforeMatchReturn = [&](DiscoveryCallRef) {
         EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
     };
@@ -2398,7 +2394,7 @@ TEST(AF2Discovery, StopBeforeSendGrantSealsNewWork)
 
 TEST(AF2Discovery, StopWhileWriteExecutesWaitsForRealReturnAndAllowsOriginalDisposition)
 {
-    LiveDiscoveryFixture f;
+    LiveCardDiscoveryTestFixture f;
     std::promise<void> entered, release;
     auto enteredSignal = entered.get_future();
     auto resume = release.get_future();
@@ -2423,8 +2419,8 @@ TEST(AF2Discovery, StopWhileWriteExecutesWaitsForRealReturnAndAllowsOriginalDisp
 
 TEST(AF2Discovery, LostRoleReceiptIsReReadWithoutReplayingPublishOrWrite)
 {
-    DiscoveryFixture f;
-    LostRoleReceipt port(f.service);
+    TopologyDiscoveryTestFixture f;
+    FaultInjectingAccountRolePlanningPort port(f.service);
     f.topology.BindRolePlanner(port);
     ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1, 1, kRaw1)).bindingAccepted);
     const auto ticket = f.accountStore.lastPlan->call;
@@ -2443,8 +2439,8 @@ TEST(AF2Discovery, LostRoleReceiptIsReReadWithoutReplayingPublishOrWrite)
 
 TEST(AF2Discovery, ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral)
 {
-    DiscoveryFixture f;
-    LostRoleReceipt port(f.service);
+    TopologyDiscoveryTestFixture f;
+    FaultInjectingAccountRolePlanningPort port(f.service);
     port.refuseFirstProjection = true;
     f.topology.BindRolePlanner(port);
 
@@ -2471,7 +2467,7 @@ TEST(AF2Discovery, ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral)
 
 TEST(AF2Discovery, LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance)
 {
-    LiveDiscoveryFixture f;
+    LiveCardDiscoveryTestFixture f;
     f.store->produceStore = [](const AccountDiscoveryWritePlan &plan) {
         return Stored({plan.accountFields.legacyPosition.legacySlotId == 0 ? 40 : 41});
     };
@@ -2500,7 +2496,7 @@ TEST(AF2Discovery, LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance)
 }
 
 namespace {
-class PrimaryHost final : public LegacyPrimaryHostPort {
+class RecordingLegacyPrimaryHostPort final : public LegacyPrimaryHostPort {
 public:
     bool system {true};
     bool permitted {true};
@@ -2539,7 +2535,7 @@ public:
     }
 };
 
-class PrimaryWait final : public LegacyPrimaryWaitPort {
+class FakeLegacyPrimaryWaitPort final : public LegacyPrimaryWaitPort {
 public:
     uint64_t expectedBudget {LEGACY_DEDICATED_PRIMARY_WAIT_MS};
     bool AwaitPrimaryResult(SynchronousWaitRef waiter, std::optional<uint64_t> budget,
@@ -2580,14 +2576,14 @@ private:
     bool expired_ {false};
 };
 
-struct DedicatedPrimaryFixture {
-    ModuleInputs input;
-    std::shared_ptr<PrimaryHost> host = std::make_shared<PrimaryHost>();
-    std::shared_ptr<PrimaryWait> wait = std::make_shared<PrimaryWait>();
-    std::shared_ptr<RoleProvider> roles = std::make_shared<RoleProvider>();
+struct DedicatedPrimaryTestFixture {
+    ModuleTestPorts input;
+    std::shared_ptr<RecordingLegacyPrimaryHostPort> host = std::make_shared<RecordingLegacyPrimaryHostPort>();
+    std::shared_ptr<FakeLegacyPrimaryWaitPort> wait = std::make_shared<FakeLegacyPrimaryWaitPort>();
+    std::shared_ptr<FakeAssignmentRoleProviderPort> roles = std::make_shared<FakeAssignmentRoleProviderPort>();
     CoreSimModuleHandle module;
 
-    explicit DedicatedPrimaryFixture(bool threePhase = false, const std::shared_ptr<EfDevice> &iccid = {},
+    explicit DedicatedPrimaryTestFixture(bool threePhase = false, const std::shared_ptr<FakeEfIoPort> &iccid = {},
         const std::function<void(CoreSimModulePorts &)> &configure = {})
     {
         input.radio->requiresDevice = !threePhase;
@@ -2660,12 +2656,12 @@ struct DedicatedPrimaryFixture {
     }
 };
 
-struct PrimaryFixture {
-    std::shared_ptr<PrimaryHost> host = std::make_shared<PrimaryHost>();
-    explicit PrimaryFixture(std::shared_ptr<SlotCatalog> catalog = {}, std::shared_ptr<RoleProvider> provider = {},
-        std::shared_ptr<MetadataProvider> metadata = {})
+struct LivePrimaryTestFixture {
+    std::shared_ptr<RecordingLegacyPrimaryHostPort> host = std::make_shared<RecordingLegacyPrimaryHostPort>();
+    explicit LivePrimaryTestFixture(std::shared_ptr<SlotCatalog> catalog = {}, std::shared_ptr<FakeAssignmentRoleProviderPort> provider = {},
+        std::shared_ptr<FakeAccountMetadataProviderPort> metadata = {})
         : live(host, std::move(catalog), std::move(provider), std::move(metadata)) {}
-    LiveDiscoveryFixture live;
+    LiveCardDiscoveryTestFixture live;
 
     void DiscoverBoth()
     {
@@ -2680,7 +2676,7 @@ struct PrimaryFixture {
 
 TEST(AF2Primary, FormalThreePhaseUsesTwoNativeMembersAndOriginalWait)
 {
-    DedicatedPrimaryFixture fixture(true);
+    DedicatedPrimaryTestFixture fixture(true);
     const auto module = fixture.module;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
     if (!fixture.wait->WaitUntilCallerIsWaiting()) {
@@ -2729,8 +2725,8 @@ TEST(AF2Primary, FormalThreePhaseUsesTwoNativeMembersAndOriginalWait)
 
 TEST(AF2Primary, FormalC1RetainsSharedCardResourceAcrossOwnerStageGaps)
 {
-    const auto iccid = std::make_shared<EfDevice>();
-    DedicatedPrimaryFixture fixture(true, iccid);
+    const auto iccid = std::make_shared<FakeEfIoPort>();
+    DedicatedPrimaryTestFixture fixture(true, iccid);
     const auto module = fixture.module;
     const auto shared = module->ObserveCardApplication({{1}, "USIM"}, 1);
     const auto independent = module->ObserveCardApplication({{0}, "USIM"}, 1);
@@ -2774,7 +2770,7 @@ TEST(AF2Primary, FormalC1RetainsSharedCardResourceAcrossOwnerStageGaps)
 
 TEST(AF2Primary, FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRoundEvidence)
 {
-    DedicatedPrimaryFixture fixture(true);
+    DedicatedPrimaryTestFixture fixture(true);
     const auto &module = fixture.module;
     const auto &input = fixture.input;
     const auto oldSlot = input.parameters->values.at(kPrimary);
@@ -2820,7 +2816,7 @@ TEST(AF2Primary, FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRou
 
 TEST(AF2Primary, FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck)
 {
-    DedicatedPrimaryFixture fixture(true);
+    DedicatedPrimaryTestFixture fixture(true);
     const auto &module = fixture.module;
     const auto &input = fixture.input;
     const auto oldSlot = input.parameters->values.at(kPrimary);
@@ -2856,7 +2852,7 @@ TEST(AF2Primary, FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck)
 
 TEST(AF2Primary, FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOriginalReceipt)
 {
-    DedicatedPrimaryFixture fixture(true);
+    DedicatedPrimaryTestFixture fixture(true);
     const auto &module = fixture.module;
     const auto &input = fixture.input;
     const auto oldSlot = input.parameters->values.at(kPrimary);
@@ -2902,7 +2898,7 @@ TEST(AF2Primary, FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOr
 
 TEST(AF2Primary, FormalC1SynchronousFirstCheckTimeoutRetainsFrozenUnsentMembers)
 {
-    DedicatedPrimaryFixture fixture(true);
+    DedicatedPrimaryTestFixture fixture(true);
     const auto &module = fixture.module;
     const auto &input = fixture.input;
     const auto oldSlot = input.parameters->values.at(kPrimary);
@@ -2936,7 +2932,7 @@ TEST(AF2Primary, FormalC1SynchronousFirstCheckTimeoutRetainsFrozenUnsentMembers)
 
 TEST(AF2Primary, FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion)
 {
-    DedicatedPrimaryFixture fixture(true);
+    DedicatedPrimaryTestFixture fixture(true);
     const auto &module = fixture.module;
     const auto &input = fixture.input;
     auto &parameters = *input.parameters;
@@ -2983,7 +2979,7 @@ TEST(AF2Primary, FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion)
 
 TEST(AF2Primary, FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery)
 {
-    DedicatedPrimaryFixture fixture(true);
+    DedicatedPrimaryTestFixture fixture(true);
     const auto &module = fixture.module;
     const auto &input = fixture.input;
     const auto oldSlot = input.parameters->values.at(kPrimary);
@@ -3022,7 +3018,7 @@ TEST(AF2Primary, FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery)
 
 TEST(AF2Primary, FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof)
 {
-    DedicatedPrimaryFixture fixture(true);
+    DedicatedPrimaryTestFixture fixture(true);
     const auto &module = fixture.module;
     const auto &input = fixture.input;
     const auto oldSlot = input.parameters->values.at(kPrimary);
@@ -3071,7 +3067,7 @@ TEST(AF2Primary, FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend)
 {
     for (const bool protocol : {true, false}) {
         SCOPED_TRACE(protocol);
-        DedicatedPrimaryFixture fixture(true);
+        DedicatedPrimaryTestFixture fixture(true);
         const auto module = fixture.module;
         const auto previous = fixture.input.parameters->values;
         std::promise<RequestId> reached;
@@ -3115,7 +3111,7 @@ TEST(AF2Primary, FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend)
 
 TEST(AF2Primary, FormalC1WaitFallbackKeepsOriginalCheckGroupUntilRecoveryAfterStop)
 {
-    DedicatedPrimaryFixture fixture(true);
+    DedicatedPrimaryTestFixture fixture(true);
     const auto module = fixture.module;
     const auto previous = fixture.input.parameters->values;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
@@ -3153,7 +3149,7 @@ TEST(AF2Primary, FormalC1WaitFallbackKeepsOriginalCheckGroupUntilRecoveryAfterSt
 
 TEST(AF2Primary, FormalC1BackgroundSuccessNotifiesOnceAfterOriginalCallerFails)
 {
-    DedicatedPrimaryFixture fixture(true);
+    DedicatedPrimaryTestFixture fixture(true);
     const auto module = fixture.module;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
     if (!fixture.wait->WaitUntilCallerIsWaiting()) {
@@ -3192,7 +3188,7 @@ TEST(AF2Primary, FormalC1BackgroundSuccessNotifiesOnceAfterOriginalCallerFails)
 
 TEST(AF2Primary, FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained)
 {
-    DedicatedPrimaryFixture fixture(true);
+    DedicatedPrimaryTestFixture fixture(true);
     fixture.input.dispatch->rejectRetryRegistration = true;
     const auto module = fixture.module;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
@@ -3212,7 +3208,7 @@ TEST(AF2Primary, FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained)
 
 TEST(AF2Primary, FormalC1ProtocolDeadlineCannotConsumeTheOriginalStoreRestore)
 {
-    DedicatedPrimaryFixture fixture(true);
+    DedicatedPrimaryTestFixture fixture(true);
     const auto module = fixture.module;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
     if (!fixture.wait->WaitUntilCallerIsWaiting()) {
@@ -3265,7 +3261,7 @@ TEST(AF2Primary, FormalC1ProtocolDeadlineCannotConsumeTheOriginalStoreRestore)
 
 TEST(AF2Primary, DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule)
 {
-    DedicatedPrimaryFixture fixture;
+    DedicatedPrimaryTestFixture fixture;
     const auto module = fixture.module;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
     if (!fixture.wait->WaitUntilCallerIsWaiting()) {
@@ -3299,7 +3295,7 @@ TEST(AF2Primary, DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule)
 
 TEST(AF2Primary, FormalDedicatedSwitchRetainsStoreReceiptDiscoveredAfterStartReturns)
 {
-    DedicatedPrimaryFixture fixture;
+    DedicatedPrimaryTestFixture fixture;
     const auto module = fixture.module;
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
@@ -3335,7 +3331,7 @@ TEST(AF2Primary, FormalDedicatedSwitchRetainsStoreReceiptDiscoveredAfterStartRet
 
 TEST(AF2Primary, FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns)
 {
-    DedicatedPrimaryFixture fixture;
+    DedicatedPrimaryTestFixture fixture;
     const auto module = fixture.module;
     fixture.input.radio->beforeSubmitReturn = [&] {
         EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.Reply(EffectKnowledge::ConfirmedApplied, 0)));
@@ -3352,7 +3348,7 @@ TEST(AF2Primary, FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns)
 
 TEST(AF2Primary, FormalDedicatedTimeoutClosesOnlyAfterOriginalDeviceRecovery)
 {
-    DedicatedPrimaryFixture fixture;
+    DedicatedPrimaryTestFixture fixture;
     fixture.input.radio->disposition = RadioSubmitDisposition::HandoffUnknown;
     const auto module = fixture.module;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
@@ -3380,7 +3376,7 @@ TEST(AF2Primary, OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost)
 {
     for (const bool accepted : {false, true}) {
         SCOPED_TRACE(accepted);
-        DedicatedPrimaryFixture fixture;
+        DedicatedPrimaryTestFixture fixture;
         const auto &module = fixture.module;
         const auto binding = module->FindBinding({1});
         ASSERT_TRUE(binding);
@@ -3408,7 +3404,7 @@ TEST(AF2Primary, OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost)
 }
 
 namespace {
-class PinHost final : public LegacyPinHostPort {
+class RecordingLegacyPinHostPort final : public LegacyPinHostPort {
 public:
     struct Result {
         uint64_t callback;
@@ -3466,14 +3462,14 @@ public:
     std::vector<Credential> credentials;
 };
 
-class PinDevice final : public PinIoPort {
+class FakePinIoPort final : public PinIoPort {
 public:
     struct PukCommand {
         CardCommandTicket ticket;
         std::u16string puk;
         std::u16string newPin;
     };
-    explicit PinDevice(std::optional<ResourceKey> resource = std::nullopt) : resource_(std::move(resource)) {}
+    explicit FakePinIoPort(std::optional<ResourceKey> resource = std::nullopt) : resource_(std::move(resource)) {}
     std::vector<ResourceKey> InitialResources() const override
     {
         if (resource_) { return {*resource_}; }
@@ -3522,13 +3518,13 @@ private:
     const std::optional<ResourceKey> resource_;
 };
 
-struct PinFixture {
-    std::shared_ptr<PrimaryHost> permission = std::make_shared<PrimaryHost>();
-    std::shared_ptr<PinHost> host = std::make_shared<PinHost>();
-    std::shared_ptr<PinDevice> io = std::make_shared<PinDevice>();
-    LiveDiscoveryFixture live;
+struct PinIoTestFixture {
+    std::shared_ptr<RecordingLegacyPrimaryHostPort> permission = std::make_shared<RecordingLegacyPrimaryHostPort>();
+    std::shared_ptr<RecordingLegacyPinHostPort> host = std::make_shared<RecordingLegacyPinHostPort>();
+    std::shared_ptr<FakePinIoPort> io = std::make_shared<FakePinIoPort>();
+    LiveCardDiscoveryTestFixture live;
 
-    explicit PinFixture(std::shared_ptr<EfIoPort> iccid = {})
+    explicit PinIoTestFixture(std::shared_ptr<EfIoPort> iccid = {})
         : live(permission, {}, {}, {}, {}, {}, std::move(iccid), io, host) {}
 
     std::optional<SessionRef> ObserveLocked(SlotId slot, uint64_t generation = 1)
@@ -3543,7 +3539,7 @@ struct PinFixture {
 TEST(AF2UnlockPin, WrongThenSuccessfulUsesOriginalApiContract)
 {
     using namespace SimGuard;
-    PinFixture fixture;
+    PinIoTestFixture fixture;
     auto &module = fixture.live.module;
     const auto session = fixture.ObserveLocked({0});
     ASSERT_TRUE(session);
@@ -3570,7 +3566,7 @@ TEST(AF2UnlockPin, WrongThenSuccessfulUsesOriginalApiContract)
 TEST(AF2UnlockPuk, WrongThenSuccessfulUsesOriginalApiContract)
 {
     using namespace SimGuard;
-    PinFixture fixture;
+    PinIoTestFixture fixture;
     const auto &module = fixture.live.module;
     const auto session = fixture.ObserveLocked({0});
     ASSERT_TRUE(session);
@@ -3617,7 +3613,7 @@ TEST(AF2UnlockPuk, WrongThenSuccessfulUsesOriginalApiContract)
 TEST(AF2UnlockPuk, ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd)
 {
     using namespace OHOS::Telephony;
-    PinFixture fixture;
+    PinIoTestFixture fixture;
     const auto &module = fixture.live.module;
     const auto session = fixture.ObserveLocked({1});
     ASSERT_TRUE(session);
@@ -3669,7 +3665,7 @@ TEST(AF2UnlockPuk, ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDevic
 TEST(AF2UnlockPuk, CharacterizesUnobservedRemovedAndUnavailableDevice)
 {
     using namespace OHOS::Telephony;
-    PinFixture fixture;
+    PinIoTestFixture fixture;
     const auto &module = fixture.live.module;
     const auto request = [&](uint64_t callback) {
         EXPECT_EQ(module->UnlockPuk(1, u"2468", u"12345678", {7}, {callback}), 0);
@@ -3707,8 +3703,8 @@ TEST(AF2UnlockPuk, CharacterizesUnobservedRemovedAndUnavailableDevice)
 
 TEST(AF2CardComposition, PinAndEfUseSharedResourceAndOriginalRequestNamespace)
 {
-    auto iccid = std::make_shared<EfDevice>();
-    PinFixture fixture(iccid);
+    auto iccid = std::make_shared<FakeEfIoPort>();
+    PinIoTestFixture fixture(iccid);
     auto &module = fixture.live.module;
     const auto locked = fixture.ObserveLocked({1});
     const auto peer = module->ObserveCardApplication({{0}, "USIM"}, 1);
@@ -3744,8 +3740,8 @@ TEST(AF2CardComposition, PinAndEfUseSharedResourceAndOriginalRequestNamespace)
 
 TEST(AF2CardComposition, StopSeparatesPinDeviceAndIccidStoreEffects)
 {
-    auto iccid = std::make_shared<EfDevice>();
-    PinFixture fixture(iccid);
+    auto iccid = std::make_shared<FakeEfIoPort>();
+    PinIoTestFixture fixture(iccid);
     auto &module = fixture.live.module;
     const auto locked = fixture.ObserveLocked({1});
     const auto peer = module->ObserveCardApplication({{0}, "USIM"}, 1);
@@ -3774,7 +3770,7 @@ TEST(AF2CardComposition, StopSeparatesPinDeviceAndIccidStoreEffects)
 
 TEST(AF2CardComposition, OriginalPinCompletionDuringCloseInvalidatesFirstReceipt)
 {
-    PinFixture fixture;
+    PinIoTestFixture fixture;
     auto &module = fixture.live.module;
     const auto &dispatch = fixture.live.input.dispatch;
     ASSERT_TRUE(fixture.ObserveLocked({1}));
@@ -3816,7 +3812,7 @@ TEST(AF2CardComposition, OriginalPinCompletionDuringCloseInvalidatesFirstReceipt
 
 TEST(AF2CardComposition, RebuildRequiresPredecessorProofAndRejectsItsOldEfEvidence)
 {
-    IccidFixture previous;
+    IccidRecordsTestFixture previous;
     auto &old = previous.live.module;
     const auto oldSession = old->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(oldSession);
@@ -3825,7 +3821,7 @@ TEST(AF2CardComposition, RebuildRequiresPredecessorProofAndRejectsItsOldEfEviden
     const auto oldReply = previous.io->Reply(1, kFirstRawIccid);
     ASSERT_EQ(old->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
 
-    const auto io = std::make_shared<EfDevice>();
+    const auto io = std::make_shared<FakeEfIoPort>();
     const auto rebuild = [&] {
         auto ports = previous.live.input.Ports();
         ports.efIo = io;
@@ -3870,7 +3866,7 @@ TEST(AF2CardComposition, RebuildRequiresPredecessorProofAndRejectsItsOldEfEviden
 
 TEST(AF2UnlockPin, PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady)
 {
-    PinFixture fixture;
+    PinIoTestFixture fixture;
     auto &module = fixture.live.module;
     const auto session = fixture.ObserveLocked({1});
     ASSERT_TRUE(session);
@@ -3901,7 +3897,7 @@ TEST(AF2UnlockPin, PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady)
 
 TEST(AF2UnlockPin, WrongPasswordPreservesSuccessfulApiAndRemainingAttemptsAcrossTwoCards)
 {
-    PinFixture fixture;
+    PinIoTestFixture fixture;
     auto &module = fixture.live.module;
     const auto first = fixture.ObserveLocked({0});
     const auto second = fixture.ObserveLocked({1});
@@ -3928,7 +3924,7 @@ TEST(AF2UnlockPin, WrongPasswordPreservesSuccessfulApiAndRemainingAttemptsAcross
 TEST(AF2UnlockPin, TransportFailureAndWaitExpirationUseDistinctOriginalErrors)
 {
     using namespace OHOS::Telephony;
-    PinFixture fixture;
+    PinIoTestFixture fixture;
     auto &module = fixture.live.module;
     const auto session = fixture.ObserveLocked({1});
     ASSERT_TRUE(session);
@@ -3958,7 +3954,7 @@ TEST(AF2UnlockPin, TransportFailureAndWaitExpirationUseDistinctOriginalErrors)
 TEST(AF2UnlockPin, ReplacedApplicationKeepsItsOwnLockedState)
 {
     using namespace OHOS::Telephony;
-    PinFixture fixture;
+    PinIoTestFixture fixture;
     auto &module = fixture.live.module;
     ASSERT_TRUE(fixture.ObserveLocked({1}));
     ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {31}), 0);
@@ -3976,14 +3972,14 @@ TEST(AF2UnlockPin, ReplacedApplicationKeepsItsOwnLockedState)
 
 TEST(MigrationP21T01, SameRawReplacementPublishesOnlyItsOwnPinCredential)
 {
-    DiscoveryFixture fixture;
+    TopologyDiscoveryTestFixture fixture;
     constexpr RuntimeEpoch epoch {5, 9};
     constexpr SlotId slot {1};
     const CardApplicationTarget application {slot, "USIM"};
     SessionRegistry sessions(epoch);
     CardObservationRuntime card(fixture.catalog, sessions, fixture.topology, epoch);
-    PinDevice io;
-    PinHost host;
+    FakePinIoPort io;
+    RecordingLegacyPinHostPort host;
     LegacyCompletion completion(fixture.completion, nullptr, nullptr, &host);
     ResourceBarrier resources(epoch);
     for (const auto &resource : io.InitialResources()) {
@@ -4039,7 +4035,7 @@ TEST(MigrationP21T01, SameRawReplacementPublishesOnlyItsOwnPinCredential)
 TEST(AF2UnlockPin, PermissionsAndQueueRejectionPrecedeTransport)
 {
     using namespace OHOS::Telephony;
-    PinFixture fixture;
+    PinIoTestFixture fixture;
     auto &module = fixture.live.module;
     fixture.permission->system = false;
     EXPECT_EQ(module->UnlockPin(-1, u"1234", {7}, {0}), TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API);
@@ -4059,7 +4055,7 @@ TEST(AF2UnlockPin, PermissionsAndQueueRejectionPrecedeTransport)
 
 TEST(AF2Primary, LiveDualSimSetPrimaryThroughLegacyEntry)
 {
-    PrimaryFixture f;
+    LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     ASSERT_TRUE(f.live.module->ReadAccount({40}));
     ASSERT_TRUE(f.live.module->ReadAccount({41}));
@@ -4089,7 +4085,7 @@ TEST(AF2Primary, LiveDualSimSetPrimaryThroughLegacyEntry)
 TEST(AF2Primary, EntryPreservesPermissionSlotAndMissingBindingOrder)
 {
     using namespace OHOS::Telephony;
-    PrimaryFixture f;
+    LivePrimaryTestFixture f;
     f.host->system = false;
     f.host->permitted = false;
     f.host->slotSupported = false;
@@ -4113,7 +4109,7 @@ TEST(AF2Primary, EntryPreservesPermissionSlotAndMissingBindingOrder)
 
 TEST(AF2Primary, ReplacementDuringPrimarySlotWriteRevokesRemainingKeys)
 {
-    PrimaryFixture f;
+    LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     const auto old = f.live.module->FindBinding({1});
     ASSERT_TRUE(old);
@@ -4140,7 +4136,7 @@ TEST(AF2Primary, ReplacementDuringPrimarySlotWriteRevokesRemainingKeys)
 
 TEST(AF2Primary, InterruptedIccidWriteRetainsPrefixAndOnlyAcceptsOriginalEvidenceAfterStop)
 {
-    PrimaryFixture f;
+    LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &parameters = *f.live.input.parameters;
     parameters.writeResult = [](const std::string &key) {
@@ -4185,7 +4181,7 @@ TEST(AF2Primary, InterruptedIccidWriteRetainsPrefixAndOnlyAcceptsOriginalEvidenc
 
 TEST(AF2Primary, OriginalStoreReceiptCanBeReconciledDuringCloseObservation)
 {
-    PrimaryFixture f;
+    LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     auto &parameters = *f.live.input.parameters;
@@ -4212,7 +4208,7 @@ TEST(AF2Primary, OriginalStoreReceiptCanBeReconciledDuringCloseObservation)
 
 TEST(AF2Primary, CompletedLegacyParameterErrorsReturnSuccessAndRetainOnlyIndeterminateEffects)
 {
-    PrimaryFixture f;
+    LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &parameters = *f.live.input.parameters;
     parameters.writeResult = [](const std::string &key) {
@@ -4257,7 +4253,7 @@ TEST(AF2Primary, CompletedLegacyParameterErrorsReturnSuccessAndRetainOnlyIndeter
 TEST(AF2Primary, StopInFlightAndDuringOriginalNotificationRetainsCallUntilReturn)
 {
     using Drain = SimModule::DrainResult;
-    PrimaryFixture f;
+    LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     std::promise<void> inStore;
     std::promise<void> release;
@@ -4286,7 +4282,7 @@ TEST(AF2Primary, StopInFlightAndDuringOriginalNotificationRetainsCallUntilReturn
 
 TEST(AF2Primary, IndependentRepeatedSelectionPreservesLegacyMainAnnouncementDeduplication)
 {
-    PrimaryFixture f;
+    LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     EXPECT_EQ(f.live.module->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
     EXPECT_EQ(f.live.module->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
@@ -4309,7 +4305,7 @@ std::shared_ptr<SlotCatalog> PrimaryZeroCatalog()
 TEST(AF2Data, LiveDualSimSetDefaultDataThroughLegacyEntry)
 {
     using namespace OHOS::Telephony;
-    PrimaryFixture f(PrimaryZeroCatalog());
+    LivePrimaryTestFixture f(PrimaryZeroCatalog());
     f.live.input.radio->primaryEndpoint = {0};
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
@@ -4383,7 +4379,7 @@ TEST(AF2Data, LiveDualSimSetDefaultDataThroughLegacyEntry)
 TEST(AF2Data, RepeatedSelectionAndMoveBackEachPublish)
 {
     using namespace OHOS::Telephony;
-    PrimaryFixture f(PrimaryZeroCatalog());
+    LivePrimaryTestFixture f(PrimaryZeroCatalog());
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     for (const int slot : {1, 1, 0}) {
         EXPECT_EQ(f.live.module->SetDefaultCellularDataSlotId(slot, {7}), TELEPHONY_ERR_SUCCESS);
@@ -4402,7 +4398,7 @@ TEST(AF2Data, RepeatedSelectionAndMoveBackEachPublish)
 TEST(AF2Data, AuthorizationPrecedesMissingCardAndMissingBinding)
 {
     using namespace OHOS::Telephony;
-    PrimaryFixture f;
+    LivePrimaryTestFixture f;
     f.host->system = false;
     f.host->permitted = false;
     EXPECT_EQ(f.live.module->SetDefaultCellularDataSlotId(-1, {7}), TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API);
@@ -4432,7 +4428,7 @@ TEST(AF2Data, PrimaryAndDataRejectCompetingSharedWriteInBothOrders)
 {
     using namespace OHOS::Telephony;
     for (const bool primaryFirst : {true, false}) {
-        PrimaryFixture f(PrimaryZeroCatalog());
+        LivePrimaryTestFixture f(PrimaryZeroCatalog());
         f.live.input.radio->primaryEndpoint = {0};
         ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
         auto &module = f.live.module;
@@ -4471,7 +4467,7 @@ TEST(AF2Data, PrimaryAndDataRejectCompetingSharedWriteInBothOrders)
 TEST(AF2Data, CompletedParameterFailurePreservesLegacyResultAndKnownDisposition)
 {
     using namespace OHOS::Telephony;
-    PrimaryFixture f(PrimaryZeroCatalog());
+    LivePrimaryTestFixture f(PrimaryZeroCatalog());
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &parameters = *f.live.input.parameters;
     parameters.writeResult = [](const std::string &) { return AssignmentParameterResult {-9, true}; };
@@ -4492,7 +4488,7 @@ TEST(AF2Data, UnknownRetainsSharedWriteUntilOriginalEvidenceAfterStop)
     using namespace OHOS::Telephony;
     using Drain = SimModule::DrainResult;
     for (const bool returned : {false, true}) {
-        PrimaryFixture f(PrimaryZeroCatalog());
+        LivePrimaryTestFixture f(PrimaryZeroCatalog());
         ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
         auto &module = f.live.module;
         auto &parameters = *f.live.input.parameters;
@@ -4532,7 +4528,7 @@ TEST(AF2Data, UnknownRetainsSharedWriteUntilOriginalEvidenceAfterStop)
 TEST(AF2Data, ReplacementDuringOriginalWritePreventsProjectionToNewBinding)
 {
     using namespace OHOS::Telephony;
-    PrimaryFixture f(PrimaryZeroCatalog());
+    LivePrimaryTestFixture f(PrimaryZeroCatalog());
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     const auto old = module->FindBinding({1});
@@ -4562,7 +4558,7 @@ TEST(AF2Data, StopWaitsForParameterAndAccountNotification)
 {
     using namespace OHOS::Telephony;
     using Drain = SimModule::DrainResult;
-    PrimaryFixture f;
+    LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     std::promise<void> entered;
@@ -4593,8 +4589,8 @@ TEST(AF2Data, StopWaitsForParameterAndAccountNotification)
 TEST(AF2VoiceSms, LiveDualSimSelectsFourRolesThroughLegacyEntries)
 {
     using namespace OHOS::Telephony;
-    auto provider = std::make_shared<RoleProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), provider);
+    auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider);
     f.live.input.radio->primaryEndpoint = {0};
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
@@ -4628,8 +4624,8 @@ namespace {
 void VerifyTargetCallMessageRole(DefaultRole role)
 {
     using namespace OHOS::Telephony;
-    auto provider = std::make_shared<RoleProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), provider);
+    auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     const bool voice = role == DefaultRole::Voice;
@@ -4692,9 +4688,9 @@ TEST(AF2VoiceSms, InFlightVoiceOrdersOnlyIntersectingWriters)
 {
     using namespace OHOS::Telephony;
     for (const bool independent : {true, false}) {
-        auto provider = std::make_shared<RoleProvider>();
+        auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
         provider->independent = independent;
-        PrimaryFixture f(PrimaryZeroCatalog(), provider);
+        LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider);
         f.live.input.radio->primaryEndpoint = {0};
         ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
         auto &module = f.live.module;
@@ -4730,8 +4726,8 @@ TEST(AF2VoiceSms, InFlightVoiceOrdersOnlyIntersectingWriters)
 TEST(AF2VoiceSms, StaleUnknownVoiceEffectRetainsOnlyItsOriginalWriteSet)
 {
     using namespace OHOS::Telephony;
-    auto provider = std::make_shared<RoleProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), provider);
+    auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     const auto prior = module->FindBinding({1});
@@ -4770,8 +4766,8 @@ TEST(AF2VoiceSms, StaleUnknownVoiceEffectRetainsOnlyItsOriginalWriteSet)
 TEST(AF2VoiceSms, KnownPartialAndStaleAppliedNeverCommitCurrentRoles)
 {
     using namespace OHOS::Telephony;
-    auto provider = std::make_shared<RoleProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), provider);
+    auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     provider->control = [](const auto &) { return RoleProviderOutcome {0, true, RoleProviderEffect::Partial}; };
@@ -4795,8 +4791,8 @@ TEST(AF2VoiceSms, KnownPartialAndStaleAppliedNeverCommitCurrentRoles)
 TEST(AF2VoiceSms, PermissionsAndBindingRejectBeforeProvider)
 {
     using namespace OHOS::Telephony;
-    auto provider = std::make_shared<RoleProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), provider);
+    auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider);
     f.host->system = false;
     EXPECT_EQ(f.live.module->SetDefaultVoiceSlotId(-1, {7}), TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API);
     f.host->system = true;
@@ -4834,9 +4830,9 @@ TEST(AF2VoiceSms, CurrentRoleVersionRejectsPreMutationReload)
 TEST(AF2AccountMetadata, LiveDualSimMetadataAndFourRoles)
 {
     using namespace OHOS::Telephony;
-    auto provider = std::make_shared<MetadataProvider>();
-    auto roleProvider = std::make_shared<RoleProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), roleProvider, provider);
+    auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
+    auto roleProvider = std::make_shared<FakeAssignmentRoleProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), roleProvider, provider);
     f.live.input.radio->primaryEndpoint = {0};
     auto &module = f.live.module;
     ASSERT_FALSE(module->FindBinding({0}));
@@ -4906,8 +4902,8 @@ TEST(AF2AccountMetadata, LiveDualSimMetadataAndFourRoles)
 TEST(AF2AccountMetadata, LegacyFieldContract)
 {
     using namespace OHOS::Telephony;
-    auto provider = std::make_shared<MetadataProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), {}, provider);
+    auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     std::optional<uint64_t> namedRevision;
@@ -4964,8 +4960,8 @@ TEST(AF2AccountMetadata, LegacyFieldContract)
 TEST(AF2AccountMetadata, PermissionAndHistoricalIdentityWithoutBinding)
 {
     using namespace OHOS::Telephony;
-    auto provider = std::make_shared<MetadataProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), {}, provider);
+    auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     auto &module = f.live.module;
     auto session = module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1);
     ASSERT_TRUE(session);
@@ -5006,9 +5002,9 @@ TEST(AF2AccountMetadata, FieldAndRowIsolationWhileOriginalWriteIsInFlight)
 {
     using namespace OHOS::Telephony;
     for (const bool independent : {true, false}) {
-        auto provider = std::make_shared<MetadataProvider>();
+        auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
         provider->independent = independent;
-        PrimaryFixture f(PrimaryZeroCatalog(), std::make_shared<RoleProvider>(), provider);
+        LivePrimaryTestFixture f(PrimaryZeroCatalog(), std::make_shared<FakeAssignmentRoleProviderPort>(), provider);
         ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
         auto &module = f.live.module;
         std::promise<void> entered;
@@ -5044,8 +5040,8 @@ TEST(AF2AccountMetadata, FieldAndRowIsolationWhileOriginalWriteIsInFlight)
 TEST(AF2AccountMetadata, UnknownRequiresExactOriginalEvidenceAfterStop)
 {
     using namespace OHOS::Telephony;
-    auto provider = std::make_shared<MetadataProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), {}, provider);
+    auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     provider->respond = [](const auto &write) {
@@ -5077,8 +5073,8 @@ TEST(AF2AccountMetadata, UnknownRequiresExactOriginalEvidenceAfterStop)
 TEST(AF2AccountMetadata, ReplacementDoesNotReceiveTheOriginalSlotWrite)
 {
     using namespace OHOS::Telephony;
-    auto provider = std::make_shared<MetadataProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), {}, provider);
+    auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     provider->respond = [&](const auto &write) {
@@ -5102,8 +5098,8 @@ TEST(AF2AccountMetadata, ReplacementDoesNotReceiveTheOriginalSlotWrite)
 
 TEST(AF2ImsPreference, LiveDualSimSavesAndQueriesProviderPreference)
 {
-    auto provider = std::make_shared<MetadataProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), {}, provider);
+    auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     const auto a = module->FindBinding({0});
@@ -5157,8 +5153,8 @@ TEST(AF2ImsPreference, LiveDualSimSavesAndQueriesProviderPreference)
 TEST(AF2ImsPreference, LegacyProviderContract)
 {
     using namespace OHOS::Telephony;
-    auto provider = std::make_shared<MetadataProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), {}, provider);
+    auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     int32_t rawWrite = 0;
@@ -5204,8 +5200,8 @@ TEST(AF2ImsPreference, LegacyProviderContract)
 
 TEST(AF2ImsPreference, MissingBindingDoesNotAddressEmptyIccid)
 {
-    auto provider = std::make_shared<MetadataProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), {}, provider);
+    auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     auto &module = f.live.module;
     ASSERT_TRUE(module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
     ASSERT_FALSE(module->FindBinding({0}));
@@ -5228,9 +5224,9 @@ TEST(AF2ImsPreference, FieldIsolationAndStopDuringOriginalWrite)
 {
     using namespace OHOS::Telephony;
     for (const bool independent : {true, false}) {
-        auto provider = std::make_shared<MetadataProvider>();
+        auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
         provider->independent = independent;
-        PrimaryFixture f(PrimaryZeroCatalog(), {}, provider);
+        LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
         ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
         auto &module = f.live.module;
         std::promise<void> entered;
@@ -5268,8 +5264,8 @@ TEST(AF2ImsPreference, FieldIsolationAndStopDuringOriginalWrite)
 TEST(AF2ImsPreference, ReplacementDuringQueryKeepsOriginalIccidAndOpenCall)
 {
     using namespace OHOS::Telephony;
-    auto provider = std::make_shared<MetadataProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), {}, provider);
+    auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     ASSERT_EQ(module->SaveImsSwitch(1, 23), 0);
@@ -5310,8 +5306,8 @@ TEST(AF2ImsPreference, ReplacementDuringQueryKeepsOriginalIccidAndOpenCall)
 
 TEST(AF2ImsPreference, UnknownKeepsTheExactOriginalWriteUntilEvidenceAfterStop)
 {
-    auto provider = std::make_shared<MetadataProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), {}, provider);
+    auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     provider->respond = [](const auto &) { return AccountMetadataOutcome {6, true, EffectKnowledge::Unknown}; };
@@ -5345,8 +5341,8 @@ TEST(AF2ImsPreference, UnknownKeepsTheExactOriginalWriteUntilEvidenceAfterStop)
 
 TEST(AF2ImsPreference, ConfirmedWriteAfterReplacementKeepsRawReturnWithoutAdvancingVersions)
 {
-    auto provider = std::make_shared<MetadataProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), {}, provider);
+    auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     provider->respond = [&](const auto &write) {
@@ -5365,7 +5361,7 @@ TEST(AF2ImsPreference, ConfirmedWriteAfterReplacementKeepsRawReturnWithoutAdvanc
 }
 
 namespace {
-class NumberHost final : public LegacyNumberHostPort {
+class FakeLegacyNumberHostPort final : public LegacyNumberHostPort {
 public:
     std::vector<std::function<void()>> queue;
     std::set<uint64_t> retained;
@@ -5411,9 +5407,9 @@ public:
     void DeliverOriginalInt(const CompletionRoute &, int32_t) override { ADD_FAILURE(); }
 };
 
-class NumberDevice final : public MsisdnPlatformPort {
+class FakeMsisdnPlatformPort final : public MsisdnPlatformPort {
 public:
-    explicit NumberDevice(std::string resource = "primary-shared") : resource_(std::move(resource)) {}
+    explicit FakeMsisdnPlatformPort(std::string resource = "primary-shared") : resource_(std::move(resource)) {}
     struct Command {
         MsisdnTransportTicket ticket;
         std::u16string tag;
@@ -5456,12 +5452,12 @@ private:
     const std::string resource_;
 };
 
-struct NumberFixture {
-    std::shared_ptr<NumberHost> host = std::make_shared<NumberHost>();
-    std::shared_ptr<PrimaryHost> permissions = std::make_shared<PrimaryHost>();
-    std::shared_ptr<NumberDevice> device = std::make_shared<NumberDevice>();
-    std::shared_ptr<MetadataProvider> db = std::make_shared<MetadataProvider>();
-    LiveDiscoveryFixture live {permissions, PrimaryZeroCatalog(), {}, db, host, device};
+struct ShowNumberTestFixture {
+    std::shared_ptr<FakeLegacyNumberHostPort> host = std::make_shared<FakeLegacyNumberHostPort>();
+    std::shared_ptr<RecordingLegacyPrimaryHostPort> permissions = std::make_shared<RecordingLegacyPrimaryHostPort>();
+    std::shared_ptr<FakeMsisdnPlatformPort> device = std::make_shared<FakeMsisdnPlatformPort>();
+    std::shared_ptr<FakeAccountMetadataProviderPort> db = std::make_shared<FakeAccountMetadataProviderPort>();
+    LiveCardDiscoveryTestFixture live {permissions, PrimaryZeroCatalog(), {}, db, host, device};
 
     void DiscoverBoth()
     {
@@ -5482,7 +5478,7 @@ struct NumberFixture {
 TEST(AF2ShowNumber, ReplacementBeforeCardSendPermissionDoesNotIssueOriginalCommand)
 {
     using namespace OHOS::Telephony;
-    NumberFixture fixture;
+    ShowNumberTestFixture fixture;
     ASSERT_NO_FATAL_FAILURE(fixture.DiscoverBoth());
     auto &module = fixture.live.module;
     fixture.device->onRouteLookup = [&](SlotId slot) {
@@ -5519,7 +5515,7 @@ TEST(AF2ShowNumber, ReplacementBeforeCardSendPermissionDoesNotIssueOriginalComma
 
 TEST(AF2ShowNumber, LiveCardNumberWriteUpdatesAccountAndCompletes)
 {
-    NumberFixture f;
+    ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     ASSERT_EQ(module->SetShowNumber(1, u"123+456", {7}, {31}), 0);
@@ -5572,7 +5568,7 @@ TEST(AF2ShowNumber, LiveCardNumberWriteUpdatesAccountAndCompletes)
 
 TEST(AF2ShowNumber, QueryUsesRealSourcesAndBackwritePinsOriginalAccount)
 {
-    NumberFixture f;
+    ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     f.host->impu = {0, u"555123"};
@@ -5611,7 +5607,7 @@ TEST(AF2ShowNumber, QueryUsesRealSourcesAndBackwritePinsOriginalAccount)
 TEST(AF2ShowNumber, EarlyReplyAndStoreFailurePreserveSeparateEffects)
 {
     using namespace OHOS::Telephony;
-    NumberFixture f;
+    ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     f.db->respond = [](const auto &) {
@@ -5637,7 +5633,7 @@ TEST(AF2ShowNumber, EarlyReplyAndStoreFailurePreserveSeparateEffects)
 TEST(AF2ShowNumber, TimeoutQuarantinesOriginalResourcesUntilCorrelatedProofAfterStop)
 {
     using namespace OHOS::Telephony;
-    NumberFixture f;
+    ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     ASSERT_EQ(module->SetShowNumber(1, u"777", {7}, {31}), 0);
@@ -5669,7 +5665,7 @@ TEST(AF2ShowNumber, TimeoutQuarantinesOriginalResourcesUntilCorrelatedProofAfter
 TEST(AF2ShowNumber, CardFailureAndReplacementDoNotPersist)
 {
     using namespace OHOS::Telephony;
-    NumberFixture f;
+    ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     ASSERT_EQ(module->SetShowNumber(1, u"7", {7}, {31}), 0);
@@ -5693,7 +5689,7 @@ TEST(AF2ShowNumber, CardFailureAndReplacementDoNotPersist)
 TEST(AF2ShowNumber, UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence)
 {
     using namespace OHOS::Telephony;
-    NumberFixture f;
+    ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     f.db->respond = [](const auto &write) {
@@ -5726,7 +5722,7 @@ TEST(AF2ShowNumber, UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence)
 TEST(AF2ShowNumber, QueueAdmissionAndExecutionPointUseLegacyOrder)
 {
     using namespace OHOS::Telephony;
-    NumberFixture f;
+    ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     f.permissions->system = false;
@@ -5753,7 +5749,7 @@ TEST(AF2ShowNumber, QueueAdmissionAndExecutionPointUseLegacyOrder)
 TEST(AF2ShowNumber, ProviderAccountFallbackAfterOriginalCardFailure)
 {
     using namespace OHOS::Telephony;
-    NumberFixture f;
+    ShowNumberTestFixture f;
     f.live.store->rows.emplace(kRaw1, AccountStorageRow {{41}, kRaw1, SlotId {1}, {}, SimGuard::kStoredDisplayNumber, true, {}, {}});
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
@@ -5790,7 +5786,7 @@ TEST(AF2ShowNumber, ProviderAccountFallbackAfterOriginalCardFailure)
 
 TEST(AF2ShowNumber, BackwriteRejectsStaleNumberRevisionOnSameBinding)
 {
-    NumberFixture f;
+    ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     const auto session = f.live.store->lastPlan->observation.session;
@@ -5840,7 +5836,7 @@ namespace {
 void CheckAccountReload(bool sparse)
 {
     using namespace SimGuard;
-    LiveDiscoveryFixture f;
+    LiveCardDiscoveryTestFixture f;
     std::u16string currentName;
     std::u16string historicalName;
     bool reverse = false;
@@ -5906,7 +5902,7 @@ TEST(AF2Reload, SparseAccountReloadKeepsPersistedIdentity)
 TEST(AF2Reload, SparseAccountsRebindToTheObservedApplications)
 {
     using namespace SimGuard;
-    LiveDiscoveryFixture fixture;
+    LiveCardDiscoveryTestFixture fixture;
     const auto &module = fixture.module;
     auto &store = *fixture.store;
     store.produceStore = [](const AccountDiscoveryWritePlan &plan) {
@@ -5971,9 +5967,9 @@ TEST(AF2Reload, SparseAccountsRebindToTheObservedApplications)
 TEST(AF2Reload, LiveAccountsAndRolesSurviveStaleReload)
 {
     using namespace OHOS::Telephony;
-    const auto metadata = std::make_shared<MetadataProvider>();
-    const auto provider = std::make_shared<RoleProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), provider, metadata);
+    const auto metadata = std::make_shared<FakeAccountMetadataProviderPort>();
+    const auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider, metadata);
     f.live.input.radio->primaryEndpoint = {0};
     auto &module = f.live.module;
     auto first = ReloadRow({40}, kRaw0, 0, u"Stored A");
@@ -6073,7 +6069,7 @@ TEST(AF2Reload, LiveAccountsAndRolesSurviveStaleReload)
 
 TEST(AF2Reload, IndependentViewsValidateCompleteMembershipAndExactRoleIdentity)
 {
-    LiveDiscoveryFixture f;
+    LiveCardDiscoveryTestFixture f;
     const auto row = ReloadRow({40}, kRaw0, 0, u"Account");
     const std::vector<StoredAccountRoleFragment> roles {{{40}, true, true, true, true}};
     f.store->load = [&](const auto &request) {
@@ -6112,7 +6108,7 @@ TEST(AF2Reload, IndependentViewsValidateCompleteMembershipAndExactRoleIdentity)
 
 TEST(AF2Reload, AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance)
 {
-    LiveDiscoveryFixture f;
+    LiveCardDiscoveryTestFixture f;
     const auto row = ReloadRow({40}, kRaw0, 0, u"Original");
     const std::vector<StoredAccountRoleFragment> roles {{{40}, true, true, true, true}};
     uint64_t visibleThrough = 10;
@@ -6147,7 +6143,7 @@ TEST(AF2Reload, AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance)
 
 TEST(AF2Reload, LaterAttemptAndStopPreventAnInFlightReadFromPublishing)
 {
-    LiveDiscoveryFixture f;
+    LiveCardDiscoveryTestFixture f;
     auto &module = f.module;
     std::promise<void> entered, release;
     auto ready = entered.get_future();
@@ -6205,9 +6201,9 @@ TEST(AF2Reload, RoleReceiptCanBeReadAgainWithoutReapplying)
 
 TEST(AF2Reload, ReadWhileMetadataWriteIsUnresolved)
 {
-    const auto metadata = std::make_shared<MetadataProvider>();
-    const auto provider = std::make_shared<RoleProvider>();
-    PrimaryFixture f(PrimaryZeroCatalog(), provider, metadata);
+    const auto metadata = std::make_shared<FakeAccountMetadataProviderPort>();
+    const auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
+    LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider, metadata);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
     auto first = ReloadRow({40}, kRaw0, 0, u"Stored");
@@ -6244,13 +6240,13 @@ TEST(AF2Reload, ReadWhileMetadataWriteIsUnresolved)
 TEST(AF2CardComposition, MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild)
 {
     using Drain = SimModule::DrainResult;
-    const auto store = std::make_shared<ControlledDiscoveryStore>();
-    const auto ef = std::make_shared<EfDevice>();
-    const auto pin = std::make_shared<PinDevice>(ResourceKey {"pin-domain"});
-    const auto pinHost = std::make_shared<PinHost>();
-    const auto number = std::make_shared<NumberDevice>("number-domain");
-    const auto numberHost = std::make_shared<NumberHost>();
-    DedicatedPrimaryFixture original(true, ef, [&](CoreSimModulePorts &ports) {
+    const auto store = std::make_shared<FakeDiscoveryAccountStore>();
+    const auto ef = std::make_shared<FakeEfIoPort>();
+    const auto pin = std::make_shared<FakePinIoPort>(ResourceKey {"pin-domain"});
+    const auto pinHost = std::make_shared<RecordingLegacyPinHostPort>();
+    const auto number = std::make_shared<FakeMsisdnPlatformPort>("number-domain");
+    const auto numberHost = std::make_shared<FakeLegacyNumberHostPort>();
+    DedicatedPrimaryTestFixture original(true, ef, [&](CoreSimModulePorts &ports) {
         ports.accountStore = store;
         ports.pinIo = pin;
         ports.pinHost = pinHost;
@@ -6325,18 +6321,18 @@ TEST(AF2CardComposition, MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild)
     ASSERT_TRUE(module->ObserveCardApplication({{2}, "USIM"}, 2));
     ASSERT_TRUE(module->ObserveCardApplication({{3}, "USIM"}, 2));
 
-    ModuleInputs successor;
+    ModuleTestPorts successor;
     successor.radio->requiresDevice = false;
     successor.radio->primaryEndpoint = {1};
     successor.radio->routing = original.input.radio->routing;
     successor.radio->routing->targetMember = 100;
     successor.radio->routing->members[0].capability->modemId = 1;
     successor.radio->routing->members[1].capability->modemId = 0;
-    auto nextEf = std::make_shared<EfDevice>();
+    auto nextEf = std::make_shared<FakeEfIoPort>();
     const auto createSuccessor = [&] {
         auto ports = successor.Ports();
-        ports.primaryHost = std::make_shared<PrimaryHost>();
-        ports.primaryWait = std::make_shared<PrimaryWait>();
+        ports.primaryHost = std::make_shared<RecordingLegacyPrimaryHostPort>();
+        ports.primaryWait = std::make_shared<FakeLegacyPrimaryWaitPort>();
         ports.efIo = nextEf;
         ports.initialEvidence = [&](const ResourceKey &, RuntimeEpoch epoch) {
             const bool ended = module->StopAcceptingAndDrain() == Drain::Drained;
@@ -6430,3 +6426,4 @@ TEST(AF2CardComposition, MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild)
     EXPECT_EQ(current->ReadAssignment().lastPrimary, SlotId {0});
     EXPECT_EQ(current->StopAcceptingAndDrain(), Drain::Drained);
 }
+} // namespace OHOS::Telephony::MultiSim::Test
