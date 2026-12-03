@@ -47,9 +47,9 @@
 | --- | --- | --- | --- | --- | --- |
 | [MSA-01](#msa-01) | P2 | 命名/策略参数 | 基础设施 | [R1 已修改](#r1) | HIGH |
 | [MSA-02](#msa-02) | P2 | 业务身份 | 基础设施 | [R1 已修改](#r1) | HIGH |
-| [MSA-03](#msa-03) | P2 | 接口/请求身份 | Account | EXISTING_TECH_DEBT | HIGH |
-| [MSA-04](#msa-04) | P2 | 接口/策略参数 | Account | EXISTING_TECH_DEBT | HIGH |
-| [MSA-05](#msa-05) | P2 | 命名/函数副作用 | Account | EXISTING_TECH_DEBT | HIGH |
+| [MSA-03](#msa-03) | P2 | 接口/请求身份 | Account | FIXED | HIGH |
+| [MSA-04](#msa-04) | P2 | 接口/策略参数 | Account | FIXED | HIGH |
+| [MSA-05](#msa-05) | P2 | 命名/函数副作用 | Account | FIXED | HIGH |
 | [MSA-06](#msa-06) | P2 | 接口/结果命名 | Card | EXISTING_TECH_DEBT | HIGH |
 | [MSA-07](#msa-07) | P3 | 命名/计量单位 | Card | EXISTING_TECH_DEBT | HIGH |
 | [MSA-08](#msa-08) | P2 | 命名/关闭阶段 | Device | EXISTING_TECH_DEBT | HIGH |
@@ -61,7 +61,7 @@
 | [MSA-14](#msa-14) | P3 | 头文件/namespace | 测试 | EXISTING_TECH_DEBT | HIGH |
 | [MSA-15](#msa-15) | P3 | 头文件/include guard | 测试 | EXISTING_TECH_DEBT | HIGH |
 | [MSA-16](#msa-16) | P3 | 注释/返回契约 | 基础设施 | [R1 已修改](#r1) | HIGH |
-| [MSA-17](#msa-17) | P3 | 接口/特殊成员 | Account | EXISTING_TECH_DEBT | HIGH |
+| [MSA-17](#msa-17) | P3 | 接口/特殊成员 | Account | FIXED | HIGH |
 | [MSA-18](#msa-18) | P3 | 格式/单行分支 | 跨 Target | EXISTING_TECH_DEBT | HIGH |
 | [MSA-19](#msa-19) | P3 | 格式/控制块 | 测试 | EXISTING_TECH_DEBT | HIGH |
 | [MSA-20](#msa-20) | P3 | 复杂度/用例辅助函数 | 测试 | EXISTING_TECH_DEBT | HIGH |
@@ -109,6 +109,7 @@
 - **修复方向** 先核实内部 Target 使用方，调整为自分配票号的接口或写明兼容占位含义。
 - **预计修改范围** TopologyService 声明、实现与相关 Target 测试入口，不涉及对外 API。
 - **后续验证** 校验 Current/Historical 独立签发、原票接受、过期与拒绝分支，所有外部可见结果保持。
+- **本轮状态** `FIXED`。移除调用方传入且无效的 `loadAttempt`，`AccountRegistry::BeginReload` 成为唯一出票者；更新内部 Target 调用与测试。验证为 40 项受影响 Target 用例、完整性检查及架构/GN 门禁 PASS。提交 `249e754ce1f2351e76d19b6c5abae3e2eab05b12`。
 
 <a id="msa-04"></a>
 
@@ -123,6 +124,7 @@
 - **修复方向** 在 Account 内部为成员接纳策略提供显式字段或类型，保持待处理发现条件与证据门槛各自独立。
 - **预计修改范围** AccountRegistry 声明/实现、TopologyService 及 account/role reload 差分用例。
 - **后续验证** 验证缺失成员、同版与新版证据、待处理发现和稀疏账号路径。
+- **本轮状态** `FIXED`。将 `isCompleteSnapshot`、`hasPendingDiscoveries` 保持为独立事实，移除认证要求改用 `AccountRemovalEvidencePolicy` 强类型策略；生产调用显式使用 `REQUIRE_CERTIFIED`。验证为 40 项受影响 Target 用例、完整性检查及架构/GN 门禁 PASS。提交 `249e754ce1f2351e76d19b6c5abae3e2eab05b12`。
 
 <a id="msa-05"></a>
 
@@ -137,6 +139,7 @@
 - **修复方向** 为内部调用显式命名查询加回写请求，或保留入口并将条件性副作用写进声明契约。
 - **预计修改范围** ShowNumberQuery、SimModule 查询装配及调用链说明。对外 GetShowNumber 保留。
 - **后续验证** 验证号码来源优先顺序、原账户回写、回调时序和 CD-03。
+- **本轮状态** `FIXED`。入口更名为 `QueryWithConditionalBackwrite`，声明补充条件性异步回写契约；对外 `GetShowNumber`、读取优先级、返回时序与独立回写均不变。验证为 10 项 ShowNumber 用例及完整 Account 定向集合、完整性检查和架构/GN 门禁 PASS。提交 `249e754ce1f2351e76d19b6c5abae3e2eab05b12`。
 
 <a id="msa-06"></a>
 
@@ -305,6 +308,7 @@
 - **修复方向** 明确禁止或收紧不需要的基类赋值，先核对框架适配和替身兼容；保留多态销毁。
 - **预计修改范围** AccountStore 及生产/测试派生端口的编译消费者。
 - **后续验证** 检查派生类构造、夹具注入和 GN 编译，无变更外部行为。
+- **本轮状态** `FIXED`。`AccountStore` 保留受保护默认构造和多态虚析构，显式删除拷贝与移动；测试装配改为直接构造，避免聚合复制。验证包含全部 Host Target 编译、派生替身、GN 骨架编译和 40 项受影响测试 PASS。提交 `249e754ce1f2351e76d19b6c5abae3e2eab05b12`。
 
 <a id="msa-18"></a>
 
