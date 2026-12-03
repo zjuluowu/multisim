@@ -2763,7 +2763,7 @@
 
 ### `TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult`
 
-[测试源码](../cases/target/device/radio_receipt_test.cpp#L376) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/device/radio_receipt_test.cpp#L392) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Radio 回执及 Owner 交付 / Early Delivery Cannot Overwrite Original Submit Result。受控 Submit 回执和 Owner 队列
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2774,7 +2774,7 @@
 
 ### `TargetRadioReceipt.FinishedDeliveryDuringOwnerAuditInvalidatesTheOriginalObservation`
 
-[测试源码](../cases/target/device/radio_receipt_test.cpp#L217) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/device/radio_receipt_test.cpp#L233) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Radio 回执及 Owner 交付 / Finished Delivery During Owner Audit Invalidates The Original Observation。受控 Submit 回执和 Owner 队列
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2785,7 +2785,7 @@
 
 ### `TargetRadioReceipt.FlushCannotRepostWhileOriginalPostIsStillInFlight`
 
-[测试源码](../cases/target/device/radio_receipt_test.cpp#L313) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/device/radio_receipt_test.cpp#L329) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Radio 回执及 Owner 交付 / Flush Cannot Repost While Original Post Is Still In Flight。受控 Submit 回执和 Owner 队列
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2796,7 +2796,7 @@
 
 ### `TargetRadioReceipt.NewDeliveryDuringOwnerAuditPreventsDrainAndRepost`
 
-[测试源码](../cases/target/device/radio_receipt_test.cpp#L153) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/device/radio_receipt_test.cpp#L169) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Radio 回执及 Owner 交付 / New Delivery During Owner Audit Prevents Drain And Repost。受控 Submit 回执和 Owner 队列
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
@@ -2807,7 +2807,7 @@
 
 ### `TargetRadioReceipt.OwnerAuditLetsAnotherThreadReadTheOriginalResource`
 
-[测试源码](../cases/target/device/radio_receipt_test.cpp#L104) · [`ResourceRadioRuntime::OwnerCallbacksDrained`](../../device/resource/resource_radio_runtime.cpp#L85) · component_integration · sim_test_target_host
+[测试源码](../cases/target/device/radio_receipt_test.cpp#L117) · [`ResourceRadioRuntime::OwnerCallbacksDrained`](../../device/resource/resource_radio_runtime.cpp#L85) · component_integration · sim_test_target_host
 
 - 业务与输入　Radio 回执及 Owner 交付 / Owner Audit Lets Another Thread Read The Original Resource。受控 Submit 回执和 Owner 队列
 - 生产路径　ResourceRadioRuntime::OwnerCallbacksDrained
@@ -2818,7 +2818,7 @@
 
 ### `TargetRadioReceipt.RefusedPostDoesNotRemoveAnotherRequestsReceipt`
 
-[测试源码](../cases/target/device/radio_receipt_test.cpp#L260) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
+[测试源码](../cases/target/device/radio_receipt_test.cpp#L276) · [`ResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L199) · component_integration · sim_test_target_host
 
 - 业务与输入　Radio 回执及 Owner 交付 / Refused Post Does Not Remove Another Requests Receipt。受控 Submit 回执和 Owner 队列
 - 生产路径　ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult

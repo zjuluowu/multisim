@@ -8,8 +8,22 @@
 #include "internal/host/primary/security_boundary.h"
 #include "internal/host/primary/unscripted_sim_manager.h"
 namespace PrimarySlotHost {
-using namespace OHOS::Telephony;
-using namespace OHOS::Security::AccessToken;
+using OHOS::Telephony::CoreServiceSim;
+using OHOS::Telephony::SLOT_3_INDEX;
+using OHOS::Telephony::TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+using OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
+using OHOS::Telephony::TELEPHONY_ERR_NO_SIM_CARD;
+using OHOS::Telephony::TELEPHONY_ERR_PERMISSION_ERR;
+using OHOS::Telephony::TELEPHONY_ERR_RIL_CMD_FAIL;
+using OHOS::Telephony::TELEPHONY_ERR_SLOTID_INVALID;
+using OHOS::Telephony::TELEPHONY_ERR_SUCCESS;
+using OHOS::Telephony::USER_PREFER_PRIMARY_SLOT;
+using OHOS::Security::AccessToken::PERMISSION_DENIED;
+using OHOS::Security::AccessToken::PERMISSION_GRANTED;
+using OHOS::Security::AccessToken::TOKEN_HAP;
+using OHOS::Security::AccessToken::TOKEN_NATIVE;
+using OHOS::Security::AccessToken::TOKEN_SHELL;
+namespace Permission = OHOS::Telephony::Permission;
 using testing::_;
 using testing::Return;
 using testing::DoAll;

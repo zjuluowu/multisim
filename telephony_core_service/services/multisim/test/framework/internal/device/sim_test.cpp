@@ -32,14 +32,16 @@ namespace
 {
 const char *Resource(const char *name)
 {
-    if (const char *value = std::getenv(name))
+    if (const char *value = std::getenv(name)) {
         return value;
+    }
     static const std::map<std::string, std::string> values = []
     {
         std::map<std::string, std::string> fields;
         const char *path = std::getenv("SIM_DEVICE_RESOURCE_FILE");
-        if (!path)
+        if (!path) {
             return fields;
+        }
         std::ifstream input(path);
         std::string line;
         while (std::getline(input, line))
@@ -304,8 +306,9 @@ void SimTest::SetUp()
 }
 void SimTest::TearDown()
 {
-    if (!environment_)
+    if (!environment_) {
         return;
+    }
     if (environment_->reserved)
     {
         try

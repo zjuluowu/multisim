@@ -27,7 +27,7 @@ template<class Save, class Query, class SetWriteResult, class SetStoredValue, cl
 ImsPreferenceResult ExerciseBoundImsPreference(Save save, Query query, SetWriteResult setWriteResult,
     SetStoredValue setStoredValue, SetReadMode setReadMode)
 {
-    using namespace OHOS::Telephony;
+    using OHOS::Telephony::TELEPHONY_ERR_ARGUMENT_INVALID;
     int32_t value = 99;
     EXPECT_EQ(save(-1, 100), TELEPHONY_ERR_ARGUMENT_INVALID);
     EXPECT_EQ(query(-1, value), TELEPHONY_ERR_ARGUMENT_INVALID);

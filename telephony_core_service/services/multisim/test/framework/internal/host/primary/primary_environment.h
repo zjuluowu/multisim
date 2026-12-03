@@ -29,9 +29,43 @@
 #include <optional>
 #include <set>
 namespace Sim028Host {
-using namespace OHOS;
-using namespace OHOS::Telephony;
-using namespace std::chrono_literals;
+namespace AAFwk = OHOS::AAFwk;
+namespace AppExecFwk = OHOS::AppExecFwk;
+namespace DataShare = OHOS::DataShare;
+namespace EventFwk = OHOS::EventFwk;
+namespace Permission = OHOS::Telephony::Permission;
+using OHOS::Telephony::CoreManagerInner;
+using OHOS::Telephony::CoreServiceSim;
+using OHOS::Telephony::ELEMENTARY_FILE_ICCID;
+using OHOS::Telephony::ELEMENTARY_FILE_LI;
+using OHOS::Telephony::ELEMENTARY_FILE_PBR;
+using OHOS::Telephony::ErrType;
+using OHOS::Telephony::GetMaxSlotCountMd;
+using OHOS::Telephony::ICC_CARD_ABSENT;
+using OHOS::Telephony::ICC_CONTENT_PIN;
+using OHOS::Telephony::ICC_USIM_TYPE;
+using OHOS::Telephony::IccFromRilMsg;
+using OHOS::Telephony::IccToRilMsg;
+using OHOS::Telephony::IccFile;
+using OHOS::Telephony::IccFileController;
+using OHOS::Telephony::MockTelRilManager;
+using OHOS::Telephony::MultiSimController;
+using OHOS::Telephony::RadioProtocol;
+using OHOS::Telephony::RadioProtocolPhase;
+using OHOS::Telephony::RadioProtocolStatus;
+using OHOS::Telephony::RadioResponseInfo;
+using OHOS::Telephony::SimCardStatusInfo;
+using OHOS::Telephony::SimData;
+using OHOS::Telephony::SimFileManager;
+using OHOS::Telephony::SimManager;
+using OHOS::Telephony::SimState;
+using OHOS::Telephony::SimStateManager;
+using OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
+using OHOS::Telephony::TELEPHONY_ERR_NO_SIM_CARD;
+using OHOS::Telephony::TELEPHONY_ERR_SUCCESS;
+using OHOS::Telephony::TelEventHandler;
+using ::RADIO_SIM_RADIO_PROTOCOL_NOTIFY;
+using ::RadioEvent;
 using testing::_;
 using Value = DataShare::DataShareValueObject::Type;
 // External relational row storage only: no SIM state transitions, selection, or business decisions.
@@ -128,7 +162,6 @@ public:
     CoreServiceSim core;
     static std::string ErrorSymbol(int result)
     {
-        using namespace OHOS::Telephony;
         if (result == TELEPHONY_ERR_SUCCESS) return "TELEPHONY_ERR_SUCCESS";
         if (result == TELEPHONY_ERR_LOCAL_PTR_NULL) return "TELEPHONY_ERR_LOCAL_PTR_NULL";
         if (result == TELEPHONY_ERR_NO_SIM_CARD) return "TELEPHONY_ERR_NO_SIM_CARD";
@@ -140,7 +173,7 @@ public:
         observation.Add("api_input", {{"slot", std::to_string(slot)}});
         if (std::getenv("SIM028_HOLD_OWNED_THREADS")) {
             SimHost::ReleaseOwnedThreads();
-            if (!SimHost::AwaitDetachedThreadsIdle(5s)) {
+            if (!SimHost::AwaitDetachedThreadsIdle(std::chrono::seconds{5})) {
                 ADD_FAILURE() << "OWNED_THREAD_INTERLEAVE_GATE_TIMEOUT";
             }
         }
@@ -175,7 +208,7 @@ public:
     }
     bool AwaitBootstrap()
     {
-        const auto deadline = std::chrono::steady_clock::now() + 5s;
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{5};
         auto remaining = [&] { return std::chrono::duration_cast<std::chrono::milliseconds>(
             std::max(deadline - std::chrono::steady_clock::now(), std::chrono::steady_clock::duration::zero())); };
         for (;;) {
@@ -437,7 +470,7 @@ public:
         std::vector<Pending> pending;
         {
             std::unique_lock<std::mutex> lock(mutex);
-            if (!changed.wait_for(lock, 3s, [&] { return updates >= 2; })) return false;
+            if (!changed.wait_for(lock, std::chrono::seconds{3}, [&] { return updates >= 2; })) return false;
             autoStatus = true;
             pending.swap(statusRequests);
         }
@@ -446,7 +479,7 @@ public:
         if (order == "present-first") {
             for (const auto &request : pending) if (request.slot == 1) Reply(request, CardStatus(request.slot));
             std::unique_lock<std::mutex> lock(mutex);
-            if (!changed.wait_for(lock, 5s, [&] { return accountLoaded; })) return false;
+            if (!changed.wait_for(lock, std::chrono::seconds{5}, [&] { return accountLoaded; })) return false;
             lock.unlock();
             InitTrace("account_event_before_absent_replies", 1, manager.get());
             for (const auto &request : pending) if (request.slot != 1) Reply(request, CardStatus(request.slot));
@@ -457,13 +490,14 @@ public:
         { std::lock_guard<std::mutex> lock(mutex); autoStatus = true; }
         ffrt::wait(); // real RefreshSimState callers have received their correlated replies
         std::unique_lock<std::mutex> lock(mutex);
-        const bool loaded = changed.wait_for(lock, 5s, [&] { return accountLoaded && (!dual || loadedSlots.count(0)); });
+        const bool loaded = changed.wait_for(lock, std::chrono::seconds{5},
+            [&] { return accountLoaded && (!dual || loadedSlots.count(0)); });
         lock.unlock();
         InitTrace("account_wait_returned", 1, manager.get());
         // The account event precedes later cross-slot refresh tasks. Admit the
         // business request only after all currently runnable Host work finishes.
         const bool legacyWait = std::getenv("SIM028_INIT_OLD_WAIT") != nullptr;
-        const bool drained = legacyWait || SimHost::AwaitSchedulerReadyIdle(5s);
+        const bool drained = legacyWait || SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds{5});
         bool present = false;
         const auto presenceResult = manager->HasSimCard(1, present);
         SimState state = SimState::SIM_STATE_UNKNOWN;
@@ -538,9 +572,10 @@ public:
         observation.Begin();
         std::cout << "TRACE input request=" << testing::UnitTest::GetInstance()->current_test_info()->name()
             << " slot=1 userSet=true\n";
-        using namespace OHOS::Security::AccessToken;
-        EXPECT_CALL(identity, TokenType(101)).Times(2).WillRepeatedly(testing::Return(TOKEN_NATIVE));
-        EXPECT_CALL(identity, Verify(101, Permission::SET_TELEPHONY_STATE)).WillOnce(testing::Return(PERMISSION_GRANTED));
+        EXPECT_CALL(identity, TokenType(101)).Times(2).WillRepeatedly(
+            testing::Return(OHOS::Security::AccessToken::TOKEN_NATIVE));
+        EXPECT_CALL(identity, Verify(101, Permission::SET_TELEPHONY_STATE))
+            .WillOnce(testing::Return(OHOS::Security::AccessToken::PERMISSION_GRANTED));
     }
     void ExportPrimaryObservation()
     {
@@ -573,7 +608,8 @@ public:
         accountObserver.reset();
         // A completed Primary result can precede destruction of detached
         // production callables and their captured RIL references.
-        EXPECT_TRUE(SimHost::AwaitDetachedThreadsIdle(3s)) << "REAL_DETACHED_CALLABLES_NOT_DRAINED";
+        EXPECT_TRUE(SimHost::AwaitDetachedThreadsIdle(std::chrono::seconds{3}))
+            << "REAL_DETACHED_CALLABLES_NOT_DRAINED";
         core.SetSimManager(nullptr);
         CoreManagerInner::GetInstance().OnInit(nullptr, nullptr, nullptr);
         ffrt::wait();
@@ -581,10 +617,13 @@ public:
         manager.reset();
         SimHost::StopCallingThreadTasks();
         EXPECT_TRUE(StopExternalRunner());
-        const auto deadline = std::chrono::steady_clock::now() + 3s;
-        while (!retiring.expired() && std::chrono::steady_clock::now() < deadline) std::this_thread::sleep_for(1ms);
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{3};
+        while (!retiring.expired() && std::chrono::steady_clock::now() < deadline) {
+            std::this_thread::sleep_for(std::chrono::milliseconds{1});
+        }
         EXPECT_TRUE(retiring.expired()) << "REAL_MANAGER_LIFETIME_NOT_DRAINED";
-        EXPECT_TRUE(SimHost::AwaitSchedulerStopped(3s)) << "REAL_GRAPH_LIFETIME_NOT_DRAINED";
+        EXPECT_TRUE(SimHost::AwaitSchedulerStopped(std::chrono::seconds{3}))
+            << "REAL_GRAPH_LIFETIME_NOT_DRAINED";
         testing::Test::RecordProperty("workers_after_cleanup", SimHost::GetSchedulerEvidence().workers);
         testing::Test::RecordProperty("ril_references_after_cleanup", static_cast<int>(ril.use_count()));
         EXPECT_EQ(ril.use_count(), 1) << "REAL_RIL_REFERENCES_NOT_DRAINED";

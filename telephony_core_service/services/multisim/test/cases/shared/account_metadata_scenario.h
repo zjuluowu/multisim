@@ -13,7 +13,9 @@ namespace SimGuard {
 template<typename SetName, typename GetName, typename SetLabel, typename RejectWrites>
 void ExerciseAccountMetadata(SetName setName, GetName getName, SetLabel setLabel, RejectWrites rejectWrites)
 {
-    using namespace OHOS::Telephony;
+    using OHOS::Telephony::TELEPHONY_ERR_ARGUMENT_INVALID;
+    using OHOS::Telephony::TELEPHONY_ERR_DATABASE_WRITE_FAIL;
+    using OHOS::Telephony::TELEPHONY_ERR_SUCCESS;
     EXPECT_EQ(setName(u"Host account"), TELEPHONY_ERR_SUCCESS);
     EXPECT_EQ(setName(u"Host account"), TELEPHONY_ERR_SUCCESS);
     EXPECT_EQ(setName(u""), TELEPHONY_ERR_SUCCESS);

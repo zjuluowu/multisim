@@ -374,16 +374,70 @@ TEST_F(RealSimPrimary, IndependentDefaultDataUsesOriginalManagerContract)
     }
 }
 
+struct DefaultRoleContractTestObservation {
+    std::vector<int> writes;
+    std::vector<int> announcements;
+    int providerResult {0};
+    bool publish {true};
+    unsigned accountNotifications {0};
+};
+
+void ExpectDefaultRoleProviderUpdates(Sim028Host::PrimaryEnvironment &rig, bool voice,
+    DefaultRoleContractTestObservation &observation)
+{
+    EXPECT_CALL(*rig.provider, Update(testing::Truly([](const auto &uri) {
+        return uri.ToString() == "datashare:///com.ohos.simability/sim/sim_info/set_card";
+    }), testing::_, testing::_)).WillRepeatedly(
+        [voice, &observation](auto &, const auto &predicates, const auto &bucket) {
+            EXPECT_TRUE(predicates.Requests().empty());
+            EXPECT_EQ(bucket.valuesMap.size(), 2u);
+            EXPECT_EQ(Sim028Host::ProviderRow::Text(bucket.valuesMap.at(SimData::CARD_TYPE)),
+                voice ? "1" : "2");
+            observation.writes.push_back(std::stoi(
+                Sim028Host::ProviderRow::Text(bucket.valuesMap.at(SimData::SIM_ID))));
+            return observation.providerResult;
+        });
+}
+
+void ExpectDefaultRoleNotifications(Sim028Host::PrimaryEnvironment &rig, bool voice,
+    DefaultRoleContractTestObservation &observation)
+{
+    const auto action = voice ?
+        OHOS::EventFwk::CommonEventSupport::COMMON_EVENT_SIM_CARD_DEFAULT_VOICE_SUBSCRIPTION_CHANGED :
+        OHOS::EventFwk::CommonEventSupport::COMMON_EVENT_SIM_CARD_DEFAULT_SMS_SUBSCRIPTION_CHANGED;
+    EXPECT_CALL(rig.services, Publish(testing::Truly([action](const auto &event) {
+        return event.GetWant().GetAction() == action;
+    }), testing::_)).WillRepeatedly([voice, &observation](const auto &event, const auto &info) {
+        EXPECT_EQ(event.GetCode(), 1);
+        EXPECT_EQ(event.GetData(), voice ? "defaultVoiceSimIdChanged" : "defaultSmsSimIdChanged");
+        EXPECT_FALSE(info.IsOrdered());
+        observation.announcements.push_back(event.GetWant().GetIntParam("simId", -1));
+        return observation.publish;
+    });
+}
+
+void RecordDefaultRoleObservation(const DefaultRoleContractTestObservation &observation,
+    const std::vector<int> &expectedWrites, int selected, int cleared, int clearResult)
+{
+    using SimGuard::Primary::Json;
+    testing::Test::RecordProperty("default_call_message_observation", Json({
+        {"selected", std::to_string(selected)}, {"cleared", std::to_string(cleared)},
+        {"clearResult", std::to_string(clearResult)}, {"writes", std::to_string(observation.writes.size())},
+        {"announcements", std::to_string(observation.announcements.size())},
+        {"accountNotifications", std::to_string(observation.accountNotifications)},
+        {"identity", observation.writes == expectedWrites ? "true" : "false"}
+    }));
+}
+
 void VerifyDefaultRoleContract(bool voice)
 {
-    using namespace OHOS::Security::AccessToken;
-    using namespace testing;
     Sim028Host::PrimaryEnvironment rig(false);
     ASSERT_TRUE(rig.StartLockedCard());
     if (voice) {
-        EXPECT_CALL(rig.identity, TokenType(101)).WillRepeatedly(Return(TOKEN_NATIVE));
-        EXPECT_CALL(rig.identity, Verify(101, Permission::SET_TELEPHONY_STATE))
-            .WillRepeatedly(Return(PERMISSION_GRANTED));
+        EXPECT_CALL(rig.identity, TokenType(101))
+            .WillRepeatedly(testing::Return(OHOS::Security::AccessToken::TOKEN_NATIVE));
+        EXPECT_CALL(rig.identity, Verify(101, OHOS::Telephony::Permission::SET_TELEPHONY_STATE))
+            .WillRepeatedly(testing::Return(OHOS::Security::AccessToken::PERMISSION_GRANTED));
     }
     auto &inner = CoreManagerInner::GetInstance();
     const auto setRole = [&](int slot) {
@@ -394,54 +448,24 @@ void VerifyDefaultRoleContract(bool voice)
     ASSERT_GT(simId, 0);
     rig.ClearObservations();
     const auto parameters = rig.parametersDb;
-    std::vector<int> writes;
-    int providerResult = 0;
-    EXPECT_CALL(*rig.provider, Update(Truly([](const auto &uri) {
-        return uri.ToString() == "datashare:///com.ohos.simability/sim/sim_info/set_card";
-    }), _, _)).WillRepeatedly([&](auto &, const auto &predicates, const auto &bucket) {
-        EXPECT_TRUE(predicates.Requests().empty());
-        EXPECT_EQ(bucket.valuesMap.size(), 2u);
-        EXPECT_EQ(Sim028Host::ProviderRow::Text(bucket.valuesMap.at(SimData::CARD_TYPE)), voice ? "1" : "2");
-        writes.push_back(std::stoi(Sim028Host::ProviderRow::Text(bucket.valuesMap.at(SimData::SIM_ID))));
-        return providerResult;
-    });
-    const auto action = voice ?
-        OHOS::EventFwk::CommonEventSupport::COMMON_EVENT_SIM_CARD_DEFAULT_VOICE_SUBSCRIPTION_CHANGED :
-        OHOS::EventFwk::CommonEventSupport::COMMON_EVENT_SIM_CARD_DEFAULT_SMS_SUBSCRIPTION_CHANGED;
-    std::vector<int> announcements;
-    bool publish = true;
-    EXPECT_CALL(rig.services, Publish(Truly([&](const auto &event) {
-        return event.GetWant().GetAction() == action;
-    }), _)).WillRepeatedly([&](const auto &event, const auto &info) {
-        EXPECT_EQ(event.GetCode(), 1);
-        EXPECT_EQ(event.GetData(), voice ? "defaultVoiceSimIdChanged" : "defaultSmsSimIdChanged");
-        EXPECT_FALSE(info.IsOrdered());
-        announcements.push_back(event.GetWant().GetIntParam("simId", -1));
-        return publish;
-    });
-    unsigned accountNotifications = 0;
+    DefaultRoleContractTestObservation observation;
+    ExpectDefaultRoleProviderUpdates(rig, voice, observation);
+    ExpectDefaultRoleNotifications(rig, voice, observation);
     Sim028Host::ObserveCallingThreadDiagnostics([&](const auto &name) {
-        if (name == "ACCOUNT_NOTIFY") { ++accountNotifications; }
+        if (name == "ACCOUNT_NOTIFY") { ++observation.accountNotifications; }
     });
     const auto [selected, cleared, clearResult] = SimGuard::ExerciseDefaultCallMessage(setRole, getRole,
-        [&](bool fail) { providerResult = fail ? -1 : 0; }, [&] { publish = false; },
+        [&](bool fail) { observation.providerResult = fail ? -1 : 0; },
+        [&] { observation.publish = false; },
         voice ? -1 : (rig.manager->IsSimActive(0) ? 0 : 1));
     Sim028Host::ObserveCallingThreadDiagnostics({});
-    EXPECT_EQ(accountNotifications, 3u);
+    EXPECT_EQ(observation.accountNotifications, 3u);
     const auto expectedWrites = SimGuard::DefaultCallMessageWrites(simId);
-    EXPECT_EQ(writes, expectedWrites);
-    EXPECT_EQ(announcements, (std::vector<int> {simId, 0}));
+    EXPECT_EQ(observation.writes, expectedWrites);
+    EXPECT_EQ(observation.announcements, (std::vector<int> {simId, 0}));
     EXPECT_TRUE(rig.writes.empty());
     EXPECT_EQ(rig.parametersDb, parameters);
-
-    using SimGuard::Primary::Json;
-    testing::Test::RecordProperty("default_call_message_observation", Json({
-        {"selected", std::to_string(selected)}, {"cleared", std::to_string(cleared)},
-        {"clearResult", std::to_string(clearResult)}, {"writes", std::to_string(writes.size())},
-        {"announcements", std::to_string(announcements.size())},
-        {"accountNotifications", std::to_string(accountNotifications)},
-        {"identity", writes == expectedWrites ? "true" : "false"}
-    }));
+    RecordDefaultRoleObservation(observation, expectedWrites, selected, cleared, clearResult);
 }
 
 TEST_F(RealSimPrimary, DefaultVoiceProviderAndNotificationContract)

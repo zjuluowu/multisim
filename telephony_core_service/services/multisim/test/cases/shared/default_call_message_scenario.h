@@ -20,7 +20,10 @@ template<class SetRole, class GetSlot, class SetProviderFailure, class RejectPub
 DefaultCallMessageResult ExerciseDefaultCallMessage(SetRole setRole, GetSlot getSlot,
     SetProviderFailure providerFailure, RejectPublication rejectPublication, int clearedSlot)
 {
-    using namespace OHOS::Telephony;
+    using OHOS::Telephony::TELEPHONY_ERR_DATABASE_WRITE_FAIL;
+    using OHOS::Telephony::TELEPHONY_ERR_PUBLISH_BROADCAST_FAIL;
+    using OHOS::Telephony::TELEPHONY_ERR_SLOTID_INVALID;
+    using OHOS::Telephony::TELEPHONY_ERR_SUCCESS;
     EXPECT_EQ(setRole(100), TELEPHONY_ERR_SLOTID_INVALID);
     EXPECT_EQ(setRole(1), TELEPHONY_ERR_SUCCESS);
     const int selected = getSlot();

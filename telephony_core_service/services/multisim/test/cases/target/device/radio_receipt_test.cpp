@@ -84,6 +84,19 @@ RadioDeviceResult Reply(uint64_t id)
     return {id, {req.step, req.target, req.expectedBinding, req.protocolSession, req.phase, false,
         EffectKnowledge::ConfirmedApplied, 0}, true, true, true, static_cast<int32_t>(id)};
 }
+enum class OwnerDrainObservationPath { OBSERVE_CALLBACKS, FLUSH_DELIVERIES, STOP_AND_OBSERVE };
+const char *OwnerDrainObservationPathName(OwnerDrainObservationPath path)
+{
+    switch (path) {
+        case OwnerDrainObservationPath::OBSERVE_CALLBACKS:
+            return "observe_owner_callbacks";
+        case OwnerDrainObservationPath::FLUSH_DELIVERIES:
+            return "flush_owner_deliveries";
+        case OwnerDrainObservationPath::STOP_AND_OBSERVE:
+            return "stop_admission_and_observe_drain";
+    }
+    return "unknown";
+}
 } // namespace
 
 // SIM_TEST_FLOW_BEGIN
@@ -103,8 +116,9 @@ RadioDeviceResult Reply(uint64_t id)
 // SIM_TEST_FLOW_END
 TEST(TargetRadioReceipt, OwnerAuditLetsAnotherThreadReadTheOriginalResource)
 {
-    for (const int operation : {0, 1, 2}) {
-        SCOPED_TRACE(operation);
+    for (const auto path : {OwnerDrainObservationPath::OBSERVE_CALLBACKS,
+        OwnerDrainObservationPath::FLUSH_DELIVERIES, OwnerDrainObservationPath::STOP_AND_OBSERVE}) {
+        SCOPED_TRACE(OwnerDrainObservationPathName(path));
         ResourceBarrier barrier{epoch};
         FakeRadioPlatformPort device;
         auto sink = std::make_shared<RecordingRadioResultSink>();
@@ -127,8 +141,10 @@ TEST(TargetRadioReceipt, OwnerAuditLetsAnotherThreadReadTheOriginalResource)
             return true;
         };
 
-        const bool drained = operation == 0 ? runtime.OwnerCallbacksDrained() :
-            operation == 1 ? runtime.FlushOwnerDeliveries() : runtime.StopAcceptingAndObserveDrained();
+        const bool drained = path == OwnerDrainObservationPath::OBSERVE_CALLBACKS ?
+            runtime.OwnerCallbacksDrained() :
+            path == OwnerDrainObservationPath::FLUSH_DELIVERIES ? runtime.FlushOwnerDeliveries() :
+            runtime.StopAcceptingAndObserveDrained();
         EXPECT_TRUE(drained);
         EXPECT_TRUE(readBeforeReturning);
         EXPECT_EQ(caller.get(), ResourceState::Available);

@@ -9,6 +9,27 @@
 namespace {
 using namespace Sim028Host;
 using namespace OHOS::Telephony::MultiSim;
+using OHOS::MessageParcel;
+using OHOS::Telephony::CORE_ERR_SIM_CARD_UPDATE_FAILED;
+using OHOS::Telephony::CardType;
+using OHOS::Telephony::ELEMENTARY_FILE_AD;
+using OHOS::Telephony::ELEMENTARY_FILE_CFF_CPHS;
+using OHOS::Telephony::ELEMENTARY_FILE_CFIS;
+using OHOS::Telephony::ELEMENTARY_FILE_GID1;
+using OHOS::Telephony::ELEMENTARY_FILE_GID2;
+using OHOS::Telephony::ELEMENTARY_FILE_SST;
+using OHOS::Telephony::ELEMENTARY_FILE_VOICE_MAIL_INDICATOR_CPHS;
+using OHOS::Telephony::ICC_CONTENT_READY;
+using OHOS::Telephony::ICC_CONTENT_UNKNOWN;
+using OHOS::Telephony::IccSimStatus;
+using OHOS::Telephony::LockStatusResponse;
+using OHOS::Telephony::ObserverHandler;
+using OHOS::Telephony::RadioProtocolController;
+using OHOS::Telephony::SimRdbHelper;
+using OHOS::Telephony::SimRdbInfo;
+using OHOS::Telephony::TelLifecycle;
+using OHOS::Telephony::TELEPHONY_ERR_RIL_CMD_FAIL;
+using OHOS::sptr;
 using namespace std::chrono_literals;
 
 class ControlledSimRdb final : public SimRdbHelper {

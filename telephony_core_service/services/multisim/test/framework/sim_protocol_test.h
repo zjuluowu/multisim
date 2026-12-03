@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-#pragma once
+#ifndef OHOS_TELEPHONY_MULTISIM_TEST_FRAMEWORK_SIM_PROTOCOL_TEST_H
+#define OHOS_TELEPHONY_MULTISIM_TEST_FRAMEWORK_SIM_PROTOCOL_TEST_H
 #include "sim_test.h"
 #include "internal/common/observations.h"
 #include "internal/common/state_assertions.h"
@@ -106,3 +107,5 @@ private:
     std::string trace_;
 };
 } // namespace SimGuard
+
+#endif // OHOS_TELEPHONY_MULTISIM_TEST_FRAMEWORK_SIM_PROTOCOL_TEST_H

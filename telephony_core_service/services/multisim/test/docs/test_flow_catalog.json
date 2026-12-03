@@ -6385,7 +6385,7 @@
       "test_id": "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
       "macro": "TEST",
       "test_source": "cases/target/device/radio_receipt_test.cpp",
-      "test_line": 376,
+      "test_line": 392,
       "production_line": 199,
       "breakpoints": [
         {
@@ -6410,7 +6410,7 @@
       "test_id": "TargetRadioReceipt.FinishedDeliveryDuringOwnerAuditInvalidatesTheOriginalObservation",
       "macro": "TEST",
       "test_source": "cases/target/device/radio_receipt_test.cpp",
-      "test_line": 217,
+      "test_line": 233,
       "production_line": 199,
       "breakpoints": [
         {
@@ -6435,7 +6435,7 @@
       "test_id": "TargetRadioReceipt.FlushCannotRepostWhileOriginalPostIsStillInFlight",
       "macro": "TEST",
       "test_source": "cases/target/device/radio_receipt_test.cpp",
-      "test_line": 313,
+      "test_line": 329,
       "production_line": 199,
       "breakpoints": [
         {
@@ -6460,7 +6460,7 @@
       "test_id": "TargetRadioReceipt.NewDeliveryDuringOwnerAuditPreventsDrainAndRepost",
       "macro": "TEST",
       "test_source": "cases/target/device/radio_receipt_test.cpp",
-      "test_line": 153,
+      "test_line": 169,
       "production_line": 199,
       "breakpoints": [
         {
@@ -6485,7 +6485,7 @@
       "test_id": "TargetRadioReceipt.OwnerAuditLetsAnotherThreadReadTheOriginalResource",
       "macro": "TEST",
       "test_source": "cases/target/device/radio_receipt_test.cpp",
-      "test_line": 104,
+      "test_line": 117,
       "production_line": 85,
       "breakpoints": [
         {
@@ -6510,7 +6510,7 @@
       "test_id": "TargetRadioReceipt.RefusedPostDoesNotRemoveAnotherRequestsReceipt",
       "macro": "TEST",
       "test_source": "cases/target/device/radio_receipt_test.cpp",
-      "test_line": 260,
+      "test_line": 276,
       "production_line": 199,
       "breakpoints": [
         {

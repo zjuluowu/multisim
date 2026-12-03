@@ -4,7 +4,25 @@
 #include "i_sim_manager.h"
 #include <stdexcept>
 namespace PrimarySlotHost {
-using namespace OHOS::Telephony;
+using OHOS::Telephony::AuthType;
+using OHOS::Telephony::CardFileDetectData;
+using OHOS::Telephony::CardType;
+using OHOS::Telephony::DiallingNumbersInfo;
+using OHOS::Telephony::IccAccountInfo;
+using OHOS::Telephony::IccSimStatus;
+using OHOS::Telephony::ImsCapFromChip;
+using OHOS::Telephony::LockInfo;
+using OHOS::Telephony::LockState;
+using OHOS::Telephony::LockStatusResponse;
+using OHOS::Telephony::LockType;
+using OHOS::Telephony::OperatorConfig;
+using OHOS::Telephony::PersoLockInfo;
+using OHOS::Telephony::SimAccountCallback;
+using OHOS::Telephony::SimAuthenticationResponse;
+using OHOS::Telephony::SimCardInfo;
+using OHOS::Telephony::SimLabel;
+using OHOS::Telephony::SimState;
+using OHOS::Telephony::SimType;
 using OHOS::sptr;
 class UnscriptedSimManager : public OHOS::Telephony::ISimManager {
 public:
