@@ -1,0 +1,14 @@
+{
+  "baseline": "d63be51a34e5d8ef776eda680c860683d341e350",
+  "files": {
+    "account/account_registry.cpp": "b325977e1788c5ab5a323bb945134e20e72bca2148ff21922da1e72e5157b139",
+    "account/account_registry.h": "e6faf97f15410f6cb88045c78ea3406534e9cd04de3c6e0448fb4ec9a9cb621a",
+    "account/account_store.h": "ca68a07a7af9a88a39f4c888f76ebd0b59a8d0e537be613d60a5afd320239ead",
+    "account/number/show_number_query.cpp": "0b575c0e7365edf15c201ecd2331652a0d3ed56b11ea2cb6d86af53d2f5fe557",
+    "account/number/show_number_query.h": "9d394f72f674593510491e2ac940b97934cbfa752a0b893abae7c6c8e0ccd27d",
+    "account/topology_service.cpp": "f9eb3cebb4c3f66948115d1b7bf0a698132626a207ad7d6898e19a58e48ff9f4",
+    "account/topology_service.h": "0e61b7d1fb4a382309627083232ee9e03e3e9501d1a60b5515b6e15f8316f892",
+    "infrastructure/assembly/sim_module_factory.cpp": "42622a7344ad581d14156ffbbc25e95f6518950c8aba7df9392bc576b8c1b7cb",
+    "infrastructure/compatibility/api/legacy_sim_facade.cpp": "1b42b2de068554724608adb0bfbaa47baba5e18f34ec5479c047ca6d906d90a0"
+  }
+}

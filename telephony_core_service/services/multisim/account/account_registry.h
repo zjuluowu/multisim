@@ -78,16 +78,18 @@ struct AccountReloadResult {
     bool roleMembershipEligible {false};
     std::map<SubscriptionId, AccountReloadRowResult> rows {};
 };
+enum class AccountRemovalEvidencePolicy { ALLOW_UNCERTIFIED, REQUIRE_CERTIFIED };
 struct AccountReloadPending { SubscriptionId subscription; uint8_t fields; };
 class AccountRegistry final {
 public:
     std::optional<AccountRecord> Read(SubscriptionId subscription) const;
     std::optional<SubscriptionId> FindByIccid(const std::string &iccid) const;
     AccountReloadTicket BeginReload(AccountReadView view);
-    AccountReloadResult AcceptReload(const AccountReloadTicket &ticket, bool replaceable,
+    AccountReloadResult AcceptReload(const AccountReloadTicket &ticket, bool isCompleteSnapshot,
         const std::vector<AccountRecord> &loaded, const std::vector<uint8_t> &validFields = {},
         const std::optional<AccountLoadImage> &image = {}, const std::vector<AccountReloadPending> &pending = {},
-        bool membershipPending = false, bool requireCertifiedRemoval = false);
+        bool hasPendingDiscoveries = false,
+        AccountRemovalEvidencePolicy removalEvidencePolicy = AccountRemovalEvidencePolicy::ALLOW_UNCERTIFIED);
     void ReserveReloadFieldProtection(SubscriptionId id);
     void ProtectReloadFields(SubscriptionId id, AccountReadView view, uint8_t fields,
         std::optional<StorePosition> position);

@@ -51,7 +51,7 @@ int32_t LegacySimFacade::SwitchLocalProfileAndAssignAtExecutionPoint(const Switc
  *   ingress_.QueueSetShowNumberTask(command)，按原受理出口返回，不等待业务完成。
  *   Core 原队列将任务回调 RunQueuedSetShowNumber -> numbers_.StartAtExecutionPoint。
  *   工作线程可能立即执行；不能保证IPC受理reply必早于业务callback。
- * GetShowNumberAtExecutionPoint -> query_.ReadAtLegacyExecutionPoint；
+ * GetShowNumberAtExecutionPoint -> query_.QueryWithConditionalBackwrite；
  * RunOrdinaryActivation/PrimarySwitch：在宿主保留对应SynchronousWaitRef，构造SynchronousCompletionRoute；
  * 调用T/A Start后离开其短提交域，callbacks_.AwaitOriginalIntResult按原方法预算取回原int。
  * 完成可先于Await；第三卡等原早返回节点仍交付原结果，不将同步返回升级为设备全部完成。

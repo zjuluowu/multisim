@@ -75,7 +75,7 @@ public:
         StepRef original);
     NumberAcceptance AcceptIndependentNumberBackwrite(const NumberExecutionTarget &target,
         const std::u16string &number);
-    ReloadRequest PrepareAccountReload(AccountReadView view, uint64_t loadAttempt);
+    ReloadRequest PrepareAccountReload(AccountReadView view);
     ReloadResult AcceptAccountReload(const ReloadRequest &request, const AccountLoadResult &loaded);
     ReloadResult ReloadAccounts(AccountReadView view);
     void SealReload();

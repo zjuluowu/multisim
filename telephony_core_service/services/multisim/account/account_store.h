@@ -134,6 +134,13 @@ public:
     virtual AccountDiscoveryStoreResult WriteDiscoveredAccount(const AccountDiscoveryWritePlan &plan) = 0;
     virtual AccountStoreWriteResult WriteRemoval(const AccountRemovalPatch &patch) = 0;
     virtual ImsPreferenceRead QueryImsPreferenceByIccid(const std::string &) { return {}; }
+protected:
+    AccountStore() = default;
+private:
+    AccountStore(const AccountStore &) = delete;
+    AccountStore &operator=(const AccountStore &) = delete;
+    AccountStore(AccountStore &&) = delete;
+    AccountStore &operator=(AccountStore &&) = delete;
 };
 } // namespace OHOS::Telephony::MultiSim
 

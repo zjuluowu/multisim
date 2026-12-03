@@ -546,7 +546,7 @@ TEST(TargetTopologyIntegration, T1PendingDiscoveryPreventsReloadedRoleReplacemen
     TopologyDiscoveryTestFixture f;
     ASSERT_TRUE(f.topology.AcceptSlotAssembly({1}, true));
     f.accountStore.beforeStoreReturn = [&](const AccountDiscoveryWritePlan &) {
-        const auto reload = f.topology.PrepareAccountReload(AccountReadView::Current, 1);
+        const auto reload = f.topology.PrepareAccountReload(AccountReadView::Current);
         const auto result = f.topology.AcceptAccountReload(reload, {reload.storeRequest, 0, true, true, {}, {}});
         EXPECT_NE(result.roles, RoleReloadDisposition::Accepted);
     };
@@ -883,8 +883,8 @@ TEST(TargetTopologyIntegration, T2ReloadCurrentAndHistoricalAcceptIndependentAtt
     TopologyDiscoveryTestFixture f;
     f.accountStore.stored={0,SubscriptionId{41},true,true,EffectKnowledge::ConfirmedApplied};
     ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted);
-    const auto current=f.topology.PrepareAccountReload(AccountReadView::Current,91);
-    const auto historical=f.topology.PrepareAccountReload(AccountReadView::Historical,92);
+    const auto current=f.topology.PrepareAccountReload(AccountReadView::Current);
+    const auto historical=f.topology.PrepareAccountReload(AccountReadView::Historical);
     const AccountStorageRow row {{41},kRaw1,SlotId{1},u"loaded",u"100",true,2,0};
     f.accountStore.load=[&](const AccountLoadRequest &r) {
         return AccountLoadResult{r,0,true,r.view==AccountReadView::Current,{row},
@@ -919,12 +919,12 @@ TEST(TargetTopologyIntegration, T2FailedViewDoesNotClearOtherOrSameView)
     f.accountStore.stored={0,SubscriptionId{41},true,true,EffectKnowledge::ConfirmedApplied};
     ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted);
     const auto original=f.topology.ReadAccount({41},AccountReadView::Current);
-    const auto current=f.topology.PrepareAccountReload(AccountReadView::Current,1);
+    const auto current=f.topology.PrepareAccountReload(AccountReadView::Current);
     f.topology.AcceptAccountReload(current,{current.storeRequest,-1,false,false,{}, {}});
     ASSERT_TRUE(f.topology.ReadAccount({41},AccountReadView::Current).has_value());
     EXPECT_EQ(f.topology.ReadAccount({41},AccountReadView::Current)->identityRevision,
         original->identityRevision);
-    const auto historical=f.topology.PrepareAccountReload(AccountReadView::Historical,2);
+    const auto historical=f.topology.PrepareAccountReload(AccountReadView::Historical);
     const AccountStorageRow row {{41},kRaw1,SlotId{1},u"history",u"200",true,2,0};
     f.topology.AcceptAccountReload(historical,{historical.storeRequest,0,true,true,{row},
         {{{41},false,false,false,false}}});
@@ -952,7 +952,7 @@ TEST(TargetTopologyIntegration, T2OlderReloadCannotOverwriteFieldUpdatedAfterAtt
     f.accountStore.stored={0,SubscriptionId{41},true,true,EffectKnowledge::ConfirmedApplied};
     ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted);
     auto before=f.topology.ReadAccount({41},AccountReadView::Current);
-    const auto reload=f.topology.PrepareAccountReload(AccountReadView::Current,1);
+    const auto reload=f.topology.PrepareAccountReload(AccountReadView::Current);
     EXPECT_EQ(f.topology.AcceptActivationProjection({41},AccountReadView::Current,
         before->fields.active,false),AccountAcceptance::Accepted);
     const AccountStorageRow oldRow {{41},kRaw1,SlotId{1},u"name",u"old",true,2,0};
@@ -981,8 +981,8 @@ TEST(TargetTopologyIntegration, T2OutOfOrderAttemptsUseLatestOnly)
     TopologyDiscoveryTestFixture f;
     f.accountStore.stored={0,SubscriptionId{41},true,true,EffectKnowledge::ConfirmedApplied};
     ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted);
-    auto first=f.topology.PrepareAccountReload(AccountReadView::Current,1);
-    auto second=f.topology.PrepareAccountReload(AccountReadView::Current,2);
+    auto first=f.topology.PrepareAccountReload(AccountReadView::Current);
+    auto second=f.topology.PrepareAccountReload(AccountReadView::Current);
     const AccountStorageRow row {{41},kRaw1,SlotId{1},u"latest",u"1",true,2,0};
     f.topology.AcceptAccountReload(second,{second.storeRequest,0,true,true,{row},
         {{{41},false,false,false,false}}});
@@ -1011,7 +1011,7 @@ TEST(TargetTopologyIntegration, T2ReloadDoesNotRemovePostAttemptNewAccount)
     TopologyDiscoveryTestFixture f;
     f.accountStore.stored={0,SubscriptionId{41},true,true,EffectKnowledge::ConfirmedApplied};
     ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted);
-    const auto reload=f.topology.PrepareAccountReload(AccountReadView::Current,1);
+    const auto reload=f.topology.PrepareAccountReload(AccountReadView::Current);
     EXPECT_TRUE(f.topology.AcceptSlotAssembly({0},true));
     f.accountStore.stored={0,SubscriptionId{42},true,true,EffectKnowledge::ConfirmedApplied};
     ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(0,2,"second-card")).bindingAccepted);

@@ -498,7 +498,7 @@ void TopologyService::SealReload()
     RevokeReloadRoles();
 }
 
-ReloadRequest TopologyService::PrepareAccountReload(AccountReadView view, uint64_t)
+ReloadRequest TopologyService::PrepareAccountReload(AccountReadView view)
 {
     const bool historical = view == AccountReadView::Historical;
     const auto expectedRoleRevision = roles_ ? roles_->ReadRoleProjectionRevision(historical) : 0;
@@ -516,8 +516,10 @@ ReloadRequest TopologyService::PrepareAccountReload(AccountReadView view, uint64
 
 ReloadResult TopologyService::ReloadAccounts(AccountReadView view)
 {
-    const auto request = PrepareAccountReload(view, 0);
-    if (!request.storeRequest.loadAttempt) { return {}; }
+    const auto request = PrepareAccountReload(view);
+    if (!request.storeRequest.loadAttempt) {
+        return {};
+    }
     AccountLoadResult loaded {request.storeRequest, -1, false, false, {}, {}};
     try {
         loaded = store_.LoadAccounts(request.storeRequest);
@@ -594,7 +596,8 @@ ReloadResult TopologyService::AcceptAccountReload(const ReloadRequest &request, 
             }
         }
         result.accounts = accounts_.AcceptReload(request.acceptance, complete, records, columns,
-            loaded.image, pending, !pendingDiscoveries_.empty(), true);
+            loaded.image, pending, !pendingDiscoveries_.empty(),
+            AccountRemovalEvidencePolicy::REQUIRE_CERTIFIED);
         if (delivery && result.accounts.roleMembershipEligible) { reloadDeliveries_[historical] = delivery; }
         else { delivery.reset(); }
     }

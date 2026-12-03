@@ -24,12 +24,13 @@
 #include "account/number/number_query_host_port.h"
 
 namespace OHOS::Telephony::MultiSim {
-// 无需统一编排器：只读卡缓存 -> T账户 -> Core IMS IMPU；查询不等异步回写。
+// 无需统一编排器：只读卡缓存 -> T账户 -> Core IMS IMPU；查询不等待异步回写。
 class ShowNumberQuery final {
 public:
     ShowNumberQuery(TopologyService &topology, ShowNumberRuntimePort &runtime, NumberQueryHostPort &host);
-    ShowNumberRead ReadAtLegacyExecutionPoint(SlotTarget origin, const NumberLegacyErrors &errors,
-        const std::function<void(NumberBackwrite)> &postBackwrite);
+    // Returns the legacy-priority read result and may independently submit a stale number backwrite.
+    ShowNumberRead QueryWithConditionalBackwrite(SlotTarget origin, const NumberLegacyErrors &errors,
+        const std::function<void(NumberBackwrite)> &submitBackwrite);
     void RunIndependentBackwrite(const NumberBackwrite &backwrite);
 private:
     TopologyService &topology_;

@@ -776,6 +776,11 @@ private:
 };
 
 struct MetadataStoreTestPorts {
+    MetadataStoreTestPorts(std::shared_ptr<FakeDiscoveryAccountStore> discoveryStore,
+        std::shared_ptr<FakeAccountMetadataProviderPort> metadataProvider)
+        : discovery(std::move(discoveryStore)), provider(std::move(metadataProvider)),
+          adapter(*discovery, *provider) {}
+
     std::shared_ptr<FakeDiscoveryAccountStore> discovery;
     std::shared_ptr<FakeAccountMetadataProviderPort> provider;
     AccountStoreAdapter adapter;
@@ -797,8 +802,7 @@ struct LiveCardDiscoveryTestFixture {
         store->persistRows = true;
         input.accountStore = store;
         if (metadata) {
-            auto owner = std::make_shared<MetadataStoreTestPorts>(MetadataStoreTestPorts {
-                store, metadata, AccountStoreAdapter(*store, *metadata)});
+            auto owner = std::make_shared<MetadataStoreTestPorts>(store, metadata);
             input.accountStore = std::shared_ptr<AccountStore>(owner, &owner->adapter);
         }
         auto ports = input.Ports(std::move(provider));
@@ -6214,7 +6218,7 @@ TEST(AF2ShowNumber, LiveCardNumberWriteUpdatesAccountAndCompletes)
 // entry_type: formal_host_entry
 // production_entry: SimModule::GetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::GetShowNumber → LegacySimFacade::CheckNumberEntry → ShowNumberQuery::ReadAtLegacyExecutionPoint ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// call_chain: SimModule::GetShowNumber → LegacySimFacade::CheckNumberEntry → ShowNumberQuery::QueryWithConditionalBackwrite ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 // test_doubles: FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort
 // assertions: EXPECT_EQ(f.db->Writes().size(), 1u) | EXPECT_TRUE(module->ReadAccount({56})->displayNumber.empty()) | EXPECT_TRUE(f.device->commands.empty())
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::GetShowNumber
@@ -6537,7 +6541,7 @@ TEST(AF2ShowNumber, ProviderAccountFallbackAfterOriginalCardFailure)
 // entry_type: formal_host_entry
 // production_entry: SimModule::GetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::GetShowNumber → LegacySimFacade::CheckNumberEntry → ShowNumberQuery::ReadAtLegacyExecutionPoint ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// call_chain: SimModule::GetShowNumber → LegacySimFacade::CheckNumberEntry → ShowNumberQuery::QueryWithConditionalBackwrite ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 // test_doubles: FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort
 // assertions: EXPECT_EQ(current->bindingRevision, binding->bindingRevision) | EXPECT_EQ(module->ReadAccount({41})->displayNumber, u"111") | EXPECT_EQ(module->ReadAccount({41}, AccountReadView::Historical)->displayNumber, u"111")
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::GetShowNumber

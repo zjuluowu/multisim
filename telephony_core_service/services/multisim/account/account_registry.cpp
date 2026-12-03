@@ -413,16 +413,18 @@ AccountReloadTicket AccountRegistry::BeginReload(AccountReadView view)
     return ticket;
 }
 
-AccountReloadResult AccountRegistry::AcceptReload(const AccountReloadTicket &ticket, bool replaceable,
+AccountReloadResult AccountRegistry::AcceptReload(const AccountReloadTicket &ticket, bool isCompleteSnapshot,
     const std::vector<AccountRecord> &loaded, const std::vector<uint8_t> &validFields,
     const std::optional<AccountLoadImage> &image, const std::vector<AccountReloadPending> &pending,
-    bool membershipPending, bool requireCertifiedRemoval)
+    bool hasPendingDiscoveries, AccountRemovalEvidencePolicy removalEvidencePolicy)
 {
     AccountReloadResult result;
     if (ticket.attempt == 0 || issuedLoads_[ticket.view] != ticket.attempt ||
         consumedLoads_[ticket.view] >= ticket.attempt) { return result; }
     consumedLoads_[ticket.view] = ticket.attempt;
-    if (!replaceable || (!validFields.empty() && validFields.size() != loaded.size())) { return result; }
+    if (!isCompleteSnapshot || (!validFields.empty() && validFields.size() != loaded.size())) {
+        return result;
+    }
 
     // Prepare the whole T candidate before publishing. The private copy is never used as a second read source.
     auto accounts = accounts_;
@@ -483,7 +485,9 @@ AccountReloadResult AccountRegistry::AcceptReload(const AccountReloadTicket &tic
     candidate.accounts_.swap(accounts);
     candidate.retiredFieldRevisions_[ticket.view] = retired;
     result.acceptedAttempt = true;
-    result.roleMembershipEligible = !membershipPending;
+    result.roleMembershipEligible = !hasPendingDiscoveries;
+    const bool requiresCertifiedRemoval =
+        removalEvidencePolicy == AccountRemovalEvidencePolicy::REQUIRE_CERTIFIED;
     for (size_t index = 0; index < loaded.size(); ++index) {
         const auto &row = loaded[index];
         const auto id = row.subscription;
@@ -495,12 +499,12 @@ AccountReloadResult AccountRegistry::AcceptReload(const AccountReloadTicket &tic
         const bool newerThanTombstone = !retired.count(id) || existed ||
             (membershipImage && (!member.protection.floor || !(*membershipImage == *member.protection.floor)));
         const bool stableMember = memberVersion <= ticket.membershipWatermark &&
-            member.protection.CoveredBy(membershipImage) && (!requireCertifiedRemoval || newerThanTombstone);
+            member.protection.CoveredBy(membershipImage) && (!requiresCertifiedRemoval || newerThanTombstone);
         result.roleMembershipEligible &= stableMember;
         const uint8_t columns = (validFields.empty() ? ReloadAllFields : validFields[index]) & ReloadAllFields;
         auto &disposition = result.rows[id];
         disposition.invalid = ReloadAllFields & ~columns;
-        if ((expected == ticket.expected.end() && (existed || membershipPending || !stableMember ||
+        if ((expected == ticket.expected.end() && (existed || hasPendingDiscoveries || !stableMember ||
             columns != ReloadAllFields || clock == std::numeric_limits<uint64_t>::max() ||
             (retired.count(id) && !MayRecreate(retired.at(id))))) ||
             (expected != ticket.expected.end() && (!existed || member.continuousSince > ticket.membershipWatermark ||
@@ -576,8 +580,8 @@ AccountReloadResult AccountRegistry::AcceptReload(const AccountReloadTicket &tic
             }
             const bool newerMembership = membershipImage && (!member.protection.floor ||
                 !(*membershipImage == *member.protection.floor));
-            if (!membershipPending && !pendingFields(id) && covered &&
-                (!requireCertifiedRemoval || newerMembership) && versions[id] <= ticket.membershipWatermark &&
+            if (!hasPendingDiscoveries && !pendingFields(id) && covered &&
+                (!requiresCertifiedRemoval || newerMembership) && versions[id] <= ticket.membershipWatermark &&
                 expected != ticket.expected.end() && it->second.identityRevision == expected->second.identityRevision &&
                 sameFields(projection->revisions, expected->second.fields) &&
                 clock != std::numeric_limits<uint64_t>::max()) {

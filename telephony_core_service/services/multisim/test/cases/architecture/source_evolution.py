@@ -26,17 +26,30 @@ def migration_inputs(source, repo):
     wp05 = load_manifest('af2_m9_wp05')
     wp02_shared = set(wp02['files']) | set(imsi['files']) | set(wp03['files']) | set(wp05['files']) | {'BUILD.gn'}
     prefix = 'telephony_core_service/services/multisim'
-    # Check live R1 inputs before replaying the frozen checks with the predecessor blobs.
+    # Check live R1 or explicitly approved post-R1 remediation inputs before replaying
+    # the frozen checks with the R1 predecessor blobs.
     r1 = load_manifest('semantic_naming_r1')
+    remediation = load_manifest('target_cpp_coding_standard')
     for name, expected in r1['files'].items():
-        if hashlib.sha256((source / name).read_bytes()).hexdigest() != expected:
+        current = hashlib.sha256((source / name).read_bytes()).hexdigest()
+        if current != expected and (name not in remediation['files'] or current != remediation['files'][name]):
             raise ValueError('Semantic naming R1 source input differs: ' + name)
+    before_remediation = committed_inputs(
+        repo, remediation['baseline'], prefix, sorted(remediation['files']))
     before_r1 = committed_inputs(repo, r1['baseline'], prefix, sorted(r1['files']))
 
-    def pre_r1(name):
-        return before_r1[name] if name in before_r1 else (source / name).read_bytes()
+    def pre_remediation(name):
+        current = (source / name).read_bytes()
+        expected = remediation['files'][name]
+        return before_remediation[name] if hashlib.sha256(current).hexdigest() == expected else current
 
-    before_card_status = before_r1.copy()
+    def pre_r1(name):
+        return before_r1[name] if name in before_r1 else (
+            pre_remediation(name) if name in before_remediation else (source / name).read_bytes())
+
+    before_card_status = {
+        name: pre_remediation(name) for name in before_remediation
+    } | before_r1
     for manifest in ('p2_1_t01_t4_fix', 'p2_1_t01'):
         revision = load_manifest(manifest)
         for name, expected in revision['files'].items():

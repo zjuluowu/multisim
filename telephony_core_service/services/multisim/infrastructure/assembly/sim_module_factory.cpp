@@ -192,11 +192,12 @@ int32_t SimModule::QueueNumberEntry(SlotId slot, LegacyCallerRef caller, LegacyC
         }
         ShowNumberRead result {{}, NumberSource::Empty, errors.unavailable};
         if (catalog_->Find(slot)) {
-            result = numberQuery_->ReadAtLegacyExecutionPoint({slot}, errors, [this, post](NumberBackwrite backwrite) {
-                QueueModuleTask(post, [this, backwrite = std::move(backwrite)] {
-                    numberQuery_->RunIndependentBackwrite(backwrite);
+            result = numberQuery_->QueryWithConditionalBackwrite(
+                {slot}, errors, [this, post](NumberBackwrite backwrite) {
+                    QueueModuleTask(post, [this, backwrite = std::move(backwrite)] {
+                        numberQuery_->RunIndependentBackwrite(backwrite);
+                    });
                 });
-            });
         }
         ports_.numberHost->TransferOriginalNumberRead(receiver, result);
     })) {

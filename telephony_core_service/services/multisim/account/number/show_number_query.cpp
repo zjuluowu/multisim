@@ -22,8 +22,8 @@
 namespace OHOS::Telephony::MultiSim {
 ShowNumberQuery::ShowNumberQuery(TopologyService &topology, ShowNumberRuntimePort &runtime,
     NumberQueryHostPort &host) : topology_(topology), runtime_(runtime), host_(host) {}
-ShowNumberRead ShowNumberQuery::ReadAtLegacyExecutionPoint(SlotTarget origin, const NumberLegacyErrors &errors,
-    const std::function<void(NumberBackwrite)> &postBackwrite)
+ShowNumberRead ShowNumberQuery::QueryWithConditionalBackwrite(SlotTarget origin,
+    const NumberLegacyErrors &errors, const std::function<void(NumberBackwrite)> &submitBackwrite)
 {
     const auto session = topology_.ReadNumberSession(origin.slot);
     if (!session) { return {{}, NumberSource::Empty, errors.noCard}; }
@@ -46,7 +46,7 @@ ShowNumberRead ShowNumberQuery::ReadAtLegacyExecutionPoint(SlotTarget origin, co
         }
     }();
     if (result.legacyResult == 0 && !result.number.empty() && result.number != account->displayNumber) {
-        postBackwrite({target->binding, target->session, target->identityRevision, target->numberRevisions,
+        submitBackwrite({target->binding, target->session, target->identityRevision, target->numberRevisions,
             result.number, result.source});
     }
     return result;

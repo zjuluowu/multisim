@@ -118,7 +118,7 @@ def main():
     elif args.slice == 'target-show-number':
         required = {'SimModule': ['SetShowNumber', 'GetShowNumber', 'AcceptMsisdnEvidence'],
                     'SetShowNumberUseCase': ['StartAtExecutionPoint', 'AcceptMsisdnResult', 'AcceptLateEvidence'],
-                    'ShowNumberQuery': ['ReadAtLegacyExecutionPoint', 'RunIndependentBackwrite'],
+                    'ShowNumberQuery': ['QueryWithConditionalBackwrite', 'RunIndependentBackwrite'],
                     'MsisdnRuntime': ['WriteMsisdn'],
                     'TopologyService': ['PrepareNumberTarget', 'AcceptNumberAfterCardWrite',
                                         'AcceptIndependentNumberBackwrite'],
