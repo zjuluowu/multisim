@@ -53,8 +53,8 @@
 | [MSA-06](#msa-06) | P2 | 接口/结果命名 | Card | FIXED | HIGH |
 | [MSA-07](#msa-07) | P3 | 命名/计量单位 | Card | FIXED | HIGH |
 | [MSA-08](#msa-08) | P2 | 命名/关闭阶段 | Device | FIXED | HIGH |
-| [MSA-09](#msa-09) | P2 | 接口/策略参数 | Role Assignment | EXISTING_TECH_DEBT | HIGH |
-| [MSA-10](#msa-10) | P2 | 命名/通知参数 | Role Assignment | EXISTING_TECH_DEBT | HIGH |
+| [MSA-09](#msa-09) | P2 | 接口/策略参数 | Role Assignment | FIXED | HIGH |
+| [MSA-10](#msa-10) | P2 | 命名/通知参数 | Role Assignment | FIXED | HIGH |
 | [MSA-11](#msa-11) | P2 | 复杂度/可维护性 | Role Assignment | EXISTING_TECH_DEBT | HIGH |
 | [MSA-12](#msa-12) | P2 | GN 配置传播 | 构建 | NEEDS_REVIEW | MEDIUM |
 | [MSA-13](#msa-13) | P2 | 场景命名/计数语义 | 测试 | EXISTING_TECH_DEBT | HIGH |
@@ -199,6 +199,7 @@
 - **修复方向** 用有语义的来源枚举或两条内部入口，保持原超时预算和已交付判定。
 - **预计修改范围** AssignmentService 私有声明、两个直接调用者及 C1/Legacy 等待测试。
 - **后续验证** 核对原轮、重试轮与已经 Delivered 的事件路径，回调和错误码保持。
+- **本轮状态** `FIXED`。新增 `PrimarySwitchExpirationSource::{LEGACY_WAIT_BUDGET, PROTOCOL_DEADLINE}`，两类超时来源和已 Delivered 的原判定分别可读；超时预算、轮次、回调与错误码不变。287/287 Target Host、Primary 执行审计、完整性、架构/GN 与 technical 门禁 PASS。提交 `2acda31ef5bd4e0f79e193943e2b09357b3d5553`。
 
 <a id="msa-10"></a>
 
@@ -213,6 +214,7 @@
 - **修复方向** 内部用具名相位和明确的 Legacy 字段。在适配边界还原原通知负载。
 - **预计修改范围** AssignmentOutputPort、adapter、AssignmentService 通知路径与测试记录器。
 - **后续验证** 对照开始/结束、失败也通知、C1 字段与事件顺序，保留批准的兼容负载。
+- **本轮状态** `FIXED`。输出端口改用 `PrimaryPhaseNotification::{STARTED, FINISHED}`，适配层契约明确将 `FINISHED` 还原为 Legacy `setDone=true`；失败通知、C1 固定字段和事件顺序保持。287/287 Target Host、Primary 执行审计、完整性、架构/GN 与 technical 门禁 PASS。提交 `2acda31ef5bd4e0f79e193943e2b09357b3d5553`。
 
 <a id="msa-11"></a>
 
