@@ -97,3 +97,77 @@
 | P6.4-T01 | 可与 P2.1-T02 共建双槽时轨。可用独立时序夹具核对六类意图的次数、载荷、偏序、快照和 watcher 取消/死亡，不写 Card 状态。 | 接线前核对实际来源及 发现 1 的换代输出语义。真实 Registry/Observer/CES/Hub/SA、死亡和重连待产品环境。 |
 
 下一轮优先 **P2.1-T01 的 发现 1 修复、同 raw 换卡专项回归和 发现 2 断言恢复**，然后复审此组件。可信观察由 P2.1-T02 接续，公开返回/out 由 P6.3-T02 接续，通知交付由 P6.4-T01 接续。生命周期接线沿用 P6.1-T02 的停止/重建责任，真实产品矩阵继续在既有产品环境及 P7.1/P7.3 门禁下验证。
+
+<a id="t4-rereview"></a>
+
+## 2026-12-03 · T4 独立复审与 Card 组件签收
+
+入场工作区干净，fetch 后本地 `main`、`origin/main` 和远端实际 main 均为 `d7a98c00cf7257cfdebc5885a053e3debf91790e`。六个指定历史提交均可沿 main 追溯。复审执行基线为该 HEAD，生产及测试候选为 `70fa0031e1beb49f057549e1a47cbf8c9fe5e317`，两者之间只有交付文档及证据变更。环境为 Linux x86_64 WSL2 6.18.58.1、Clang/LLDB 18.1.3、GN 1000、Ninja 1.11.1、Python 3.12.3。 [修复候选](T4-fix.md) · [本轮命令、报告与原始证据](t4-rereview-evidence.tar.gz)
+
+| 审查对象 | 结论 |
+| --- | --- |
+| 原 T4 三个失败断言 | **PASS**，旧基线复现 3 项失败，候选 0 项失败 |
+| Card 组件实现与会话代次隔离 | **PASS**，两项正式回归与独立探针通过，组件专项审查结束 |
+| Both/Oracle | **PASS**，一个共享 Scenario，两个 Backend 2/2，18 个业务步骤均 MATCH，三项扰动检出 |
+| 适用工程门禁 | **PASS**，重新构建、定向回归、sanitizer 复跑、静态/GN 和交付检查通过 |
+| 公开 API 兼容 | **NOT_RUN**，Legacy Manager/Core 证据可复用，Target 公开差分交 P6.3-T02 |
+| 产品验证 | **NOT_RUN**，原生预检 BLOCKED，真实环境由各责任任务及 P7.3 验收 |
+| P2.1-T01 整卡 | **T1_T2_READY**，Card 组件 T4 PASS，整卡继续等待可信观察、公开适配、产品通知和最终验证 |
+
+### R1、R2 · 生产修复与反例复跑
+
+- `ObservePhysicalCard` 先检查槽、当前来源和槽内水位。只有完整 `SessionRef` 相等且 raw 相同，才保留已接纳的中间态。完整来源包括 epoch、槽、应用键和代次。来源变化时由新 raw 建立投影及应用锁。普通状态输出按槽内 raw 去重，卡型按槽内类型独立去重。生产差异集中在既有 Card Owner 的这一个方法，生产写权仍归 Legacy。 [状态接纳](../../../../card/state/session_registry.cpp#L85) · [状态继承与输出](../../../../card/state/session_registry.cpp#L120)
+- `AcceptPinUnlock` 检查来源仍是当前会话，只有 LOCKED 才变为 NOT_READY，并且只更新同源物理投影。PIN 和 PUK 共用 `UnlockCard`，传输核对原命令票，完成闭包携带原 step、Session、callback 和凭据。确认设备结束及成功效果后才发布状态与凭据。晚到 g1 回包只结清原 callback，g2 状态和凭据隔离。 [锁状态接纳](../../../../card/state/session_registry.cpp#L150) · [命令票](../../../../card/runtime/card_command_transport.cpp#L122) · [完成分支](../../../../card/security/pin_unlock_runtime.cpp#L58)
+
+| 独立复跑 | 实测 |
+| --- | --- |
+| 原探针，原字节与真实 Registry 链接 | 在 `bf3850f01` 的 Registry 上退出 1，三项原断言失败。在当前候选上退出 0，g2 投影 LOCKED、应用锁 LOCKED、成功解锁返回 true。初始可信 ABSENT、旧源、相邻槽隔离及新 epoch 负控全部通过。 |
+| `MigrationP21T01.SameRawReplacementInitializesNewSession` | PIN 与 PUK 都用本代 raw 建立 LOCKED，成功进入 NOT_READY 并保留 raw、锁因。重复 raw 无状态输出，只有卡型改变才有类型输出。邻槽在位、raw、类型、锁因和应用锁保持。 |
+| `MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential` | g1 晚回交付原 callback 32 的失败结果，g2 仍 LOCKED。g2 原票成功交付 callback 33，状态变更及 PIN_ENABLE 凭据各发布一次，归属 g2，重复回包被拒。既有 PUK 专项同时通过 PIN_ALTER 凭据及迟到命令责任检查。 |
+| 独立序号探针 | PIN 与 PUK 均拒绝 g2 的相等及更低序号、g1 的高序号和旧完成。g2 成功后新序号同 raw 观察保留 NOT_READY，只发实际类型变化意图，证明被拒高序号未抬升水位。 |
+| `SimAdvancedTest.SameRawReplacementKeepsSlotOutputsDeduplicated` | 两种 raw 的 Legacy 槽缓存仍为 NOT_READY，常规 Registry、State Observer 和 CES 计数增量均为 0。PIN 分支改变卡型，独立类型 Observer 增加 1。PUK 分支卡型相同，增量为 0。 |
+
+[Target 组件回归](../../../cases/target/migration/p2_1_t01_test.cpp#L96) · [Target 命令链回归](../../../cases/target/primary/c0_topology_integration_test.cpp#L3977) · [Legacy 同 raw 用例](../../../cases/response_test.cpp#L427)
+
+### R3 · 共享 Scenario 与冻结 Oracle
+
+冻结源是 `e1ba02f75` 加三项状态测试工作区输入的 Legacy `sim_test_host` 执行，早于 Target 实现提交。归档报告 SHA-256 为 `40d6f0a93b76e7fd70d59bbc45d2392143d3e52f1c9a71e50aa13fe658261e33`，与 Oracle 记录相符。报告及 GTest XML 的 18 步一致，1,307 项输入中 1,304 项与基线一致，其余三项为测试文件。历史归档保有这三项的摘要和实测数据，完整临时补丁缺失。两端按同一驱动执行相同槽位、raw 和卡型、解锁及换卡/晚回顺序。Legacy 从真实 StateManager/Handle 和输出 spy 取数。Target 从真实 Registry 读取投影并捕获生产输出意图，pending 的缺值显式断言，输出计数来自捕获器。规范化用固定枚举与缺值标记表达两侧字段，比较器直接比较完整 trace。 [共享 Scenario](../../../cases/shared/physical_card_state_scenario.h#L28) · [冻结 Oracle](../../../cases/data/physical_card_state_contract.json) · [原始 Legacy 证据](host-evidence.tar.gz)
+
+原比较字段和 18 个步骤逐项保留。首步 ABSENT 后邻槽完整元组为 `[0,0,-1,0,0,-1,-1,-1,0]`，两端实测 pending、状态/类型输出为零、无最后载荷。已观察槽恰有一次状态输出，类型输出为零。Legacy State Observer 与 Registry 次数独立断言相等。用本轮报告的临时副本分别扰动首步邻槽状态、状态输出计数和末步状态。三种单端扰动均令端间及 Oracle 判失败。双端施加同一扰动时端间仍一致，冻结 Oracle 对两侧均判失败。 [双端报告、XML 和扰动结果](t4-rereview-evidence.tar.gz)
+
+### R4 · 工程证据
+
+| 证据 | 执行结果与来源 |
+| --- | --- |
+| 本轮 Host 构建和回归 | 独立 GN 输出重编 `sim_test_host` 和 `sim_test_target_host`。Legacy 卡态 11/11、Target 卡态/PIN/PUK/Drain 与重建 14/14、Both 两端 2/2。核对 XML、日志、用例各自退出 0、ELF 与 1,308 项源码/构建输入摘要。入场首次构建因未设置固定 GoogleTest 路径退出 2，配置已锁定的依赖后重新构建通过。 |
+| 本轮定向 ASan/TSan | 各 14/14，与普通 Target 专项用例集合一致。复跑的两个 ELF 与 `70fa0031e` 归档 SHA-256 逐字节匹配，各自核对 1,308 项输入、GN 参数及 sanitizer 符号。 |
+| 本轮生产断点 | Legacy 命中 `SimStateHandle::ProcessIccCardState`，Target 在正式凭据回归命中 `SessionRegistry::ObservePhysicalCard`。两个进程均退出 0。 |
+| 本轮适用工程检查 | integrity、technical、架构依赖、迁移源映射、GN 头/依赖检查及骨架构建、JSON 严格解析、任务 DAG、文档链接、`git diff --check` 均通过。 |
+| 继承的全目标与历史证据 | 校验三个归档的 776、106、910 项文件摘要，以及候选的命令、XML、日志、退出码和源输入。Legacy 63/63、Target 287/287 属于 `70fa0031e`。两例正式回归的修复前失败记录使用 `bf3850f01` 的生产输入和候选测试差异，四个源码摘要与候选一致。Legacy Manager/Core 三例及初始 LLDB 证据保留原执行 SHA。按本轮审查交付范围执行定向验证，完整 Legacy Admission 继续引用其历史执行范围。 |
+
+[本轮原始证据](t4-rereview-evidence.tar.gz) · [候选原始证据](t4-fix-evidence.tar.gz) · [原 T4 失败证据](t4-evidence.tar.gz)
+
+### R5 · 公开行为与产品边界
+
+- **Target 内部 Session。** 同 raw 换卡时，新代按自身观察进入 LOCKED，只有本代成功能推进至 NOT_READY。原请求、原会话与凭据关联已在真实 Card 命令链验证。
+- **Card 组件投影及输出意图。** 同 raw 时本代投影为 LOCKED，常规状态输出增量为 0，卡型输出独立。共享 Scenario 验证其 18 步和两槽观察范围。
+- **Legacy Manager/Core。** 真实 Legacy StateManager/Handle 同 raw 换卡仍可保留公开槽缓存 NOT_READY。原 Manager/Core 查询、返回/out 哨兵与封口样本继续作为入口证据。P6.3-T02 须在真实公开入口复测同 raw PIN/PUK 换代、四项查询、错误顺序、out 参数和 Parcel。观测到公开差异时按既有兼容裁决流程处理。
+- **产品 IPC 和通知。** P2.1-T02 提供可信设备、映射、来源和撤销证据。P6.4-T01 联验真实 Registry/Observer/CES 的次数、载荷、偏序和快照。原生预检退出 2，缺原生执行文件、HDC/设备。真实 RIL/HDI、eSIM/ATR、第三槽权限、Binder/Parcel、其他卡形态、产品配置及 ABI/CFI 进入对应门禁和 P7.3。 [原 Legacy 查询矩阵](README.md#四个查询的分层契约) · [任务台账](../../../../../../docs/SIM_Migration_Tasks.json)
+
+<a id="t4-rereview-admission"></a>
+
+### R6 · 后续任务准入
+
+组件实质阻塞已关闭。已验证的物理状态与卡型、代次隔离、双槽快照、原请求归属及组件输出意图可以按现有契约复用。以下范围遵循现有 `status`、`depends_on`、验收断言及产品门禁。
+
+| 任务 | 可领取或复用的范围 | 实施与验收前置 |
+| --- | --- | --- |
+| P2.1-T02 | 与 P6.4-T01 并行 T1/T2。用首步 pending、同 raw 换代、旧源拒绝及序号负控组合 D3+D4 双槽时轨。 | 等双槽与映射证据达到 T3 条件。接线核实可信设备/软件 ABSENT、原位清理、发起关联、选源、跨 epoch 和失效范围。 |
+| P2.2-T01/T02 | 并行取证。T01 用应用身份和槽区分准备共享域、路由输入。T02 用旧票隔离、超时和 Drain 样板准备晚回及完结测试。 | 各自核对真实 RIL/HDI 物理域、独占证据与设备真实结束。应用会话和在位本身不授予资源资格。 |
+| P2.3-T01/T02 | 复用原票、锁因和同 raw 换代回归。T01 可做 Legacy PIN2/PUK2、改码、PIN/FDN 和剩余次数刻画。T02 可做个性化 raw、AID、认证和 SIM IO/状态字取证。 | 两卡 T3 等 P2.1-T01、P2.2-T01。真实安全命令、错误顺序及个性化可达性由对应任务验收。 |
+| P2.5-T01/T02 | 可做 EF/AID、长度、回包/状态字及记录边界的 T1/T2，复用原 Session 与晚回隔离。 | 两卡 T3 等 P2.1-T01、P2.2-T01，T02 另等 P2.5-T01。须核实真实应用路由、原票、设备完结和停止。 |
+| P4.3-T01/T02 | 可做 STK/EXT 命令、主动事件、会话结束和注销的 T1/T2，复用在位/就绪及代次隔离。 | 两卡 T3 等 P2.1-T01，真实设备、厂商入口、权限及交付路径待联验。 |
+| P6.3-T02 | 可做 Legacy 四项查询、权限、返回/out、入队与业务回包的契约取证，复用本轮同 raw 两侧实测。 | 保留 P6.1-T01 硬前置，公开接线还需可信观察。Binder/Parcel、原生调用者与同 raw 公开差异按现有流程验收。 |
+| P6.4-T01 | 可与 P2.1-T02 共建双槽时轨，复用组件状态/类型输出意图和邻槽快照，准备六类通知、注销与死亡用例。 | 接线需要实际来源、载荷、次序及去重证据。真实 Registry/Observer/CES/Hub/SA、死亡和重连在产品环境联验。 |
+
+下一轮优先推进 P2.1-T02 与 P6.4-T01 的可信观察、双槽快照和通知组合取证。P2.1-T01 整卡沿原责任任务继续验收，产品集成由对应门禁和 P7.3 汇合。

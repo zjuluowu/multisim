@@ -1,6 +1,6 @@
 # SIM 多卡迁移与开发总览
 
-更新于 2026-12-03。P2.1-T01 会话隔离修复候选为 `70fa0031e1beb49f057549e1a47cbf8c9fe5e317`，等待独立复审。各项测试以其记录的实际执行 SHA 为准。
+更新于 2026-12-03。P2.1-T01 Card 组件独立 T4 复审通过。整卡保留 `T1_T2_READY`，可信观察、公开查询、产品通知和最终验证仍待验收。各项测试以其记录的实际执行 SHA 为准。 [复审报告](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview)
 
 ## 项目目标
 
@@ -96,7 +96,7 @@ flowchart LR
 | 业务领域 | 任务数 | 已验收 | 有阶段记录 | 无开工记录 | 当前交付门禁 |
 | --- | ---: | ---: | ---: | ---: | --- |
 | [账户、绑定、资料与 IMS 偏好](SIM_Development_Guide.md#account-tasks) | 9 | 0 | 9 | 0 | 原生入口、写后返回裁决、Provider 与发现原票证据 |
-| [卡状态、安全、EF 与 Records](SIM_Development_Guide.md#card-tasks) | 13 | 0 | 6 | 7 | 会话隔离候选独立复审、双槽通知、产品卡态与 EF 前置 |
+| [卡状态、安全、EF 与 Records](SIM_Development_Guide.md#card-tasks) | 13 | 0 | 6 | 7 | 可信观察、双槽通知、公开及产品卡态与 EF 前置 |
 | [设备资源与 Radio](SIM_Development_Guide.md#device-tasks) | 4 | 0 | 2 | 2 | 真实物理域、路由与设备完结 |
 | [账户激活与主卡](SIM_Development_Guide.md#primary-tasks) | 6 | 0 | 0 | 6 | 卡态、资源、角色写集与厂商拓扑 |
 | [默认语音、短信与数据角色](SIM_Development_Guide.md#role-tasks) | 2 | 0 | 0 | 2 | 角色写集、原参数与恢复顺序验证 |
@@ -123,7 +123,7 @@ flowchart LR
 | 批次 | 当前进度与领取条件 |
 | --- | --- |
 | 2E · 账户 | P1.3 已有 CD-01/CD-02、常规双端 Oracle 和原票隔离。P1.2 与 P1.4 分别复用发现/Reload、号码回退/CD-03 样板。可先做窄取证，实施分别等 P1.2 的查询及失效契约、P1.3 的 P1.1-T02、P1.4 的 P2.6-T02。 |
-| 2F · 卡态与安全 | P2.1-T01 同 raw 换代和首步邻槽已通过候选回归，等待独立复审。P2.3、P2.5 和 P4.3 可用单会话样板准备 T1/T2，正式实施遵循原硬前置。 [修复候选](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-fix.md) · [阶段准入](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#r6--基于具体能力的阶段准入) |
+| 2F · 卡态与安全 | P2.1-T01 Card 组件通过独立复审。P2.3、P2.5 和 P4.3 可复用原 Session、同 raw 换代及输出意图准备 T1/T2，正式实施沿原硬前置。 [阶段准入](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview-admission) |
 | 2G · 双槽与产品门禁 | D1～D5 和回调/资源的 Host 单项可复用。P2.1-T02 与 P6.4-T01 并行准备，合成一条双槽时轨，核对六类通知的次数、载荷、顺序和快照。P2.2-T01/T02 可分别取物理域与真实结束凭据。 |
 
 P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立补解码 Oracle。共享 Session、装配、卡命令、测试源表与 Scenario 由台账指定维护人协调。设备、真实 Provider/通知、原生 SA/IPC、eSIM/vSIM 和产品 ABI/CFI 仍受产品环境门禁。P7.3 汇合产品证据后才办理试切。 [审计矩阵、依赖与验收条件](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md)
