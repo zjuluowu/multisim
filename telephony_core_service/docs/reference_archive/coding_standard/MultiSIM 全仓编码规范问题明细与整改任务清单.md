@@ -45,8 +45,8 @@
 
 | 编号 | 优先级 | 分类 | 业务模块 | 状态 | 置信度 |
 | --- | --- | --- | --- | --- | --- |
-| [MSA-01](#msa-01) | P2 | 命名/策略参数 | 基础设施 | [R1 已修改](#r1) | HIGH |
-| [MSA-02](#msa-02) | P2 | 业务身份 | 基础设施 | [R1 已修改](#r1) | HIGH |
+| [MSA-01](#msa-01) | P2 | 命名/策略参数 | 基础设施 | R1_FIXED | HIGH |
+| [MSA-02](#msa-02) | P2 | 业务身份 | 基础设施 | R1_FIXED | HIGH |
 | [MSA-03](#msa-03) | P2 | 接口/请求身份 | Account | FIXED | HIGH |
 | [MSA-04](#msa-04) | P2 | 接口/策略参数 | Account | FIXED | HIGH |
 | [MSA-05](#msa-05) | P2 | 命名/函数副作用 | Account | FIXED | HIGH |
@@ -56,11 +56,11 @@
 | [MSA-09](#msa-09) | P2 | 接口/策略参数 | Role Assignment | FIXED | HIGH |
 | [MSA-10](#msa-10) | P2 | 命名/通知参数 | Role Assignment | FIXED | HIGH |
 | [MSA-11](#msa-11) | P2 | 复杂度/可维护性 | Role Assignment | FIXED | HIGH |
-| [MSA-12](#msa-12) | P2 | GN 配置传播 | 构建 | NEEDS_REVIEW | MEDIUM |
+| [MSA-12](#msa-12) | P2 | GN 配置传播 | 构建 | NEEDS_ARCHITECT_DECISION | MEDIUM |
 | [MSA-13](#msa-13) | P2 | 场景命名/计数语义 | 测试 | FIXED | HIGH |
 | [MSA-14](#msa-14) | P3 | 头文件/namespace | 测试 | FIXED | HIGH |
 | [MSA-15](#msa-15) | P3 | 头文件/include guard | 测试 | FIXED | HIGH |
-| [MSA-16](#msa-16) | P3 | 注释/返回契约 | 基础设施 | [R1 已修改](#r1) | HIGH |
+| [MSA-16](#msa-16) | P3 | 注释/返回契约 | 基础设施 | R1_FIXED | HIGH |
 | [MSA-17](#msa-17) | P3 | 接口/特殊成员 | Account | FIXED | HIGH |
 | [MSA-18](#msa-18) | P3 | 格式/单行分支 | 跨 Target | FIXED | HIGH |
 | [MSA-19](#msa-19) | P3 | 格式/控制块 | 测试 | FIXED | HIGH |
@@ -244,6 +244,7 @@
 - **修复方向** 先列实际消费编译命令，确认是否依赖该传播，再决定改为私有配置或记录现行理由。
 - **预计修改范围** Target 架构 GN 中该单一 target 及其直接消费者。
 - **后续验证** 专门变更时执行 gn desc/blame、gn check 及架构路径，核对 Host 集合和已批准 target 职责。
+- **本轮结论** `NEEDS_ARCHITECT_DECISION`。当前 GN 生成结果表明 `runtime_cases` 是 `testonly` `source_set`，只有 `card/esim/local_card_requests.cpp`，`public=[]`；`public_configs` 为 `:skeleton_includes`，而唯一反向消费者是 `:skeleton` 聚合。实际编译命令需要项目根 include，但当前实现已没有证据区分是该公开传播本身必需，还是统一骨架模板的便利配置。`gn check`、64 项架构 GN 编译和结构门禁 PASS，但未修改 GN；是否收窄为私有 `configs` 或保留并记录理由需架构负责人裁决。
 
 <a id="msa-13"></a>
 
@@ -370,13 +371,13 @@
 
 以下五项不计入问题数。其适用范围由现有规范、测试约定和架构基线确定。
 
-| 编号 | 审计裁决 | 依据 |
-| --- | --- | --- |
-| E01 | 已有 `DefaultRole::Voice/Sms/Data` 可继续使用本类型既有风格。 | [`role_assignment/assignment_types.h:24`](../../../services/multisim/role_assignment/assignment_types.h#L24) · [§1.1](../../MultiSIM_CPP_Coding_Standard.md#naming) |
-| E02 | 装配内部已有的窄模板 `ManagerPublicationSequence::SameControlBlock` 保留。 | [`infrastructure/assembly/manager_publication.h:72`](../../../services/multisim/infrastructure/assembly/manager_publication.h#L72) · [§2.3](../../MultiSIM_CPP_Coding_Standard.md#language) |
-| E03 | 已有 `ModuleCall` 只允许移动构造的作用域凭据语义继续适用。 | [`infrastructure/assembly/sim_module.h:163`](../../../services/multisim/infrastructure/assembly/sim_module.h#L163) · [§2.1](../../MultiSIM_CPP_Coding_Standard.md#classes) |
-| E04 | `AF2Imsi` 保留已注册 suite ID，实际夹具可使用 `ImsiRecordsTestFixture`。 | [`test/cases/target/card/records/imsi_records_test.cpp:66`](../../../services/multisim/test/cases/target/card/records/imsi_records_test.cpp#L66) · [测试命名约定](../../../services/multisim/test/docs/Test_Naming_Convention.md) |
-| E05 | 已定 Legacy/Target 对外拼法和兼容负载保留，CD-01、CD-02、CD-03 及原 Legacy Admission 均按既有裁决执行。 | [§9](../../MultiSIM_CPP_Coding_Standard.md#compatibility) · [架构兼容约束](../../SIM_Architecture_Quick_Guide.md) · [部件规则](../../../AGENTS.md#5-sim-多卡重构专项约束) |
+| 编号 | 状态 | 审计裁决 | 依据 |
+| --- | --- | --- | --- |
+| E01 | ACCEPTED_EXCEPTION | 已有 `DefaultRole::Voice/Sms/Data` 可继续使用本类型既有风格。 | [`role_assignment/assignment_types.h:24`](../../../services/multisim/role_assignment/assignment_types.h#L24) · [§1.1](../../MultiSIM_CPP_Coding_Standard.md#naming) |
+| E02 | ACCEPTED_EXCEPTION | 装配内部已有的窄模板 `ManagerPublicationSequence::SameControlBlock` 保留。 | [`infrastructure/assembly/manager_publication.h:72`](../../../services/multisim/infrastructure/assembly/manager_publication.h#L72) · [§2.3](../../MultiSIM_CPP_Coding_Standard.md#language) |
+| E03 | ACCEPTED_EXCEPTION | 已有 `ModuleCall` 只允许移动构造的作用域凭据语义继续适用。 | [`infrastructure/assembly/sim_module.h:163`](../../../services/multisim/infrastructure/assembly/sim_module.h#L163) · [§2.1](../../MultiSIM_CPP_Coding_Standard.md#classes) |
+| E04 | ACCEPTED_EXCEPTION | `AF2Imsi` 保留已注册 suite ID，实际夹具可使用 `ImsiRecordsTestFixture`。 | [`test/cases/target/card/records/imsi_records_test.cpp:66`](../../../services/multisim/test/cases/target/card/records/imsi_records_test.cpp#L66) · [测试命名约定](../../../services/multisim/test/docs/Test_Naming_Convention.md) |
+| E05 | ACCEPTED_EXCEPTION | 已定 Legacy/Target 对外拼法和兼容负载保留，CD-01、CD-02、CD-03 及原 Legacy Admission 均按既有裁决执行。 | [§9](../../MultiSIM_CPP_Coding_Standard.md#compatibility) · [架构兼容约束](../../SIM_Architecture_Quick_Guide.md) · [部件规则](../../../AGENTS.md#5-sim-多卡重构专项约束) |
 
 <a id="remediation"></a>
 
