@@ -152,27 +152,34 @@ private:
     int32_t QueuePinEntry(SlotId slot, const std::u16string &pin, const std::u16string *puk,
         LegacyCallerRef caller, LegacyCallbackRef callback);
     bool SeedAccount(const ConfirmedSlotAccount &confirmed);
-    DrainResult ReadCloseStatus(PrimaryHostLifecycle::DrainResult primary) const;
+    DrainResult ReadCloseStatus(PrimaryHostLifecycle::DrainResult primaryDrainResult) const;
     bool HasPendingBusinessEffects() const;
-    void UpdateCloseHold();
+    void UpdateModuleKeepAlive();
     void AcceptRadioStep(const RadioSwitchResult &result) override;
     void AcceptLateRadioEvidence(const RadioSwitchResult &result) override;
     void AcceptC1RoundRecovery(const RadioC1RoundRecovery &evidence) override;
     int32_t SetDefaultCallMessageRole(DefaultRole role, int32_t slot, LegacyCallerRef caller);
 
+    enum class ModuleCallAdmission { NEW_REQUEST, EXISTING_OPERATION_COMPLETION };
+    enum class PrimaryCallAdmission { NEW_REQUEST, C0_PARAMETER_RECONCILIATION };
     struct ModuleCall {
-        ModuleCall(CoreSimModuleHandle owner, uint64_t frameId, bool primaryCall)
-            : module(std::move(owner)), frame(frameId), primary(primaryCall) {}
+        ModuleCall(CoreSimModuleHandle moduleOwner, uint64_t frameId, bool primaryCall)
+            : module(std::move(moduleOwner)), callFrameId(frameId), isPrimaryCall(primaryCall) {}
         ModuleCall(ModuleCall &&) = default;
         ModuleCall(const ModuleCall &) = delete;
-        ~ModuleCall() { if (module) { module->ReturnCall(frame, primary); } }
+        ~ModuleCall()
+        {
+            if (module) {
+                module->ReturnCallFrame(callFrameId, isPrimaryCall);
+            }
+        }
         CoreSimModuleHandle module;
-        uint64_t frame;
-        bool primary;
+        uint64_t callFrameId;
+        bool isPrimaryCall;
     };
-    std::optional<ModuleCall> AdmitPrimaryCall(bool originalOnly = false);
-    std::optional<ModuleCall> AdmitModuleCall(bool originalOnly = false);
-    void ReturnCall(uint64_t frame, bool primary);
+    std::optional<ModuleCall> AdmitPrimaryCall(PrimaryCallAdmission admission);
+    std::optional<ModuleCall> AdmitModuleCall(ModuleCallAdmission admission);
+    void ReturnCallFrame(uint64_t callFrameId, bool isPrimaryCall);
 
     CoreSimModulePorts ports_;
     const std::shared_ptr<const SlotCatalog> catalog_;
@@ -193,15 +200,15 @@ private:
     std::shared_ptr<AssignmentService> assignment_;
     PrimaryHostLifecycle lifecycle_;
     mutable std::mutex admissionMutex_;
-    bool accepting_ {true};
-    uint64_t nextFrame_ {1};
-    std::set<uint64_t> moduleCalls_;
-    std::optional<uint64_t> primaryCall_;
-    bool joining_ {false};
-    bool admissionChangedDuringJoin_ {false};
-    bool drained_ {false};
-    // A non-drained graph and its external ports stay alive until a subsequent accurate drain result.
-    CoreSimModuleHandle closeHold_;
+    bool acceptingNewCalls_ {true};
+    uint64_t nextCallFrameId_ {1};
+    std::set<uint64_t> activeOrdinaryCallFrameIds_;
+    std::optional<uint64_t> activePrimaryCallFrameId_;
+    bool drainVerificationInProgress_ {false};
+    bool callAdmittedDuringDrainVerification_ {false};
+    bool drainCompleted_ {false};
+    // Keeps the module alive for pending effects and from Stop until Drain completes.
+    CoreSimModuleHandle moduleKeepAlive_;
 };
 } // namespace OHOS::Telephony::MultiSim
 
