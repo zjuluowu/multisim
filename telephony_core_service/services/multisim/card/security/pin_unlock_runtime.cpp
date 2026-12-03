@@ -59,15 +59,18 @@ void PinUnlockRuntime::UnlockCard(SlotId slot, CompletionId callback, CardComman
     transport_.Submit({*step, *session, std::move(resolved.resources), EffectRequirement::VerifyWriteEffect,
         {}, kind}, handoff, {{}, [this, step = *step, session = *session, callback,
             credentialKind, credential](const CardCommandEvidence &reply,
-            EffectKnowledge effect, bool first, bool ended) {
-            transport_.CloseLocalRequest(step, effect, ended);
-            if (!first) { return; }
+            const CardCommandDelivery &delivery) {
+            transport_.CloseLocalRequest(step, delivery.effect, delivery.isTransportSettled);
+            if (!delivery.isInitialResultDelivery) {
+                return;
+            }
             PinReply result {PinReplyStatus::Failed, 0};
             const auto *device = std::get_if<PinReply>(&reply.response);
             if (device && device->status == PinReplyStatus::TimedOut) {
                 result.status = PinReplyStatus::TimedOut;
-            } else if (ended && device) {
-                if (device->status == PinReplyStatus::Unlocked && effect == EffectKnowledge::ConfirmedApplied) {
+            } else if (delivery.isTransportSettled && device) {
+                if (device->status == PinReplyStatus::Unlocked &&
+                    delivery.effect == EffectKnowledge::ConfirmedApplied) {
                     if (const auto changed = card_.AcceptPinUnlock(session)) {
                         result = *device;
                         if (*changed) {
@@ -76,7 +79,7 @@ void PinUnlockRuntime::UnlockCard(SlotId slot, CompletionId callback, CardComman
                         }
                     }
                 } else if (device->status == PinReplyStatus::Incorrect &&
-                    effect == EffectKnowledge::ConfirmedNotApplied && card_.StillCurrent(session)) {
+                    delivery.effect == EffectKnowledge::ConfirmedNotApplied && card_.StillCurrent(session)) {
                     result = *device;
                 }
             }

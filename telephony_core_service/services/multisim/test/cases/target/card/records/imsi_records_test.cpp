@@ -34,7 +34,7 @@ protected:
         EXPECT_EQ(metadataCommand.fileId, 0x6f07);
         EXPECT_EQ(metadataCommand.path, session.application.applicationKey == "SIM" ? "3F007F20" : "3F007FFF");
         EXPECT_EQ(metadataCommand.code, EfIoCommand::Code::GetResponse);
-        EXPECT_EQ(metadataCommand.size, 15);
+        EXPECT_EQ(metadataCommand.requestedBytes, 15);
         const auto metadata = device->Reply(first, kImsiMetadata);
         EXPECT_FALSE(module->AcceptIccidIoEvidence(metadata));
         EXPECT_FALSE(module->AcceptGid1IoEvidence(metadata));
@@ -49,7 +49,7 @@ protected:
         EXPECT_EQ(readCommand.fileId, metadataCommand.fileId);
         EXPECT_EQ(readCommand.path, metadataCommand.path);
         EXPECT_EQ(readCommand.code, EfIoCommand::Code::ReadBinary);
-        EXPECT_EQ(readCommand.size, 9);
+        EXPECT_EQ(readCommand.requestedBytes, 9);
         const auto result = device->Reply(first + 1, raw);
         EXPECT_FALSE(module->AcceptIccidIoEvidence(result));
         EXPECT_FALSE(module->AcceptGid1IoEvidence(result));

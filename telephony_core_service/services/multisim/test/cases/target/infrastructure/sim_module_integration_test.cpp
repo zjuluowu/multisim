@@ -985,7 +985,7 @@ TEST(AF2EfRecords, RefreshIccidLeavesSameCardGid1AndNeighbourInFlight)
     EXPECT_EQ(io->commands[3].second.code, EfIoCommand::Code::ReadBinary);
     EXPECT_EQ(io->commands[3].second.fileId, 0x6f3e);
     EXPECT_EQ(io->commands[3].second.path, "3F007FFF");
-    EXPECT_EQ(io->commands[3].second.size, 2u);
+    EXPECT_EQ(io->commands[3].second.requestedBytes, 2u);
     EXPECT_EQ(fixture.store->writes, 0u);
 
     ASSERT_TRUE(module->RefreshIccid(*current));
@@ -1106,7 +1106,7 @@ TEST(AF2Iccid, PreIdentityApplicationReadsRawEfAndDiscoversOneAccount)
     EXPECT_EQ(getCommand.code, EfIoCommand::Code::GetResponse);
     EXPECT_EQ(getCommand.fileId, 0x2fe2);
     EXPECT_EQ(getCommand.path, "3F00");
-    EXPECT_EQ(getCommand.size, 15);
+    EXPECT_EQ(getCommand.requestedBytes, 15);
 
     const auto metadata = fixture.io->Reply(0, kIccidMetadata);
     ASSERT_TRUE(module->AcceptIccidIoEvidence(metadata));
@@ -1115,7 +1115,7 @@ TEST(AF2Iccid, PreIdentityApplicationReadsRawEfAndDiscoversOneAccount)
     EXPECT_EQ(readTicket.step.request, *request);
     EXPECT_NE(readTicket.fence, getTicket.fence);
     EXPECT_EQ(readCommand.code, EfIoCommand::Code::ReadBinary);
-    EXPECT_EQ(readCommand.size, 10);
+    EXPECT_EQ(readCommand.requestedBytes, 10);
     EXPECT_FALSE(module->ReadIccidRecords(*session));
     EXPECT_FALSE(module->AcceptIccidIoEvidence(metadata));
 

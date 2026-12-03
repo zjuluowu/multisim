@@ -60,7 +60,7 @@ void CardCommandTransport::Submit(const CardCommandExecution &execution, const H
 {
     const auto reject = [&](const CardCommandHandlers &callbacks) {
         callbacks.deliver({{execution.step, execution.session, 0, execution.kind}, EffectKnowledge::NotSent, false, false,
-            false}, EffectKnowledge::NotSent, true, true);
+            false}, {EffectKnowledge::NotSent, true, true});
     };
     const auto callbacks = std::make_shared<const CardCommandHandlers>(std::move(handlers));
     const auto lease = resources_.Acquire(execution.resources, execution.step, execution.effectRequirement);
@@ -185,7 +185,7 @@ void CardCommandTransport::DrainEvidence(RequestId request)
         }
 
         bool settled;
-        bool first;
+        bool isInitialResultDelivery;
         {
             std::lock_guard<std::mutex> guard(mutex_);
             const auto found = pending_.find(request);
@@ -196,8 +196,10 @@ void CardCommandTransport::DrainEvidence(RequestId request)
                     reply.resourceReusable}) :
                 resources_.Complete(pending.lease,
                     {reply.ticket.step, reply.effect, reply.commandEnded, reply.resourceReusable}));
-            first = !pending.delivered;
-            if (!first && !settled) { continue; }
+            isInitialResultDelivery = !pending.delivered;
+            if (!isInitialResultDelivery && !settled) {
+                continue;
+            }
             if (settled) {
                 pending_.erase(found);
             } else {
@@ -209,7 +211,8 @@ void CardCommandTransport::DrainEvidence(RequestId request)
             }
         }
         try {
-            callbacks->deliver(*next, settled ? next->effect : EffectKnowledge::Unknown, first, settled);
+            callbacks->deliver(*next, {settled ? next->effect : EffectKnowledge::Unknown,
+                isInitialResultDelivery, settled});
         } catch (const std::exception &) {
             // Observer failure cannot prevent recovery of the physical lease.
         }

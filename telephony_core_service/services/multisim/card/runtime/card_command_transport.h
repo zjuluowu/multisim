@@ -48,9 +48,15 @@ struct CardCommandExecution {
     CardCommandKind kind {CardCommandKind::WriteMsisdn};
 };
 
+struct CardCommandDelivery {
+    EffectKnowledge effect;
+    bool isInitialResultDelivery;
+    bool isTransportSettled;
+};
+
 struct CardCommandHandlers {
     std::function<void()> projectApplied;
-    std::function<void(const CardCommandEvidence &, EffectKnowledge, bool first, bool transportEnded)> deliver;
+    std::function<void(const CardCommandEvidence &, const CardCommandDelivery &)> deliver;
 };
 
 // One card transport owns association and resource responsibility. Each capability

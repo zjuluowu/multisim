@@ -37,12 +37,16 @@ void MsisdnRuntime::WriteMsisdn(const MsisdnWriteRequest &request)
             [this, written = CardNumberView {request.session, request.number, request.alphaTag}] {
                 if (card_.StillCurrent(written.session)) { platform_.AcceptWrittenNumber(written); }
             },
-            [this](const CardCommandEvidence &evidence, EffectKnowledge effect, bool first, bool) {
+            [this](const CardCommandEvidence &evidence, const CardCommandDelivery &delivery) {
                 const auto &ticket = evidence.ticket;
-                const MsisdnWriteResult result {ticket.step, ticket.session, effect,
-                    first && evidence.legacyWaitSucceeded && effect == EffectKnowledge::ConfirmedApplied};
-                if (first) { sink_->AcceptMsisdnResult(result); }
-                else { sink_->AcceptLateEvidence(result); }
+                const MsisdnWriteResult result {ticket.step, ticket.session, delivery.effect,
+                    delivery.isInitialResultDelivery && evidence.legacyWaitSucceeded &&
+                        delivery.effect == EffectKnowledge::ConfirmedApplied};
+                if (delivery.isInitialResultDelivery) {
+                    sink_->AcceptMsisdnResult(result);
+                } else {
+                    sink_->AcceptLateEvidence(result);
+                }
             }
         });
 }

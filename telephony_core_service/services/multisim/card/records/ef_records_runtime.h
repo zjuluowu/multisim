@@ -29,7 +29,7 @@ struct EfIoCommand {
     Code code;
     uint16_t fileId;
     std::string path;
-    uint16_t size;
+    uint16_t requestedBytes;
 };
 class EfIoPort {
 public:
@@ -65,7 +65,7 @@ private:
     static Key ApplicationKey(const SessionRef &session, EfField field);
     bool IsCurrentLoad(const Scope &scope, const LoadToken &token) const;
     void Submit(const StepRef &step, const LoadToken &token, EfField field, CardCommandKind kind,
-        const EfIoRoute &route, EfIoCommand::Code code, uint16_t size);
+        const EfIoRoute &route, EfIoCommand::Code code, uint16_t requestedBytes);
     void AcceptRead(const LoadToken &token, EfField field, const std::optional<std::string> &raw);
     std::optional<Record> Read(const SessionRef &session, EfField field);
 

@@ -141,22 +141,23 @@ std::optional<RequestId> EfRecordsRuntime::Load(const SessionRef &session, EfFie
 }
 
 void EfRecordsRuntime::Submit(const StepRef &step, const LoadToken &token, EfField field, CardCommandKind kind,
-    const EfIoRoute &route, EfIoCommand::Code code, uint16_t size)
+    const EfIoRoute &route, EfIoCommand::Code code, uint16_t requestedBytes)
 {
-    const EfIoCommand command {code, static_cast<uint16_t>(field), route.path, size};
+    const EfIoCommand command {code, static_cast<uint16_t>(field), route.path, requestedBytes};
     transport_.Submit({step, token.session, route.resources, EffectRequirement::NoBusinessWrite, [this, &token, field] {
         const auto found = scopes_.find(ApplicationKey(token.session, field));
         return found != scopes_.end() && IsCurrentLoad(found->second, token);
     }, kind},
     [&](const CardCommandTicket &ticket) { return io_.SubmitEfIo(ticket, route, command); },
-    {{}, [this, step, token, field, kind, route, code, size](const CardCommandEvidence &evidence,
-        EffectKnowledge effect, bool first, bool ended) {
-        if (!first) {
-            transport_.CloseLocalRequest(step, effect, ended);
+    {{}, [this, step, token, field, kind, route, code, requestedBytes](const CardCommandEvidence &evidence,
+        const CardCommandDelivery &delivery) {
+        if (!delivery.isInitialResultDelivery) {
+            transport_.CloseLocalRequest(step, delivery.effect, delivery.isTransportSettled);
             return;
         }
         const auto *raw = std::get_if<std::string>(&evidence.response);
-        const bool validResponse = effect == EffectKnowledge::ConfirmedApplied && evidence.legacyWaitSucceeded && raw;
+        const bool validResponse =
+            delivery.effect == EffectKnowledge::ConfirmedApplied && evidence.legacyWaitSucceeded && raw;
         if (validResponse && code == EfIoCommand::Code::GetResponse) {
             const auto length = FileSize(*raw);
             const bool validLength = length && (field != EfField::Imsi || *length == IMSI_FILE_BYTES);
@@ -169,13 +170,13 @@ void EfRecordsRuntime::Submit(const StepRef &step, const LoadToken &token, EfFie
 
         std::optional<std::string> data;
         if (validResponse && code == EfIoCommand::Code::ReadBinary &&
-            raw->size() == static_cast<size_t>(size) * 2 &&
+            raw->size() == static_cast<size_t>(requestedBytes) * 2 &&
             std::all_of(raw->begin(), raw->end(),
                 [](char value) { return DecodeNibble(value) >= 0; })) {
             data = *raw;
         }
         AcceptRead(token, field, data);
-        transport_.CloseLocalRequest(step, effect, ended);
+        transport_.CloseLocalRequest(step, delivery.effect, delivery.isTransportSettled);
     }});
 }
 

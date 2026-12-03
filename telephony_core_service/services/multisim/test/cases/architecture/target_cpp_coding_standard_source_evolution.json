@@ -8,6 +8,12 @@
     "account/number/show_number_query.h": "9d394f72f674593510491e2ac940b97934cbfa752a0b893abae7c6c8e0ccd27d",
     "account/topology_service.cpp": "f9eb3cebb4c3f66948115d1b7bf0a698132626a207ad7d6898e19a58e48ff9f4",
     "account/topology_service.h": "0e61b7d1fb4a382309627083232ee9e03e3e9501d1a60b5515b6e15f8316f892",
+    "card/records/ef_records_runtime.cpp": "a34247f3787a8bb7df6edaabda3ffac8b6dd63767549afb4e91ecfd4d37b2dd9",
+    "card/records/ef_records_runtime.h": "d289b7c0e1134aa3962dd4b3a65054d3400329f68e3ec28b16216d7ff89062e7",
+    "card/runtime/card_command_transport.cpp": "6d594debac612003b2888999d73e9d550a1ed51ed81104497150252a66e7587e",
+    "card/runtime/card_command_transport.h": "6faaba4bced15609aa59490e7a5fe614f45a6bace8593ca873a515701aa694bc",
+    "card/runtime/msisdn_runtime.cpp": "052cbc19755ed0ecaf7077557b03dac114210779cf2a824454473b4f4695e13c",
+    "card/security/pin_unlock_runtime.cpp": "1cf47d02842e7917d52318ca875929e50e3a1ed4b1dc909a7c59293e15dcbd26",
     "infrastructure/assembly/sim_module_factory.cpp": "42622a7344ad581d14156ffbbc25e95f6518950c8aba7df9392bc576b8c1b7cb",
     "infrastructure/compatibility/api/legacy_sim_facade.cpp": "1b42b2de068554724608adb0bfbaa47baba5e18f34ec5479c047ca6d906d90a0"
   }

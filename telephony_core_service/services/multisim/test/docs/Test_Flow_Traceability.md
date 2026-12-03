@@ -460,7 +460,7 @@
 - 替身　FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
 - 断言　校验 GET RESPONSE/READ BINARY 的原请求关联、解码 ICCID、生产 Records 与 Binding、一次 Store 写入
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L761) → [`EfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L112) → [`LoadSession::AddMember`](../../card/records/load_session.cpp#L26) → [`EfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L182) → [`LoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L35)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L761) → [`EfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L112) → [`LoadSession::AddMember`](../../card/records/load_session.cpp#L26) → [`EfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L183) → [`LoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L35)
 
 ### `AF2Iccid.RefreshAfterGetResponseHandoffPreventsOldReadBinary`
 
@@ -482,7 +482,7 @@
 - 替身　FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
 - 断言　旧回执不发布 Records/Binding，邻槽完成，槽 1 重载后建立 Binding，Store 共写两次，Drain 完成
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L761) → [`EfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L112) → [`LoadSession::AddMember`](../../card/records/load_session.cpp#L26) → [`EfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L182) → [`LoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L35)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L761) → [`EfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L112) → [`LoadSession::AddMember`](../../card/records/load_session.cpp#L26) → [`EfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L183) → [`LoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L35)
 
 ### `AF2Iccid.RefreshRevokesOriginalProviderMatchBeforeItsWrite`
 
@@ -603,7 +603,7 @@
 - 替身　FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore（发现负控）
 - 断言　IMSI/MCC/MNC 读取正确，ICCID/GID1 通道拒绝 IMSI 回执，无 Account 发现和 Binding
 - 边界　真实 SIM EF、产品消息交付
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L761) → [`EfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L112) → [`LoadSession::AddMember`](../../card/records/load_session.cpp#L26) → [`EfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L182) → [`LoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L35)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L761) → [`EfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L112) → [`LoadSession::AddMember`](../../card/records/load_session.cpp#L26) → [`EfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L183) → [`LoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L35)
 
 ### `AF2Imsi.RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource`
 
