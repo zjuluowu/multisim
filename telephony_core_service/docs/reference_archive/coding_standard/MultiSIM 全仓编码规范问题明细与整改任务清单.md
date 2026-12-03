@@ -50,8 +50,8 @@
 | [MSA-03](#msa-03) | P2 | 接口/请求身份 | Account | FIXED | HIGH |
 | [MSA-04](#msa-04) | P2 | 接口/策略参数 | Account | FIXED | HIGH |
 | [MSA-05](#msa-05) | P2 | 命名/函数副作用 | Account | FIXED | HIGH |
-| [MSA-06](#msa-06) | P2 | 接口/结果命名 | Card | EXISTING_TECH_DEBT | HIGH |
-| [MSA-07](#msa-07) | P3 | 命名/计量单位 | Card | EXISTING_TECH_DEBT | HIGH |
+| [MSA-06](#msa-06) | P2 | 接口/结果命名 | Card | FIXED | HIGH |
+| [MSA-07](#msa-07) | P3 | 命名/计量单位 | Card | FIXED | HIGH |
 | [MSA-08](#msa-08) | P2 | 命名/关闭阶段 | Device | EXISTING_TECH_DEBT | HIGH |
 | [MSA-09](#msa-09) | P2 | 接口/策略参数 | Role Assignment | EXISTING_TECH_DEBT | HIGH |
 | [MSA-10](#msa-10) | P2 | 命名/通知参数 | Role Assignment | EXISTING_TECH_DEBT | HIGH |
@@ -154,6 +154,7 @@
 - **修复方向** 在私有端口文档区分首次业务交付、未发送结清及证据结清，必要时引入具名结果字段，保持路径语义。
 - **预计修改范围** CardCommandTransport 及 EF、PIN、号码三个直接消费方。
 - **后续验证** 使用既有正常、未发送和需后续核对场景，验证第一次交付与重复结果的对应关系。
+- **本轮状态** `FIXED`。新增 `CardCommandDelivery`，将效果、`isInitialResultDelivery`、`isTransportSettled` 分成具名字段；EF、PIN、号码消费者按字段接纳，保留未发送、首次结果和后续证据路径。46 项 Card 定向测试、完整性检查及架构/GN 门禁 PASS。提交 `a34f309621676b11b1172f5a25ec237530965a71`。
 
 <a id="msa-07"></a>
 
@@ -168,6 +169,7 @@
 - **修复方向** 明确字段代表请求字节数并在端口说明，与响应十六进制字符数分开表达。
 - **预计修改范围** EfRecordsRuntime、EfIoPort 的测试实现和断言。
 - **后续验证** 既有 GET RESPONSE / READ BINARY 字段、数值和序列保持。仅审查单位命名。
+- **本轮状态** `FIXED`。`EfIoCommand::size` 与 `EfRecordsRuntime::Submit` 参数统一改为 `requestedBytes`；响应长度校验继续显式比较十六进制字符数。GET RESPONSE、READ BINARY 数值与序列保持，46 项 Card 定向测试及架构/GN 门禁 PASS。提交 `a34f309621676b11b1172f5a25ec237530965a71`。
 
 <a id="msa-08"></a>
 
