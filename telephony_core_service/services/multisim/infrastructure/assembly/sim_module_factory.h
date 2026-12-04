@@ -26,11 +26,11 @@
 #include "infrastructure/assembly/manager_publication.h"
 namespace OHOS::Telephony::MultiSim {
 class SimModule;
-struct ExistingSimBindings;
-struct CoreSimModulePorts;
-struct ConfirmedSlotAccount;
+struct SimExistingBindings;
+struct SimCoreModulePorts;
+struct SimConfirmedSlotAccount;
 
-using CoreSimModuleHandle = std::shared_ptr<SimModule>;
+using SimCoreModuleHandle = std::shared_ptr<SimModule>;
 
 struct SimModuleDeleter { void operator()(SimModule *module) const; };
 using SimModuleHandle = std::unique_ptr<SimModule, SimModuleDeleter>;
@@ -40,42 +40,42 @@ struct SimModuleInitFailure {
         CreateLegacyObjects, InitializeEuicc, PublishEuicc, InitializeSim, PublishSim,
         AllocateCore, InitializeResources, SeedAccount
     };
-    Stage stage;
-    int32_t legacyResult;
+    Stage simStage_;
+    int32_t simLegacyResult_;
 };
-using CoreSimModuleCreationResult = std::variant<CoreSimModuleHandle, SimModuleInitFailure>;
+using SimCoreModuleCreationResult = std::variant<SimCoreModuleHandle, SimModuleInitFailure>;
 // Returns the first usable handle only after all required bindings and evidence are in place.
-CoreSimModuleCreationResult CreateCoreSimModule(CoreSimModulePorts ports,
-    std::shared_ptr<const SlotCatalog> catalog, const std::vector<ConfirmedSlotAccount> &accounts);
+SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
+    std::shared_ptr<const SimSlotCatalog> catalog, const std::vector<SimConfirmedSlotAccount> &accounts);
 
 using SimModuleCreationResult = std::variant<SimModuleHandle, SimModuleInitFailure>;
 // 同SO迁移附着契约，无工厂/销毁定义、无生产调用者，不创建第二套活动对象。
 // H未来构建并校验SlotCatalog、提供新epoch、沿原初始化发布时点创建模块；
 // 返回失败须报告具体初始化阶段，不能用空句柄伪装成功。
-SimModuleCreationResult AttachSimModuleToExisting(SimHostPorts host, std::shared_ptr<const SlotCatalog> catalog,
-    RuntimeEpoch epoch, const ExistingSimBindings &existing);
+SimModuleCreationResult AttachSimModuleToExisting(SimHostPorts host, std::shared_ptr<const SimSlotCatalog> catalog,
+    SimRuntimeEpoch epoch, const SimExistingBindings &existing);
 // G2b最终创建边界与上述G3迁移附着分开：Core不传store/monitor/radio内部对象。
 // 机械拆分不强制先引入SlotCatalog；startup沿每产品旧容量/Feature与首次取值时点。
-struct LegacySimStartup { int32_t originalSlotCount; bool euiccFeatureEnabled; };
-class OwnedSimServices final {
+struct SimLegacyStartup { int32_t simOriginalSlotCount_; bool simEuiccFeatureEnabled_; };
+class SimOwnedServices final {
 public:
     const std::shared_ptr<ISimManager> &Sim() const { return sim_; }
-    const std::shared_ptr<IEsimManager> &Euicc() const { return euicc_; }
-    const ManagerPublicationSequence &Publication() const { return publication_; }
+    const std::shared_ptr<IEsimManager> &Euicc() const { return simEuicc_; }
+    const SimManagerPublicationSequence &Publication() const { return simPublication_; }
 private:
     friend struct OwnedSimServicesFactoryAccess;
-    friend struct OwnedSimServicesDeleter;
-    explicit OwnedSimServices(bool hasEuicc) : publication_(hasEuicc) {}
-    ~OwnedSimServices() = default;
+    friend struct SimOwnedServicesDeleter;
+    explicit SimOwnedServices(bool hasEuicc) : simPublication_(hasEuicc) {}
+    ~SimOwnedServices() = default;
     std::shared_ptr<ISimManager> sim_; // 生产者以具体类型建立控制块，不delete interface*。
-    std::shared_ptr<IEsimManager> euicc_;
+    std::shared_ptr<IEsimManager> simEuicc_;
     // 最终创建侧逐阶段记录原OnInit返回和宿主所发布控制块；不升级旧false返回。
-    ManagerPublicationSequence publication_;
+    SimManagerPublicationSequence simPublication_;
 };
-struct OwnedSimServicesDeleter { void operator()(OwnedSimServices *services) const; };
-using OwnedSimServicesHandle = std::unique_ptr<OwnedSimServices, OwnedSimServicesDeleter>;
-using OwnedSimServicesCreationResult = std::variant<OwnedSimServicesHandle, SimModuleInitFailure>;
-OwnedSimServicesCreationResult CreateOwnedSimServices(SimHostPorts host, const LegacySimStartup &startup,
+struct SimOwnedServicesDeleter { void operator()(SimOwnedServices *services) const; };
+using SimOwnedServicesHandle = std::unique_ptr<SimOwnedServices, SimOwnedServicesDeleter>;
+using SimOwnedServicesCreationResult = std::variant<SimOwnedServicesHandle, SimModuleInitFailure>;
+SimOwnedServicesCreationResult CreateOwnedSimServices(SimHostPorts host, const SimLegacyStartup &startup,
     SimServicePublicationPort &publication);
 // SIM工厂按原顺序创建/Init Euicc -> 交Core发布 -> 创建/Init Sim -> 交Core发布；搜网/CMI仍留Core。
 // Stage用于可诊断归因，不把原Core未传播的OnInit false升级为新失败出口；对应行为修正另验。

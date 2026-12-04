@@ -30,22 +30,38 @@ def migration_inputs(source, repo):
     # the frozen checks with the R1 predecessor blobs.
     r1 = load_manifest('semantic_naming_r1')
     remediation = load_manifest('target_cpp_coding_standard')
+    naming_governance = load_manifest('multisim_naming_governance_20261204')
     for name, expected in r1['files'].items():
         current = hashlib.sha256((source / name).read_bytes()).hexdigest()
-        if current != expected and (name not in remediation['files'] or current != remediation['files'][name]):
+        approved_after_r1 = (
+            (name in remediation['files'] and current == remediation['files'][name]) or
+            (name in naming_governance['files'] and current == naming_governance['files'][name])
+        )
+        if current != expected and not approved_after_r1:
             raise ValueError('Semantic naming R1 source input differs: ' + name)
+    before_governance = committed_inputs(
+        repo, naming_governance['baseline'], prefix, sorted(naming_governance['files']))
     before_remediation = committed_inputs(
         repo, remediation['baseline'], prefix, sorted(remediation['files']))
     before_r1 = committed_inputs(repo, r1['baseline'], prefix, sorted(r1['files']))
 
-    def pre_remediation(name):
+    def pre_governance(name):
         current = (source / name).read_bytes()
+        expected = naming_governance['files'][name]
+        return before_governance[name] if hashlib.sha256(current).hexdigest() == expected else current
+
+    def current_before_governance(name):
+        return pre_governance(name) if name in before_governance else (source / name).read_bytes()
+
+    def pre_remediation(name):
+        current = current_before_governance(name)
         expected = remediation['files'][name]
         return before_remediation[name] if hashlib.sha256(current).hexdigest() == expected else current
 
     def pre_r1(name):
         return before_r1[name] if name in before_r1 else (
-            pre_remediation(name) if name in before_remediation else (source / name).read_bytes())
+            pre_remediation(name) if name in before_remediation else (
+                pre_governance(name) if name in before_governance else (source / name).read_bytes()))
 
     before_card_status = {
         name: pre_remediation(name) for name in before_remediation
@@ -53,7 +69,7 @@ def migration_inputs(source, repo):
     for manifest in ('p2_1_t01_t4_fix', 'p2_1_t01'):
         revision = load_manifest(manifest)
         for name, expected in revision['files'].items():
-            contents = before_card_status[name] if name in before_card_status else (source / name).read_bytes()
+            contents = before_card_status[name] if name in before_card_status else current_before_governance(name)
             if hashlib.sha256(contents).hexdigest() != expected:
                 raise ValueError(f'{manifest} Card status input differs: {name}')
         before_card_status.update(committed_inputs(repo, revision['baseline'], prefix, sorted(revision['files'])))
@@ -102,13 +118,13 @@ def migration_inputs(source, repo):
             if manifest == 'af2_m9_wp05':
                 contents = pre_r1(name)
             else:
-                contents = before_m9[name] if name in before_m9 else (source / name).read_bytes()
+                contents = before_m9[name] if name in before_m9 else current_before_governance(name)
             if hashlib.sha256(contents).hexdigest() != expected:
                 raise ValueError(f'{stage} source input differs: {name}')
         before_m9.update(committed_inputs(repo, revision['baseline'], prefix, sorted(revision['files'])))
 
     def pre_m9(name):
-        return before_m9[name] if name in before_m9 else (source / name).read_bytes()
+        return before_m9[name] if name in before_m9 else current_before_governance(name)
 
     m8 = load_manifest('af2_m8')
     before_m8 = committed_inputs(repo, m8['baseline'], prefix, sorted(m8['files']))

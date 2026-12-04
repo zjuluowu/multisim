@@ -23,37 +23,37 @@
 #include "infrastructure/sim_identity.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct DiscoveryCallRef {
-    RuntimeEpoch epoch;
-    uint64_t admission;
-    bool operator==(const DiscoveryCallRef &other) const
-    { return epoch == other.epoch && admission == other.admission; }
-    bool operator!=(const DiscoveryCallRef &other) const { return !(*this == other); }
+struct SimDiscoveryCallRef {
+    SimRuntimeEpoch simEpoch_;
+    uint64_t simAdmission_;
+    bool operator==(const SimDiscoveryCallRef &other) const
+    { return simEpoch_ == other.simEpoch_ && simAdmission_ == other.simAdmission_; }
+    bool operator!=(const SimDiscoveryCallRef &other) const { return !(*this == other); }
 };
-enum class RequestOwner { Unspecified, ShowNumber, Activation, Assignment, LocalCard, LegacyBridge, AccountMetadata };
-struct RequestId {
-    uint64_t value;
-    RuntimeEpoch epoch {};
-    RequestOwner owner {RequestOwner::Unspecified};
-    bool operator==(const RequestId &other) const
+enum class SimRequestOwner { Unspecified, ShowNumber, Activation, Assignment, LocalCard, LegacyBridge, AccountMetadata };
+struct SimRequestId {
+    uint64_t simValue_;
+    SimRuntimeEpoch simEpoch_ {};
+    SimRequestOwner simOwner_ {SimRequestOwner::Unspecified};
+    bool operator==(const SimRequestId &other) const
     {
-        return value == other.value && epoch == other.epoch && owner == other.owner;
+        return simValue_ == other.simValue_ && simEpoch_ == other.simEpoch_ && simOwner_ == other.simOwner_;
     }
-    bool operator<(const RequestId &other) const
+    bool operator<(const SimRequestId &other) const
     {
-        return std::tie(epoch, owner, value) < std::tie(other.epoch, other.owner, other.value);
+        return std::tie(simEpoch_, simOwner_, simValue_) < std::tie(other.simEpoch_, other.simOwner_, other.simValue_);
     }
 }; // 序号只在实例+用例命名空间有效；R共享屏障不能仅按value识别Owner。
-struct StepRef {
-    RequestId request;
-    uint32_t step;
-    uint32_t attempt;
-    bool operator==(const StepRef &other) const
+struct SimStepRef {
+    SimRequestId simRequest_;
+    uint32_t simStep_;
+    uint32_t simAttempt_;
+    bool operator==(const SimStepRef &other) const
     {
-        return request == other.request && step == other.step && attempt == other.attempt;
+        return simRequest_ == other.simRequest_ && simStep_ == other.simStep_ && simAttempt_ == other.simAttempt_;
     }
 };
-enum class EffectKnowledge { NotSent, Rejected, ConfirmedApplied, ConfirmedNotApplied, Unknown };
+enum class SimEffectKnowledge { NotSent, Rejected, ConfirmedApplied, ConfirmedNotApplied, Unknown };
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_FOUNDATION_REQUEST_REF_H

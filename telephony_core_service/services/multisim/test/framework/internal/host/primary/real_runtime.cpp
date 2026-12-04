@@ -93,44 +93,44 @@ std::shared_ptr<EventRunner> EventRunner::Create(const std::string &, ThreadMode
 { return std::make_shared<EventRunner>(); }
 namespace {
 struct RunnerRuntime {
-    std::mutex mutex;
-    std::condition_variable changed;
-    Sim028Host::RunnerState state = Sim028Host::RunnerState::Stopped;
-    std::unique_ptr<ffrt::queue> queue;
-    std::map<std::pair<const EventHandler *,std::string>,std::vector<ffrt::task_handle>> namedTasks;
+    std::mutex simMutex_;
+    std::condition_variable simChanged_;
+    Sim028Host::RunnerState simState_ = Sim028Host::RunnerState::Stopped;
+    std::unique_ptr<ffrt::queue> simQueue_;
+    std::map<std::pair<const EventHandler *,std::string>,std::vector<ffrt::task_handle>> simNamedTasks_;
 };
 RunnerRuntime &Runtime() { static RunnerRuntime runtime; return runtime; }
 thread_local bool onExternalRunner = false;
 bool SubmitExternal(std::function<void()> task, int64_t delay, const EventHandler *owner=nullptr, const std::string &name="")
 {
     auto &runtime = Runtime();
-    std::lock_guard<std::mutex> lock(runtime.mutex);
-    if (runtime.state != Sim028Host::RunnerState::Running) return false;
-    if (!runtime.queue) runtime.queue = std::make_unique<ffrt::queue>("sim028-platform-runner");
-    auto handle=runtime.queue->submit_h([task = std::move(task)] {
+    std::lock_guard<std::mutex> lock(runtime.simMutex_);
+    if (runtime.simState_ != Sim028Host::RunnerState::Running) return false;
+    if (!runtime.simQueue_) runtime.simQueue_ = std::make_unique<ffrt::queue>("sim028-platform-runner");
+    auto handle=runtime.simQueue_->submit_h([task = std::move(task)] {
         struct Guard {
             Guard() { onExternalRunner = true; }
             ~Guard() { onExternalRunner = false; }
         } guard;
         task();
     }, ffrt::task_attr().delay(delay * 1000));
-    if(owner)runtime.namedTasks[{owner,name}].push_back(handle);
+    if(owner)runtime.simNamedTasks_[{owner,name}].push_back(handle);
     return true;
 }
 }
 bool StartSim028ExternalRunner()
 {
     auto &runtime = Runtime();
-    std::lock_guard<std::mutex> lock(runtime.mutex);
-    if (runtime.state == Sim028Host::RunnerState::Stopping) return false;
-    runtime.state = Sim028Host::RunnerState::Running;
+    std::lock_guard<std::mutex> lock(runtime.simMutex_);
+    if (runtime.simState_ == Sim028Host::RunnerState::Stopping) return false;
+    runtime.simState_ = Sim028Host::RunnerState::Running;
     return true;
 }
 Sim028Host::RunnerState Sim028ExternalRunnerState()
 {
     auto &runtime = Runtime();
-    std::lock_guard<std::mutex> lock(runtime.mutex);
-    return runtime.state;
+    std::lock_guard<std::mutex> lock(runtime.simMutex_);
+    return runtime.simState_;
 }
 bool StopSim028ExternalRunner()
 {
@@ -140,21 +140,21 @@ bool StopSim028ExternalRunner()
     auto &runtime = Runtime();
     std::unique_ptr<ffrt::queue> retiring;
     {
-        std::unique_lock<std::mutex> lock(runtime.mutex);
-        runtime.changed.wait(lock, [&] { return runtime.state != Sim028Host::RunnerState::Stopping; });
-        if (runtime.state == Sim028Host::RunnerState::Stopped) return true;
-        runtime.state = Sim028Host::RunnerState::Stopping;
-        retiring = std::move(runtime.queue);
-        runtime.namedTasks.clear();
+        std::unique_lock<std::mutex> lock(runtime.simMutex_);
+        runtime.simChanged_.wait(lock, [&] { return runtime.simState_ != Sim028Host::RunnerState::Stopping; });
+        if (runtime.simState_ == Sim028Host::RunnerState::Stopped) return true;
+        runtime.simState_ = Sim028Host::RunnerState::Stopping;
+        retiring = std::move(runtime.simQueue_);
+        runtime.simNamedTasks_.clear();
     }
     // Cancel queued work and join in-flight work normally. No admission lock
     // is held while callbacks complete, including callbacks attempting a post.
     retiring.reset();
     {
-        std::lock_guard<std::mutex> lock(runtime.mutex);
-        runtime.state = Sim028Host::RunnerState::Stopped;
+        std::lock_guard<std::mutex> lock(runtime.simMutex_);
+        runtime.simState_ = Sim028Host::RunnerState::Stopped;
     }
-    runtime.changed.notify_all();
+    runtime.simChanged_.notify_all();
     return true;
 }
 bool EventHandler::SendEvent(InnerEvent::Pointer &event, int64_t delay, EventQueue::Priority priority)
@@ -170,10 +170,10 @@ bool EventHandler::PostTask(const std::function<void()> &task, const std::string
 { return SubmitExternal(task, delay, this, name); }
 void EventHandler::RemoveTask(const std::string &name)
 {
-    auto &runtime=Runtime();std::lock_guard<std::mutex> lock(runtime.mutex);
-    auto it=runtime.namedTasks.find({this,name});if(it==runtime.namedTasks.end())return;
-    if(runtime.queue)for(auto &task:it->second)runtime.queue->cancel(task);
-    runtime.namedTasks.erase(it);
+    auto &runtime=Runtime();std::lock_guard<std::mutex> lock(runtime.simMutex_);
+    auto it=runtime.simNamedTasks_.find({this,name});if(it==runtime.simNamedTasks_.end())return;
+    if(runtime.simQueue_)for(auto &task:it->second)runtime.simQueue_->cancel(task);
+    runtime.simNamedTasks_.erase(it);
 }
 bool Configuration::AddItem(const std::string &, const std::string &) { return false; }
 int32_t AppMgrClient::UpdateConfiguration(const Configuration &) { return -1; }
@@ -229,7 +229,7 @@ namespace {
 std::mutex watcherMutex;
 bool watcherEnabled = false, watcherRemoveFailure = false;
 int watcherRegisterFailure = -1;
-struct WatchRecord { std::string key; ParameterChgPtr fn; void *context; };
+struct WatchRecord { std::string simKey_; ParameterChgPtr simFn_; void *simContext_; };
 std::vector<WatchRecord> watcherRecords;
 }
 namespace Sim028Host {
@@ -243,7 +243,7 @@ void FailWatcherRemoval(bool fail) {std::lock_guard<std::mutex> lock(watcherMute
 unsigned ActiveWatchers() {std::lock_guard<std::mutex> lock(watcherMutex);return watcherRecords.size();}
 std::vector<WatchedCallback> WatchCallbacks() {
     std::lock_guard<std::mutex> lock(watcherMutex);std::vector<WatchedCallback> result;
-    for(auto r:watcherRecords)result.push_back({r.key,[r]{r.fn(r.key.c_str(),"0",r.context);}});
+    for(auto r:watcherRecords)result.push_back({r.simKey_,[r]{r.simFn_(r.simKey_.c_str(),"0",r.simContext_);}});
     return result;
 }
 }
@@ -255,7 +255,9 @@ extern "C" int WatchParameter(const char *key, ParameterChgPtr fn, void *context
 extern "C" int RemoveParameterWatcher(const char *key, ParameterChgPtr fn, void *context) {
     std::lock_guard<std::mutex> lock(watcherMutex);
     if(!watcherEnabled || watcherRemoveFailure)return -1;
-    auto it=std::find_if(watcherRecords.begin(),watcherRecords.end(),[&](const auto &r){return r.key==key && r.fn==fn && r.context==context;});
+    auto it=std::find_if(watcherRecords.begin(),watcherRecords.end(),[&](const auto &r){
+        return r.simKey_==key && r.simFn_==fn && r.simContext_==context;
+    });
     if(it==watcherRecords.end())return -1;
     watcherRecords.erase(it);return 0;
 }

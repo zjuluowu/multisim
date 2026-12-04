@@ -13,59 +13,59 @@ using Hook = OHOS::Telephony::TelephonyExtWrapper::CacheAssetPinForUpgrade;
 // results and call counts reach GoogleTest; never print either actual or expected PIN.
 class PinMemorySpy {
 public:
-    PinMemorySpy() : previous_(TELEPHONY_EXT_WRAPPER.cacheAssetPinForUpgrade_)
+    PinMemorySpy() : simPrevious_(TELEPHONY_EXT_WRAPPER.cacheAssetPinForUpgrade_)
     {
         PinMemorySpy *empty = nullptr;
-        if (!active_.compare_exchange_strong(empty, this))
+        if (!simIsActive_.compare_exchange_strong(empty, this))
             throw std::logic_error("PIN memory observer already installed");
         TELEPHONY_EXT_WRAPPER.cacheAssetPinForUpgrade_ = Receive;
     }
     ~PinMemorySpy()
     {
-        TELEPHONY_EXT_WRAPPER.cacheAssetPinForUpgrade_ = previous_;
-        active_.store(nullptr);
+        TELEPHONY_EXT_WRAPPER.cacheAssetPinForUpgrade_ = simPrevious_;
+        simIsActive_.store(nullptr);
     }
     void Expect(int slot, std::string identity, PinOperationType operation, std::string credential)
     {
-        std::lock_guard<std::mutex> guard(lock_);
-        expectedSlot_ = slot;
-        expectedIdentity_ = std::move(identity);
-        expectedOperation_ = operation;
-        expectedCredential_ = std::move(credential);
-        armed_ = true;
-        matched_ = true;
-        calls_ = 0;
+        std::lock_guard<std::mutex> guard(simRuntimeMutex_);
+        simExpectedSlot_ = slot;
+        simExpectedIdentity_ = std::move(identity);
+        simExpectedOperation_ = operation;
+        simExpectedCredential_ = std::move(credential);
+        simArmed_ = true;
+        simMatched_ = true;
+        simCalls_ = 0;
     }
     void Assert(unsigned calls)
     {
-        std::lock_guard<std::mutex> guard(lock_);
-        EXPECT_EQ(calls_, calls);
-        EXPECT_TRUE(matched_) << "PIN memory hook contract mismatch (payload suppressed)";
+        std::lock_guard<std::mutex> guard(simRuntimeMutex_);
+        EXPECT_EQ(simCalls_, calls);
+        EXPECT_TRUE(simMatched_) << "PIN memory hook contract mismatch (payload suppressed)";
     }
 private:
     static void Receive(int32_t slot, const std::string &identity,
         PinOperationType operation, const std::string &credential)
     {
-        auto *self = active_.load();
+        auto *self = simIsActive_.load();
         if (!self) throw std::logic_error("PIN memory observer unavailable");
-        std::lock_guard<std::mutex> guard(self->lock_);
-        ++self->calls_;
-        self->matched_ = self->matched_ && self->armed_ && slot == self->expectedSlot_ &&
-            identity == self->expectedIdentity_ && operation == self->expectedOperation_ &&
-            credential == self->expectedCredential_;
+        std::lock_guard<std::mutex> guard(self->simRuntimeMutex_);
+        ++self->simCalls_;
+        self->simMatched_ = self->simMatched_ && self->simArmed_ && slot == self->simExpectedSlot_ &&
+            identity == self->simExpectedIdentity_ && operation == self->simExpectedOperation_ &&
+            credential == self->simExpectedCredential_;
     }
-    static std::atomic<PinMemorySpy *> active_;
-    Hook previous_;
-    std::mutex lock_;
-    int expectedSlot_ = -1;
-    std::string expectedIdentity_;
-    PinOperationType expectedOperation_ = PinOperationType::SIM_ABSENT;
-    std::string expectedCredential_;
-    bool armed_ = false;
-    bool matched_ = true;
-    unsigned calls_ = 0;
+    static std::atomic<PinMemorySpy *> simIsActive_;
+    Hook simPrevious_;
+    std::mutex simRuntimeMutex_;
+    int simExpectedSlot_ = -1;
+    std::string simExpectedIdentity_;
+    PinOperationType simExpectedOperation_ = PinOperationType::SIM_ABSENT;
+    std::string simExpectedCredential_;
+    bool simArmed_ = false;
+    bool simMatched_ = true;
+    unsigned simCalls_ = 0;
 };
-std::atomic<PinMemorySpy *> PinMemorySpy::active_{nullptr};
+std::atomic<PinMemorySpy *> PinMemorySpy::simIsActive_{nullptr};
 }
 
 }

@@ -25,112 +25,112 @@
 #include "account/account_types.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct SetShowNumberCommand {
-    SlotTarget origin;
-    std::u16string number;
-    CompletionPlan completion;
+struct SimSetShowNumberCommand {
+    SimSlotTarget simOrigin_;
+    std::u16string simNumber_;
+    SimCompletionPlan simCompletion_;
 };
-struct NumberLegacyErrors {
-    int32_t noCard;
-    int32_t unavailable;
-    int32_t invalidArgument;
-    int32_t failed;
-    int32_t databaseWriteFailed;
-    int32_t historicalMissing;
+struct SimNumberLegacyErrors {
+    int32_t simNoCard_;
+    int32_t simUnavailable_;
+    int32_t simInvalidArgument_;
+    int32_t simFailed_;
+    int32_t simDatabaseWriteFailed_;
+    int32_t simHistoricalMissing_;
 };
-enum class NumberSource { CardMsisdnCache, AccountDisplay, ImsImpu, Empty };
-struct ShowNumberRead {
-    std::u16string number;
-    NumberSource source;
-    int32_t legacyResult;
+enum class SimNumberSource { CardMsisdnCache, AccountDisplay, ImsImpu, Empty };
+struct SimShowNumberRead {
+    std::u16string simNumber_;
+    SimNumberSource simSource_;
+    int32_t simLegacyResult_;
 };
-enum class ActivationKind { Ordinary, Force, Satellite, SatelliteForce };
-struct ActivateSimCommand {
-    SlotTarget origin;
-    bool enable;
-    ActivationKind kind;
-    bool fromPublicEntry;
-    CompletionPlan completion;
+enum class SimActivationKind { Ordinary, Force, Satellite, SatelliteForce };
+struct SimActivateCommand {
+    SimSlotTarget simOrigin_;
+    bool simEnable_;
+    SimActivationKind simKind_;
+    bool simFromPublicEntry_;
+    SimCompletionPlan simCompletion_;
 };
-struct AccountView {
-    SubscriptionId subscription;
-    AccountReadView view;
-    std::u16string displayName;
-    std::u16string displayNumber;
-    bool activeProjection;
-    uint64_t identityRevision;
-    AccountFieldRevisions fields;
-    std::optional<int32_t> legacyLabel {};
+struct SimAccountView {
+    SimSubscriptionId simSubscription_;
+    SimAccountReadView simView_;
+    std::u16string simDisplayName_;
+    std::u16string simDisplayNumber_;
+    bool simActiveProjection_;
+    uint64_t simIdentityRevision_;
+    SimAccountFieldRevisions simFields_;
+    std::optional<int32_t> simLegacyLabel_ {};
 };
-enum class AccountMetadataField { DisplayName, Label, ImsPreference, DisplayNumber };
-enum class ImsPreferenceReadStatus { Failed, NoRow, Value };
-struct ImsPreferenceRead {
-    ImsPreferenceReadStatus status {ImsPreferenceReadStatus::Failed};
-    int32_t value {-1};
+enum class SimAccountMetadataField { DisplayName, Label, ImsPreference, DisplayNumber };
+enum class SimImsPreferenceReadStatus { Failed, NoRow, Value };
+struct SimImsPreferenceRead {
+    SimImsPreferenceReadStatus simStatus_ {SimImsPreferenceReadStatus::Failed};
+    int32_t simValue_ {-1};
 };
-enum class AccountMetadataResult { Success, NoAccount, InvalidLabel, Conflict, DatabaseWriteFailed, HistoricalMissing };
-struct AccountMetadataOperation {
-    StepRef original;
-    SubscriptionId subscription;
-    AccountMetadataField field;
-    bool operator==(const AccountMetadataOperation &other) const
-    { return original == other.original && subscription == other.subscription && field == other.field; }
+enum class SimAccountMetadataResult { Success, NoAccount, InvalidLabel, Conflict, DatabaseWriteFailed, HistoricalMissing };
+struct SimAccountMetadataOperation {
+    SimStepRef simOriginal_;
+    SimSubscriptionId simSubscription_;
+    SimAccountMetadataField simField_;
+    bool operator==(const SimAccountMetadataOperation &other) const
+    { return simOriginal_ == other.simOriginal_ && simSubscription_ == other.simSubscription_ && simField_ == other.simField_; }
 };
-struct AccountMetadataOutcome {
-    int32_t legacyResult {-1};
-    bool callFinished {false};
-    EffectKnowledge effect {EffectKnowledge::Unknown};
-    std::optional<StorePosition> position {};
-    bool Settled() const { return callFinished && effect != EffectKnowledge::Unknown; }
+struct SimAccountMetadataOutcome {
+    int32_t simLegacyResult_ {-1};
+    bool simCallFinished_ {false};
+    SimEffectKnowledge simEffect_ {SimEffectKnowledge::Unknown};
+    std::optional<SimStorePosition> simPosition_ {};
+    bool Settled() const { return simCallFinished_ && simEffect_ != SimEffectKnowledge::Unknown; }
 };
-struct AccountMetadataEvidence {
-    AccountMetadataOperation operation;
-    AccountMetadataOutcome outcome;
+struct SimAccountMetadataEvidence {
+    SimAccountMetadataOperation simOperation_;
+    SimAccountMetadataOutcome simOutcome_;
 };
-struct AccountStoreWriteResult {
-    int32_t legacyResult;
-    bool writeConfirmed;
-    bool callFinished; // 不确定调用已结束时保留原冲突资格，不盲重写。
+struct SimAccountStoreWriteResult {
+    int32_t simLegacyResult_;
+    bool simWriteConfirmed_;
+    bool simCallFinished_; // 不确定调用已结束时保留原冲突资格，不盲重写。
 };
-struct NumberFieldRevisions {
-    std::optional<uint64_t> current;
-    std::optional<uint64_t> historical;
-    bool operator==(const NumberFieldRevisions &other) const
-    { return current == other.current && historical == other.historical; }
+struct SimNumberFieldRevisions {
+    std::optional<uint64_t> simCurrent_;
+    std::optional<uint64_t> simHistorical_;
+    bool operator==(const SimNumberFieldRevisions &other) const
+    { return simCurrent_ == other.simCurrent_ && simHistorical_ == other.simHistorical_; }
 };
-struct NumberExecutionTarget {
-    BindingRef binding;
-    SessionRef session;
-    uint64_t identityRevision;
-    NumberFieldRevisions numberRevisions; // 改名/IMS/active不应使合法号码结果失效。
+struct SimNumberExecutionTarget {
+    SimBindingRef simBinding_;
+    SimSessionRef simSession_;
+    uint64_t simIdentityRevision_;
+    SimNumberFieldRevisions simNumberRevisions_; // 改名/IMS/active不应使合法号码结果失效。
 };
-struct NumberAcceptance {
-    AccountMetadataResult acceptance;
-    AccountMetadataOutcome storage;
-    bool currentCacheAccepted;
-    bool historicalCacheAccepted;
+struct SimNumberAcceptance {
+    SimAccountMetadataResult simAcceptance_;
+    SimAccountMetadataOutcome simStorage_;
+    bool simCurrentCacheAccepted_;
+    bool simHistoricalCacheAccepted_;
 };
 // 同一R应用观察流按序进入T；R已校验不替代T跨Owner/锁外I/O后的最终接纳。
-struct CardDiscoveryObservation {
-    CardDiscoveryObservation(SessionRef source, uint64_t sequence, std::string identifier)
-        : session(std::move(source)), observationSequence(sequence), iccid(std::move(identifier)) {}
-    SessionRef session;
-    uint64_t observationSequence;
-    std::string iccid;
-    std::optional<int32_t> legacyLabel;
-    bool active {true};
-    bool isEsim {false};
+struct SimCardDiscoveryObservation {
+    SimCardDiscoveryObservation(SimSessionRef source, uint64_t sequence, std::string identifier)
+        : simSession_(std::move(source)), simObservationSequence_(sequence), simIccid_(std::move(identifier)) {}
+    SimSessionRef simSession_;
+    uint64_t simObservationSequence_;
+    std::string simIccid_;
+    std::optional<int32_t> simLegacyLabel_;
+    bool simActive_ {true};
+    bool simIsEsim_ {false};
 };
-struct CardSessionInvalidation {
-    SessionRef invalidatedSession;
-    uint64_t observationSequence;
+struct SimCardSessionInvalidation {
+    SimSessionRef simInvalidatedSession_;
+    uint64_t simObservationSequence_;
 };
-struct DiscoveryAcceptance {
-    int32_t legacyResult;
-    bool bindingAccepted;
-    std::optional<SubscriptionId> storedSubscription;
-    AccountStoreWriteResult storage;
-    bool observationAdmitted {false};
+struct SimDiscoveryAcceptance {
+    int32_t simLegacyResult_;
+    bool simBindingAccepted_;
+    std::optional<SimSubscriptionId> simStoredSubscription_;
+    SimAccountStoreWriteResult simStorage_;
+    bool simObservationAdmitted_ {false};
 };
 } // namespace OHOS::Telephony::MultiSim
 

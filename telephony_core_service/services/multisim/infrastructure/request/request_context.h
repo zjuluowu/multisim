@@ -24,44 +24,44 @@
 #include "infrastructure/request/request_ref.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct CompletionId { uint64_t value; }; // 旧callback索引；不改变IPC。
-struct SynchronousWaitRef {
+struct SimCompletionId { uint64_t simValue_; }; // 旧callback索引；不改变IPC。
+struct SimSynchronousWaitRef {
     enum class Origin { Host, ModuleRole };
-    uint64_t value;
-    Origin origin {Origin::Host};
+    uint64_t simValue_;
+    Origin simOrigin_ {Origin::Host};
 };
-struct InternalReplyRef { uint64_t value; };
-struct CallbackCompletionRoute { CompletionId callback; };
-struct SynchronousCompletionRoute { SynchronousWaitRef waiter; };
-struct InternalCompletionRoute { InternalReplyRef receiver; };
-using CompletionRoute = std::variant<CallbackCompletionRoute, SynchronousCompletionRoute, InternalCompletionRoute>;
-enum class WaitState { Waiting, Delivered, TimedOut, CancelledWait, CallerDied };
-enum class TerminalState { Open, Succeeded, Failed, NeedsReconciliation };
-struct CompletionPlan {
-    CompletionRoute route;
-    bool accountNotificationOnWholeSuccess;
+struct SimInternalReplyRef { uint64_t simValue_; };
+struct SimCallbackCompletionRoute { SimCompletionId simCallback_; };
+struct SimSynchronousCompletionRoute { SimSynchronousWaitRef simWaiter_; };
+struct SimInternalCompletionRoute { SimInternalReplyRef simReceiver_; };
+using SimCompletionRoute = std::variant<SimCallbackCompletionRoute, SimSynchronousCompletionRoute, SimInternalCompletionRoute>;
+enum class SimWaitState { Waiting, Delivered, TimedOut, CancelledWait, CallerDied };
+enum class SimTerminalState { Open, Succeeded, Failed, NeedsReconciliation };
+struct SimCompletionPlan {
+    SimCompletionRoute simRoute_;
+    bool simAccountNotificationOnWholeSuccess_;
 };
-struct RequestContext {
-    StepRef step;
-    std::optional<StepRef> parent; // 跨Owner子请求；原调用可早返回，不等于子请求或设备完成。
-    ResolvedTarget originTarget;
-    std::optional<SessionRef> sentSession;
-    CompletionPlan completion;
-    bool deviceStepRegistered {false};
+struct SimRequestContext {
+    SimStepRef simStep_;
+    std::optional<SimStepRef> simParent_; // 跨Owner子请求；原调用可早返回，不等于子请求或设备完成。
+    SimResolvedTarget simOriginTarget_;
+    std::optional<SimSessionRef> simSentSession_;
+    SimCompletionPlan simCompletion_;
+    bool simDeviceStepRegistered_ {false};
     // R/I保存原serial/InnerEvent关联；不得在回包时读取当前会话补造。
 };
-struct RuntimeOperation {
-    RequestContext context;
-    EffectKnowledge deviceEffect;
-    WaitState wait;
-    TerminalState terminal;
+struct SimRuntimeOperation {
+    SimRequestContext simContext_;
+    SimEffectKnowledge simDeviceEffect_;
+    SimWaitState simWait_;
+    SimTerminalState simTerminal_;
 };
 // 具名int结果出口：A切换与T激活消费，C适配旧同步/异步/内部出口。
 // 不含等待、通知重试或通用Execute；等待只在原宿主入口适配层。
-class LegacyIntCompletionPort {
+class SimLegacyIntCompletionPort {
 public:
-    virtual ~LegacyIntCompletionPort() = default;
-    virtual void CompleteLegacyInt(const CompletionPlan &plan, int32_t legacyResult) = 0;
+    virtual ~SimLegacyIntCompletionPort() = default;
+    virtual void CompleteLegacyInt(const SimCompletionPlan &plan, int32_t legacyResult) = 0;
     virtual void NotifyRetriedPrimarySuccess() {}
 };
 } // namespace OHOS::Telephony::MultiSim

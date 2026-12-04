@@ -8,82 +8,82 @@
 #include "device/resource/resource_radio_runtime.h"
 namespace OHOS::Telephony::MultiSim::Test {
 namespace {
-constexpr RuntimeEpoch epoch{6,2};
-const ResourceKey key{"same-physical-modem"};
-const RadioSendQualification kOnlyRadioQualification = [](const RadioPermissionRegistration &permit) {
+constexpr SimRuntimeEpoch epoch{6,2};
+const SimResourceKey key{"same-physical-modem"};
+const SimRadioSendQualification kOnlyRadioQualification = [](const SimRadioPermissionRegistration &permit) {
     return permit([] { return true; });
 };
-struct RecordingRadioResultSink : RadioResultSink {
-    std::vector<uint64_t> deliveries;
-    std::function<void()> onDelivery;
-    void AcceptRadioStep(const RadioSwitchResult &r) override
+struct RecordingRadioResultSink : SimRadioResultSink {
+    std::vector<uint64_t> simDeliveries_;
+    std::function<void()> simOnDelivery_;
+    void AcceptRadioStep(const SimRadioSwitchResult &r) override
     {
-        deliveries.push_back(r.step.request.value);
-        if (onDelivery) { onDelivery(); }
+        simDeliveries_.push_back(r.simStep_.simRequest_.simValue_);
+        if (simOnDelivery_) { simOnDelivery_(); }
     }
-    void AcceptLateRadioEvidence(const RadioSwitchResult &) override {}
+    void AcceptLateRadioEvidence(const SimRadioSwitchResult &) override {}
 };
-struct FakeRadioOwnerDispatchPort : RadioOwnerDispatchPort {
-    mutable std::mutex mutex;
-    std::condition_variable changed;
-    unsigned posts = 0;
-    bool releaseFirst = false;
-    std::function<void()> second;
-    RadioOwnerTaskPost PostRadioOwnerTask(std::function<void()> f) override
+struct FakeRadioOwnerDispatchPort : SimRadioOwnerDispatchPort {
+    mutable std::mutex simMutex_;
+    std::condition_variable simChanged_;
+    unsigned simPosts_ = 0;
+    bool simReleaseFirst_ = false;
+    std::function<void()> simSecond_;
+    SimRadioOwnerTaskPost PostRadioOwnerTask(std::function<void()> f) override
     {
-        std::unique_lock<std::mutex> lock(mutex);
-        if (++posts == 1) {
-            changed.notify_all();
-            changed.wait(lock,[&] { return releaseFirst; });
-            return {RadioOwnerTaskDisposition::ConfirmedNotQueued};
+        std::unique_lock<std::mutex> lock(simMutex_);
+        if (++simPosts_ == 1) {
+            simChanged_.notify_all();
+            simChanged_.wait(lock,[&] { return simReleaseFirst_; });
+            return {SimRadioOwnerTaskDisposition::ConfirmedNotQueued};
         }
-        if (posts == 2) {
-            second = std::move(f);
-            return {RadioOwnerTaskDisposition::Queued};
+        if (simPosts_ == 2) {
+            simSecond_ = std::move(f);
+            return {SimRadioOwnerTaskDisposition::Queued};
         }
         lock.unlock();
         f();
-        return {RadioOwnerTaskDisposition::Queued};
+        return {SimRadioOwnerTaskDisposition::Queued};
     }
     std::optional<bool> RadioOwnerCallbacksDrained() const override
     {
-        std::lock_guard<std::mutex> lock(mutex);
-        return !second;
+        std::lock_guard<std::mutex> lock(simMutex_);
+        return !simSecond_;
     }
 };
-struct FakeRadioPlatformPort : RadioPlatformPort {
-    std::function<RadioSubmitResult(const RadioSwitchRequest &, uint64_t)> onSubmit;
-    PrimaryRadioObservation ReadPrimaryRadioObservation(SlotId slot) const override { return {slot}; }
-    RadioSubmitResult SubmitPrimaryRadio(const RadioSwitchRequest &request, uint64_t token,
-        const RadioSendPermit &permit) override
+struct FakeRadioPlatformPort : SimRadioPlatformPort {
+    std::function<SimRadioSubmitResult(const SimRadioSwitchRequest &, uint64_t)> simOnSubmit_;
+    SimPrimaryRadioObservation ReadPrimaryRadioObservation(SimSlotId slot) const override { return {slot}; }
+    SimRadioSubmitResult SubmitPrimaryRadio(const SimRadioSwitchRequest &request, uint64_t token,
+        const SimRadioSendPermit &permit) override
     {
-        if (!permit()) { return {RadioSubmitDisposition::ConfirmedNotSent, std::nullopt}; }
-        if (onSubmit) { return onSubmit(request, token); }
-        return {RadioSubmitDisposition::HandoffAccepted, static_cast<int32_t>(token)};
+        if (!permit()) { return {SimRadioSubmitDisposition::ConfirmedNotSent, std::nullopt}; }
+        if (simOnSubmit_) { return simOnSubmit_(request, token); }
+        return {SimRadioSubmitDisposition::HandoffAccepted, static_cast<int32_t>(token)};
     }
-    void EndLegacySenseSwitch(const StepRef &, const RadioDomainId &) override {}
+    void EndLegacySenseSwitch(const SimStepRef &, const SimRadioDomainId &) override {}
 };
-struct FakeInlineRadioOwnerDispatchPort final : RadioOwnerDispatchPort {
-    std::function<void(std::function<void()>)> onPost;
-    std::function<bool()> onAudit;
-    RadioOwnerTaskPost PostRadioOwnerTask(std::function<void()> task) override
+struct FakeInlineRadioOwnerDispatchPort final : SimRadioOwnerDispatchPort {
+    std::function<void(std::function<void()>)> simOnPost_;
+    std::function<bool()> simOnAudit_;
+    SimRadioOwnerTaskPost PostRadioOwnerTask(std::function<void()> task) override
     {
-        if (onPost) { onPost(std::move(task)); } else { task(); }
-        return {RadioOwnerTaskDisposition::Queued};
+        if (simOnPost_) { simOnPost_(std::move(task)); } else { task(); }
+        return {SimRadioOwnerTaskDisposition::Queued};
     }
     std::optional<bool> RadioOwnerCallbacksDrained() const override
-    { return !onAudit || onAudit(); }
+    { return !simOnAudit_ || simOnAudit_(); }
 };
-RadioSwitchRequest Request(uint64_t id)
+SimRadioSwitchRequest Request(uint64_t id)
 {
-    return {{{id, epoch, RequestOwner::Assignment}, 1, 1}, SlotId{0}, RadioDomainId{"same-domain"},
-        PrimarySwitchMode::WithoutModemRestart, std::nullopt, 1, 0, 1};
+    return {{{id, epoch, SimRequestOwner::Assignment}, 1, 1}, SimSlotId{0}, SimRadioDomainId{"same-domain"},
+        SimPrimarySwitchMode::WithoutModemRestart, std::nullopt, 1, 0, 1};
 }
-RadioDeviceResult Reply(uint64_t id)
+SimRadioDeviceResult Reply(uint64_t id)
 {
     auto req = Request(id);
-    return {id, {req.step, req.target, req.expectedBinding, req.protocolSession, req.phase, false,
-        EffectKnowledge::ConfirmedApplied, 0}, true, true, true, static_cast<int32_t>(id)};
+    return {id, {req.simStep_, req.simTarget_, req.simExpectedBinding_, req.simProtocolSession_, req.simPhase_, false,
+        SimEffectKnowledge::ConfirmedApplied, 0}, true, true, true, static_cast<int32_t>(id)};
 }
 enum class OwnerDrainObservationPath { OBSERVE_CALLBACKS, FLUSH_DELIVERIES, STOP_AND_OBSERVE };
 const char *OwnerDrainObservationPathName(OwnerDrainObservationPath path)
@@ -106,12 +106,12 @@ const char *OwnerDrainObservationPathName(OwnerDrainObservationPath path)
 // preconditions: 受控 Submit 回执和 Owner 队列
 // level: component_integration
 // entry_type: direct_component
-// production_entry: ResourceRadioRuntime::OwnerCallbacksDrained
+// production_entry: SimResourceRadioRuntime::OwnerCallbacksDrained
 // production_source: device/resource/resource_radio_runtime.cpp
-// call_chain: ResourceRadioRuntime::OwnerCallbacksDrained
-// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → RadioOwnerDispatchPort；RecordingRadioResultSink → RadioResultSink
-// assertions: EXPECT_TRUE(drained) | EXPECT_TRUE(readBeforeReturning) | EXPECT_EQ(caller.get(), ResourceState::Available)
-// breakpoints: device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::OwnerCallbacksDrained
+// call_chain: SimResourceRadioRuntime::OwnerCallbacksDrained
+// test_doubles: FakeRadioPlatformPort → SimRadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+// assertions: EXPECT_TRUE(drained) | EXPECT_TRUE(readBeforeReturning) | EXPECT_EQ(caller.get(), SimResourceState::Available)
+// breakpoints: device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::OwnerCallbacksDrained
 // coverage_boundary: 完整 SimModule、真实 Radio/RIL 和宿主调度
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
@@ -120,11 +120,11 @@ TEST(TargetRadioReceipt, OwnerAuditLetsAnotherThreadReadTheOriginalResource)
     for (const auto path : {OwnerDrainObservationPath::OBSERVE_CALLBACKS,
         OwnerDrainObservationPath::FLUSH_DELIVERIES, OwnerDrainObservationPath::STOP_AND_OBSERVE}) {
         SCOPED_TRACE(OwnerDrainObservationPathName(path));
-        ResourceBarrier barrier{epoch};
+        SimResourceBarrier barrier{epoch};
         FakeRadioPlatformPort device;
         auto sink = std::make_shared<RecordingRadioResultSink>();
         auto dispatch = std::make_shared<FakeInlineRadioOwnerDispatchPort>();
-        ResourceRadioRuntime runtime{barrier, device, {key}, ResourceRadioRuntime::Mode::Execute};
+        SimResourceRadioRuntime runtime{barrier, device, {key}, SimResourceRadioRuntime::Mode::Execute};
         ASSERT_TRUE(barrier.RegisterForInitialCheck(key));
         ASSERT_TRUE(runtime.Initialize(key, {epoch, true, true}));
         runtime.BindResultSink(sink);
@@ -136,7 +136,7 @@ TEST(TargetRadioReceipt, OwnerAuditLetsAnotherThreadReadTheOriginalResource)
             return runtime.ReadResourceState(key);
         });
         bool readBeforeReturning = false;
-        dispatch->onAudit = [&] {
+        dispatch->simOnAudit_ = [&] {
             read.set_value();
             readBeforeReturning = caller.wait_for(std::chrono::seconds(2)) == std::future_status::ready;
             return true;
@@ -148,7 +148,7 @@ TEST(TargetRadioReceipt, OwnerAuditLetsAnotherThreadReadTheOriginalResource)
             runtime.StopAcceptingAndObserveDrained();
         EXPECT_TRUE(drained);
         EXPECT_TRUE(readBeforeReturning);
-        EXPECT_EQ(caller.get(), ResourceState::Available);
+        EXPECT_EQ(caller.get(), SimResourceState::Available);
     }
 }
 
@@ -158,12 +158,12 @@ TEST(TargetRadioReceipt, OwnerAuditLetsAnotherThreadReadTheOriginalResource)
 // preconditions: 受控 Submit 回执和 Owner 队列
 // level: component_integration
 // entry_type: direct_component
-// production_entry: ResourceRadioRuntime::SwitchPrimaryRadio
+// production_entry: SimResourceRadioRuntime::SwitchPrimaryRadio
 // production_source: device/resource/resource_radio_runtime.cpp
-// call_chain: ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
-// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → RadioOwnerDispatchPort；RecordingRadioResultSink → RadioResultSink
+// call_chain: SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → SimRadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
 // assertions: EXPECT_TRUE(sink->deliveries.empty()) | EXPECT_TRUE(runtime.OwnerCallbacksDrained()) | EXPECT_EQ(sink->deliveries, std::vector<uint64_t> {1})
-// breakpoints: device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::SwitchPrimaryRadio
+// breakpoints: device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio
 // coverage_boundary: 完整 SimModule、真实 Radio/RIL 和宿主调度
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
@@ -171,24 +171,24 @@ TEST(TargetRadioReceipt, NewDeliveryDuringOwnerAuditPreventsDrainAndRepost)
 {
     for (const bool flush : {false, true}) {
         SCOPED_TRACE(flush);
-        ResourceBarrier barrier{epoch};
+        SimResourceBarrier barrier{epoch};
         FakeRadioPlatformPort device;
         auto sink = std::make_shared<RecordingRadioResultSink>();
         auto dispatch = std::make_shared<FakeInlineRadioOwnerDispatchPort>();
-        ResourceRadioRuntime runtime{barrier, device, {key}, ResourceRadioRuntime::Mode::Execute};
+        SimResourceRadioRuntime runtime{barrier, device, {key}, SimResourceRadioRuntime::Mode::Execute};
         ASSERT_TRUE(barrier.RegisterForInitialCheck(key));
         ASSERT_TRUE(runtime.Initialize(key, {epoch, true, true}));
         runtime.BindResultSink(sink);
         runtime.BindOwnerDispatch(dispatch);
         ASSERT_EQ(runtime.SwitchPrimaryRadio(Request(1), kOnlyRadioQualification),
-            RadioSubmitDisposition::HandoffAccepted);
+            SimRadioSubmitDisposition::HandoffAccepted);
         std::vector<std::function<void()>> posted;
-        dispatch->onPost = [&](std::function<void()> task) { posted.push_back(std::move(task)); };
+        dispatch->simOnPost_ = [&](std::function<void()> task) { posted.push_back(std::move(task)); };
         std::promise<void> entered;
         auto auditing = entered.get_future();
         std::promise<void> release;
         auto mayReturn = release.get_future();
-        dispatch->onAudit = [&] {
+        dispatch->simOnAudit_ = [&] {
             entered.set_value();
             mayReturn.wait();
             return true;
@@ -208,11 +208,11 @@ TEST(TargetRadioReceipt, NewDeliveryDuringOwnerAuditPreventsDrainAndRepost)
         EXPECT_FALSE(audit.get());
         EXPECT_TRUE(runtime.DeviceResourcesDrained());
         ASSERT_EQ(posted.size(), 1u);
-        EXPECT_TRUE(sink->deliveries.empty());
+        EXPECT_TRUE(sink->simDeliveries_.empty());
         posted.front()();
-        dispatch->onAudit = {};
+        dispatch->simOnAudit_ = {};
         EXPECT_TRUE(runtime.OwnerCallbacksDrained());
-        EXPECT_EQ(sink->deliveries, std::vector<uint64_t> {1});
+        EXPECT_EQ(sink->simDeliveries_, std::vector<uint64_t> {1});
     }
 }
 
@@ -222,41 +222,41 @@ TEST(TargetRadioReceipt, NewDeliveryDuringOwnerAuditPreventsDrainAndRepost)
 // preconditions: 受控 Submit 回执和 Owner 队列
 // level: component_integration
 // entry_type: direct_component
-// production_entry: ResourceRadioRuntime::SwitchPrimaryRadio
+// production_entry: SimResourceRadioRuntime::SwitchPrimaryRadio
 // production_source: device/resource/resource_radio_runtime.cpp
-// call_chain: ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
-// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → RadioOwnerDispatchPort；RecordingRadioResultSink → RadioResultSink
+// call_chain: SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → SimRadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
 // assertions: EXPECT_TRUE(runtime.AcceptDeviceResult(Reply(1))) | EXPECT_EQ(runtime.ReadCloseReceipt().ownerActivity, observed)
-// breakpoints: device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::SwitchPrimaryRadio
+// breakpoints: device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio
 // coverage_boundary: 完整 SimModule、真实 Radio/RIL 和宿主调度
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(TargetRadioReceipt, FinishedDeliveryDuringOwnerAuditInvalidatesTheOriginalObservation)
 {
-    ResourceBarrier barrier {epoch};
+    SimResourceBarrier barrier {epoch};
     FakeRadioPlatformPort device;
     const auto sink = std::make_shared<RecordingRadioResultSink>();
     const auto dispatch = std::make_shared<FakeInlineRadioOwnerDispatchPort>();
-    ResourceRadioRuntime runtime {barrier, device, {key}, ResourceRadioRuntime::Mode::Execute};
+    SimResourceRadioRuntime runtime {barrier, device, {key}, SimResourceRadioRuntime::Mode::Execute};
     ASSERT_TRUE(barrier.RegisterForInitialCheck(key));
     ASSERT_TRUE(runtime.Initialize(key, {epoch, true, true}));
     runtime.BindResultSink(sink);
     runtime.BindOwnerDispatch(dispatch);
     ASSERT_EQ(runtime.SwitchPrimaryRadio(Request(1), kOnlyRadioQualification),
-        RadioSubmitDisposition::HandoffAccepted);
-    const auto earlier = runtime.ReadCloseReceipt().ownerActivity;
-    dispatch->onAudit = [&] {
+        SimRadioSubmitDisposition::HandoffAccepted);
+    const auto earlier = runtime.ReadCloseReceipt().simOwnerActivity_;
+    dispatch->simOnAudit_ = [&] {
         EXPECT_TRUE(runtime.AcceptDeviceResult(Reply(1)));
-        EXPECT_EQ(sink->deliveries, std::vector<uint64_t> {1});
+        EXPECT_EQ(sink->simDeliveries_, std::vector<uint64_t> {1});
         return true;
     };
     uint64_t observed = earlier;
     EXPECT_FALSE(runtime.OwnerCallbacksDrained(&observed));
     EXPECT_EQ(observed, earlier);
-    dispatch->onAudit = {};
+    dispatch->simOnAudit_ = {};
     ASSERT_TRUE(runtime.OwnerCallbacksDrained(&observed));
     EXPECT_GT(observed, earlier);
-    EXPECT_EQ(runtime.ReadCloseReceipt().ownerActivity, observed);
+    EXPECT_EQ(runtime.ReadCloseReceipt().simOwnerActivity_, observed);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -265,22 +265,22 @@ TEST(TargetRadioReceipt, FinishedDeliveryDuringOwnerAuditInvalidatesTheOriginalO
 // preconditions: 受控 Submit 回执和 Owner 队列
 // level: component_integration
 // entry_type: direct_component
-// production_entry: ResourceRadioRuntime::SwitchPrimaryRadio
+// production_entry: SimResourceRadioRuntime::SwitchPrimaryRadio
 // production_source: device/resource/resource_radio_runtime.cpp
-// call_chain: ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
-// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → RadioOwnerDispatchPort；RecordingRadioResultSink → RadioResultSink
+// call_chain: SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → SimRadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
 // assertions: EXPECT_TRUE(acceptedSecond) | EXPECT_TRUE(runtime.FlushOwnerDeliveries()) | EXPECT_EQ(sink->deliveries, (std::vector<uint64_t> {2, 1}))
-// breakpoints: device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::SwitchPrimaryRadio
+// breakpoints: device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio
 // coverage_boundary: 完整 SimModule、真实 Radio/RIL 和宿主调度
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(TargetRadioReceipt, RefusedPostDoesNotRemoveAnotherRequestsReceipt)
 {
-    ResourceBarrier barrier{epoch};
+    SimResourceBarrier barrier{epoch};
     FakeRadioPlatformPort device;
     auto sink = std::make_shared<RecordingRadioResultSink>();
     auto dispatch = std::make_shared<FakeRadioOwnerDispatchPort>();
-    ResourceRadioRuntime runtime{barrier, device, {key}, ResourceRadioRuntime::Mode::Execute};
+    SimResourceRadioRuntime runtime{barrier, device, {key}, SimResourceRadioRuntime::Mode::Execute};
     ASSERT_TRUE(barrier.RegisterForInitialCheck(key));
     ASSERT_TRUE(runtime.Initialize(key, {epoch, true, true}));
     runtime.BindResultSink(sink);
@@ -288,10 +288,10 @@ TEST(TargetRadioReceipt, RefusedPostDoesNotRemoveAnotherRequestsReceipt)
     runtime.SwitchPrimaryRadio(Request(1), kOnlyRadioQualification);
     auto first = std::async(std::launch::async, [&]{ return runtime.AcceptDeviceResult(Reply(1)); });
     {
-        std::unique_lock<std::mutex> lock(dispatch->mutex);
-        if (!dispatch->changed.wait_for(lock,std::chrono::seconds(5),[&]{ return dispatch->posts == 1; })) {
-            dispatch->releaseFirst = true;
-            dispatch->changed.notify_all();
+        std::unique_lock<std::mutex> lock(dispatch->simMutex_);
+        if (!dispatch->simChanged_.wait_for(lock,std::chrono::seconds(5),[&]{ return dispatch->simPosts_ == 1; })) {
+            dispatch->simReleaseFirst_ = true;
+            dispatch->simChanged_.notify_all();
             FAIL() << "The first completion did not reach the dispatch boundary";
         }
     }
@@ -299,17 +299,17 @@ TEST(TargetRadioReceipt, RefusedPostDoesNotRemoveAnotherRequestsReceipt)
     const bool acceptedSecond = runtime.AcceptDeviceResult(Reply(2));
     std::function<void()> postedSecond;
     {
-        std::lock_guard<std::mutex> lock(dispatch->mutex);
-        dispatch->releaseFirst = true;
-        postedSecond = std::move(dispatch->second);
+        std::lock_guard<std::mutex> lock(dispatch->simMutex_);
+        dispatch->simReleaseFirst_ = true;
+        postedSecond = std::move(dispatch->simSecond_);
     }
-    dispatch->changed.notify_all();
+    dispatch->simChanged_.notify_all();
     EXPECT_FALSE(first.get());
     ASSERT_TRUE(postedSecond);
     EXPECT_TRUE(acceptedSecond);
     postedSecond();
     EXPECT_TRUE(runtime.FlushOwnerDeliveries());
-    EXPECT_EQ(sink->deliveries, (std::vector<uint64_t> {2, 1}));
+    EXPECT_EQ(sink->simDeliveries_, (std::vector<uint64_t> {2, 1}));
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -318,34 +318,34 @@ TEST(TargetRadioReceipt, RefusedPostDoesNotRemoveAnotherRequestsReceipt)
 // preconditions: 受控 Submit 回执和 Owner 队列
 // level: component_integration
 // entry_type: direct_component
-// production_entry: ResourceRadioRuntime::SwitchPrimaryRadio
+// production_entry: SimResourceRadioRuntime::SwitchPrimaryRadio
 // production_source: device/resource/resource_radio_runtime.cpp
-// call_chain: ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
-// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → RadioOwnerDispatchPort；RecordingRadioResultSink → RadioResultSink
+// call_chain: SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → SimRadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
 // assertions: EXPECT_EQ(sink->deliveries, std::vector<uint64_t> {1}) | EXPECT_TRUE(runtime.OwnerCallbacksDrained()) | EXPECT_TRUE(runtime.StopAcceptingAndObserveDrained())
-// breakpoints: device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::SwitchPrimaryRadio
+// breakpoints: device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio
 // coverage_boundary: 完整 SimModule、真实 Radio/RIL 和宿主调度
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(TargetRadioReceipt, FlushCannotRepostWhileOriginalPostIsStillInFlight)
 {
-    ResourceBarrier barrier{epoch};
+    SimResourceBarrier barrier{epoch};
     FakeRadioPlatformPort device;
     auto sink = std::make_shared<RecordingRadioResultSink>();
     auto dispatch = std::make_shared<FakeRadioOwnerDispatchPort>();
-    ResourceRadioRuntime runtime{barrier, device, {key}, ResourceRadioRuntime::Mode::Execute};
+    SimResourceRadioRuntime runtime{barrier, device, {key}, SimResourceRadioRuntime::Mode::Execute};
     ASSERT_TRUE(barrier.RegisterForInitialCheck(key));
     ASSERT_TRUE(runtime.Initialize(key, {epoch, true, true}));
     runtime.BindResultSink(sink);
     runtime.BindOwnerDispatch(dispatch);
-    ASSERT_EQ(runtime.SwitchPrimaryRadio(Request(1), kOnlyRadioQualification), RadioSubmitDisposition::HandoffAccepted);
+    ASSERT_EQ(runtime.SwitchPrimaryRadio(Request(1), kOnlyRadioQualification), SimRadioSubmitDisposition::HandoffAccepted);
 
     auto accept = std::async(std::launch::async, [&] { return runtime.AcceptDeviceResult(Reply(1)); });
     {
-        std::unique_lock<std::mutex> lock(dispatch->mutex);
-        if (!dispatch->changed.wait_for(lock, std::chrono::seconds(5), [&] { return dispatch->posts == 1; })) {
-            dispatch->releaseFirst = true;
-            dispatch->changed.notify_all();
+        std::unique_lock<std::mutex> lock(dispatch->simMutex_);
+        if (!dispatch->simChanged_.wait_for(lock, std::chrono::seconds(5), [&] { return dispatch->simPosts_ == 1; })) {
+            dispatch->simReleaseFirst_ = true;
+            dispatch->simChanged_.notify_all();
             FAIL() << "Original completion did not reach the dispatch boundary";
         }
     }
@@ -354,23 +354,23 @@ TEST(TargetRadioReceipt, FlushCannotRepostWhileOriginalPostIsStillInFlight)
     EXPECT_FALSE(runtime.FlushOwnerDeliveries()) << "A second thread reposted an in-flight Owner receipt";
     std::function<void()> reposted;
     {
-        std::lock_guard<std::mutex> lock(dispatch->mutex);
-        EXPECT_EQ(dispatch->posts, 1u);
-        reposted = std::move(dispatch->second);
-        dispatch->releaseFirst = true;
+        std::lock_guard<std::mutex> lock(dispatch->simMutex_);
+        EXPECT_EQ(dispatch->simPosts_, 1u);
+        reposted = std::move(dispatch->simSecond_);
+        dispatch->simReleaseFirst_ = true;
     }
-    dispatch->changed.notify_all();
+    dispatch->simChanged_.notify_all();
     EXPECT_FALSE(accept.get());
     if (reposted) { reposted(); }
 
     EXPECT_TRUE(runtime.FlushOwnerDeliveries());
     std::function<void()> retry;
     {
-        std::lock_guard<std::mutex> lock(dispatch->mutex);
-        retry = std::move(dispatch->second);
+        std::lock_guard<std::mutex> lock(dispatch->simMutex_);
+        retry = std::move(dispatch->simSecond_);
     }
     if (retry) { retry(); }
-    EXPECT_EQ(sink->deliveries, std::vector<uint64_t> {1});
+    EXPECT_EQ(sink->simDeliveries_, std::vector<uint64_t> {1});
     EXPECT_TRUE(runtime.OwnerCallbacksDrained());
     EXPECT_TRUE(runtime.StopAcceptingAndObserveDrained());
 }
@@ -381,42 +381,42 @@ TEST(TargetRadioReceipt, FlushCannotRepostWhileOriginalPostIsStillInFlight)
 // preconditions: 受控 Submit 回执和 Owner 队列
 // level: component_integration
 // entry_type: direct_component
-// production_entry: ResourceRadioRuntime::SwitchPrimaryRadio
+// production_entry: SimResourceRadioRuntime::SwitchPrimaryRadio
 // production_source: device/resource/resource_radio_runtime.cpp
-// call_chain: ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：ResourceRadioRuntime::AcceptDeviceResult
-// test_doubles: FakeRadioPlatformPort → RadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → RadioOwnerDispatchPort；RecordingRadioResultSink → RadioResultSink
-// assertions: EXPECT_TRUE(runtime.AcceptDeviceResult(Reply(1))) | EXPECT_EQ(runtime.SubmittedCommands(), 1u) | EXPECT_EQ(runtime.ReadResourceState(key), ResourceState::Available)
-// breakpoints: device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::SwitchPrimaryRadio
+// call_chain: SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: FakeRadioPlatformPort → SimRadioPlatformPort；FakeRadioOwnerDispatchPort / FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+// assertions: EXPECT_TRUE(runtime.AcceptDeviceResult(Reply(1))) | EXPECT_EQ(runtime.SubmittedCommands(), 1u) | EXPECT_EQ(runtime.ReadResourceState(key), SimResourceState::Available)
+// breakpoints: device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio
 // coverage_boundary: 完整 SimModule、真实 Radio/RIL 和宿主调度
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(TargetRadioReceipt, EarlyDeliveryCannotOverwriteOriginalSubmitResult)
 {
-    ResourceBarrier barrier{epoch};
+    SimResourceBarrier barrier{epoch};
     FakeRadioPlatformPort device;
     auto sink = std::make_shared<RecordingRadioResultSink>();
     auto dispatch = std::make_shared<FakeInlineRadioOwnerDispatchPort>();
-    ResourceRadioRuntime runtime{barrier, device, {key}, ResourceRadioRuntime::Mode::Execute};
+    SimResourceRadioRuntime runtime{barrier, device, {key}, SimResourceRadioRuntime::Mode::Execute};
     ASSERT_TRUE(barrier.RegisterForInitialCheck(key));
     ASSERT_TRUE(runtime.Initialize(key, {epoch, true, true}));
     runtime.BindResultSink(sink);
     runtime.BindOwnerDispatch(dispatch);
-    device.onSubmit = [&](const RadioSwitchRequest &request, uint64_t token) -> RadioSubmitResult {
-        if (request.step.request.value == 2) {
-            return {RadioSubmitDisposition::ConfirmedNotSent, std::nullopt};
+    device.simOnSubmit_ = [&](const SimRadioSwitchRequest &request, uint64_t token) -> SimRadioSubmitResult {
+        if (request.simStep_.simRequest_.simValue_ == 2) {
+            return {SimRadioSubmitDisposition::ConfirmedNotSent, std::nullopt};
         }
         EXPECT_EQ(token, 1u);
         EXPECT_TRUE(runtime.AcceptDeviceResult(Reply(1)));
-        return {RadioSubmitDisposition::HandoffAccepted, static_cast<int32_t>(token)};
+        return {SimRadioSubmitDisposition::HandoffAccepted, static_cast<int32_t>(token)};
     };
-    sink->onDelivery = [&] {
+    sink->simOnDelivery_ = [&] {
         EXPECT_EQ(runtime.SwitchPrimaryRadio(Request(2), kOnlyRadioQualification),
-            RadioSubmitDisposition::ConfirmedNotSent);
+            SimRadioSubmitDisposition::ConfirmedNotSent);
     };
 
-    EXPECT_EQ(runtime.SwitchPrimaryRadio(Request(1), kOnlyRadioQualification), RadioSubmitDisposition::HandoffAccepted);
-    EXPECT_EQ(sink->deliveries, (std::vector<uint64_t>{1}));
+    EXPECT_EQ(runtime.SwitchPrimaryRadio(Request(1), kOnlyRadioQualification), SimRadioSubmitDisposition::HandoffAccepted);
+    EXPECT_EQ(sink->simDeliveries_, (std::vector<uint64_t>{1}));
     EXPECT_EQ(runtime.SubmittedCommands(), 1u);
-    EXPECT_EQ(runtime.ReadResourceState(key), ResourceState::Available);
+    EXPECT_EQ(runtime.ReadResourceState(key), SimResourceState::Available);
 }
 } // namespace OHOS::Telephony::MultiSim

@@ -27,7 +27,7 @@
       ],
       "sha256": "51ab5f030aa9f44f9e7e0357c97306ffa429832fe1eff22e2a84aabb52f9a003",
       "action": "split",
-      "responsibility": "VerifyPinRequest、ReadEfRequest、VerifiedPortRoute、SwitchProfileRequest、EuiccPrimitiveResult等",
+      "responsibility": "SimVerifyPinRequest、SimReadEfRequest、SimVerifiedPortRoute、SimSwitchProfileRequest、EuiccPrimitiveResult等",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -42,7 +42,7 @@
       ],
       "sha256": "67b9cfce7a52913eec6eb178bbafa5bb777693012757653398a7dacb6772c9a4",
       "action": "split",
-      "responsibility": "RequestOwner、RequestId、CompletionId、SynchronousWaitRef、InternalReplyRef等",
+      "responsibility": "SimRequestOwner、SimRequestId、SimCompletionId、SimSynchronousWaitRef、InternalReplyRef等",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -57,7 +57,7 @@
       ],
       "sha256": "e1001bb4c18309d2139b42dcaac08aa26213d78d537e8d4a4cd2e933377559c2",
       "action": "move",
-      "responsibility": "RuntimeOperationStore",
+      "responsibility": "SimRuntimeOperationStore",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -85,7 +85,7 @@
       ],
       "sha256": "e32def51474b8ae136276fc26b3a620349f855283cb101c881a3fb53197343d9",
       "action": "retain",
-      "responsibility": "ManagerPublicationSequence、PublicationStage、初始化/发布记录",
+      "responsibility": "SimManagerPublicationSequence、SimPublicationStage、初始化/发布记录",
       "implementation": "有限原对象地址/共享控制块匹配规则，不执行Core原发布",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -114,7 +114,7 @@
       ],
       "sha256": "b5dc9272e2422415168a1db912ae5d04aa8d078cc590649fc4d15d5fa02e9689",
       "action": "split",
-      "responsibility": "ExistingSimBindings、SimModule、SimModuleDeleter、SimModuleInitFailure、LegacySimStartup等",
+      "responsibility": "SimExistingBindings、SimModule、SimModuleDeleter、SimModuleInitFailure、LegacySimStartup等",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -129,7 +129,7 @@
       ],
       "sha256": "63dfc7d595630b6800c178bf5e0a10de8944d00e2c70e02f9d6f969e14f0714d",
       "action": "retain",
-      "responsibility": "SetRoleCommand、SwitchPrimaryCommand、RadioAssignmentView、AssignmentView、AccountRolePlanningInput等",
+      "responsibility": "SimSetRoleCommand、SimSwitchPrimaryCommand、SimRadioAssignmentView、SimAssignmentView、AccountRolePlanningInput等",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -143,7 +143,7 @@
       ],
       "sha256": "d943f8986dc02188a1e7def7bd05ca86c57a5c6d1038efd61d99c19e98d70236",
       "action": "retain",
-      "responsibility": "PrimarySwitchMode、ParameterWritePosition、PrimaryDecisionFacts",
+      "responsibility": "SimPrimarySwitchMode、SimParameterWritePosition、SimPrimaryDecisionFacts",
       "implementation": "模式/输入值契约，无执行或仲裁服务",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -157,7 +157,7 @@
       ],
       "sha256": "9c7ee353b8b9a8303ed11a9c2072585adf714e447b66762de5e9bb3ffb7c8df8",
       "action": "move",
-      "responsibility": "AccountRoleProtocol",
+      "responsibility": "SimAccountRoleProtocol",
       "implementation": "有限角色reservation/finalize接纳规则，不接provider写入",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -185,7 +185,7 @@
       ],
       "sha256": "d1fda15ebd650e71bc250699156dc568ee4ff6efbe71ef7c7d1da6d0838cb1f1",
       "action": "move",
-      "responsibility": "AssignmentService",
+      "responsibility": "SimAssignmentService",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -213,7 +213,7 @@
       ],
       "sha256": "eb30fd92aaa89217fa347c20812b53b7f705538755360177f2eec96b1312dd3c",
       "action": "move",
-      "responsibility": "PrimaryAction、PrimarySwitchPlan",
+      "responsibility": "SimPrimaryAction、SimPrimarySwitchPlan",
       "implementation": "Application兼容步骤计划契约，依赖api/primary_execution.h",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -241,7 +241,7 @@
       ],
       "sha256": "dca6ed5995fc1e2543fb8b67fc32f5ab4367c2c09c85ade45b746e7f17c365d4",
       "action": "retain",
-      "responsibility": "TransitionPhase、AssignmentTransition、TransitionAdmission、AssignmentAggregate",
+      "responsibility": "SimTransitionPhase、SimAssignmentTransition、SimTransitionAdmission、SimAssignmentAggregate",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -256,7 +256,7 @@
       ],
       "sha256": "7dc4546e93e6c997166b23ecc30141e7e27b496d99ab021d024658873a9f04f4",
       "action": "split",
-      "responsibility": "DefaultRole、RoleSelection",
+      "responsibility": "SimDefaultRole、SimRoleSelection",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -271,7 +271,7 @@
       ],
       "sha256": "f0c1cceef07e70336c4055386af92f24efed3003a32733187f2f1d72d2bffd0a",
       "action": "move",
-      "responsibility": "PrimaryParameterSnapshot、AssignmentParameterResult、RoleStoreResult、AssignmentStore",
+      "responsibility": "SimPrimaryParameterSnapshot、SimAssignmentParameterResult、SimRoleStoreResult、SimAssignmentStore",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -285,7 +285,7 @@
       ],
       "sha256": "83e313da96cd4de68651f388292155e741596bbcefd26d0f3003a4e02bc877c4",
       "action": "move",
-      "responsibility": "PrimaryTargetFacts、PrimaryTopologyPort",
+      "responsibility": "SimPrimaryTargetFacts、SimPrimaryTopologyPort",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -299,7 +299,7 @@
       ],
       "sha256": "14d89e47df5c61b2ed54516d59d325b330774ac39da10d18a150e74751ea0855",
       "action": "move",
-      "responsibility": "ProfilePreferencePort",
+      "responsibility": "SimProfilePreferencePort",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -313,7 +313,7 @@
       ],
       "sha256": "2fc84d05298057409a3fd9a1d0701a64f236ee1970383c2dfbf3438c0c436f6d",
       "action": "move",
-      "responsibility": "PrimaryRadioObservation、RadioSwitchRequest、RadioSwitchResult、RadioResultSink、RadioExecutionPort等",
+      "responsibility": "SimPrimaryRadioObservation、SimRadioSwitchRequest、SimRadioSwitchResult、SimRadioResultSink、RadioExecutionPort等",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -327,7 +327,7 @@
       ],
       "sha256": "173913f664c0596947ea261d538ce082c397820ab4e63ab51f85932aa0d55306",
       "action": "move",
-      "responsibility": "CompletionCell",
+      "responsibility": "SimCompletionCell",
       "implementation": "有限先登记/结果可先到达及一次完成纯规则，不是真实FFRT等待",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -341,7 +341,7 @@
       ],
       "sha256": "06fd1c2b54f1ffd2722b506ecec23c1865f9ced640073fe62ef79ca68ce0bf50",
       "action": "move",
-      "responsibility": "LegacyCallerRef、LegacyCallbackRef、EntryCheck、LegacySynchronousCall、LegacyIngressPort等",
+      "responsibility": "SimLegacyCallerRef、SimLegacyCallbackRef、SimEntryCheck、SimLegacySynchronousCall、LegacyIngressPort等",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -369,7 +369,7 @@
       ],
       "sha256": "084cdc6afc48a141b070f93e5de6183c6596291d1e7dbd2f847cd1e1396bd353",
       "action": "move",
-      "responsibility": "LegacyCompletion",
+      "responsibility": "SimLegacyCompletion",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -411,7 +411,7 @@
       ],
       "sha256": "cba42b2b21348d3486c72d5129d5253ce7b0f0a92321a8ae5144fe8ba6b44bc1",
       "action": "retain",
-      "responsibility": "LegacySimFacade",
+      "responsibility": "SimLegacyFacade",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -439,7 +439,7 @@
       ],
       "sha256": "8edb3b2fe780577229161dc33b7c0099468d864169270ed34e63721c5e2c4cfd",
       "action": "move",
-      "responsibility": "AccountStoreAdapter",
+      "responsibility": "SimAccountStoreAdapter",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -453,7 +453,7 @@
       ],
       "sha256": "9f51dcec43949a9fd05e0b05d9e82604395f2913fd9a2428adee8927372a5c5e",
       "action": "move",
-      "responsibility": "AssignmentStoreAdapter",
+      "responsibility": "SimAssignmentStoreAdapter",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -483,7 +483,7 @@
       ],
       "sha256": "62ff114137bc113288e6762c4afd8ca5b4298d2872965bdf2aa5b7a8e84c7474",
       "action": "split",
-      "responsibility": "LegacyOutputAdapter、AssignmentOutputAdapter、ActivationHookAdapter",
+      "responsibility": "SimLegacyOutputAdapter、SimAssignmentOutputAdapter、SimActivationHookAdapter",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -499,7 +499,7 @@
       ],
       "sha256": "3615dcc01a2d8181220065da9cfcd0bd6d3e057c73dd5db4e179ed45b20c499d",
       "action": "move",
-      "responsibility": "SubscriptionId、SlotId、RadioDomainId、SlotTarget、CardApplicationTarget等",
+      "responsibility": "SimSubscriptionId、SimSlotId、SimRadioDomainId、SimSlotTarget、CardApplicationTarget等",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -527,7 +527,7 @@
       ],
       "sha256": "321b25ec6f1dbb338aacb5f36b07426b5cf570ce50d9602271f8389852b6f984",
       "action": "move",
-      "responsibility": "EndpointKind、VisibilityClass、SlotDescriptor、LegacyCapacityMeasures、SlotCatalog",
+      "responsibility": "SimEndpointKind、SimVisibilityClass、SimSlotDescriptor、SimLegacyCapacityMeasures、SimSlotCatalog",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -583,7 +583,7 @@
       ],
       "sha256": "0f5f5eba7b5d99aa2c3ebc46eea39103b63fa688d5ed1ba412d305f0f5cdedb1",
       "action": "retain",
-      "responsibility": "LoadToken、LoadMemberState、LoadAccess、LoadMember、LoadSession",
+      "responsibility": "SimLoadToken、SimLoadMemberState、SimLoadAccess、SimLoadMember、SimLoadSession",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -611,7 +611,7 @@
       ],
       "sha256": "9551c46cdbc29238f2aa58587698c2e147e660a585ecd4377da2da42bd258168",
       "action": "retain",
-      "responsibility": "ResourceState、EffectRequirement、ResourceKey、ResourceLease、InitialRecoveryEvidence等",
+      "responsibility": "SimResourceState、SimEffectRequirement、SimResourceKey、SimResourceLease、InitialRecoveryEvidence等",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -625,7 +625,7 @@
       ],
       "sha256": "eb9fc665b8be16d28b770baea1e6309392bb09c71265af410115af37b222dfb0",
       "action": "retain",
-      "responsibility": "RuntimeResultSinks",
+      "responsibility": "SimRuntimeResultSinks",
       "implementation": "有限窄结果/迟到证据交付，不引用具体用例，不是事件总线",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -653,7 +653,7 @@
       ],
       "sha256": "09d65e548b246713f1f7eaf82ff97ffdfd1a0bd379ad585500b2cbb65315c24d",
       "action": "retain",
-      "responsibility": "TransitionCause、ExpectedTransition、TransitionEvidence、SessionRegistry",
+      "responsibility": "SimTransitionCause、SimExpectedTransition、SimTransitionEvidence、SimSessionRegistry",
       "implementation": "会话/期望/代次水位契约；cpp有有限纯实现，无设备发布闭包",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -667,7 +667,7 @@
       ],
       "sha256": "b62bc2db975e7630f25088b8634c5ce2ba8f7362cf149c038ad444fd166285d1",
       "action": "retain",
-      "responsibility": "SetShowNumberCommand、NumberSource、ShowNumberRead、ActivationKind、ActivateSimCommand等",
+      "responsibility": "SimSetShowNumberCommand、SimNumberSource、SimShowNumberRead、SimActivationKind、ActivateSimCommand等",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -695,7 +695,7 @@
       ],
       "sha256": "a20dc9940166d86ae1989d80c40831175cfba30e5c01a7c88c1d2b5e0423a0b2",
       "action": "move",
-      "responsibility": "ActivateSimUseCase",
+      "responsibility": "SimActivateUseCase",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -723,7 +723,7 @@
       ],
       "sha256": "9ccfb2472454af17248815661010c49f0740a7f47c6f528dc635c36aa0607c80",
       "action": "move",
-      "responsibility": "ActivationTransition、ActivationProgress",
+      "responsibility": "SimActivationTransition、SimActivationProgress",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -751,7 +751,7 @@
       ],
       "sha256": "0cfa24bbd1de5386f89ea528d6b51186e30b700ca1fd3b5f237e214c695822c9",
       "action": "move",
-      "responsibility": "DiscoveryObservationLedger",
+      "responsibility": "SimDiscoveryObservationLedger",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -779,7 +779,7 @@
       ],
       "sha256": "3c0d323fbd9605ad5e90114138b931c0f23eecf4ad54a0f4f10788a2895208a4",
       "action": "move",
-      "responsibility": "SetShowNumberUseCase",
+      "responsibility": "SimSetShowNumberUseCase",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -807,7 +807,7 @@
       ],
       "sha256": "4bc3a7e0f08fa047d645dd04da24ced15b7d5569b84fc8d03987b5104b10ef2f",
       "action": "move",
-      "responsibility": "NumberUpdateNode、ShowNumberPlan",
+      "responsibility": "SimNumberUpdateNode、SimShowNumberPlan",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -835,7 +835,7 @@
       ],
       "sha256": "63b30163ef73b043ba8d2e632ded89aecd4e87491ff1c5ce69ef09366c31f51c",
       "action": "move",
-      "responsibility": "ShowNumberQuery",
+      "responsibility": "SimShowNumberQuery",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -863,7 +863,7 @@
       ],
       "sha256": "0cbbd273d45a945c02bd183b0a27bb21a1155f529001307971586d37bf2dfafd",
       "action": "move",
-      "responsibility": "ReloadAccountInput、ReloadRequest、AccountFieldReservation、TopologyService",
+      "responsibility": "SimReloadAccountInput、SimReloadRequest、SimAccountFieldReservation、SimTopologyService",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -892,7 +892,7 @@
       ],
       "sha256": "1ea4031b56080bde8cba070f66ac9f25e08085a392857edd266196d078835634",
       "action": "split",
-      "responsibility": "AccountReadView、AccountFieldRevisions、AccountProjection、AccountRecord、AccountAcceptance等",
+      "responsibility": "SimAccountReadView、SimAccountFieldRevisions、SimAccountProjection、SimAccountRecord、AccountAcceptance等",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -921,7 +921,7 @@
       ],
       "sha256": "1fb11b35f68ded58f67b7397819c77d3fec6319a9ca45ea3914464a8ccaa0b43",
       "action": "retain",
-      "responsibility": "SlotRuntimeEntry、BindingIndex",
+      "responsibility": "SimSlotRuntimeEntry、SimBindingIndex",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -935,7 +935,7 @@
       ],
       "sha256": "6f8641886591fddbc3fa17aad75c0f525b8fc4fa13e657dff3db865be0755f1e",
       "action": "move",
-      "responsibility": "AccountRolePlanningPort",
+      "responsibility": "SimAccountRolePlanningPort",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -949,7 +949,7 @@
       ],
       "sha256": "a6ea5a4ade6f56aabbd23b66534bbaea99348104c10973abd3b98d0f792f49d8",
       "action": "move",
-      "responsibility": "AccountNumberPatch、AccountActivePatch、AccountNamePatch、AccountLabelPatch、AccountImsPreferencePatch等",
+      "responsibility": "SimAccountNumberPatch、SimAccountActivePatch、SimAccountNamePatch、SimAccountLabelPatch、AccountImsPreferencePatch等",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -963,7 +963,7 @@
       ],
       "sha256": "17ea942d89d2982531e8dbd6b501c4bf4bc91b2fc838b5611bd9e670761e171d",
       "action": "move",
-      "responsibility": "ActivationAssignmentPort",
+      "responsibility": "SimActivationAssignmentPort",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -977,7 +977,7 @@
       ],
       "sha256": "a9b7eb39ec410f8f5f7ca223e8ca5c924f380982416e4b74bcf1ee1825777d2e",
       "action": "move",
-      "responsibility": "ActivationDeviceRequest、ActivationDeviceResult、ActivationResultSink、ActivationRuntimePort、ActivationHookPort",
+      "responsibility": "SimActivationDeviceRequest、SimActivationDeviceResult、SimActivationResultSink、SimActivationRuntimePort、SimActivationHookPort",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -991,7 +991,7 @@
       ],
       "sha256": "67aa07f372fa093e063f46f33ac3affdd90ae6068c118f4c7c2bff50d03b8d72",
       "action": "move",
-      "responsibility": "CardObservationSink",
+      "responsibility": "SimCardObservationSink",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -1005,7 +1005,7 @@
       ],
       "sha256": "b62e749afa67b8e33c31e4b5aa7ed021ca68bfa3550e498d178c5c56f63a9d43",
       "action": "move",
-      "responsibility": "ImpuNumberResult、NumberBackwrite、NumberQueryHostPort",
+      "responsibility": "SimImpuNumberResult、SimNumberBackwrite、SimNumberQueryHostPort",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -1019,7 +1019,7 @@
       ],
       "sha256": "1a96781b82b255b819e509cbde8b889d3ad66fe7798b0a5ee06b8167aa1ddcb0",
       "action": "move",
-      "responsibility": "ShowNumberCompletion、ShowNumberCompletionPort",
+      "responsibility": "SimShowNumberCompletion、SimShowNumberCompletionPort",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -1033,7 +1033,7 @@
       ],
       "sha256": "ffed989ff02aa7245ee21c7786851a739c55feedbb07f428cc39e8bb6f778d81",
       "action": "move",
-      "responsibility": "MsisdnWriteRequest、MsisdnWriteResult、MsisdnResultSink、CardNumberView、ShowNumberRuntimePort",
+      "responsibility": "SimMsisdnWriteRequest、SimMsisdnWriteResult、SimMsisdnResultSink、SimCardNumberView、SimShowNumberRuntimePort",
       "implementation": "私有类型/端口/状态契约；有限内联构造/访问见源码",
       "cpp_names_changed": false,
       "dependency_targets": [
@@ -1570,7 +1570,7 @@
         "logical_owner": "R",
         "dependency_impact": "runtime_core target/deps unchanged",
         "test_impact": "architecture rules / syntax / GN",
-        "remaining_work": "CardRuntime responsibility split requires separate production slice"
+        "remaining_work": "SimCardRuntime responsibility split requires separate production slice"
       },
       {
         "old": "runtime/card_runtime.h",
@@ -1582,7 +1582,7 @@
         "logical_owner": "R",
         "dependency_impact": "runtime_core target/deps unchanged",
         "test_impact": "architecture rules / syntax / GN",
-        "remaining_work": "CardRuntime responsibility split requires separate production slice"
+        "remaining_work": "SimCardRuntime responsibility split requires separate production slice"
       },
       {
         "old": "runtime/euicc/local_card_requests.cpp",

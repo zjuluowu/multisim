@@ -23,29 +23,29 @@
 #include "infrastructure/request/request_context.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct VerifiedPortRoute {
-    std::string physicalEuiccDomain;
-    int32_t portIndex;
-    uint64_t routeRevision;
+struct SimVerifiedPortRoute {
+    std::string simPhysicalEuiccDomain_;
+    int32_t simPortIndex_;
+    uint64_t simRouteRevision_;
 }; // 仅有经设备/产品证实的映射时提供；不由旧port参数或标签反推。
-struct SwitchProfileRequest {
-    RequestContext context;
-    CardApplicationTarget target;
-    std::string iccid;
-    int32_t legacyPortIndex; // 原实参原样透传；是否编码Port沿原产品MEP分支。
-    bool forceDisableProfile; // 保留原契约；现生产保存该值，不据此声称已参与APDU编码。
-    std::optional<VerifiedPortRoute> verifiedRoute; // 未知不填0，也不覆盖legacyPortIndex。
-    uint64_t expectedTransitionDeadline; // 发起者的真实单调预算；不统一秒数或推断设备已结束。
+struct SimSwitchProfileRequest {
+    SimRequestContext simContext_;
+    SimCardApplicationTarget simTarget_;
+    std::string simIccid_;
+    int32_t simLegacyPortIndex_; // 原实参原样透传；是否编码Port沿原产品MEP分支。
+    bool simForceDisableProfile_; // 保留原契约；现生产保存该值，不据此声称已参与APDU编码。
+    std::optional<SimVerifiedPortRoute> simVerifiedRoute_; // 未知不填0，也不覆盖legacyPortIndex。
+    uint64_t simExpectedTransitionDeadline_; // 发起者的真实单调预算；不统一秒数或推断设备已结束。
 };
-struct EuiccPrimitiveResult { int32_t outerLegacyResult; std::optional<int32_t> cardEnumResult; };
+struct SimEuiccPrimitiveResult { int32_t simOuterLegacyResult_; std::optional<int32_t> simCardEnumResult_; };
 // 非法槽/File未调用时cardEnumResult为空，C保留旧out参数；有效File失败仍有enum。
-struct LocalProfileExecutionResult {
-    EuiccPrimitiveResult legacy;
-    bool reachedLegacyPreferenceNode; // 有效槽File调用返回；卡enum失败仍到该节点。
-    EffectKnowledge effect;
-    bool channelUseEnded; // 只是内部观察，完整资源恢复仍由R按命令证据负责。
+struct SimLocalProfileExecutionResult {
+    SimEuiccPrimitiveResult simLegacy_;
+    bool simReachedLegacyPreferenceNode_; // 有效槽File调用返回；卡enum失败仍到该节点。
+    SimEffectKnowledge simEffect_;
+    bool simChannelUseEnded_; // 只是内部观察，完整资源恢复仍由R按命令证据负责。
 };
-struct LocalProfileTransitionRef { StepRef step; SessionRef originalSession; };
+struct SimLocalProfileTransitionRef { SimStepRef simStep_; SimSessionRef simOriginalSession_; };
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_RUNTIME_EUICC_PROFILE_REQUESTS_H

@@ -22,24 +22,24 @@
 #include <vector>
 #include "role_assignment/primary/primary_execution.h"
 namespace OHOS::Telephony::MultiSim {
-enum class PrimaryAction {
+enum class SimPrimaryAction {
     ValidateOrdinaryGuards, ValidateDedicatedGuards, BeginProgress, BeginSenseSwitch,
     SaveOldParameters, WritePrimaryParameters, PublishStarted, SendSwitchType,
     ExecuteThreePhase, ExecuteDedicatedRil, PublishMainCard, SaveDefaultData,
     RestoreValidOldParameters, FinishOrdinary, FinishDedicated, ScheduleLegacyRetry,
     ResetRetry, RemoveDedicatedTimeout, ClearDedicatedTarget, RequestThirdCardRoute, ReturnOriginalResult
 };
-struct PrimarySwitchPlan {
-    SlotId target;
-    RadioDomainId domain;
-    PrimarySwitchMode mode;
-    ParameterWritePosition parameterWrite;
-    bool followWithDefaultData;
-    std::vector<PrimaryAction> beforeDevice;
-    std::vector<PrimaryAction> onDeviceSuccess;
-    std::vector<PrimaryAction> onDeviceFailure;
+struct SimPrimarySwitchPlan {
+    SimSlotId simTarget_;
+    SimRadioDomainId simDomain_;
+    SimPrimarySwitchMode simMode_;
+    SimParameterWritePosition simParameterWrite_;
+    bool simFollowWithDefaultData_;
+    std::vector<SimPrimaryAction> simBeforeDevice_;
+    std::vector<SimPrimaryAction> simOnDeviceSuccess_;
+    std::vector<SimPrimaryAction> simOnDeviceFailure_;
 };
 // 兼容参数/设备/完成偏序属于Application，非Domain纯角色规则。
-std::optional<PrimarySwitchPlan> PlanPrimarySwitch(const PrimaryDecisionFacts &facts);
+std::optional<SimPrimarySwitchPlan> PlanPrimarySwitch(const SimPrimaryDecisionFacts &facts);
 } // namespace OHOS::Telephony::MultiSim
 #endif

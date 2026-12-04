@@ -23,17 +23,17 @@
 #include "account/topology_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct ShowNumberCompletion {
-    CompletionPlan plan;
-    int32_t legacyResult;
-    EffectKnowledge cardEffect;
-    std::optional<NumberAcceptance> account;
+struct SimShowNumberCompletion {
+    SimCompletionPlan simPlan_;
+    int32_t simLegacyResult_;
+    SimEffectKnowledge simCardEffect_;
+    std::optional<SimNumberAcceptance> simAccount_;
 };
-// T SetShowNumberUseCase 的输出契约；C LegacyCompletion解释，C输出Adapter/宿主交付原出口。
-class ShowNumberCompletionPort {
+// T SimSetShowNumberUseCase 的输出契约；C LegacyCompletion解释，C输出Adapter/宿主交付原出口。
+class SimShowNumberCompletionPort {
 public:
-    virtual ~ShowNumberCompletionPort() = default;
-    virtual void CompleteShowNumber(const ShowNumberCompletion &completion) = 0;
+    virtual ~SimShowNumberCompletionPort() = default;
+    virtual void CompleteShowNumber(const SimShowNumberCompletion &completion) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim
 

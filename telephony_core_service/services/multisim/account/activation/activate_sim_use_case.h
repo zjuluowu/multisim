@@ -26,22 +26,22 @@
 
 namespace OHOS::Telephony::MultiSim {
 // 第二条流程的关键入口：T 拥有 active 及激活进行中；A 仅作切换准入/偏好/后续主卡复核。
-class ActivateSimUseCase final : public ActivationResultSink {
+class SimActivateUseCase final : public SimActivationResultSink {
 public:
-    ActivateSimUseCase(TopologyService &topology, ActivationAssignmentPort &assignment,
-        ActivationRuntimePort &runtime, ActivationHookPort &hooks, LegacyIntCompletionPort &completion, RuntimeEpoch epoch);
-    RequestId StartOrdinaryActivation(const ActivateSimCommand &command);
-    void AcceptDeviceResult(const ActivationDeviceResult &result) override;
+    SimActivateUseCase(SimTopologyService &topology, SimActivationAssignmentPort &assignment,
+        SimActivationRuntimePort &runtime, SimActivationHookPort &hooks, SimLegacyIntCompletionPort &completion, SimRuntimeEpoch epoch);
+    SimRequestId StartOrdinaryActivation(const SimActivateCommand &command);
+    void AcceptDeviceResult(const SimActivationDeviceResult &result) override;
     // force/卫星有独立轨迹，仅保留声明，不能套用普通 non-force 的计划。
-    RequestId StartForceActivation(const ActivateSimCommand &command);
-    RequestId StartSatelliteActivation(const ActivateSimCommand &command);
+    SimRequestId StartForceActivation(const SimActivateCommand &command);
+    SimRequestId StartSatelliteActivation(const SimActivateCommand &command);
 private:
-    TopologyService &topology_;
-    ActivationAssignmentPort &assignment_;
-    ActivationRuntimePort &runtime_;
-    ActivationHookPort &hooks_;
-    LegacyIntCompletionPort &completion_;
-    RuntimeOperationStore operations_;
+    SimTopologyService &simTopologyService_;
+    SimActivationAssignmentPort &simAssignmentService_;
+    SimActivationRuntimePort &simRuntimePort_;
+    SimActivationHookPort &simHooks_;
+    SimLegacyIntCompletionPort &simCompletionPort_;
+    SimRuntimeOperationStore simRuntimeOperationStore_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

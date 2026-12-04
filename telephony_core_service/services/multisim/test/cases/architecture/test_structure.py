@@ -99,8 +99,8 @@ class BoundaryGuard(unittest.TestCase):
                     '  public = []'), "Non-public GN header")
 
     def test_duplicate_owner(self):
-        self.mutate("infrastructure/sim_identity.h", lambda s: s + "\nstruct RequestId { int duplicate; };\n",
-                    "Expected one definition of RequestId")
+        self.mutate("infrastructure/sim_identity.h", lambda s: s + "\nstruct SimRequestId { int duplicate; };\n",
+                    "Expected one definition of SimRequestId")
 
     def check_mapped_mutation(self, name, transform, expected="changed bytes beyond mapped paths"):
         path = self.source / name
@@ -114,7 +114,7 @@ class BoundaryGuard(unittest.TestCase):
 
     def test_move_preserves_cpp_members(self):
         self.check_mapped_mutation("infrastructure/sim_identity.h",
-                                  lambda s: s.replace("struct SlotId {", "struct SlotId { int extra;", 1),
+                                  lambda s: s.replace("struct SimSlotId {", "struct SimSlotId { int extra;", 1),
                                   "Semantic naming R1 source input differs: infrastructure/sim_identity.h")
 
     def test_move_preserves_gn_visibility(self):

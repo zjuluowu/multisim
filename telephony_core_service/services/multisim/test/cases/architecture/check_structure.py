@@ -23,6 +23,25 @@ import subprocess
 ROOT = _CORE
 SOURCE = ROOT / "services/multisim"
 SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".cxx"}
+NAMING_MAP = json.loads(
+    (_TEST / "cases/architecture/multisim_naming_governance_20261204_map.json").read_text())
+NAMING_SOURCE_FILES = set(json.loads(
+    (_TEST / "cases/architecture/multisim_naming_governance_20261204_source_evolution.json").read_text()
+)["files"])
+NAMING_REVERSE = {new: old for old, new in NAMING_MAP.items()}
+NAMING_REVERSE.update({
+    "simModuleAdmissionGuard": "guard",
+    "simPrimaryCallAdmission": "admission",
+    "simModuleCallAdmission": "admission",
+    "simModuleCallFrameId": "callFrameId",
+    "simIsParameterReconciliation": "isReconciliation",
+    "simPrimarySwitchContext": "context",
+    "simPrimaryPreferenceStep": "step",
+    "simPrimaryCommitGuard": "guard",
+    "simPrimaryPreferenceResult": "preference",
+    "simPrimaryPreferenceWriteEvidence": "preference",
+    "simTrackedPreferenceWriteReturned": "returned",
+})
 CONTRACTS = {"topology_contracts", "assignment_contracts", "runtime_contracts"}
 TYPES = {"topology_types", "assignment_types"}
 VALUES = {"sim_values", "request_protocol"}
@@ -333,10 +352,10 @@ def check(source=SOURCE):
             graph[name].add(provider)
     reject_cycles(graph, "include")
     code = "\n".join(all_code)
-    for symbol in ("RequestId", "StepRef", "DefaultRole", "AccountFieldRevisions", "SubscriptionId", "SlotId",
-                   "RuntimeOperationStore", "AccountRegistry", "AssignmentAggregate", "TopologyService",
-                   "AssignmentService", "CardRuntime", "SessionRegistry", "ResourceBarrier", "LoadSession",
-                   "LocalCardRequests"):
+    for symbol in ("SimRequestId", "SimStepRef", "SimDefaultRole", "SimAccountFieldRevisions", "SimSubscriptionId", "SimSlotId",
+                   "SimRuntimeOperationStore", "SimAccountRegistry", "SimAssignmentAggregate", "SimTopologyService",
+                   "SimAssignmentService", "SimCardRuntime", "SimSessionRegistry", "SimResourceBarrier", "SimLoadSession",
+                   "SimLocalCardRequests"):
         definitions = re.findall(r'\b(?:enum\s+class|class|struct)\s+' + symbol + r'\b[^;{]*\{', code)
         if len(definitions) != 1:
             raise ValueError(f"Expected one definition of {symbol}, found {len(definitions)}")
@@ -366,6 +385,51 @@ def type_definitions(text):
         start = index - 1 if index and tokens[index - 1] == "enum" else index
         definitions[tuple(tokens[start:end])] += 1
     return definitions
+
+
+def naming_replacement(token, current_symbols):
+    replacement = NAMING_MAP.get(token)
+    if not replacement and re.fullmatch(r"[A-Z]\w+", token):
+        replacement = "Sim" + token
+    elif not replacement and re.fullmatch(r"[a-z]\w*_", token):
+        replacement = "sim" + token[0].upper() + token[1:-1] + "_"
+    return replacement if replacement in current_symbols else token
+
+
+def rename_original_tokens(tokens, current):
+    current_symbols = set(current)
+    return [naming_replacement(token, current_symbols) for token in tokens]
+
+
+def canonical_current_token(token):
+    if token in NAMING_REVERSE:
+        return NAMING_REVERSE[token]
+    if re.fullmatch(r"sim[A-Z]\w*_", token):
+        value = token[3:-1]
+        return value[0].lower() + value[1:]
+    return token
+
+
+def canonical_current_tokens(tokens):
+    return [canonical_current_token(token) for token in tokens]
+
+
+def current_token_matches(original, current):
+    if current == original:
+        return True
+    if NAMING_REVERSE.get(current) == original:
+        return True
+    if re.fullmatch(r"sim[A-Z]\w*_", current):
+        value = current[3:-1]
+        if value[0].lower() + value[1:] == original:
+            return True
+    replacement = NAMING_MAP.get(original)
+    return replacement == current
+
+
+def current_token_sequence_matches(original, current):
+    return len(original) == len(current) and all(
+        current_token_matches(before, after) for before, after in zip(original, current))
 
 
 def check_migration():
@@ -410,7 +474,24 @@ def check_migration():
             text = text.replace("activation_.StartOrdinaryActivation(issued)",
                                 "StartLegacyOrdinaryActivation(activation_, issued)")
         after = "\n".join(migration_text(name) for name in entry["destinations"])
-        missing = Counter(token_sequence(text)) - Counter(token_sequence(after))
+        available = Counter(token_sequence(after))
+        missing = Counter(token_sequence(text)) - available
+        renamed_missing = Counter()
+        for token, count in missing.items():
+            replacement = NAMING_MAP.get(token)
+            if not replacement and re.fullmatch(r"[A-Z]\w+", token):
+                replacement = "Sim" + token
+            elif not replacement and re.fullmatch(r"[a-z]\w*_", token):
+                replacement = "sim" + token[0].upper() + token[1:-1] + "_"
+            elif not replacement and re.fullmatch(r"[a-z]\w*", token):
+                replacement = "sim" + token[0].upper() + token[1:] + "_"
+            if replacement and available[replacement]:
+                matched = min(count, available[replacement])
+                available[replacement] -= matched
+                count -= matched
+            if count:
+                renamed_missing[token] = count
+        missing = renamed_missing
         authorized_c0_source = entry['old'] in {
             'assignment/application/account_role_protocol.h',
             'assignment/adapters/assignment_store_adapter.h',
@@ -435,10 +516,20 @@ def check_migration():
             "assembly/sim_module_factory.h",
             "application/orchestration/runtime_operation_store.h",
         }
-        if type_definitions(text) - type_definitions(after) and entry["old"] not in authorized_c0_headers:
+        current_tokens = token_sequence(after)
+        unmatched_types = list(type_definitions(after))
+        missing_type = None
+        for definition in type_definitions(text):
+            match = next((index for index, candidate in enumerate(unmatched_types)
+                          if current_token_sequence_matches(definition, candidate)), None)
+            if match is None:
+                missing_type = definition
+                break
+            unmatched_types.pop(match)
+        if missing_type is not None and entry["old"] not in authorized_c0_headers:
             raise ValueError("Original type definition/member order changed: " + entry["old"])
         if entry["old"].endswith(".cpp"):
-            after = re.sub(r'RequestId StartLegacy(?:OrdinaryActivation|PrimarySwitch)\([^{}]*\)\s*'
+            after = re.sub(r'SimRequestId StartLegacy(?:OrdinaryActivation|PrimarySwitch)\([^{}]*\)\s*'
                            r'\{ return entry\.Start(?:OrdinaryActivation|PrimarySwitch)\(command\); \}', "", after)
             authorized_c0_evolution = {
                 "assignment/application/assignment_service.cpp",
@@ -449,7 +540,8 @@ def check_migration():
                 "topology/domain/account_registry.cpp",
                 "assembly/sim_module_factory.cpp",
             }
-            original, current = token_sequence(text), token_sequence(after)
+            current = token_sequence(after)
+            original = token_sequence(text)
             if entry["old"] in {"assembly/sim_module_factory.cpp",
                                   "topology/application/discovery_observation_ledger.cpp"}:
                 pass
@@ -457,10 +549,11 @@ def check_migration():
                 cursor = 0
                 for token in original:
                     try:
-                        cursor = current.index(token, cursor) + 1
-                    except ValueError:
+                        cursor = next(index for index in range(cursor, len(current))
+                                      if current_token_matches(token, current[index])) + 1
+                    except StopIteration:
                         raise ValueError("Original C0 implementation tokens are no longer ordered: " + entry["old"])
-            elif original != current:
+            elif not current_token_sequence_matches(original, current):
                 raise ValueError("Original implementation token order changed: " + entry["old"])
     print(f"migration: PASS ({len(paths)} original files; original token order preserved, with authorized C0 Assignment additions)", flush=True)
     revision = manifest["layout_revision"]
@@ -491,7 +584,7 @@ def check_migration():
         if Path(entry["old"]).suffix in SUFFIXES:
             after = migration_text(entry["target"])
             # Includes are checked separately; preserve all remaining tokens, including header bodies.
-            if (token_sequence(before.decode()) != token_sequence(after) and
+            if (not current_token_sequence_matches(token_sequence(before.decode()), token_sequence(after)) and
                     not matches_prior_layout_delta(entry["target"], after.encode())):
                 authorized_c0_targets = {
                     "role_assignment/assignment_aggregate.h",
@@ -512,15 +605,17 @@ def check_migration():
                 }
                 if entry["target"] not in authorized_c0_targets:
                     raise ValueError("Layout changed code tokens: " + entry["old"])
-                original, current = token_sequence(before.decode()), token_sequence(after)
+                original = token_sequence(before.decode())
+                current = token_sequence(after)
                 if entry["target"] not in {"role_assignment/assignment_store_adapter.h",
                                            "infrastructure/assembly/sim_module_factory.cpp",
                                            "account/topology_service.cpp"}:
                     cursor = 0
                     for token in original:
                         try:
-                            cursor = current.index(token, cursor) + 1
-                        except ValueError:
+                            cursor = next(index for index in range(cursor, len(current))
+                                          if current_token_matches(token, current[index])) + 1
+                        except StopIteration:
                             raise ValueError("C0 original tokens are no longer ordered: " + entry["old"])
     for entry in additions:
         before = blobs[entry["source_commit"]][entry["source_path"]]

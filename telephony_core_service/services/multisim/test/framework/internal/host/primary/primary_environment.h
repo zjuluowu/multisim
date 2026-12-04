@@ -71,21 +71,21 @@ using Value = DataShare::DataShareValueObject::Type;
 // External relational row storage only: no SIM state transitions, selection, or business decisions.
 class ProviderRow {
 public:
-    std::map<std::string, Value> cells;
+    std::map<std::string, Value> simCells_;
     ProviderRow()
     {
         for (const auto &column : {SimData::SIM_ID, SimData::SLOT_INDEX, SimData::IMS_SWITCH,
             SimData::CARD_TYPE, SimData::IS_MAIN_CARD, SimData::IS_VOICE_CARD, SimData::IS_MESSAGE_CARD,
             SimData::IS_CELLULAR_DATA_CARD, SimData::IS_ACTIVE, SimData::IS_ESIM, SimData::SIM_LABEL_INDEX,
-            SimData::PHY_CARD, SimData::LSI, SimData::MNC_LEN}) cells[column] = int64_t(0);
+            SimData::PHY_CARD, SimData::LSI, SimData::MNC_LEN}) simCells_[column] = int64_t(0);
         for (const auto &column : {SimData::ICC_ID, SimData::CARD_ID, SimData::SHOW_NAME,
             SimData::PHONE_NUMBER, SimData::COUNTRY_CODE, SimData::LANGUAGE, SimData::IMSI,
             SimData::OPERATOR_NAME, SimData::GID1, SimData::GID2, SimData::SPN, SimData::EHPLMN})
-            cells[column] = std::string();
-        cells[SimData::SIM_ID] = int64_t(1);
-        cells[SimData::SLOT_INDEX] = int64_t(-1); // known account, not yet bound after restart
-        cells[SimData::IS_ACTIVE] = int64_t(1); // persisted user activation
-        cells[SimData::ICC_ID] = std::string("8900000000000000001");
+            simCells_[column] = std::string();
+        simCells_[SimData::SIM_ID] = int64_t(1);
+        simCells_[SimData::SLOT_INDEX] = int64_t(-1); // known account, not yet bound after restart
+        simCells_[SimData::IS_ACTIVE] = int64_t(1); // persisted user activation
+        simCells_[SimData::ICC_ID] = std::string("8900000000000000001");
     }
     static std::string Text(const Value &value)
     {
@@ -96,8 +96,8 @@ public:
     bool Matches(const DataShare::DataSharePredicates &predicate) const
     {
         for (const auto &op : predicate.Requests()) {
-            auto it = cells.find(op.field);
-            if (it == cells.end()) throw std::logic_error("Unsupported Provider column: " + op.field);
+            auto it = simCells_.find(op.field);
+            if (it == simCells_.end()) throw std::logic_error("Unsupported Provider column: " + op.field);
             auto left = Text(it->second), right = Text(op.value.value);
             if (op.kind == "EqualTo") { if (left != right) return false; }
             else if (op.kind == "NotEqualTo") { if (left == right) return false; }
@@ -119,12 +119,12 @@ public:
     {
         std::vector<std::string> columns;
         DataShare::DataShareResultSet::Row row;
-        for (const auto &[key, value] : cells) { columns.push_back(key); row.push_back(value); }
+        for (const auto &[key, value] : simCells_) { columns.push_back(key); row.push_back(value); }
         std::vector<DataShare::DataShareResultSet::Row> rows;
         if (Matches(predicate)) rows.push_back(row);
         if (companion && companion->Matches(predicate)) {
             DataShare::DataShareResultSet::Row other;
-            for (const auto &column : columns) other.push_back(companion->cells.at(column));
+            for (const auto &column : columns) other.push_back(companion->simCells_.at(column));
             rows.push_back(std::move(other));
         }
         return std::make_shared<DataShare::DataShareResultSet>(columns, rows);
@@ -134,32 +134,33 @@ class AccountObserver final : public TelEventHandler {
 public:
     explicit AccountObserver(std::function<void()> loaded) : AccountObserver(
         std::function<void(int)>([loaded = std::move(loaded)](int) { loaded(); })) {}
-    explicit AccountObserver(std::function<void(int)> loaded) : TelEventHandler("sim028-account-observer"), loaded_(std::move(loaded)) {}
+    explicit AccountObserver(std::function<void(int)> loaded)
+        : TelEventHandler("sim028-account-observer"), simLoaded_(std::move(loaded)) {}
     void ProcessEvent(const AppExecFwk::InnerEvent::Pointer &event) override
     {
         if (event && event->GetInnerEventId() == RadioEvent::RADIO_SIM_ACCOUNT_LOADED) {
             InitTrace("account_loaded_event", event->GetParam(), this, event->GetInnerEventId());
-            loaded_(event->GetParam());
+            simLoaded_(event->GetParam());
         }
     }
 private:
-    std::function<void(int)> loaded_;
+    std::function<void(int)> simLoaded_;
 };
 class PrimaryEnvironment {
 public:
-    testing::StrictMock<SimHost::MockParameterService> parameters;
-    SimHost::ScopedParameterService parameterScope{parameters};
-    testing::StrictMock<PrimarySlotHost::ExternalIdentity> identity;
-    PrimarySlotHost::IdentityScope security{identity};
-    testing::StrictMock<SimHost::MockExternalServices> services;
-    SimHost::ScopedExternalServices external{services};
-    std::shared_ptr<testing::StrictMock<SimHost::MockDataShareHelper>> provider =
+    testing::StrictMock<SimHost::MockParameterService> simParameters_;
+    SimHost::ScopedParameterService simParameterScope_{simParameters_};
+    testing::StrictMock<PrimarySlotHost::ExternalIdentity> simIdentity_;
+    PrimarySlotHost::IdentityScope simSecurity_{simIdentity_};
+    testing::StrictMock<SimHost::MockExternalServices> simServices_;
+    SimHost::ScopedExternalServices simExternal_{simServices_};
+    std::shared_ptr<testing::StrictMock<SimHost::MockDataShareHelper>> simProvider_ =
         std::make_shared<testing::StrictMock<SimHost::MockDataShareHelper>>();
-    std::shared_ptr<testing::StrictMock<MockTelRilManager>> ril =
+    std::shared_ptr<testing::StrictMock<MockTelRilManager>> simRil_ =
         std::make_shared<testing::StrictMock<MockTelRilManager>>();
-    std::shared_ptr<SimManager> manager;
-    SimGuard::Primary::Observation observation;
-    CoreServiceSim core;
+    std::shared_ptr<SimManager> simManager_;
+    SimGuard::Primary::Observation simObservation_;
+    CoreServiceSim simCore_;
     static std::string ErrorSymbol(int result)
     {
         if (result == TELEPHONY_ERR_SUCCESS) return "TELEPHONY_ERR_SUCCESS";
@@ -170,41 +171,41 @@ public:
 
     int SetPrimarySlotId(int slot)
     {
-        observation.Add("api_input", {{"slot", std::to_string(slot)}});
+        simObservation_.Add("api_input", {{"slot", std::to_string(slot)}});
         if (std::getenv("SIM028_HOLD_OWNED_THREADS")) {
             SimHost::ReleaseOwnedThreads();
             if (!SimHost::AwaitDetachedThreadsIdle(std::chrono::seconds{5})) {
                 ADD_FAILURE() << "OWNED_THREAD_INTERLEAVE_GATE_TIMEOUT";
             }
         }
-        const int result = core.SetPrimarySlotId(slot);
+        const int result = simCore_.SetPrimarySlotId(slot);
         std::string symbol = ErrorSymbol(result);
-        observation.Add("api_return", {{"result", std::to_string(result)}, {"symbol", symbol}});
+        simObservation_.Add("api_return", {{"result", std::to_string(result)}, {"symbol", symbol}});
         return result;
     }
-    std::shared_ptr<AccountObserver> accountObserver;
-    bool accountLoaded = false;
-    bool coreRilAttached = false;
-    std::function<void(const char *)> beforeParameterRead;
-    std::vector<TelLifetimeSample> lifetimeSamples;
-    std::mutex mutex;
-    std::condition_variable changed;
-    ProviderRow row;
-    std::optional<ProviderRow> companionRow;
-    std::set<int> loadedSlots;
-    const bool dual = std::getenv("SIM028_INIT_MODEL") &&
+    std::shared_ptr<AccountObserver> simAccountObserver_;
+    bool simAccountLoaded_ = false;
+    bool simCoreRilAttached_ = false;
+    std::function<void(const char *)> simBeforeParameterRead_;
+    std::vector<TelLifetimeSample> simLifetimeSamples_;
+    std::mutex simMutex_;
+    std::condition_variable simChanged_;
+    ProviderRow simRow_;
+    std::optional<ProviderRow> simCompanionRow_;
+    std::set<int> simLoadedSlots_;
+    const bool simDual_ = std::getenv("SIM028_INIT_MODEL") &&
         std::string(std::getenv("SIM028_INIT_MODEL")) == "dual-active-primary0";
     struct BootstrapCompletion {
-        std::mutex mutex;
-        std::condition_variable changed;
-        std::set<std::thread::id> pending;
-        unsigned started = 0, completed = 0;
+        std::mutex simMutex_;
+        std::condition_variable simChanged_;
+        std::set<std::thread::id> simPending_;
+        unsigned simStarted_ = 0, simCompleted_ = 0;
     };
-    std::shared_ptr<BootstrapCompletion> bootstrap = std::make_shared<BootstrapCompletion>();
+    std::shared_ptr<BootstrapCompletion> simBootstrap_ = std::make_shared<BootstrapCompletion>();
     void TrackBootstrapRequest()
     {
-        std::lock_guard<std::mutex> lock(bootstrap->mutex);
-        if (bootstrap->pending.insert(std::this_thread::get_id()).second) ++bootstrap->started;
+        std::lock_guard<std::mutex> lock(simBootstrap_->simMutex_);
+        if (simBootstrap_->simPending_.insert(std::this_thread::get_id()).second) ++simBootstrap_->simStarted_;
     }
     bool AwaitBootstrap()
     {
@@ -216,10 +217,10 @@ public:
             if (!SimHost::AwaitSchedulerReadyIdle(remaining()) ||
                 !SimHost::AwaitDetachedThreadsIdle(remaining()) ||
                 !SimHost::AwaitSchedulerReadyIdle(remaining())) return false;
-            std::unique_lock<std::mutex> lock(bootstrap->mutex);
-            const bool done = bootstrap->changed.wait_for(lock, remaining(), [&] { return bootstrap->pending.empty(); });
-            testing::Test::RecordProperty("initialization_bootstrap_requests", bootstrap->started);
-            testing::Test::RecordProperty("initialization_bootstrap_completions", bootstrap->completed);
+            std::unique_lock<std::mutex> lock(simBootstrap_->simMutex_);
+            const bool done = simBootstrap_->simChanged_.wait_for(lock, remaining(), [&] { return simBootstrap_->simPending_.empty(); });
+            testing::Test::RecordProperty("initialization_bootstrap_requests", simBootstrap_->simStarted_);
+            testing::Test::RecordProperty("initialization_bootstrap_completions", simBootstrap_->simCompleted_);
             lock.unlock();
             const auto detached = SimHost::GetDetachedThreadEvidence();
             if (done && detached.active == 0 && detached.revision == revision) {
@@ -229,31 +230,31 @@ public:
             if (std::chrono::steady_clock::now() >= deadline) return false;
         }
     }
-    std::map<std::string, std::string> parametersDb{{"const.telephony.slotCount", "2"}};
-    std::vector<std::pair<std::string, std::string>> writes;
-    std::vector<std::string> events;
-    std::vector<AAFwk::Want> broadcasts;
+    std::map<std::string, std::string> simParametersDb_{{"const.telephony.slotCount", "2"}};
+    std::vector<std::pair<std::string, std::string>> simWrites_;
+    std::vector<std::string> simEvents_;
+    std::vector<AAFwk::Want> simBroadcasts_;
     struct Pending {
-        int slot; std::weak_ptr<AppExecFwk::EventHandler> owner; uint32_t id;
-        uint64_t request = InitRequestId(); // Host trace correlation, never an RIL serial
-        int64_t correlation = 0; // Original InnerEvent parameter returned by RIL
+        int simSlot_; std::weak_ptr<AppExecFwk::EventHandler> simOwner_; uint32_t simId_;
+        uint64_t simRequest_ = InitRequestId(); // Host trace correlation, never an RIL serial
+        int64_t simCorrelation_ = 0; // Original InnerEvent parameter returned by RIL
     };
-    std::vector<Pending> statusRequests;
-    unsigned updates = 0;
-    bool autoStatus = false;
-    std::map<std::pair<int, int>, std::weak_ptr<AppExecFwk::EventHandler>> notifications;
+    std::vector<Pending> simStatusRequests_;
+    unsigned simUpdates_ = 0;
+    bool simAutoStatus_ = false;
+    std::map<std::pair<int, int>, std::weak_ptr<AppExecFwk::EventHandler>> simNotifications_;
     struct Registration {
-        int slot, event;
-        std::weak_ptr<AppExecFwk::EventHandler> owner;
-        bool active;
-        std::shared_ptr<AppExecFwk::EventHandler> strong;
+        int simSlot_, simEvent_;
+        std::weak_ptr<AppExecFwk::EventHandler> simOwner_;
+        bool simActive_;
+        std::shared_ptr<AppExecFwk::EventHandler> simStrong_;
     };
-    std::vector<Registration> registrationLedger; // weak only; full multi-owner pairing ledger
+    std::vector<Registration> simRegistrationLedger_; // weak only; full multi-owner pairing ledger
     template<class T> static void Reply(const Pending &request, std::shared_ptr<T> response)
     {
-        auto owner = std::dynamic_pointer_cast<TelEventHandler>(request.owner.lock());
-        InitTrace("ril_response_enqueue", request.slot, owner.get(), request.id, request.request);
-        if (!owner || !owner->SendEvent(AppExecFwk::InnerEvent::Get(request.id, response, request.correlation)))
+        auto owner = std::dynamic_pointer_cast<TelEventHandler>(request.simOwner_.lock());
+        InitTrace("ril_response_enqueue", request.simSlot_, owner.get(), request.simId_, request.simRequest_);
+        if (!owner || !owner->SendEvent(AppExecFwk::InnerEvent::Get(request.simId_, response, request.simCorrelation_)))
             throw std::runtime_error("Real RIL response owner unavailable");
     }
     static auto CardStatus(int slot)
@@ -271,42 +272,42 @@ public:
         EXPECT_TRUE(StartExternalRunner());
         // This fixture's RIL responses carry no transport serial. The read-only
         // counter reports the initial serial until a test supplies a boundary.
-        EXPECT_CALL(*ril, GetCurrentSerialId()).Times(testing::AnyNumber()).WillRepeatedly(testing::Return(1));
-        const testing::Matcher<int> cardSlot = dual ? testing::Matcher<int>(testing::AnyOf(0, 1)) :
+        EXPECT_CALL(*simRil_, GetCurrentSerialId()).Times(testing::AnyNumber()).WillRepeatedly(testing::Return(1));
+        const testing::Matcher<int> cardSlot = simDual_ ? testing::Matcher<int>(testing::AnyOf(0, 1)) :
             testing::Matcher<int>(testing::Eq(1));
-        if (dual) {
-            companionRow.emplace();
-            companionRow->cells[SimData::SIM_ID] = int64_t(2);
-            companionRow->cells[SimData::ICC_ID] = std::string("8900000000000000000");
-            std::weak_ptr<BootstrapCompletion> weak = bootstrap;
+        if (simDual_) {
+            simCompanionRow_.emplace();
+            simCompanionRow_->simCells_[SimData::SIM_ID] = int64_t(2);
+            simCompanionRow_->simCells_[SimData::ICC_ID] = std::string("8900000000000000000");
+            std::weak_ptr<BootstrapCompletion> weak = simBootstrap_;
             SetInitializationAccountProbe([weak] {
                 if (auto state = weak.lock()) {
-                    std::lock_guard<std::mutex> lock(state->mutex);
-                    if (state->pending.erase(std::this_thread::get_id())) {
-                        ++state->completed;
-                        state->changed.notify_all();
+                    std::lock_guard<std::mutex> lock(state->simMutex_);
+                    if (state->simPending_.erase(std::this_thread::get_id())) {
+                        ++state->simCompleted_;
+                        state->simChanged_.notify_all();
                     }
                 }
             });
         }
-        parametersDb["const.vendor.ril.set_primary_slot_support"] = directRil ? "true" : "false";
-        EXPECT_CALL(parameters, Read(_, _, _, _)).WillRepeatedly([this](auto key, auto fallback, auto out, auto size) {
-            if (beforeParameterRead) beforeParameterRead(key);
-            std::lock_guard<std::mutex> lock(mutex);
-            auto it = parametersDb.find(key);
-            return SimHost::CopyParameterValue(it == parametersDb.end() ? fallback : it->second.c_str(), out, size);
+        simParametersDb_["const.vendor.ril.set_primary_slot_support"] = directRil ? "true" : "false";
+        EXPECT_CALL(simParameters_, Read(_, _, _, _)).WillRepeatedly([this](auto key, auto fallback, auto out, auto size) {
+            if (simBeforeParameterRead_) simBeforeParameterRead_(key);
+            std::lock_guard<std::mutex> lock(simMutex_);
+            auto it = simParametersDb_.find(key);
+            return SimHost::CopyParameterValue(it == simParametersDb_.end() ? fallback : it->second.c_str(), out, size);
         });
-        EXPECT_CALL(identity, WriteParameter(_, _)).WillRepeatedly([this](auto key, auto value) {
-            std::lock_guard<std::mutex> lock(mutex);
-            writes.emplace_back(key, value); parametersDb[key] = value;
-            observation.Add("parameter_write", {{"key", key}, {"value", value}});
-            std::cout << "TRACE parameter " << key << "=" << value << "\n"; changed.notify_all(); return 0;
+        EXPECT_CALL(simIdentity_, WriteParameter(_, _)).WillRepeatedly([this](auto key, auto value) {
+            std::lock_guard<std::mutex> lock(simMutex_);
+            simWrites_.emplace_back(key, value); simParametersDb_[key] = value;
+            simObservation_.Add("parameter_write", {{"key", key}, {"value", value}});
+            std::cout << "TRACE parameter " << key << "=" << value << "\n"; simChanged_.notify_all(); return 0;
         });
-        EXPECT_CALL(services, Publish(_, _)).WillRepeatedly([this](const auto &event, const auto &) {
-            std::lock_guard<std::mutex> lock(mutex);
-            events.push_back(event.GetWant().GetAction()); broadcasts.push_back(event.GetWant());
+        EXPECT_CALL(simServices_, Publish(_, _)).WillRepeatedly([this](const auto &event, const auto &) {
+            std::lock_guard<std::mutex> lock(simMutex_);
+            simEvents_.push_back(event.GetWant().GetAction()); simBroadcasts_.push_back(event.GetWant());
             const auto &want = event.GetWant();
-            observation.Add("publication", {{"action", want.GetAction()},
+            simObservation_.Add("publication", {{"action", want.GetAction()},
                 {"slot", std::to_string(want.GetIntParam("slotId", -1))},
                 {"sim", std::to_string(want.GetIntParam("simId", -1))},
                 {"done", want.GetBoolParam("setDone", false) ? "true" : "false"},
@@ -316,65 +317,65 @@ public:
                 << " sim=" << event.GetWant().GetIntParam("simId", -1)
                 << " done=" << event.GetWant().GetBoolParam("setDone", false)
                 << " user=" << event.GetWant().GetBoolParam("isUserSet", false) << "\n";
-            changed.notify_all(); return true;
+            simChanged_.notify_all(); return true;
         });
-        EXPECT_CALL(services, CreateDataShare(_, _, _, _, _)).WillRepeatedly([this](const auto &token,
+        EXPECT_CALL(simServices_, CreateDataShare(_, _, _, _, _)).WillRepeatedly([this](const auto &token,
             const auto &uri, const auto &ext, int, bool) -> std::shared_ptr<DataShare::DataShareHelper> {
             EXPECT_NE(token, nullptr);
             if (uri != "datashare:///com.ohos.simability?user=100") return nullptr; // other providers explicitly absent
-            EXPECT_TRUE(ext.empty()); return provider;
+            EXPECT_TRUE(ext.empty()); return simProvider_;
         });
-        EXPECT_CALL(*provider, Release()).WillRepeatedly(testing::Return(true));
-        EXPECT_CALL(*provider, Query(_, _, _, _)).WillRepeatedly([this](auto &uri, const auto &predicate, auto &, auto *) {
+        EXPECT_CALL(*simProvider_, Release()).WillRepeatedly(testing::Return(true));
+        EXPECT_CALL(*simProvider_, Query(_, _, _, _)).WillRepeatedly([this](auto &uri, const auto &predicate, auto &, auto *) {
             EXPECT_EQ(uri.ToString(), "datashare:///com.ohos.simability/sim/sim_info");
-            std::lock_guard<std::mutex> lock(mutex);
-            InitTrace("provider_query", -1, provider.get(), 0, 0,
-                "row_slot=" + ProviderRow::Text(row.cells[SimData::SLOT_INDEX]) +
-                " row_active=" + ProviderRow::Text(row.cells[SimData::IS_ACTIVE]));
-            return row.Query(predicate, companionRow ? &*companionRow : nullptr);
+            std::lock_guard<std::mutex> lock(simMutex_);
+            InitTrace("provider_query", -1, simProvider_.get(), 0, 0,
+                "row_slot=" + ProviderRow::Text(simRow_.simCells_[SimData::SLOT_INDEX]) +
+                " row_active=" + ProviderRow::Text(simRow_.simCells_[SimData::IS_ACTIVE]));
+            return simRow_.Query(predicate, simCompanionRow_ ? &*simCompanionRow_ : nullptr);
         });
-        EXPECT_CALL(*provider, Update(_, _, _)).WillRepeatedly([this](auto &uri, const auto &predicate, const auto &bucket) {
+        EXPECT_CALL(*simProvider_, Update(_, _, _)).WillRepeatedly([this](auto &uri, const auto &predicate, const auto &bucket) {
             EXPECT_EQ(uri.ToString(), "datashare:///com.ohos.simability/sim/sim_info");
-            std::lock_guard<std::mutex> lock(mutex);
-            if (row.Matches(predicate)) for (const auto &[key, value] : bucket.valuesMap) row.cells[key] = value;
-            if (companionRow && companionRow->Matches(predicate))
-                for (const auto &[key, value] : bucket.valuesMap) companionRow->cells[key] = value;
-            InitTrace("provider_update", -1, provider.get(), 0, 0,
-                "row_slot=" + ProviderRow::Text(row.cells[SimData::SLOT_INDEX]) +
-                " row_active=" + ProviderRow::Text(row.cells[SimData::IS_ACTIVE]));
-            ++updates; changed.notify_all(); return 0; // verified Provider RdbStore::Update status, not row count
+            std::lock_guard<std::mutex> lock(simMutex_);
+            if (simRow_.Matches(predicate)) for (const auto &[key, value] : bucket.valuesMap) simRow_.simCells_[key] = value;
+            if (simCompanionRow_ && simCompanionRow_->Matches(predicate))
+                for (const auto &[key, value] : bucket.valuesMap) simCompanionRow_->simCells_[key] = value;
+            InitTrace("provider_update", -1, simProvider_.get(), 0, 0,
+                "row_slot=" + ProviderRow::Text(simRow_.simCells_[SimData::SLOT_INDEX]) +
+                " row_active=" + ProviderRow::Text(simRow_.simCells_[SimData::IS_ACTIVE]));
+            ++simUpdates_; simChanged_.notify_all(); return 0; // verified Provider RdbStore::Update status, not row count
         });
-        EXPECT_CALL(*ril, RegisterCoreNotify(_, _, _, _)).WillRepeatedly([this](int slot, const auto &owner, int id, int *) {
+        EXPECT_CALL(*simRil_, RegisterCoreNotify(_, _, _, _)).WillRepeatedly([this](int slot, const auto &owner, int id, int *) {
             TelLifetimeEvidence::Remember(typeid(*owner).name(), owner);
-            std::lock_guard<std::mutex> lock(mutex);
+            std::lock_guard<std::mutex> lock(simMutex_);
             bool existing = false;
             std::weak_ptr<AppExecFwk::EventHandler> weak = owner;
-            for (const auto &r : registrationLedger)
-                existing |= r.active && r.slot == slot && r.event == id &&
-                    !r.owner.owner_before(weak) && !weak.owner_before(r.owner);
-            if (!existing) registrationLedger.push_back({slot, id, weak, true,
+            for (const auto &r : simRegistrationLedger_)
+                existing |= r.simActive_ && r.simSlot_ == slot && r.simEvent_ == id &&
+                    !r.simOwner_.owner_before(weak) && !weak.owner_before(r.simOwner_);
+            if (!existing) simRegistrationLedger_.push_back({slot, id, weak, true,
                 std::getenv("SIM_HOST_STRONG_RIL_SUBSCRIPTIONS") ? owner : nullptr});
-            notifications[{slot, id}] = owner; return 0;
+            simNotifications_[{slot, id}] = owner; return 0;
         });
-        EXPECT_CALL(*ril, UnRegisterCoreNotify(_, _, _)).WillRepeatedly([this](int slot, const auto &owner, int id) {
+        EXPECT_CALL(*simRil_, UnRegisterCoreNotify(_, _, _)).WillRepeatedly([this](int slot, const auto &owner, int id) {
             std::vector<std::shared_ptr<AppExecFwk::EventHandler>> retired;
-            std::lock_guard<std::mutex> lock(mutex);
+            std::lock_guard<std::mutex> lock(simMutex_);
             std::weak_ptr<AppExecFwk::EventHandler> weak = owner;
-            for (auto &r : registrationLedger)
-                if (r.active && r.slot == slot && r.event == id &&
-                    !r.owner.owner_before(weak) && !weak.owner_before(r.owner)) {
-                    r.active = false; retired.push_back(std::move(r.strong));
+            for (auto &r : simRegistrationLedger_)
+                if (r.simActive_ && r.simSlot_ == slot && r.simEvent_ == id &&
+                    !r.simOwner_.owner_before(weak) && !weak.owner_before(r.simOwner_)) {
+                    r.simActive_ = false; retired.push_back(std::move(r.simStrong_));
                 }
-            auto it = notifications.find({slot, id});
-            if (it != notifications.end() && it->second.lock() == owner) {
-                notifications.erase(it);
-                for (const auto &r : registrationLedger)
-                    if (r.active && r.slot == slot && r.event == id) notifications[{slot, id}] = r.owner;
+            auto it = simNotifications_.find({slot, id});
+            if (it != simNotifications_.end() && it->second.lock() == owner) {
+                simNotifications_.erase(it);
+                for (const auto &r : simRegistrationLedger_)
+                    if (r.simActive_ && r.simSlot_ == slot && r.simEvent_ == id) simNotifications_[{slot, id}] = r.simOwner_;
             }
             return 0;
         });
-        EXPECT_CALL(*ril, SetActiveSim(cardSlot, _, 1, _)).WillRepeatedly([this](int slot, int, int, const auto &event) {
-            EXPECT_TRUE(slot == 1 || (dual && slot == 0));
+        EXPECT_CALL(*simRil_, SetActiveSim(cardSlot, _, 1, _)).WillRepeatedly([this](int slot, int, int, const auto &event) {
+            EXPECT_TRUE(slot == 1 || (simDual_ && slot == 0));
             auto response = std::make_shared<RadioResponseInfo>(); response->error = ErrType::NONE;
             auto owner = std::dynamic_pointer_cast<TelEventHandler>(event->GetOwner());
             EXPECT_TRUE(owner && owner->SendEvent(AppExecFwk::InnerEvent::Get(event->GetInnerEventId(), response)));
@@ -382,8 +383,8 @@ public:
         });
         // The locked-card EF read is explicitly unavailable. Match the actual
         // TelRilSim::ErrorIccIoResponse transport shape, retaining the original holder.
-        EXPECT_CALL(*ril, GetSimIO(cardSlot, _, _)).WillRepeatedly([this](int slot, const auto &info, const auto &event) {
-            EXPECT_TRUE(slot == 1 || (dual && slot == 0));
+        EXPECT_CALL(*simRil_, GetSimIO(cardSlot, _, _)).WillRepeatedly([this](int slot, const auto &info, const auto &event) {
+            EXPECT_TRUE(slot == 1 || (simDual_ && slot == 0));
             EXPECT_THAT(info.fileId, testing::AnyOf(ELEMENTARY_FILE_ICCID, ELEMENTARY_FILE_LI, ELEMENTARY_FILE_PBR));
             EXPECT_EQ(info.command, 0xc0);
             auto request = event->template GetUniqueObject<IccToRilMsg>();
@@ -394,29 +395,29 @@ public:
             Reply(Pending{slot, event->GetOwner(), event->GetInnerEventId()}, response);
             return 0; // request accepted; actual device reply is failure, never a fake EF value
         });
-        EXPECT_CALL(*ril, SimStkIsReady(cardSlot, _)).WillRepeatedly([this](int slot, const auto &event) {
-            EXPECT_TRUE(slot == 1 || (dual && slot == 0));
+        EXPECT_CALL(*simRil_, SimStkIsReady(cardSlot, _)).WillRepeatedly([this](int slot, const auto &event) {
+            EXPECT_TRUE(slot == 1 || (simDual_ && slot == 0));
             auto response = std::make_shared<RadioResponseInfo>(); response->error = ErrType::ERR_GENERIC_FAILURE;
             Reply(Pending{slot, event->GetOwner(), event->GetInnerEventId()}, response); return 0;
         });
-        EXPECT_CALL(*ril, GetSimStatus(_, _)).WillRepeatedly([this](int slot, const auto &event) {
+        EXPECT_CALL(*simRil_, GetSimStatus(_, _)).WillRepeatedly([this](int slot, const auto &event) {
             Pending request{slot, event->GetOwner(), event->GetInnerEventId(), InitRequestId(), event->GetParam()};
-            InitTrace("ril_status_request", slot, event->GetOwner().get(), request.id, request.request);
+            InitTrace("ril_status_request", slot, event->GetOwner().get(), request.simId_, request.simRequest_);
             bool respond;
             {
-                std::lock_guard<std::mutex> lock(mutex);
-                respond = autoStatus;
-                if (!respond) statusRequests.push_back(request);
-                changed.notify_all();
+                std::lock_guard<std::mutex> lock(simMutex_);
+                respond = simAutoStatus_;
+                if (!respond) simStatusRequests_.push_back(request);
+                simChanged_.notify_all();
             }
             if (respond) Reply(request, CardStatus(slot));
             return 0;
         });
-        if (dual) {
+        if (simDual_) {
             // Successful device I/O during bootstrap only. These expectations
             // are shadowed by Times(0) at the preparation boundary, before the
             // unchanged business-specific strict expectations are installed.
-            EXPECT_CALL(*ril, SetPrimarySlot(testing::AnyOf(0, 1), _)).WillRepeatedly([this](int slot, const auto &event) {
+            EXPECT_CALL(*simRil_, SetPrimarySlot(testing::AnyOf(0, 1), _)).WillRepeatedly([this](int slot, const auto &event) {
                 TrackBootstrapRequest();
                 InitTrace("bootstrap_primary_request", slot, event->GetOwner().get(), event->GetInnerEventId());
                 EXPECT_THAT(slot, testing::AnyOf(0, 1));
@@ -425,7 +426,7 @@ public:
                 Reply({slot, event->GetOwner(), event->GetInnerEventId()}, response);
                 return 0;
             });
-            EXPECT_CALL(*ril, GetRadioProtocol(testing::AnyOf(0, 1), _)).WillRepeatedly([](int slot, const auto &event) {
+            EXPECT_CALL(*simRil_, GetRadioProtocol(testing::AnyOf(0, 1), _)).WillRepeatedly([](int slot, const auto &event) {
                 EXPECT_THAT(slot, testing::AnyOf(0, 1));
                 auto response = std::make_shared<RadioProtocol>();
                 response->slotId = slot; response->modemId = slot;
@@ -433,7 +434,7 @@ public:
                 Reply({slot, event->GetOwner(), event->GetInnerEventId()}, response);
                 return 0;
             });
-            EXPECT_CALL(*ril, SetRadioProtocol(testing::AnyOf(0, 1), _, _)).WillRepeatedly([this](int slot, RadioProtocol protocol, const auto &event) {
+            EXPECT_CALL(*simRil_, SetRadioProtocol(testing::AnyOf(0, 1), _, _)).WillRepeatedly([this](int slot, RadioProtocol protocol, const auto &event) {
                 if (protocol.phase == RadioProtocolPhase::RADIO_PROTOCOL_PHASE_CHECK) TrackBootstrapRequest();
                 InitTrace("bootstrap_protocol_request", slot, event->GetOwner().get(), event->GetInnerEventId(), 0,
                     "session=" + std::to_string(protocol.sessionId) + " phase=" + std::to_string(static_cast<int>(protocol.phase)));
@@ -444,7 +445,7 @@ public:
                     protocol.phase = RadioProtocolPhase::RADIO_PROTOCOL_PHASE_NOTIFY;
                     protocol.status = RadioProtocolStatus::RADIO_PROTOCOL_STATUS_SUCCESS;
                     std::weak_ptr<AppExecFwk::EventHandler> owner;
-                    { std::lock_guard<std::mutex> lock(mutex); owner = notifications.at({slot, RADIO_SIM_RADIO_PROTOCOL_NOTIFY}); }
+                    { std::lock_guard<std::mutex> lock(simMutex_); owner = simNotifications_.at({slot, RADIO_SIM_RADIO_PROTOCOL_NOTIFY}); }
                     Reply({slot, owner, RADIO_SIM_RADIO_PROTOCOL_NOTIFY}, std::make_shared<RadioProtocol>(protocol));
                 } else Reply({slot, event->GetOwner(), event->GetInnerEventId()}, std::make_shared<RadioProtocol>(protocol));
                 return 0;
@@ -453,57 +454,57 @@ public:
     }
     bool StartLockedCard()
     {
-        manager = std::make_shared<SimManager>(ril);
-        InitTrace("manager_constructed", -1, manager.get());
-        CoreManagerInner::GetInstance().OnInit(nullptr, manager, ril);
-        coreRilAttached = true;
-        core.SetSimManager(manager);
+        simManager_ = std::make_shared<SimManager>(simRil_);
+        InitTrace("manager_constructed", -1, simManager_.get());
+        CoreManagerInner::GetInstance().OnInit(nullptr, simManager_, simRil_);
+        simCoreRilAttached_ = true;
+        simCore_.SetSimManager(simManager_);
         // Same logical slot-vector sizing as real CoreService::Init, including the extra slot.
-        if (!manager->OnInit(SIM_SLOT_COUNT_MD + 1)) return false;
-        InitTrace("manager_oninit_returned", -1, manager.get());
-        accountObserver = std::make_shared<AccountObserver>(std::function<void(int)>([this](int slot) {
-            std::lock_guard<std::mutex> lock(mutex);
-            loadedSlots.insert(slot); if (slot == 1) accountLoaded = true;
-            changed.notify_all();
+        if (!simManager_->OnInit(SIM_SLOT_COUNT_MD + 1)) return false;
+        InitTrace("manager_oninit_returned", -1, simManager_.get());
+        simAccountObserver_ = std::make_shared<AccountObserver>(std::function<void(int)>([this](int slot) {
+            std::lock_guard<std::mutex> lock(simMutex_);
+            simLoadedSlots_.insert(slot); if (slot == 1) simAccountLoaded_ = true;
+            simChanged_.notify_all();
         }));
-        manager->RegisterCoreNotify(1, accountObserver, RadioEvent::RADIO_SIM_ACCOUNT_LOADED);
+        simManager_->RegisterCoreNotify(1, simAccountObserver_, RadioEvent::RADIO_SIM_ACCOUNT_LOADED);
         std::vector<Pending> pending;
         {
-            std::unique_lock<std::mutex> lock(mutex);
-            if (!changed.wait_for(lock, std::chrono::seconds{3}, [&] { return updates >= 2; })) return false;
-            autoStatus = true;
-            pending.swap(statusRequests);
+            std::unique_lock<std::mutex> lock(simMutex_);
+            if (!simChanged_.wait_for(lock, std::chrono::seconds{3}, [&] { return simUpdates_ >= 2; })) return false;
+            simAutoStatus_ = true;
+            pending.swap(simStatusRequests_);
         }
         const std::string order = std::getenv("SIM028_INIT_ORDER") ? std::getenv("SIM028_INIT_ORDER") : "native-arrival";
         testing::Test::RecordProperty("initialization_order", order);
         if (order == "present-first") {
-            for (const auto &request : pending) if (request.slot == 1) Reply(request, CardStatus(request.slot));
-            std::unique_lock<std::mutex> lock(mutex);
-            if (!changed.wait_for(lock, std::chrono::seconds{5}, [&] { return accountLoaded; })) return false;
+            for (const auto &request : pending) if (request.simSlot_ == 1) Reply(request, CardStatus(request.simSlot_));
+            std::unique_lock<std::mutex> lock(simMutex_);
+            if (!simChanged_.wait_for(lock, std::chrono::seconds{5}, [&] { return simAccountLoaded_; })) return false;
             lock.unlock();
-            InitTrace("account_event_before_absent_replies", 1, manager.get());
-            for (const auto &request : pending) if (request.slot != 1) Reply(request, CardStatus(request.slot));
+            InitTrace("account_event_before_absent_replies", 1, simManager_.get());
+            for (const auto &request : pending) if (request.simSlot_ != 1) Reply(request, CardStatus(request.simSlot_));
         } else {
             if (order == "reverse") std::reverse(pending.begin(), pending.end());
-            for (const auto &request : pending) Reply(request, CardStatus(request.slot));
+            for (const auto &request : pending) Reply(request, CardStatus(request.simSlot_));
         }
-        { std::lock_guard<std::mutex> lock(mutex); autoStatus = true; }
+        { std::lock_guard<std::mutex> lock(simMutex_); simAutoStatus_ = true; }
         ffrt::wait(); // real RefreshSimState callers have received their correlated replies
-        std::unique_lock<std::mutex> lock(mutex);
-        const bool loaded = changed.wait_for(lock, std::chrono::seconds{5},
-            [&] { return accountLoaded && (!dual || loadedSlots.count(0)); });
+        std::unique_lock<std::mutex> lock(simMutex_);
+        const bool loaded = simChanged_.wait_for(lock, std::chrono::seconds{5},
+            [&] { return simAccountLoaded_ && (!simDual_ || simLoadedSlots_.count(0)); });
         lock.unlock();
-        InitTrace("account_wait_returned", 1, manager.get());
+        InitTrace("account_wait_returned", 1, simManager_.get());
         // The account event precedes later cross-slot refresh tasks. Admit the
         // business request only after all currently runnable Host work finishes.
         const bool legacyWait = std::getenv("SIM028_INIT_OLD_WAIT") != nullptr;
         const bool drained = legacyWait || SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds{5});
         bool present = false;
-        const auto presenceResult = manager->HasSimCard(1, present);
+        const auto presenceResult = simManager_->HasSimCard(1, present);
         SimState state = SimState::SIM_STATE_UNKNOWN;
-        const auto stateResult = manager->GetSimState(1, state);
-        const bool active = manager->IsSimActive(1);
-        InitTrace("precondition_snapshot", 1, manager.get(), 0, 0,
+        const auto stateResult = simManager_->GetSimState(1, state);
+        const bool active = simManager_->IsSimActive(1);
+        InitTrace("precondition_snapshot", 1, simManager_.get(), 0, 0,
             "loaded=" + std::to_string(loaded) + " drained=" + (legacyWait ? "NOT_RUN" : std::to_string(drained)) +
             " active=" + std::to_string(active) + " present=" + std::to_string(present) +
             " presence_result=" + std::to_string(presenceResult) +
@@ -514,41 +515,41 @@ public:
         testing::Test::RecordProperty("initialization_active", active ? "PASS" : "FAIL");
         testing::Test::RecordProperty("initialization_present",
             present && presenceResult == TELEPHONY_ERR_SUCCESS ? "PASS" : "FAIL");
-        testing::Test::RecordProperty("initialization_model", dual ? "dual-active-primary0" : "single-active");
+        testing::Test::RecordProperty("initialization_model", simDual_ ? "dual-active-primary0" : "single-active");
         bool baseline = true;
-        if (dual && loaded && drained && active) {
+        if (simDual_ && loaded && drained && active) {
             baseline = AwaitBootstrap();
-            manager->GetRadioProtocol(0); manager->GetRadioProtocol(1);
-            baseline = baseline && AwaitBootstrap() && manager->IsSimActive(0) &&
-                !manager->IsSetPrimarySlotIdInProgress();
-            if (baseline) baseline = manager->SetPrimarySlotId(0, false) == TELEPHONY_ERR_SUCCESS;
+            simManager_->GetRadioProtocol(0); simManager_->GetRadioProtocol(1);
+            baseline = baseline && AwaitBootstrap() && simManager_->IsSimActive(0) &&
+                !simManager_->IsSetPrimarySlotIdInProgress();
+            if (baseline) baseline = simManager_->SetPrimarySlotId(0, false) == TELEPHONY_ERR_SUCCESS;
             baseline = baseline && AwaitBootstrap();
             int primary = -1;
-            const auto result = manager->GetPrimarySlotId(primary);
-            const auto data = manager->GetDefaultCellularDataSlotId();
+            const auto result = simManager_->GetPrimarySlotId(primary);
+            const auto data = simManager_->GetDefaultCellularDataSlotId();
             baseline = baseline && result == TELEPHONY_ERR_SUCCESS && primary == 0 && data == 0 &&
-                manager->IsSimActive(0) && manager->IsSimActive(1) && !manager->IsSetPrimarySlotIdInProgress();
+                simManager_->IsSimActive(0) && simManager_->IsSimActive(1) && !simManager_->IsSetPrimarySlotIdInProgress();
             testing::Test::RecordProperty("initialization_primary", primary);
             testing::Test::RecordProperty("initialization_data", data);
             testing::Test::RecordProperty("initialization_public_baseline", baseline ? "PASS" : "FAIL");
-            InitTrace("public_primary0_prepared", 0, manager.get(), 0, 0,
+            InitTrace("public_primary0_prepared", 0, simManager_.get(), 0, 0,
                 "primary=" + std::to_string(primary) + " data=" + std::to_string(data));
-            EXPECT_CALL(*ril, SetPrimarySlot(_, _)).Times(0);
-            EXPECT_CALL(*ril, SetRadioProtocol(_, _, _)).Times(0);
-            EXPECT_CALL(*ril, GetRadioProtocol(_, _)).Times(0);
+            EXPECT_CALL(*simRil_, SetPrimarySlot(_, _)).Times(0);
+            EXPECT_CALL(*simRil_, SetRadioProtocol(_, _, _)).Times(0);
+            EXPECT_CALL(*simRil_, GetRadioProtocol(_, _)).Times(0);
         }
-        lifetimeSamples = TelLifetimeEvidence::Live();
+        simLifetimeSamples_ = TelLifetimeEvidence::Live();
         DumpQueues("initialization_admission");
         return legacyWait ? loaded : loaded && drained && active && present && presenceResult == TELEPHONY_ERR_SUCCESS && baseline && !testing::Test::HasFailure();
     }
     void ClearObservations()
-    { std::lock_guard<std::mutex> lock(mutex); writes.clear(); events.clear(); broadcasts.clear(); }
+    { std::lock_guard<std::mutex> lock(simMutex_); simWrites_.clear(); simEvents_.clear(); simBroadcasts_.clear(); }
     // Caller holds mutex. setDone denotes completion, including failure, not success.
     void ExpectNotifications(bool success, int attempts, bool userSet)
     {
         std::vector<std::string> mainAndData;
         std::vector<bool> done;
-        for (const auto &want : broadcasts) {
+        for (const auto &want : simBroadcasts_) {
             const auto action = want.GetAction();
             if (action == EventFwk::CommonEventSupport::COMMON_EVENT_SIM_CARD_DEFAULT_MAIN_SUBSCRIPTION_CHANGED) {
                 EXPECT_EQ(want.GetIntParam("slotId", -1), 1);
@@ -569,52 +570,52 @@ public:
     }
     void Permit()
     {
-        observation.Begin();
+        simObservation_.Begin();
         std::cout << "TRACE input request=" << testing::UnitTest::GetInstance()->current_test_info()->name()
             << " slot=1 userSet=true\n";
-        EXPECT_CALL(identity, TokenType(101)).Times(2).WillRepeatedly(
+        EXPECT_CALL(simIdentity_, TokenType(101)).Times(2).WillRepeatedly(
             testing::Return(OHOS::Security::AccessToken::TOKEN_NATIVE));
-        EXPECT_CALL(identity, Verify(101, Permission::SET_TELEPHONY_STATE))
+        EXPECT_CALL(simIdentity_, Verify(101, Permission::SET_TELEPHONY_STATE))
             .WillOnce(testing::Return(OHOS::Security::AccessToken::PERMISSION_GRANTED));
     }
     void ExportPrimaryObservation()
     {
         SimGuard::Primary::Fields parameters;
-        { std::lock_guard<std::mutex> lock(mutex); parameters = parametersDb; }
+        { std::lock_guard<std::mutex> lock(simMutex_); parameters = simParametersDb_; }
         SimGuard::Primary::Fields state;
         // Observe only after the original business assertions completed successfully.
         // Queries run without the fixture lock, because real parameter I/O reenters it.
-        if (!testing::Test::HasFailure() && manager) {
+        if (!testing::Test::HasFailure() && simManager_) {
             int primary = -1, data = -1;
-            const int primaryResult = manager->GetPrimarySlotId(primary);
-            data = manager->GetDefaultCellularDataSlotId();
+            const int primaryResult = simManager_->GetPrimarySlotId(primary);
+            data = simManager_->GetDefaultCellularDataSlotId();
             state = {{"primary", std::to_string(primary)}, {"data", std::to_string(data)},
                 {"primary_result", std::to_string(primaryResult)},
-                {"switching", manager->IsSetPrimarySlotIdInProgress() ? "true" : "false"}};
+                {"switching", simManager_->IsSetPrimarySlotIdInProgress() ? "true" : "false"}};
         }
-        testing::Test::RecordProperty("primary_observation", observation.Snapshot(parameters, state));
+        testing::Test::RecordProperty("primary_observation", simObservation_.Snapshot(parameters, state));
     }
     ~PrimaryEnvironment()
     {
         SimHost::ReleaseOwnedThreads();
         ExportPrimaryObservation();
-        if (manager) EXPECT_TRUE(manager->Stop()) << "REAL_MANAGER_STOP_FAILED";
-        if (dual) SetInitializationAccountProbe({});
-        LifecycleCheckpoint("before_cleanup", manager.get(), ril.get());
+        if (simManager_) EXPECT_TRUE(simManager_->Stop()) << "REAL_MANAGER_STOP_FAILED";
+        if (simDual_) SetInitializationAccountProbe({});
+        LifecycleCheckpoint("before_cleanup", simManager_.get(), simRil_.get());
         DumpQueues("before_cleanup");
-        if (manager && accountObserver)
-            manager->UnRegisterCoreNotify(1, accountObserver, RadioEvent::RADIO_SIM_ACCOUNT_LOADED);
-        std::weak_ptr<AccountObserver> retiringObserver = accountObserver;
-        accountObserver.reset();
+        if (simManager_ && simAccountObserver_)
+            simManager_->UnRegisterCoreNotify(1, simAccountObserver_, RadioEvent::RADIO_SIM_ACCOUNT_LOADED);
+        std::weak_ptr<AccountObserver> retiringObserver = simAccountObserver_;
+        simAccountObserver_.reset();
         // A completed Primary result can precede destruction of detached
         // production callables and their captured RIL references.
         EXPECT_TRUE(SimHost::AwaitDetachedThreadsIdle(std::chrono::seconds{3}))
             << "REAL_DETACHED_CALLABLES_NOT_DRAINED";
-        core.SetSimManager(nullptr);
+        simCore_.SetSimManager(nullptr);
         CoreManagerInner::GetInstance().OnInit(nullptr, nullptr, nullptr);
         ffrt::wait();
-        std::weak_ptr<SimManager> retiring = manager;
-        manager.reset();
+        std::weak_ptr<SimManager> retiring = simManager_;
+        simManager_.reset();
         SimHost::StopCallingThreadTasks();
         EXPECT_TRUE(StopExternalRunner());
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{3};
@@ -625,16 +626,16 @@ public:
         EXPECT_TRUE(SimHost::AwaitSchedulerStopped(std::chrono::seconds{3}))
             << "REAL_GRAPH_LIFETIME_NOT_DRAINED";
         testing::Test::RecordProperty("workers_after_cleanup", SimHost::GetSchedulerEvidence().workers);
-        testing::Test::RecordProperty("ril_references_after_cleanup", static_cast<int>(ril.use_count()));
-        EXPECT_EQ(ril.use_count(), 1) << "REAL_RIL_REFERENCES_NOT_DRAINED";
+        testing::Test::RecordProperty("ril_references_after_cleanup", static_cast<int>(simRil_.use_count()));
+        EXPECT_EQ(simRil_.use_count(), 1) << "REAL_RIL_REFERENCES_NOT_DRAINED";
         EXPECT_TRUE(retiringObserver.expired()) << "REAL_ACCOUNT_OBSERVER_NOT_DRAINED";
         testing::Test::RecordProperty("account_observer_expired", retiringObserver.expired() ? "true" : "false");
         testing::Test::RecordProperty("object_lifetime", SimHost::GetSchedulerEvidence().workers == 0 &&
-            ril.use_count() == 1 && retiring.expired() && retiringObserver.expired() ? "PASS" : "FAIL");
+            simRil_.use_count() == 1 && retiring.expired() && retiringObserver.expired() ? "PASS" : "FAIL");
         DumpQueues("after_cleanup");
-        LifecycleCheckpoint("after_cleanup", nullptr, ril.get());
+        LifecycleCheckpoint("after_cleanup", nullptr, simRil_.get());
         EXPECT_EQ(SimHost::GetSchedulerEvidence().taskFailures, 0u);
-        const bool verified = testing::Mock::VerifyAndClearExpectations(ril.get());
+        const bool verified = testing::Mock::VerifyAndClearExpectations(simRil_.get());
         testing::Test::RecordProperty("strict_ril_expectations_verified", verified ? "PASS" : "FAIL");
         EXPECT_TRUE(verified) << "STRICT_RIL_EXPECTATIONS";
     }

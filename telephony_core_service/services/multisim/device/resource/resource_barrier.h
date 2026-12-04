@@ -28,66 +28,66 @@
 #include "infrastructure/request/request_ref.h"
 
 namespace OHOS::Telephony::MultiSim {
-enum class ResourceState { Checking, Available, InFlight, Quarantined };
-enum class EffectRequirement { NoBusinessWrite, VerifyWriteEffect };
-struct ResourceKey {
-    std::string verifiedPhysicalDomain; // 真实共享Modem/eUICC；普通/低优先级对象共域。
-    bool operator<(const ResourceKey &other) const { return verifiedPhysicalDomain < other.verifiedPhysicalDomain; }
+enum class SimResourceState { Checking, Available, InFlight, Quarantined };
+enum class SimEffectRequirement { NoBusinessWrite, VerifyWriteEffect };
+struct SimResourceKey {
+    std::string simVerifiedPhysicalDomain_; // 真实共享Modem/eUICC；普通/低优先级对象共域。
+    bool operator<(const SimResourceKey &other) const { return simVerifiedPhysicalDomain_ < other.simVerifiedPhysicalDomain_; }
 };
-struct ResourceLease {
-    RuntimeEpoch epoch;
-    std::vector<ResourceKey> resources;
-    StepRef holder;
-    uint64_t fence;
-    EffectRequirement effectRequirement;
+struct SimResourceLease {
+    SimRuntimeEpoch simEpoch_;
+    std::vector<SimResourceKey> simResources_;
+    SimStepRef simHolder_;
+    uint64_t simFence_;
+    SimEffectRequirement simEffectRequirement_;
 };
-struct InitialRecoveryEvidence {
-    RuntimeEpoch epoch;
-    bool noPriorExecutionCanContinue;
-    bool resourceReusable;
+struct SimInitialRecoveryEvidence {
+    SimRuntimeEpoch simEpoch_;
+    bool simNoPriorExecutionCanContinue_;
+    bool simResourceReusable_;
 };
-struct CompletionEvidence {
-    StepRef original;
-    EffectKnowledge effect;
-    bool commandEnded;
-    bool resourceReusable; // 包括该命令所需的真实通道关闭证据，不是本地channel=0。
+struct SimCompletionEvidence {
+    SimStepRef simOriginal_;
+    SimEffectKnowledge simEffect_;
+    bool simCommandEnded_;
+    bool simResourceReusable_; // 包括该命令所需的真实通道关闭证据，不是本地channel=0。
 };
-struct RecoveryEvidence {
-    StepRef original;
-    EffectKnowledge effect;
-    bool oldCommandEnded;
-    bool currentStateVerified;
-    bool resourceReusable; // 包含真实通道结束；事实相符不等于设备已可复用。
+struct SimRecoveryEvidence {
+    SimStepRef simOriginal_;
+    SimEffectKnowledge simEffect_;
+    bool simOldCommandEnded_;
+    bool simCurrentStateVerified_;
+    bool simResourceReusable_; // 包含真实通道结束；事实相符不等于设备已可复用。
 };
-struct ResourceRecord {
-    ResourceState state;
-    uint64_t fence;
-    std::shared_ptr<const ResourceLease> lease;
-    EffectKnowledge effect;
-    bool sent;
+struct SimResourceRecord {
+    SimResourceState simState_;
+    uint64_t simFence_;
+    std::shared_ptr<const SimResourceLease> simLease_;
+    SimEffectKnowledge simEffect_;
+    bool simSent_;
 };
-// R CardRuntime 使用，R 统一维护真实资源租约，A 的仲裁规则不替代设备屏障。
+// R SimCardRuntime 使用，R 统一维护真实资源租约，A 的仲裁规则不替代设备屏障。
 // H 拥有实例，各设备适配共享。每次操作在短域原子执行。
-class ResourceBarrier final {
+class SimResourceBarrier final {
 public:
-    explicit ResourceBarrier(RuntimeEpoch epoch) : epoch_(epoch) {}
-    bool RegisterForInitialCheck(const ResourceKey &key);
-    bool AcceptInitialRecoveryEvidence(const ResourceKey &key, const InitialRecoveryEvidence &evidence);
-    std::optional<ResourceLease> Acquire(const std::vector<ResourceKey> &keys, StepRef requester,
-        EffectRequirement requirement = EffectRequirement::VerifyWriteEffect);
-    bool MarkSent(const ResourceLease &lease);
-    bool CancelConfirmedNotSent(const ResourceLease &lease);
-    bool Complete(const ResourceLease &lease, const CompletionEvidence &evidence);
-    bool Quarantine(const ResourceLease &lease, EffectKnowledge effect);
-    bool AcceptRecoveryEvidence(const ResourceLease &lease, const RecoveryEvidence &evidence);
-    std::optional<ResourceState> ReadState(const ResourceKey &key) const;
+    explicit SimResourceBarrier(SimRuntimeEpoch epoch) : simRuntimeEpoch_(epoch) {}
+    bool RegisterForInitialCheck(const SimResourceKey &key);
+    bool AcceptInitialRecoveryEvidence(const SimResourceKey &key, const SimInitialRecoveryEvidence &evidence);
+    std::optional<SimResourceLease> Acquire(const std::vector<SimResourceKey> &keys, SimStepRef requester,
+        SimEffectRequirement requirement = SimEffectRequirement::VerifyWriteEffect);
+    bool MarkSent(const SimResourceLease &lease);
+    bool CancelConfirmedNotSent(const SimResourceLease &lease);
+    bool Complete(const SimResourceLease &lease, const SimCompletionEvidence &evidence);
+    bool Quarantine(const SimResourceLease &lease, SimEffectKnowledge effect);
+    bool AcceptRecoveryEvidence(const SimResourceLease &lease, const SimRecoveryEvidence &evidence);
+    std::optional<SimResourceState> ReadState(const SimResourceKey &key) const;
 private:
-    bool MatchesAll(const ResourceLease &lease, ResourceState state) const;
-    void Release(const ResourceLease &lease, EffectKnowledge effect);
-    mutable std::mutex mutex_;
-    const RuntimeEpoch epoch_;
-    uint64_t nextFence_ {1}; // 本R实例内唯一；模块重建还须匹配epoch。
-    std::map<ResourceKey, ResourceRecord> resources_; // 新实例先Checking；超时不自动Available。
+    bool MatchesAll(const SimResourceLease &lease, SimResourceState state) const;
+    void Release(const SimResourceLease &lease, SimEffectKnowledge effect);
+    mutable std::mutex simStateMutex_;
+    const SimRuntimeEpoch simRuntimeEpoch_;
+    uint64_t simNextResourceFence_ {1}; // 本R实例内唯一；模块重建还须匹配epoch。
+    std::map<SimResourceKey, SimResourceRecord> simResourceBarrier_; // 新实例先Checking；超时不自动Available。
     // 不调用平台；适配器在实际交接处维护原步骤与 transport 关联。
     // 证据由命令适配提供；这些bool本身不证明硬件能力，未闭合命令不得启用屏障。
 };

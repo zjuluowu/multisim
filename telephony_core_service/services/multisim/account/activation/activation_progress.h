@@ -23,28 +23,28 @@
 #include "account/topology_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct ActivationTransition {
-    StepRef owner;
-    SlotId slot;
-    SessionRef sentSession;
-    std::optional<SubscriptionId> subscription;
-    bool legacyProgress;
-    uint64_t admission {0}; // T在原执行接纳点签发，不由R回包补造。
+struct SimActivationTransition {
+    SimStepRef simOwner_;
+    SimSlotId simSlot_;
+    SimSessionRef simSentSession_;
+    std::optional<SimSubscriptionId> simSubscription_;
+    bool simLegacyProgress_;
+    uint64_t simAdmission_ {0}; // T在原执行接纳点签发，不由R回包补造。
 };
 // T拥有的跨模块业务进度；false可在第一次Hook前后出现，不代表R资源空闲。
-class ActivationProgress final {
+class SimActivationProgress final {
 public:
-    explicit ActivationProgress(RuntimeEpoch epoch) : epoch_(epoch) {}
-    std::optional<ActivationTransition> Prepare(const ActivationTransition &transition);
-    bool Begin(const ActivationTransition &transition);
-    bool Accept(const StepRef &owner, const SessionRef &session, bool inProgress);
-    bool ReadLegacy(SlotId slot) const;
+    explicit SimActivationProgress(SimRuntimeEpoch epoch) : simRuntimeEpoch_(epoch) {}
+    std::optional<SimActivationTransition> Prepare(const SimActivationTransition &transition);
+    bool Begin(const SimActivationTransition &transition);
+    bool Accept(const SimStepRef &owner, const SimSessionRef &session, bool inProgress);
+    bool ReadLegacy(SimSlotId slot) const;
 private:
-    RuntimeEpoch epoch_;
-    std::map<SlotId, ActivationTransition> transitions_;
-    std::map<SlotId, ActivationTransition> prepared_;
-    std::map<SlotId, uint64_t> lastStarted_;
-    uint64_t nextAdmission_ {0};
+    SimRuntimeEpoch simRuntimeEpoch_;
+    std::map<SimSlotId, SimActivationTransition> simTransitions_;
+    std::map<SimSlotId, SimActivationTransition> simPrepared_;
+    std::map<SimSlotId, uint64_t> simLastStarted_;
+    uint64_t simNextAdmissionToken_ {0};
 };
 } // namespace OHOS::Telephony::MultiSim
 

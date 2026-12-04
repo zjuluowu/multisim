@@ -11,56 +11,56 @@ using namespace std::chrono_literals;
 using Rig = Sim028Host::PrimaryEnvironment;
 struct SimTest::Environment
 {
-    std::unique_ptr<Rig> rig;
-    std::optional<PrimaryPath> path;
-    unsigned expected = 6;
+    std::unique_ptr<Rig> simRig_;
+    std::optional<PrimaryPath> simPath_;
+    unsigned simExpected_ = 6;
     struct Captured
     {
-        Rig::Pending transport;
-        RadioProtocol protocol{};
+        Rig::Pending simTransport_;
+        RadioProtocol simProtocol_{};
     };
-    std::vector<Captured> requests;
-    std::future<int> caller;
-    int result = 0;
-    std::optional<Card> declared;
-    std::function<PrimaryReply(const PrimaryRequest &)> policy;
-    size_t handled = 0;
+    std::vector<Captured> simRequests_;
+    std::future<int> simCaller_;
+    int simResult_ = 0;
+    std::optional<Card> simDeclared_;
+    std::function<PrimaryReply(const PrimaryRequest &)> simPolicy_;
+    size_t simHandled_ = 0;
     void Respond(const PrimaryRequest &request, PrimaryReply kind, int delta = 0)
     {
         if (kind == PrimaryReply::Hold)
             return;
         Captured r;
         {
-            std::lock_guard<std::mutex> lock(rig->mutex);
-            r = requests.at(request.token);
+            std::lock_guard<std::mutex> lock(simRig_->simMutex_);
+            r = simRequests_.at(request.simToken_);
         }
-        if (kind == PrimaryReply::GenericError || path == PrimaryPath::Direct)
+        if (kind == PrimaryReply::GenericError || simPath_ == PrimaryPath::Direct)
         {
             auto reply = std::make_shared<RadioResponseInfo>();
             reply->error = kind == PrimaryReply::GenericError ? ErrType::ERR_GENERIC_FAILURE : ErrType::NONE;
-            SimGuard::Primary::Fields fields{{"slot", std::to_string(r.transport.slot)},
+            SimGuard::Primary::Fields fields{{"slot", std::to_string(r.simTransport_.simSlot_)},
                                              {"error", std::to_string(static_cast<int>(reply->error))}};
-            if (path == PrimaryPath::ThreePhase)
+            if (simPath_ == PrimaryPath::ThreePhase)
             {
-                fields["session"] = std::to_string(r.protocol.sessionId);
-                fields["phase"] = std::to_string(static_cast<int>(r.protocol.phase));
+                fields["session"] = std::to_string(r.simProtocol_.sessionId);
+                fields["phase"] = std::to_string(static_cast<int>(r.simProtocol_.phase));
             }
-            rig->observation.Add("ril_response", fields);
-            Rig::Reply(r.transport, reply);
+            simRig_->simObservation_.Add("ril_response", fields);
+            Rig::Reply(r.simTransport_, reply);
             return;
         }
-        auto reply = std::make_shared<RadioProtocol>(r.protocol);
+        auto reply = std::make_shared<RadioProtocol>(r.simProtocol_);
         reply->sessionId += delta;
-        auto pending = r.transport;
+        auto pending = r.simTransport_;
         if (kind == PrimaryReply::Notify)
         {
             reply->phase = RadioProtocolPhase::RADIO_PROTOCOL_PHASE_NOTIFY;
             reply->status = RadioProtocolStatus::RADIO_PROTOCOL_STATUS_SUCCESS;
-            std::lock_guard<std::mutex> lock(rig->mutex);
-            pending = {r.transport.slot, rig->notifications.at({r.transport.slot, RADIO_SIM_RADIO_PROTOCOL_NOTIFY}),
+            std::lock_guard<std::mutex> lock(simRig_->simMutex_);
+            pending = {r.simTransport_.simSlot_, simRig_->simNotifications_.at({r.simTransport_.simSlot_, RADIO_SIM_RADIO_PROTOCOL_NOTIFY}),
                        RADIO_SIM_RADIO_PROTOCOL_NOTIFY};
         }
-        rig->observation.Add("ril_response", {{"slot", std::to_string(r.transport.slot)},
+        simRig_->simObservation_.Add("ril_response", {{"slot", std::to_string(r.simTransport_.simSlot_)},
                                               {"session", std::to_string(reply->sessionId)},
                                               {"phase", std::to_string(static_cast<int>(reply->phase))}});
         Rig::Reply(pending, reply);
@@ -69,31 +69,31 @@ struct SimTest::Environment
     {
         PrimaryRequest view;
         {
-            std::lock_guard<std::mutex> lock(rig->mutex);
-            const auto i = requests.size();
-            requests.push_back(request);
+            std::lock_guard<std::mutex> lock(simRig_->simMutex_);
+            const auto i = simRequests_.size();
+            simRequests_.push_back(request);
             view = {i,
-                    request.transport.slot,
-                    request.protocol.sessionId,
-                    static_cast<int>(request.protocol.phase),
-                    request.protocol.modemId,
-                    request.protocol.technology};
-            rig->changed.notify_all();
+                    request.simTransport_.simSlot_,
+                    request.simProtocol_.sessionId,
+                    static_cast<int>(request.simProtocol_.phase),
+                    request.simProtocol_.modemId,
+                    request.simProtocol_.technology};
+            simRig_->simChanged_.notify_all();
         }
         // Inline response policy preserves the actual legacy callback timing;
         // no generic event dispatcher, business state or synthetic result.
-        if (policy)
+        if (simPolicy_)
         {
-            Respond(view, policy(view));
-            std::lock_guard<std::mutex> lock(rig->mutex);
-            ++handled;
-            rig->changed.notify_all();
+            Respond(view, simPolicy_(view));
+            std::lock_guard<std::mutex> lock(simRig_->simMutex_);
+            ++simHandled_;
+            simRig_->simChanged_.notify_all();
         }
     }
     void Mapping(bool flipped)
     {
-        auto &s = *rig;
-        EXPECT_CALL(*s.ril, GetRadioProtocol(testing::_, testing::_))
+        auto &s = *simRig_;
+        EXPECT_CALL(*s.simRil_, GetRadioProtocol(testing::_, testing::_))
             .Times(2)
             .WillRepeatedly(
                 [flipped](int slot, const auto &event)
@@ -105,81 +105,81 @@ struct SimTest::Environment
                     Rig::Reply({slot, event->GetOwner(), event->GetInnerEventId()}, reply);
                     return 0;
                 });
-        s.manager->GetRadioProtocol(0);
-        s.manager->GetRadioProtocol(1);
+        s.simManager_->GetRadioProtocol(0);
+        s.simManager_->GetRadioProtocol(1);
         const auto deadline = std::chrono::steady_clock::now() + 3s;
         while (
-            (s.manager->GetRadioProtocolSlotIdByModemId(flipped ? 0 : 1) != 1 ||
-             (flipped && (s.manager->GetRadioProtocolTech(1) != 0x11 || s.manager->GetRadioProtocolTech(0) != 0x22))) &&
+            (s.simManager_->GetRadioProtocolSlotIdByModemId(flipped ? 0 : 1) != 1 ||
+             (flipped && (s.simManager_->GetRadioProtocolTech(1) != 0x11 || s.simManager_->GetRadioProtocolTech(0) != 0x22))) &&
             std::chrono::steady_clock::now() < deadline)
             std::this_thread::yield();
-        ASSERT_EQ(s.manager->GetRadioProtocolSlotIdByModemId(flipped ? 0 : 1), 1);
+        ASSERT_EQ(s.simManager_->GetRadioProtocolSlotIdByModemId(flipped ? 0 : 1), 1);
         if (flipped)
         {
-            EXPECT_EQ(s.manager->GetRadioProtocolTech(1), 0x11);
-            EXPECT_EQ(s.manager->GetRadioProtocolTech(0), 0x22);
+            EXPECT_EQ(s.simManager_->GetRadioProtocolTech(1), 0x11);
+            EXPECT_EQ(s.simManager_->GetRadioProtocolTech(0), 0x22);
         }
     }
 };
 SimTest::SimTest() = default;
 SimTest::~SimTest() = default;
-void SimTest::SetUp() { environment_ = std::make_unique<Environment>(); }
+void SimTest::SetUp() { simEnvironment_ = std::make_unique<Environment>(); }
 void SimTest::TearDown()
 {
     RecordProperty("business_assertions_before_cleanup", HasFailure() ? "FAIL" : "PASS");
-    environment_.reset();
+    simEnvironment_.reset();
 }
 Card SimTest::AddCard(std::string name, CardKind kind, State state, Lock lock)
 {
     if (kind != CardKind::Usim || state != State::Locked || lock != Lock::Pin)
         SkipCapability("UNSUPPORTED: controlled Primary material is a PIN-locked USIM");
-    if (environment_->declared)
+    if (simEnvironment_->simDeclared_)
         SkipCapability("UNSUPPORTED: Primary fixture has one controlled target card; additional resources are not "
                        "declared by this material");
     Card card{std::move(name), 1, kind, "8900000000000000001"};
-    environment_->declared = card;
+    simEnvironment_->simDeclared_ = card;
     return card;
 }
 void SimTest::StartPrimary(const Card &card)
 {
-    auto &e = *environment_;
+    auto &e = *simEnvironment_;
     // Legacy closure has two modem routes and one controlled PIN-locked USIM.
-    if (card.physicalSlot != 1 || card.kind != CardKind::Usim || card.iccid != "8900000000000000001")
+    if (card.simPhysicalSlot_ != 1 || card.simKind_ != CardKind::Usim || card.simIccid_ != "8900000000000000001")
         SkipCapability("UNSUPPORTED: requested Primary resource is unavailable in this controlled material");
-    e.rig = std::make_unique<Rig>(e.path == PrimaryPath::Direct);
-    auto &s = *e.rig;
+    e.simRig_ = std::make_unique<Rig>(e.simPath_ == PrimaryPath::Direct);
+    auto &s = *e.simRig_;
     ASSERT_TRUE(s.StartLockedCard());
     bool present = false;
-    EXPECT_EQ(s.manager->HasSimCard(card.physicalSlot, present), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(s.simManager_->HasSimCard(card.simPhysicalSlot_, present), TELEPHONY_ERR_SUCCESS);
     ASSERT_TRUE(present);
-    ASSERT_TRUE(s.manager->IsSimActive(card.physicalSlot));
-    if (e.path != PrimaryPath::Direct)
-        e.Mapping(!e.path.has_value());
+    ASSERT_TRUE(s.simManager_->IsSimActive(card.simPhysicalSlot_));
+    if (e.simPath_ != PrimaryPath::Direct)
+        e.Mapping(!e.simPath_.has_value());
     s.ClearObservations();
     s.Permit();
-    EXPECT_CALL(*s.ril, SetPrimarySlot(testing::_, testing::_))
-        .Times(e.path == PrimaryPath::Direct ? 1 : 0)
+    EXPECT_CALL(*s.simRil_, SetPrimarySlot(testing::_, testing::_))
+        .Times(e.simPath_ == PrimaryPath::Direct ? 1 : 0)
         .WillRepeatedly(
             [&e](int slot, const auto &event)
             {
                 EXPECT_EQ(slot, 1);
                 EXPECT_TRUE(std::dynamic_pointer_cast<MultiSimController>(event->GetOwner()));
-                auto &s = *e.rig;
-                s.observation.Add("ril_primary", {{"slot", std::to_string(slot)}});
+                auto &s = *e.simRig_;
+                s.simObservation_.Add("ril_primary", {{"slot", std::to_string(slot)}});
                 e.Capture({{slot, event->GetOwner(), event->GetInnerEventId()}, {}});
                 return 0;
             });
-    EXPECT_CALL(*s.ril, SetRadioProtocol(testing::_, testing::_, testing::_))
-        .Times(e.path == PrimaryPath::ThreePhase ? e.expected : 0)
+    EXPECT_CALL(*s.simRil_, SetRadioProtocol(testing::_, testing::_, testing::_))
+        .Times(e.simPath_ == PrimaryPath::ThreePhase ? e.simExpected_ : 0)
         .WillRepeatedly(
             [&e](int slot, RadioProtocol protocol, const auto &event)
             {
                 EXPECT_EQ(protocol.slotId, slot);
                 EXPECT_TRUE(std::dynamic_pointer_cast<RadioProtocolController>(event->GetOwner()));
-                if (e.expected == 24 && static_cast<int>(protocol.phase) == 4)
+                if (e.simExpected_ == 24 && static_cast<int>(protocol.phase) == 4)
                     EXPECT_EQ(protocol.status, RadioProtocolStatus::RADIO_PROTOCOL_STATUS_FAIL);
-                auto &s = *e.rig;
-                s.observation.Add("ril_protocol", {{"slot", std::to_string(slot)},
+                auto &s = *e.simRig_;
+                s.simObservation_.Add("ril_protocol", {{"slot", std::to_string(slot)},
                                                    {"session", std::to_string(protocol.sessionId)},
                                                    {"phase", std::to_string(static_cast<int>(protocol.phase))},
                                                    {"modem", std::to_string(protocol.modemId)},
@@ -190,157 +190,157 @@ void SimTest::StartPrimary(const Card &card)
 }
 int SimTest::SelectPrimary(const Card &card)
 {
-    auto &e = *environment_;
-    return e.result = e.rig->SetPrimarySlotId(card.physicalSlot);
+    auto &e = *simEnvironment_;
+    return e.simResult_ = e.simRig_->SetPrimarySlotId(card.simPhysicalSlot_);
 }
 void SimTest::ExpectPrimaryResult(bool success)
 {
-    EXPECT_EQ(environment_->result, success ? TELEPHONY_ERR_SUCCESS : TELEPHONY_ERR_LOCAL_PTR_NULL);
+    EXPECT_EQ(simEnvironment_->simResult_, success ? TELEPHONY_ERR_SUCCESS : TELEPHONY_ERR_LOCAL_PTR_NULL);
 }
 void SimTest::ExpectPrimaryIdle()
 {
-    auto &s = *environment_->rig;
+    auto &s = *simEnvironment_->simRig_;
     const auto deadline = std::chrono::steady_clock::now() + 3s;
-    while (s.manager->IsSetPrimarySlotIdInProgress() && std::chrono::steady_clock::now() < deadline)
+    while (s.simManager_->IsSetPrimarySlotIdInProgress() && std::chrono::steady_clock::now() < deadline)
         std::this_thread::yield();
-    EXPECT_FALSE(s.manager->IsSetPrimarySlotIdInProgress());
+    EXPECT_FALSE(s.simManager_->IsSetPrimarySlotIdInProgress());
 }
 void SimTest::ExpectPrimary(const Card &card, const std::string &identity)
 {
-    auto &s = *environment_->rig;
+    auto &s = *simEnvironment_->simRig_;
     int actual = -1;
-    EXPECT_EQ(s.manager->GetPrimarySlotId(actual), TELEPHONY_ERR_SUCCESS);
-    EXPECT_EQ(actual, card.physicalSlot);
-    EXPECT_EQ(s.manager->GetDefaultCellularDataSlotId(), card.physicalSlot);
-    std::lock_guard<std::mutex> lock(s.mutex);
-    EXPECT_EQ(s.parametersDb["persist.telephony.MainSlotId"], std::to_string(card.physicalSlot))
+    EXPECT_EQ(s.simManager_->GetPrimarySlotId(actual), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(actual, card.simPhysicalSlot_);
+    EXPECT_EQ(s.simManager_->GetDefaultCellularDataSlotId(), card.simPhysicalSlot_);
+    std::lock_guard<std::mutex> lock(s.simMutex_);
+    EXPECT_EQ(s.simParametersDb_["persist.telephony.MainSlotId"], std::to_string(card.simPhysicalSlot_))
         << "PRIMARY_COMMIT_TARGET";
-    EXPECT_EQ(s.parametersDb["persist.telephony.MainCellularDataSlotId"], std::to_string(card.physicalSlot));
+    EXPECT_EQ(s.simParametersDb_["persist.telephony.MainCellularDataSlotId"], std::to_string(card.simPhysicalSlot_));
     if (!identity.empty())
-        EXPECT_EQ(s.parametersDb["persist.telephony.MainCard.Iccid"], identity);
+        EXPECT_EQ(s.simParametersDb_["persist.telephony.MainCard.Iccid"], identity);
 }
 void PrimaryProtocol::ExpectPreviousPrimary(int previous, const std::string &identity)
 {
-    auto &s = *test_.environment_->rig;
-    std::lock_guard<std::mutex> lock(s.mutex);
-    EXPECT_EQ(s.parametersDb["persist.telephony.MainSlotId"], std::to_string(previous));
-    EXPECT_NE(s.parametersDb["persist.telephony.MainCellularDataSlotId"], "1");
+    auto &s = *simTest_.simEnvironment_->simRig_;
+    std::lock_guard<std::mutex> lock(s.simMutex_);
+    EXPECT_EQ(s.simParametersDb_["persist.telephony.MainSlotId"], std::to_string(previous));
+    EXPECT_NE(s.simParametersDb_["persist.telephony.MainCellularDataSlotId"], "1");
     if (!identity.empty())
-        EXPECT_EQ(s.parametersDb["persist.telephony.MainCard.Iccid"], identity) << "ROLLBACK_ICCID";
+        EXPECT_EQ(s.simParametersDb_["persist.telephony.MainCard.Iccid"], identity) << "ROLLBACK_ICCID";
 }
 void PrimaryProtocol::ExpectNotifications(bool committed, unsigned requests, bool direct)
 {
-    auto &s = *test_.environment_->rig;
-    std::lock_guard<std::mutex> lock(s.mutex);
+    auto &s = *simTest_.simEnvironment_->simRig_;
+    std::lock_guard<std::mutex> lock(s.simMutex_);
     s.ExpectNotifications(committed, requests, direct);
 }
 void SimTest::ExpectPrimaryChanged(const Card &card)
 {
-    auto &e = *environment_;
-    auto &s = *e.rig;
-    EXPECT_EQ(card.physicalSlot, 1); // Capability of this controlled Legacy route.
-    std::lock_guard<std::mutex> lock(s.mutex);
-    s.ExpectNotifications(true, e.path.has_value() ? 1 : 0, e.path == PrimaryPath::Direct);
+    auto &e = *simEnvironment_;
+    auto &s = *e.simRig_;
+    EXPECT_EQ(card.simPhysicalSlot_, 1); // Capability of this controlled Legacy route.
+    std::lock_guard<std::mutex> lock(s.simMutex_);
+    s.ExpectNotifications(true, e.simPath_.has_value() ? 1 : 0, e.simPath_ == PrimaryPath::Direct);
 }
 void PrimaryProtocol::AutoReply(std::function<PrimaryReply(const PrimaryRequest &)> policy)
 {
-    auto &e = *test_.environment_;
-    if (!e.requests.empty())
+    auto &e = *simTest_.simEnvironment_;
+    if (!e.simRequests_.empty())
         throw std::logic_error("Configure response policy before starting the request");
-    e.policy = std::move(policy);
+    e.simPolicy_ = std::move(policy);
 }
 void PrimaryProtocol::Configure(PrimaryPath path, unsigned expected)
 {
-    auto &e = *test_.environment_;
-    if (e.rig)
+    auto &e = *simTest_.simEnvironment_;
+    if (e.simRig_)
         throw std::logic_error("Configure before initialization");
-    e.path = path;
-    e.expected = expected;
+    e.simPath_ = path;
+    e.simExpected_ = expected;
 }
 void PrimaryProtocol::SetPreviousPrimary(int slot, const std::string &identity)
 {
-    auto &s = *test_.environment_->rig;
-    std::lock_guard<std::mutex> lock(s.mutex);
-    s.parametersDb["persist.telephony.MainSlotId"] = std::to_string(slot);
+    auto &s = *simTest_.simEnvironment_->simRig_;
+    std::lock_guard<std::mutex> lock(s.simMutex_);
+    s.simParametersDb_["persist.telephony.MainSlotId"] = std::to_string(slot);
     if (!identity.empty())
-        s.parametersDb["persist.telephony.MainCard.Iccid"] = identity;
+        s.simParametersDb_["persist.telephony.MainCard.Iccid"] = identity;
 }
 void PrimaryProtocol::ExpectUncommitted(const Card &card)
 {
-    auto &s = *test_.environment_->rig;
-    std::lock_guard<std::mutex> lock(s.mutex);
-    EXPECT_NE(s.parametersDb["persist.telephony.MainSlotId"], std::to_string(card.physicalSlot)) << "NO_EARLY_COMMIT";
+    auto &s = *simTest_.simEnvironment_->simRig_;
+    std::lock_guard<std::mutex> lock(s.simMutex_);
+    EXPECT_NE(s.simParametersDb_["persist.telephony.MainSlotId"], std::to_string(card.simPhysicalSlot_)) << "NO_EARLY_COMMIT";
 }
 void PrimaryProtocol::Begin(const Card &card)
 {
-    auto &e = *test_.environment_;
-    e.caller = std::async(std::launch::async, [&e, card] { return e.rig->SetPrimarySlotId(card.physicalSlot); });
+    auto &e = *simTest_.simEnvironment_;
+    e.simCaller_ = std::async(std::launch::async, [&e, card] { return e.simRig_->SetPrimarySlotId(card.simPhysicalSlot_); });
 }
 std::vector<PrimaryRequest> PrimaryProtocol::WaitRequests(size_t count, std::chrono::milliseconds timeout)
 {
-    auto &e = *test_.environment_;
-    auto &s = *e.rig;
-    std::unique_lock<std::mutex> lock(s.mutex);
-    if (!s.changed.wait_for(lock, timeout,
-                            [&] { return e.requests.size() >= count && (!e.policy || e.handled >= count); }))
+    auto &e = *simTest_.simEnvironment_;
+    auto &s = *e.simRig_;
+    std::unique_lock<std::mutex> lock(s.simMutex_);
+    if (!s.simChanged_.wait_for(lock, timeout,
+                            [&] { return e.simRequests_.size() >= count && (!e.simPolicy_ || e.simHandled_ >= count); }))
         throw std::runtime_error("Primary protocol request deadline exceeded");
     std::vector<PrimaryRequest> out;
-    for (size_t i = 0; i < e.requests.size(); ++i)
+    for (size_t i = 0; i < e.simRequests_.size(); ++i)
     {
-        const auto &r = e.requests[i];
-        out.push_back({i, r.transport.slot, r.protocol.sessionId, static_cast<int>(r.protocol.phase),
-                       r.protocol.modemId, r.protocol.technology});
+        const auto &r = e.simRequests_[i];
+        out.push_back({i, r.simTransport_.simSlot_, r.simProtocol_.sessionId, static_cast<int>(r.simProtocol_.phase),
+                       r.simProtocol_.modemId, r.simProtocol_.technology});
     }
     return out;
 }
 void PrimaryProtocol::ExpectPending(std::chrono::milliseconds duration)
 {
-    auto &e = *test_.environment_;
-    EXPECT_EQ(e.caller.wait_for(duration), std::future_status::timeout);
-    EXPECT_TRUE(e.rig->manager->IsSetPrimarySlotIdInProgress());
+    auto &e = *simTest_.simEnvironment_;
+    EXPECT_EQ(e.simCaller_.wait_for(duration), std::future_status::timeout);
+    EXPECT_TRUE(e.simRig_->simManager_->IsSetPrimarySlotIdInProgress());
 }
 void PrimaryProtocol::Reply(const PrimaryRequest &request, int delta)
 {
-    test_.environment_->Respond(request, PrimaryReply::Success, delta);
+    simTest_.simEnvironment_->Respond(request, PrimaryReply::Success, delta);
 }
 void PrimaryProtocol::Notify(const PrimaryRequest &request)
 {
-    test_.environment_->Respond(request, PrimaryReply::Notify);
+    simTest_.simEnvironment_->Respond(request, PrimaryReply::Notify);
 }
 void PrimaryProtocol::Reject(const PrimaryRequest &request)
 {
-    test_.environment_->Respond(request, PrimaryReply::GenericError);
+    simTest_.simEnvironment_->Respond(request, PrimaryReply::GenericError);
 }
 void PrimaryProtocol::Finish(std::chrono::milliseconds timeout)
 {
-    auto &e = *test_.environment_;
-    if (e.caller.valid())
+    auto &e = *simTest_.simEnvironment_;
+    if (e.simCaller_.valid())
     {
-        ASSERT_EQ(e.caller.wait_for(timeout), std::future_status::ready);
-        e.result = e.caller.get();
+        ASSERT_EQ(e.simCaller_.wait_for(timeout), std::future_status::ready);
+        e.simResult_ = e.simCaller_.get();
     }
 }
 void PrimaryProtocol::ExpectRoute(const Card &card)
 {
-    EXPECT_EQ(test_.environment_->rig->manager->GetRadioProtocolSlotIdByModemId(0), card.physicalSlot);
+    EXPECT_EQ(simTest_.simEnvironment_->simRig_->simManager_->GetRadioProtocolSlotIdByModemId(0), card.simPhysicalSlot_);
 }
 void SimTest::Start()
 {
-    if (!environment_->declared)
+    if (!simEnvironment_->simDeclared_)
         throw std::logic_error("Prepare a card before Start");
-    StartPrimary(*environment_->declared);
+    StartPrimary(*simEnvironment_->simDeclared_);
 }
 int SimTest::CardCapacity()
 {
-    if (!environment_->rig)
+    if (!simEnvironment_->simRig_)
         throw std::logic_error("Start Primary before querying its initialized resources");
-    return environment_->rig->manager->GetMaxSimCount();
+    return simEnvironment_->simRig_->simManager_->GetMaxSimCount();
 }
 int SimTest::ReadCapacity()
 {
-    if (!environment_->rig)
+    if (!simEnvironment_->simRig_)
         throw std::logic_error("Start Primary before querying its initialized resources");
-    return environment_->rig->manager->GetRealSimCount();
+    return simEnvironment_->simRig_->simManager_->GetRealSimCount();
 }
 bool SimTest::ParameterBoundaryObserved()
 {
@@ -348,10 +348,10 @@ bool SimTest::ParameterBoundaryObserved()
 }
 State SimTest::ReadCardState(const Card &card)
 {
-    if (!environment_->rig)
+    if (!simEnvironment_->simRig_)
         throw std::logic_error("Start before observing the card");
     SimState state{};
-    EXPECT_EQ(environment_->rig->manager->GetSimState(card.physicalSlot, state), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(simEnvironment_->simRig_->simManager_->GetSimState(card.simPhysicalSlot_, state), TELEPHONY_ERR_SUCCESS);
     switch (state)
     {
     case SimState::SIM_STATE_NOT_PRESENT:
@@ -368,9 +368,9 @@ State SimTest::ReadCardState(const Card &card)
 }
 Card SimTest::ExistingCard(int slot)
 {
-    if (!environment_->rig)
+    if (!simEnvironment_->simRig_)
         throw std::logic_error("Start before observing the card");
-    auto &manager = *environment_->rig->manager;
+    auto &manager = *simEnvironment_->simRig_->simManager_;
     if (slot < 0 || slot >= manager.GetMaxSimCount())
         SkipCapability("UNSUPPORTED: card endpoint is outside this material");
     CardType kind{};
@@ -387,7 +387,7 @@ void SimTest::ExpectReadableCard(const Card &card)
 {
     auto state = ReadCardState(card);
     bool present = false;
-    EXPECT_EQ(environment_->rig->manager->HasSimCard(card.physicalSlot, present), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(simEnvironment_->simRig_->simManager_->HasSimCard(card.simPhysicalSlot_, present), TELEPHONY_ERR_SUCCESS);
     if (state == State::Absent)
         EXPECT_FALSE(present);
     if (state == State::Ready || state == State::Locked)
@@ -398,11 +398,11 @@ void SimTest::ExpectCardState(const Card &card, State state)
     EXPECT_EQ(ReadCardState(card), state);
     ExpectReadableCard(card);
     CardType kind{};
-    EXPECT_EQ(environment_->rig->manager->GetCardType(card.physicalSlot, kind), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(simEnvironment_->simRig_->simManager_->GetCardType(card.simPhysicalSlot_, kind), TELEPHONY_ERR_SUCCESS);
     const auto observed = kind == CardType::SINGLE_MODE_USIM_CARD  ? CardKind::Usim
                           : kind == CardType::SINGLE_MODE_SIM_CARD ? CardKind::Sim
                                                                    : CardKind::Unknown;
-    EXPECT_EQ(observed, state == State::Absent ? CardKind::Unknown : card.kind);
+    EXPECT_EQ(observed, state == State::Absent ? CardKind::Unknown : card.simKind_);
 }
 void SimTest::ExpectStateNotification(const Card &, State, Lock)
 {

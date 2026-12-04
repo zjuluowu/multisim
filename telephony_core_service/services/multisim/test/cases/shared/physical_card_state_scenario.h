@@ -10,11 +10,11 @@ enum class PhysicalInput { Unknown, Absent, Ready, Pin, Puk };
 enum class PhysicalType { Unknown, Sim, Usim };
 
 struct CardStatusInput {
-    const char *name;
-    int slot;
-    CardStatusAction action;
-    PhysicalInput raw;
-    PhysicalType type;
+    const char *simName_;
+    int simSlot_;
+    CardStatusAction simAction_;
+    PhysicalInput simRaw_;
+    PhysicalType simType_;
 };
 
 // Two slot observations at each checkpoint, including reads of the unchanged slot.
@@ -53,8 +53,8 @@ std::string ExercisePhysicalCardState(Act act, Read read)
     std::array<bool, 2> observed {};
     for (const auto &step : steps) {
         act(step);
-        observed.at(step.slot) = true;
-        trace += std::string(separator) + "[\"" + step.name + "\"";
+        observed.at(step.simSlot_) = true;
+        trace += std::string(separator) + "[\"" + step.simName_ + "\"";
         for (int slot : {0, 1}) {
             trace += ",[";
             const char *comma = "";

@@ -8,12 +8,12 @@
 #include <string>
 
 namespace OHOS::Telephony::MultiSim {
-struct IccidRecords {
-    std::string full;
-    std::string decimal;
+struct SimIccidRecords {
+    std::string simFull_;
+    std::string simDecimal_;
 };
 
-IccidRecords DecodeIccid(const std::string &raw);
-bool TrustedIdentity(const IccidRecords &records);
+SimIccidRecords DecodeIccid(const std::string &raw);
+bool TrustedIdentity(const SimIccidRecords &records);
 } // namespace OHOS::Telephony::MultiSim
 #endif

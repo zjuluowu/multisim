@@ -5,37 +5,37 @@
 #include "card/records/iccid_records_runtime.h"
 
 namespace OHOS::Telephony::MultiSim {
-IccidRecords DecodeIccid(const std::string &raw)
+SimIccidRecords DecodeIccid(const std::string &raw)
 {
     // Preserve the separate full and decimal views from IccFile.
-    IccidRecords result;
+    SimIccidRecords result;
     if (raw.size() < 2) { return {raw, raw}; }
     bool decimalFinished = false;
     for (size_t i = 0; i + 1 < raw.size(); i += 2) {
         const auto high = raw[i + 1];
         const auto low = raw[i];
-        result.full += high;
-        result.full += low;
+        result.simFull_ += high;
+        result.simFull_ += low;
         if (decimalFinished || high > '9') {
             decimalFinished = true;
             continue;
         }
-        result.decimal += high;
+        result.simDecimal_ += high;
         if (low == 'F') { continue; }
         if (low > '9') {
             decimalFinished = true;
         } else {
-            result.decimal += low;
+            result.simDecimal_ += low;
         }
     }
     return result;
 }
 
-bool TrustedIdentity(const IccidRecords &records)
+bool TrustedIdentity(const SimIccidRecords &records)
 {
-    const auto padding = records.full.find_first_not_of("0123456789");
-    return !records.decimal.empty() && records.full.compare(0, records.decimal.size(), records.decimal) == 0 &&
-        (padding == std::string::npos || (padding == records.decimal.size() &&
-            records.full.find_first_not_of('F', padding) == std::string::npos));
+    const auto padding = records.simFull_.find_first_not_of("0123456789");
+    return !records.simDecimal_.empty() && records.simFull_.compare(0, records.simDecimal_.size(), records.simDecimal_) == 0 &&
+        (padding == std::string::npos || (padding == records.simDecimal_.size() &&
+            records.simFull_.find_first_not_of('F', padding) == std::string::npos));
 }
 } // namespace OHOS::Telephony::MultiSim

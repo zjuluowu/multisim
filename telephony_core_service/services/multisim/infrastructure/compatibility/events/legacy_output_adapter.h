@@ -23,16 +23,16 @@
 
 namespace OHOS::Telephony { class MultiSimMonitor; }
 namespace OHOS::Telephony::MultiSim {
-class LegacyOutputAdapter final : public LegacyOutputPort {
+class SimLegacyOutputAdapter final : public SimLegacyOutputPort {
 public:
-    LegacyOutputAdapter(MultiSimMonitor &monitor, CallbackHostPort &callbacks)
-        : monitor_(monitor), callbacks_(callbacks) {}
+    SimLegacyOutputAdapter(MultiSimMonitor &monitor, SimCallbackHostPort &callbacks)
+        : simMonitor_(monitor), simCallbacks_(callbacks) {}
     void NotifyOriginalAccountChanged() override;
-    void TransferOriginalShowNumberResult(CompletionId completion, int32_t legacyResult) override;
-    void DeliverOriginalInt(const CompletionRoute &route, int32_t legacyResult) override;
+    void TransferOriginalShowNumberResult(SimCompletionId completion, int32_t legacyResult) override;
+    void DeliverOriginalInt(const SimCompletionRoute &route, int32_t legacyResult) override;
 private:
-    MultiSimMonitor &monitor_;
-    CallbackHostPort &callbacks_;
+    MultiSimMonitor &simMonitor_;
+    SimCallbackHostPort &simCallbacks_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

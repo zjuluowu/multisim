@@ -19,79 +19,79 @@
 #include "account/number/set_show_number_use_case.h"
 
 namespace OHOS::Telephony::MultiSim {
-SetShowNumberUseCase::SetShowNumberUseCase(TopologyService &topology, ShowNumberRuntimePort &runtime,
-    ShowNumberCompletionPort &completion, RuntimeEpoch epoch)
-    : topology_(topology), runtime_(runtime), completion_(completion), operations_(epoch, RequestOwner::ShowNumber) {}
+SimSetShowNumberUseCase::SimSetShowNumberUseCase(SimTopologyService &topology, SimShowNumberRuntimePort &runtime,
+    SimShowNumberCompletionPort &completion, SimRuntimeEpoch epoch)
+    : simTopologyService_(topology), simRuntimePort_(runtime), simCompletionPort_(completion), simRuntimeOperationStore_(epoch, SimRequestOwner::ShowNumber) {}
 
-void SetShowNumberUseCase::StartAtExecutionPoint(const SetShowNumberCommand &command, const NumberLegacyErrors &errors)
+void SimSetShowNumberUseCase::StartAtExecutionPoint(const SimSetShowNumberCommand &command, const SimNumberLegacyErrors &errors)
 {
-    const auto session = topology_.ReadNumberSession(command.origin.slot);
+    const auto session = simTopologyService_.ReadNumberSession(command.simOrigin_.simSlot_);
     if (!session) {
-        completion_.CompleteShowNumber({command.completion, errors.noCard, EffectKnowledge::NotSent, {}});
+        simCompletionPort_.CompleteShowNumber({command.simCompletion_, errors.simNoCard_, SimEffectKnowledge::NotSent, {}});
         return;
     }
-    const auto card = runtime_.ReadMsisdnCache(*session);
-    const auto target = topology_.PrepareNumberTarget(command.origin, *session);
+    const auto card = simRuntimePort_.ReadMsisdnCache(*session);
+    const auto target = simTopologyService_.PrepareNumberTarget(command.simOrigin_, *session);
     if (!card || !target) {
-        completion_.CompleteShowNumber({command.completion, card ? errors.noCard : errors.unavailable,
-            EffectKnowledge::NotSent, {}});
+        simCompletionPort_.CompleteShowNumber({command.simCompletion_, card ? errors.simNoCard_ : errors.simUnavailable_,
+            SimEffectKnowledge::NotSent, {}});
         return;
     }
-    StepRef step;
+    SimStepRef step;
     {
-        std::lock_guard<std::mutex> guard(mutex_);
-        const auto request = operations_.Begin(command.origin, command.completion);
+        std::lock_guard<std::mutex> guard(simStateMutex_);
+        const auto request = simRuntimeOperationStore_.Begin(command.simOrigin_, command.simCompletion_);
         step = {request, 1, 0};
-        operations_.AdvanceStep({request, 0, 0}, step.step, step.attempt, *session);
-        pending_.emplace(request.value, PendingNumber {*target, command.number, errors});
+        simRuntimeOperationStore_.AdvanceStep({request, 0, 0}, step.simStep_, step.simAttempt_, *session);
+        simPending_.emplace(request.simValue_, PendingNumber {*target, command.simNumber_, errors});
     }
-    runtime_.WriteMsisdn({step, *session, card->alphaTag, command.number});
+    simRuntimePort_.WriteMsisdn({step, *session, card->simAlphaTag_, command.simNumber_});
 }
 
-void SetShowNumberUseCase::AcceptMsisdnResult(const MsisdnWriteResult &result)
+void SimSetShowNumberUseCase::AcceptMsisdnResult(const SimMsisdnWriteResult &result)
 {
     std::optional<PendingNumber> pending;
-    std::optional<CompletionPlan> completion;
+    std::optional<SimCompletionPlan> completion;
     {
-        std::lock_guard<std::mutex> guard(mutex_);
-        const auto entry = pending_.find(result.step.request.value);
-        const auto operation = operations_.Read(result.step.request);
-        if (entry == pending_.end() || !operation || !(entry->second.target.session == result.sentSession) ||
-            operations_.AcceptResult(result.step, result.effect) != RuntimeOperationStore::ResultAdmission::Accepted) {
+        std::lock_guard<std::mutex> guard(simStateMutex_);
+        const auto entry = simPending_.find(result.simStep_.simRequest_.simValue_);
+        const auto operation = simRuntimeOperationStore_.Read(result.simStep_.simRequest_);
+        if (entry == simPending_.end() || !operation || !(entry->second.simTarget_.simSession_ == result.simSentSession_) ||
+            simRuntimeOperationStore_.AcceptResult(result.simStep_, result.simEffect_) != SimRuntimeOperationStore::ResultAdmission::Accepted) {
             return;
         }
         pending = std::move(entry->second);
-        pending_.erase(entry);
-        completion = operation->context.completion;
+        simPending_.erase(entry);
+        completion = operation->simContext_.simCompletion_;
     }
-    int32_t legacyResult = pending->errors.failed;
-    std::optional<NumberAcceptance> account;
-    if (result.legacyWaitSucceeded && result.effect == EffectKnowledge::ConfirmedApplied) {
-        account = topology_.AcceptNumberAfterCardWrite(pending->target, pending->number, result.step);
-        switch (account->acceptance) {
-            case AccountMetadataResult::Success: legacyResult = 0; break;
-            case AccountMetadataResult::DatabaseWriteFailed: legacyResult = pending->errors.databaseWriteFailed; break;
-            case AccountMetadataResult::HistoricalMissing: legacyResult = pending->errors.historicalMissing; break;
+    int32_t legacyResult = pending->simErrors_.simFailed_;
+    std::optional<SimNumberAcceptance> account;
+    if (result.simLegacyWaitSucceeded_ && result.simEffect_ == SimEffectKnowledge::ConfirmedApplied) {
+        account = simTopologyService_.AcceptNumberAfterCardWrite(pending->simTarget_, pending->simNumber_, result.simStep_);
+        switch (account->simAcceptance_) {
+            case SimAccountMetadataResult::Success: legacyResult = 0; break;
+            case SimAccountMetadataResult::DatabaseWriteFailed: legacyResult = pending->simErrors_.simDatabaseWriteFailed_; break;
+            case SimAccountMetadataResult::HistoricalMissing: legacyResult = pending->simErrors_.simHistoricalMissing_; break;
             default: break;
         }
     }
     {
-        std::lock_guard<std::mutex> guard(mutex_);
-        operations_.MarkTerminal(result.step.request, result.effect == EffectKnowledge::Unknown ?
-            TerminalState::NeedsReconciliation : (legacyResult == 0 ? TerminalState::Succeeded : TerminalState::Failed));
-        if (!operations_.ClaimCompletion(result.step.request)) { return; }
-        operations_.RetireAfterEvidenceRetention(result.step.request);
+        std::lock_guard<std::mutex> guard(simStateMutex_);
+        simRuntimeOperationStore_.MarkTerminal(result.simStep_.simRequest_, result.simEffect_ == SimEffectKnowledge::Unknown ?
+            SimTerminalState::NeedsReconciliation : (legacyResult == 0 ? SimTerminalState::Succeeded : SimTerminalState::Failed));
+        if (!simRuntimeOperationStore_.ClaimCompletion(result.simStep_.simRequest_)) { return; }
+        simRuntimeOperationStore_.RetireAfterEvidenceRetention(result.simStep_.simRequest_);
     }
-    completion_.CompleteShowNumber({*completion, legacyResult, result.effect, account});
+    simCompletionPort_.CompleteShowNumber({*completion, legacyResult, result.simEffect_, account});
 }
 
-void SetShowNumberUseCase::AcceptLateEvidence(const MsisdnWriteResult &result)
+void SimSetShowNumberUseCase::AcceptLateEvidence(const SimMsisdnWriteResult &result)
 {
-    std::lock_guard<std::mutex> guard(mutex_);
-    const auto operation = operations_.Read(result.step.request);
-    if (operation && operation->context.sentSession == result.sentSession &&
-        operations_.AcceptLateEvidence(result.step, result.effect)) {
-        operations_.RetireAfterEvidenceRetention(result.step.request);
+    std::lock_guard<std::mutex> guard(simStateMutex_);
+    const auto operation = simRuntimeOperationStore_.Read(result.simStep_.simRequest_);
+    if (operation && operation->simContext_.simSentSession_ == result.simSentSession_ &&
+        simRuntimeOperationStore_.AcceptLateEvidence(result.simStep_, result.simEffect_)) {
+        simRuntimeOperationStore_.RetireAfterEvidenceRetention(result.simStep_.simRequest_);
     }
 }
 } // namespace OHOS::Telephony::MultiSim

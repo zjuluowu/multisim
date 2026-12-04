@@ -26,56 +26,56 @@
 
 namespace OHOS::Telephony::MultiSim {
 // 最小纯值叶子；不是公共 Subscription API，也不是所有端口的 common 容器。
-struct SubscriptionId {
-    int32_t legacySimId; // 包装旧 simId；不分配新身份，不承诺跨删除/重装稳定。
-    bool operator<(const SubscriptionId &other) const { return legacySimId < other.legacySimId; }
-    bool operator==(const SubscriptionId &other) const { return legacySimId == other.legacySimId; }
+struct SimSubscriptionId {
+    int32_t simLegacySimId_; // 包装旧 simId；不分配新身份，不承诺跨删除/重装稳定。
+    bool operator<(const SimSubscriptionId &other) const { return simLegacySimId_ < other.simLegacySimId_; }
+    bool operator==(const SimSubscriptionId &other) const { return simLegacySimId_ == other.simLegacySimId_; }
 };
-struct SlotId {
-    int32_t legacySlotId;
-    bool operator<(const SlotId &other) const { return legacySlotId < other.legacySlotId; }
-    bool operator==(const SlotId &other) const { return legacySlotId == other.legacySlotId; }
+struct SimSlotId {
+    int32_t simLegacySlotId_;
+    bool operator<(const SimSlotId &other) const { return simLegacySlotId_ < other.simLegacySlotId_; }
+    bool operator==(const SimSlotId &other) const { return simLegacySlotId_ == other.simLegacySlotId_; }
 };
-struct RadioDomainId {
-    std::string key; // 真实资源域经 H 提供；不能直接由槽数推导独立性。
-    bool operator<(const RadioDomainId &other) const { return key < other.key; }
+struct SimRadioDomainId {
+    std::string simKey_; // 真实资源域经 H 提供；不能直接由槽数推导独立性。
+    bool operator<(const SimRadioDomainId &other) const { return simKey_ < other.simKey_; }
 };
-struct SlotTarget { SlotId slot; }; // 空槽也合法。
-struct CardApplicationTarget {
-    SlotId slot;
-    std::string applicationKey; // 已知卡应用路由；不凭空填默认 Port=0。
+struct SimSlotTarget { SimSlotId simSlot_; }; // 空槽也合法。
+struct SimCardApplicationTarget {
+    SimSlotId simSlot_;
+    std::string simApplicationKey_; // 已知卡应用路由；不凭空填默认 Port=0。
 };
-struct SubscriptionTarget { SubscriptionId subscription; }; // 允许离线账户资料。
-using ResolvedTarget = std::variant<SlotTarget, CardApplicationTarget, SubscriptionTarget>;
-using RuntimeEpoch = std::array<uint64_t, 2>; // H 每次实例创建提供新令牌，非从零重置计数。
+struct SimSubscriptionTarget { SimSubscriptionId simSubscription_; }; // 允许离线账户资料。
+using SimResolvedTarget = std::variant<SimSlotTarget, SimCardApplicationTarget, SimSubscriptionTarget>;
+using SimRuntimeEpoch = std::array<uint64_t, 2>; // H 每次实例创建提供新令牌，非从零重置计数。
 
 // Positions are issued by an authenticated Store route, never by a module counter.
-struct StorePosition {
-    uint64_t lineage;
-    uint64_t position;
-    bool Valid() const { return lineage != 0 && position != 0; }
-    bool Covers(const StorePosition &other) const
-    { return Valid() && other.Valid() && lineage == other.lineage && position >= other.position; }
-    bool operator==(const StorePosition &other) const
-    { return lineage == other.lineage && position == other.position; }
+struct SimStorePosition {
+    uint64_t simLineage_;
+    uint64_t simPosition_;
+    bool Valid() const { return simLineage_ != 0 && simPosition_ != 0; }
+    bool Covers(const SimStorePosition &other) const
+    { return Valid() && other.Valid() && simLineage_ == other.simLineage_ && simPosition_ >= other.simPosition_; }
+    bool operator==(const SimStorePosition &other) const
+    { return simLineage_ == other.simLineage_ && simPosition_ == other.simPosition_; }
 };
 
 // R 拥有代次；纯值契约可跨端口传递，Domain 不拥有运行会话。
-struct SessionRef {
-    RuntimeEpoch epoch;
-    CardApplicationTarget application;
-    uint64_t sessionGeneration;
-    bool operator==(const SessionRef &other) const
+struct SimSessionRef {
+    SimRuntimeEpoch simEpoch_;
+    SimCardApplicationTarget simApplication_;
+    uint64_t simSessionGeneration_;
+    bool operator==(const SimSessionRef &other) const
     {
-        return epoch == other.epoch && application.slot == other.application.slot &&
-            application.applicationKey == other.application.applicationKey &&
-            sessionGeneration == other.sessionGeneration;
+        return simEpoch_ == other.simEpoch_ && simApplication_.simSlot_ == other.simApplication_.simSlot_ &&
+            simApplication_.simApplicationKey_ == other.simApplication_.simApplicationKey_ &&
+            simSessionGeneration_ == other.simSessionGeneration_;
     }
 };
-struct BindingRef {
-    SubscriptionId subscription;
-    SlotId slot;
-    uint64_t bindingRevision; // T 按绑定键维护；不是全局 TopologyRevision。
+struct SimBindingRef {
+    SimSubscriptionId simSubscription_;
+    SimSlotId simSlot_;
+    uint64_t simBindingRevision_; // T 按绑定键维护；不是全局 TopologyRevision。
 };
 } // namespace OHOS::Telephony::MultiSim
 

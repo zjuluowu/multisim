@@ -34,8 +34,8 @@ enum class Unlock
 };
 struct UnlockResult
 {
-    int error;
-    Unlock result;
-    int remaining;
+    int simError_;
+    Unlock simResult_;
+    int simRemaining_;
 };
 } // namespace SimGuard

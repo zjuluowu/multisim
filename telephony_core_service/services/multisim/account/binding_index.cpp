@@ -20,94 +20,96 @@
 #include <limits>
 
 namespace OHOS::Telephony::MultiSim {
-BindingIndex::BindingIndex(const SlotCatalog &catalog) : catalog_(catalog)
+SimBindingIndex::SimBindingIndex(const SimSlotCatalog &catalog) : simSlotCatalog_(catalog)
 {
-    for (const auto &descriptor : catalog_.Slots()) {
-        slots_.emplace(descriptor.slot, SlotRuntimeEntry {descriptor.slot, false, 0, std::nullopt});
+    for (const auto &descriptor : simSlotCatalog_.Slots()) {
+        simSlots_.emplace(descriptor.simSlot_, SimSlotRuntimeEntry {descriptor.simSlot_, false, 0, std::nullopt});
     }
 }
 
-std::optional<BindingRef> BindingIndex::Find(SlotId slot) const
+std::optional<SimBindingRef> SimBindingIndex::Find(SimSlotId slot) const
 {
-    auto entry = slots_.find(slot);
-    return entry == slots_.end() ? std::nullopt : entry->second.acceptedBinding;
+    auto entry = simSlots_.find(slot);
+    return entry == simSlots_.end() ? std::nullopt : entry->second.simAcceptedBinding_;
 }
 
-std::optional<uint64_t> BindingIndex::ReadPositionRevision(SlotId slot) const
+std::optional<uint64_t> SimBindingIndex::ReadPositionRevision(SimSlotId slot) const
 {
-    auto entry = slots_.find(slot);
-    return entry == slots_.end() ? std::nullopt : std::optional<uint64_t>(entry->second.bindingRevision);
+    auto entry = simSlots_.find(slot);
+    return entry == simSlots_.end() ? std::nullopt : std::optional<uint64_t>(entry->second.simBindingRevision_);
 }
 
-std::optional<SessionRef> BindingIndex::Source(SlotId slot) const
+std::optional<SimSessionRef> SimBindingIndex::Source(SimSlotId slot) const
 {
-    const auto entry = slots_.find(slot);
-    return entry != slots_.end() && entry->second.acceptedBinding ? entry->second.source : std::nullopt;
+    const auto entry = simSlots_.find(slot);
+    return entry != simSlots_.end() && entry->second.simAcceptedBinding_ ? entry->second.simSource_ : std::nullopt;
 }
 
-bool BindingIndex::StillMatches(const BindingRef &expected) const
+bool SimBindingIndex::StillMatches(const SimBindingRef &expected) const
 {
-    auto current = Find(expected.slot);
-    return current && current->subscription == expected.subscription &&
-        current->bindingRevision == expected.bindingRevision;
+    auto current = Find(expected.simSlot_);
+    return current && current->simSubscription_ == expected.simSubscription_ &&
+        current->simBindingRevision_ == expected.simBindingRevision_;
 }
 
-bool BindingIndex::AcceptAssemblyState(SlotId slot, bool assembled)
+bool SimBindingIndex::AcceptAssemblyState(SimSlotId slot, bool assembled)
 {
-    auto entry = slots_.find(slot);
-    if (entry == slots_.end() || (!assembled && entry->second.acceptedBinding)) {
+    auto entry = simSlots_.find(slot);
+    if (entry == simSlots_.end() || (!assembled && entry->second.simAcceptedBinding_)) {
         return false; // 先经T正式解绑；不能靠销毁对象抹掉业务绑定。
     }
-    entry->second.instanceAssembled = assembled;
+    entry->second.simInstanceAssembled_ = assembled;
     return true;
 }
 
-std::optional<BindingRef> BindingIndex::PrepareBinding(SlotId slot, SubscriptionId subscription,
+std::optional<SimBindingRef> SimBindingIndex::PrepareBinding(SimSlotId slot, SimSubscriptionId subscription,
     uint64_t expectedRevision) const
 {
-    auto entry = slots_.find(slot);
-    if (entry == slots_.end() || !entry->second.instanceAssembled || entry->second.bindingRevision != expectedRevision) {
+    auto entry = simSlots_.find(slot);
+    if (entry == simSlots_.end() || !entry->second.simInstanceAssembled_ || entry->second.simBindingRevision_ != expectedRevision) {
         return std::nullopt;
     }
-    if (entry->second.acceptedBinding) {
-        return entry->second.acceptedBinding->subscription == subscription ? entry->second.acceptedBinding : std::nullopt;
+    if (entry->second.simAcceptedBinding_) {
+        return entry->second.simAcceptedBinding_->simSubscription_ == subscription ?
+            entry->second.simAcceptedBinding_ : std::nullopt;
     }
-    for (const auto &[otherSlot, other] : slots_) {
-        if (!(otherSlot == slot) && other.acceptedBinding && other.acceptedBinding->subscription == subscription) {
+    for (const auto &[otherSlot, other] : simSlots_) {
+        if (!(otherSlot == slot) && other.simAcceptedBinding_ &&
+            other.simAcceptedBinding_->simSubscription_ == subscription) {
             return std::nullopt;
         }
     }
     if (expectedRevision == std::numeric_limits<uint64_t>::max()) { return std::nullopt; }
-    return BindingRef {subscription, slot, expectedRevision + 1};
+    return SimBindingRef {subscription, slot, expectedRevision + 1};
 }
 
-void BindingIndex::PublishBinding(const BindingRef &binding, std::optional<SessionRef> source) noexcept
+void SimBindingIndex::PublishBinding(const SimBindingRef &binding, std::optional<SimSessionRef> source) noexcept
 {
-    auto &entry = slots_.find(binding.slot)->second;
-    entry.bindingRevision = binding.bindingRevision;
-    entry.acceptedBinding = binding;
-    if (source) { entry.source = std::move(source); }
+    auto &entry = simSlots_.find(binding.simSlot_)->second;
+    entry.simBindingRevision_ = binding.simBindingRevision_;
+    entry.simAcceptedBinding_ = binding;
+    if (source) { entry.simSource_ = std::move(source); }
 }
 
-bool BindingIndex::CanObserve(const CardApplicationTarget &application) const
+bool SimBindingIndex::CanObserve(const SimCardApplicationTarget &application) const
 {
-    const auto entry = slots_.find(application.slot);
-    return entry != slots_.end() && (!entry->second.source ||
-        entry->second.source->application.applicationKey == application.applicationKey);
+    const auto entry = simSlots_.find(application.simSlot_);
+    return entry != simSlots_.end() && (!entry->second.simSource_ ||
+        entry->second.simSource_->simApplication_.simApplicationKey_ == application.simApplicationKey_);
 }
 
-void BindingIndex::InvalidateSource(const SessionRef &session)
+void SimBindingIndex::InvalidateSource(const SimSessionRef &session)
 {
-    const auto entry = slots_.find(session.application.slot);
-    if (entry == slots_.end() || !entry->second.source || !entry->second.acceptedBinding) { return; }
-    const auto &source = *entry->second.source;
-    if (source.epoch == session.epoch && source.sessionGeneration == session.sessionGeneration &&
-        source.application.applicationKey == session.application.applicationKey) {
-        (void)RemoveBinding(*entry->second.acceptedBinding);
+    const auto entry = simSlots_.find(session.simApplication_.simSlot_);
+    if (entry == simSlots_.end() || !entry->second.simSource_ || !entry->second.simAcceptedBinding_) { return; }
+    const auto &source = *entry->second.simSource_;
+    if (source.simEpoch_ == session.simEpoch_ && source.simSessionGeneration_ == session.simSessionGeneration_ &&
+        source.simApplication_.simApplicationKey_ == session.simApplication_.simApplicationKey_) {
+        (void)RemoveBinding(*entry->second.simAcceptedBinding_);
     }
 }
 
-bool BindingIndex::AcceptBinding(SlotId slot, SubscriptionId subscription, uint64_t expectedRevision)
+bool SimBindingIndex::AcceptBinding(SimSlotId slot, SimSubscriptionId subscription, uint64_t expectedRevision)
 {
     const auto binding = PrepareBinding(slot, subscription, expectedRevision);
     if (!binding) { return false; }
@@ -115,25 +117,25 @@ bool BindingIndex::AcceptBinding(SlotId slot, SubscriptionId subscription, uint6
     return true;
 }
 
-bool BindingIndex::RemoveBinding(const BindingRef &expected)
+bool SimBindingIndex::RemoveBinding(const SimBindingRef &expected)
 {
     if (!StillMatches(expected)) {
         return false;
     }
-    auto &entry = slots_.find(expected.slot)->second;
-    if (entry.bindingRevision == std::numeric_limits<uint64_t>::max()) {
+    auto &entry = simSlots_.find(expected.simSlot_)->second;
+    if (entry.simBindingRevision_ == std::numeric_limits<uint64_t>::max()) {
         return false;
     }
-    ++entry.bindingRevision;
-    entry.source.reset();
-    entry.acceptedBinding.reset(); // 空位置继续持有递增后的版本。
+    ++entry.simBindingRevision_;
+    entry.simSource_.reset();
+    entry.simAcceptedBinding_.reset(); // 空位置继续持有递增后的版本。
     return true;
 }
 
-std::vector<SlotRuntimeEntry> BindingIndex::ReadRuntimeSlots() const
+std::vector<SimSlotRuntimeEntry> SimBindingIndex::ReadRuntimeSlots() const
 {
-    std::vector<SlotRuntimeEntry> result;
-    for (const auto &[slot, entry] : slots_) {
+    std::vector<SimSlotRuntimeEntry> result;
+    for (const auto &[slot, entry] : simSlots_) {
         (void)slot;
         result.push_back(entry);
     }

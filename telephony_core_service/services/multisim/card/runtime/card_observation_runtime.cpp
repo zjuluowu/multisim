@@ -6,147 +6,147 @@
 #include <limits>
 
 namespace OHOS::Telephony::MultiSim {
-CardObservationRuntime::CardObservationRuntime(const SlotCatalog &catalog, SessionRegistry &sessions,
-    CardObservationSink &sink, RuntimeEpoch epoch)
-    : catalog_(catalog), sessions_(sessions), sink_(sink), epoch_(epoch) {}
+SimCardObservationRuntime::SimCardObservationRuntime(const SimSlotCatalog &catalog, SimSessionRegistry &sessions,
+    SimCardObservationSink &sink, SimRuntimeEpoch epoch)
+    : simSlotCatalog_(catalog), simSessionRegistry_(sessions), simResultSink_(sink), simRuntimeEpoch_(epoch) {}
 
-bool CardObservationRuntime::AcceptApplication(const SessionRef &session)
+bool SimCardObservationRuntime::AcceptApplication(const SimSessionRef &session)
 {
-    const auto &application = session.application;
-    const auto *slot = catalog_.Find(application.slot);
-    if (!slot || slot->kind != EndpointKind::Physical || application.applicationKey.empty() ||
-        !sessions_.MayPublishVerifiedSession(session) || sequence_ >= std::numeric_limits<uint64_t>::max() - 1) {
+    const auto &application = session.simApplication_;
+    const auto *slot = simSlotCatalog_.Find(application.simSlot_);
+    if (!slot || slot->simKind_ != SimEndpointKind::Physical || application.simApplicationKey_.empty() ||
+        !simSessionRegistry_.MayPublishVerifiedSession(session) || simSequence_ >= std::numeric_limits<uint64_t>::max() - 1) {
         return false;
     }
-    if (sessions_.StillCurrent(session)) { return true; }
-    if (const auto previous = sessions_.Current(application)) {
-        sink_.AcceptCardSessionInvalidation({*previous, ++sequence_});
-        sessions_.InvalidateForVerifiedReplacement(*previous);
+    if (simSessionRegistry_.StillCurrent(session)) { return true; }
+    if (const auto previous = simSessionRegistry_.Current(application)) {
+        simResultSink_.AcceptCardSessionInvalidation({*previous, ++simSequence_});
+        simSessionRegistry_.InvalidateForVerifiedReplacement(*previous);
     }
-    return sessions_.PublishApplicationSession(session);
+    return simSessionRegistry_.PublishApplicationSession(session);
 }
 
-std::optional<SessionRef> CardObservationRuntime::ObserveCardApplication(const CardApplicationTarget &application,
+std::optional<SimSessionRef> SimCardObservationRuntime::ObserveCardApplication(const SimCardApplicationTarget &application,
     uint64_t generation)
 {
-    const SessionRef session {epoch_, application, generation};
-    std::lock_guard<std::mutex> guard(mutex_);
+    const SimSessionRef session {simRuntimeEpoch_, application, generation};
+    std::lock_guard<std::mutex> guard(simStateMutex_);
     return AcceptApplication(session) ? std::make_optional(session) : std::nullopt;
 }
 
-std::optional<SessionRef> CardObservationRuntime::ObserveVerifiedCard(const CardApplicationTarget &application,
+std::optional<SimSessionRef> SimCardObservationRuntime::ObserveVerifiedCard(const SimCardApplicationTarget &application,
     uint64_t generation, const std::string &iccid)
 {
-    const SessionRef session {epoch_, application, generation};
+    const SimSessionRef session {simRuntimeEpoch_, application, generation};
     if (iccid.empty()) { return std::nullopt; }
-    CardDiscoveryObservation observation {session, 0, iccid};
+    SimCardDiscoveryObservation observation {session, 0, iccid};
     {
-        std::lock_guard<std::mutex> guard(mutex_);
-        if (!AcceptApplication(session) || sessions_.IdentityPublished(session)) { return std::nullopt; }
-        observation.observationSequence = ++sequence_;
-        if (!sink_.RegisterCardDiscoveryObservation(observation)) { return std::nullopt; }
-        if (!sessions_.PublishVerifiedSession(session)) { return std::nullopt; }
+        std::lock_guard<std::mutex> guard(simStateMutex_);
+        if (!AcceptApplication(session) || simSessionRegistry_.IdentityPublished(session)) { return std::nullopt; }
+        observation.simObservationSequence_ = ++simSequence_;
+        if (!simResultSink_.RegisterCardDiscoveryObservation(observation)) { return std::nullopt; }
+        if (!simSessionRegistry_.PublishVerifiedSession(session)) { return std::nullopt; }
     }
-    (void)sink_.DiscoverAccount(observation);
+    (void)simResultSink_.DiscoverAccount(observation);
     return session;
 }
 
-std::optional<SessionRef> CardObservationRuntime::ReadCurrentApplication(const CardApplicationTarget &application)
+std::optional<SimSessionRef> SimCardObservationRuntime::ReadCurrentApplication(const SimCardApplicationTarget &application)
 {
-    std::lock_guard<std::mutex> guard(mutex_);
-    return sessions_.Current(application);
+    std::lock_guard<std::mutex> guard(simStateMutex_);
+    return simSessionRegistry_.Current(application);
 }
 
-bool CardObservationRuntime::ObservePinLocked(const SessionRef &session)
+bool SimCardObservationRuntime::ObservePinLocked(const SimSessionRef &session)
 {
-    std::lock_guard<std::mutex> guard(mutex_);
-    return sessions_.ObservePinLocked(session);
+    std::lock_guard<std::mutex> guard(simStateMutex_);
+    return simSessionRegistry_.ObservePinLocked(session);
 }
 
-std::optional<bool> CardObservationRuntime::AcceptPinUnlock(const SessionRef &session)
+std::optional<bool> SimCardObservationRuntime::AcceptPinUnlock(const SimSessionRef &session)
 {
-    std::lock_guard<std::mutex> guard(mutex_);
-    return sessions_.AcceptPinUnlock(session);
+    std::lock_guard<std::mutex> guard(simStateMutex_);
+    return simSessionRegistry_.AcceptPinUnlock(session);
 }
 
-std::optional<CardLockState> CardObservationRuntime::ReadLockState(const SessionRef &session)
+std::optional<SimCardLockState> SimCardObservationRuntime::ReadLockState(const SimSessionRef &session)
 {
-    std::lock_guard<std::mutex> guard(mutex_);
-    return sessions_.ReadLockState(session);
+    std::lock_guard<std::mutex> guard(simStateMutex_);
+    return simSessionRegistry_.ReadLockState(session);
 }
 
-bool CardObservationRuntime::StillCurrent(const SessionRef &session)
+bool SimCardObservationRuntime::StillCurrent(const SimSessionRef &session)
 {
-    std::lock_guard<std::mutex> guard(mutex_);
-    return sessions_.StillCurrent(session);
+    std::lock_guard<std::mutex> guard(simStateMutex_);
+    return simSessionRegistry_.StillCurrent(session);
 }
 
-bool CardObservationRuntime::WithCurrentApplication(const SessionRef &session,
+bool SimCardObservationRuntime::WithCurrentApplication(const SimSessionRef &session,
     const std::function<bool()> &commit)
 {
-    std::lock_guard<std::mutex> guard(mutex_);
-    return sessions_.StillCurrent(session) && commit();
+    std::lock_guard<std::mutex> guard(simStateMutex_);
+    return simSessionRegistry_.StillCurrent(session) && commit();
 }
 
-bool CardObservationRuntime::PublishRecordIdentity(const SessionRef &session, const std::string &full,
+bool SimCardObservationRuntime::PublishRecordIdentity(const SimSessionRef &session, const std::string &full,
     const std::string &decimal,
     const std::function<bool(bool accepted, std::optional<uint64_t> sequence)> &commit)
 {
-    CardDiscoveryObservation observation {session, 0, full};
+    SimCardDiscoveryObservation observation {session, 0, full};
     {
-        std::lock_guard<std::mutex> guard(mutex_);
-        if (!sessions_.StillCurrent(session)) { return false; }
-        auto matched = sink_.MatchesObservedIdentity(session, full);
+        std::lock_guard<std::mutex> guard(simStateMutex_);
+        if (!simSessionRegistry_.StillCurrent(session)) { return false; }
+        auto matched = simResultSink_.MatchesObservedIdentity(session, full);
         if (matched && !*matched && full != decimal) {
-            matched = sink_.MatchesObservedIdentity(session, decimal);
-            if (matched.value_or(false)) { observation.iccid = decimal; }
+            matched = simResultSink_.MatchesObservedIdentity(session, decimal);
+            if (matched.value_or(false)) { observation.simIccid_ = decimal; }
         }
         if ((matched && !*matched) || full.empty()) {
             return commit(false, std::nullopt);
         }
-        if (sessions_.IdentityPublished(session)) { return commit(matched.value_or(false), std::nullopt); }
-        if (sequence_ == std::numeric_limits<uint64_t>::max()) { return commit(false, std::nullopt); }
-        observation.observationSequence = ++sequence_;
-        if (!commit(true, observation.observationSequence) ||
-            !sink_.RegisterCardDiscoveryObservation(observation) || !sessions_.PublishVerifiedSession(session)) {
+        if (simSessionRegistry_.IdentityPublished(session)) { return commit(matched.value_or(false), std::nullopt); }
+        if (simSequence_ == std::numeric_limits<uint64_t>::max()) { return commit(false, std::nullopt); }
+        observation.simObservationSequence_ = ++simSequence_;
+        if (!commit(true, observation.simObservationSequence_) ||
+            !simResultSink_.RegisterCardDiscoveryObservation(observation) || !simSessionRegistry_.PublishVerifiedSession(session)) {
             return false;
         }
     }
-    if (!sink_.DiscoverAccount(observation).observationAdmitted) {
+    if (!simResultSink_.DiscoverAccount(observation).simObservationAdmitted_) {
         // A previous original reservation can still own this identity. Retire only
         // our unadmitted observation so a fresh Records load can try after it settles.
-        std::lock_guard<std::mutex> guard(mutex_);
-        if (sessions_.StillCurrent(session) && sink_.RevokePendingIdentity(session, observation.observationSequence)) {
-            sessions_.WithdrawPublishedIdentity(session);
+        std::lock_guard<std::mutex> guard(simStateMutex_);
+        if (simSessionRegistry_.StillCurrent(session) && simResultSink_.RevokePendingIdentity(session, observation.simObservationSequence_)) {
+            simSessionRegistry_.WithdrawPublishedIdentity(session);
         }
     }
     return true;
 }
 
-bool CardObservationRuntime::RefreshRecordIdentity(const SessionRef &session,
+bool SimCardObservationRuntime::RefreshRecordIdentity(const SimSessionRef &session,
     const std::function<bool(std::optional<uint64_t> &sequence)> &refresh)
 {
-    std::lock_guard<std::mutex> guard(mutex_);
+    std::lock_guard<std::mutex> guard(simStateMutex_);
     std::optional<uint64_t> sequence;
-    if (!sessions_.StillCurrent(session) || !refresh(sequence)) { return false; }
-    if (sequence && sink_.RevokePendingIdentity(session, *sequence)) {
-        sessions_.WithdrawPublishedIdentity(session);
+    if (!simSessionRegistry_.StillCurrent(session) || !refresh(sequence)) { return false; }
+    if (sequence && simResultSink_.RevokePendingIdentity(session, *sequence)) {
+        simSessionRegistry_.WithdrawPublishedIdentity(session);
     }
     return true;
 }
 
-bool CardObservationRuntime::HasVerifiedCard(SlotId slot)
+bool SimCardObservationRuntime::HasVerifiedCard(SimSlotId slot)
 {
-    std::lock_guard<std::mutex> guard(mutex_);
-    return sessions_.HasVerifiedSession(slot);
+    std::lock_guard<std::mutex> guard(simStateMutex_);
+    return simSessionRegistry_.HasVerifiedSession(slot);
 }
 
-bool CardObservationRuntime::InvalidateVerifiedCard(const SessionRef &session)
+bool SimCardObservationRuntime::InvalidateVerifiedCard(const SimSessionRef &session)
 {
-    std::lock_guard<std::mutex> guard(mutex_);
-    if (!sessions_.StillCurrent(session) || sequence_ == std::numeric_limits<uint64_t>::max()) { return false; }
-    sink_.AcceptCardSessionInvalidation({session, ++sequence_});
-    sessions_.InvalidateForVerifiedReplacement(session);
+    std::lock_guard<std::mutex> guard(simStateMutex_);
+    if (!simSessionRegistry_.StillCurrent(session) || simSequence_ == std::numeric_limits<uint64_t>::max()) { return false; }
+    simResultSink_.AcceptCardSessionInvalidation({session, ++simSequence_});
+    simSessionRegistry_.InvalidateForVerifiedReplacement(session);
     return true;
 }
 } // namespace OHOS::Telephony::MultiSim

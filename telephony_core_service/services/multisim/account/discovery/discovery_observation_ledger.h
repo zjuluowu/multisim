@@ -26,46 +26,46 @@
 
 namespace OHOS::Telephony::MultiSim {
 // T私有接纳资格，不拥有R设备会话；所有观察和失效在同一T短提交域排序。
-struct DiscoveryStoreTicket { CardDiscoveryObservation observation; uint64_t admission; uint64_t bindingRevision; };
-struct DiscoveryStoreAcceptance { bool bindingAccepted; bool needsFieldReconciliation; bool duplicate; };
-class DiscoveryObservationLedger final {
+struct SimDiscoveryStoreTicket { SimCardDiscoveryObservation simObservation_; uint64_t simAdmission_; uint64_t simBindingRevision_; };
+struct SimDiscoveryStoreAcceptance { bool simBindingAccepted_; bool simNeedsFieldReconciliation_; bool simDuplicate_; };
+class SimDiscoveryObservationLedger final {
 public:
-    explicit DiscoveryObservationLedger(RuntimeEpoch epoch) : epoch_(epoch) {}
-    bool AcceptDiscovery(const CardDiscoveryObservation &observation);
-    bool AcceptInvalidation(const CardSessionInvalidation &invalidation);
-    bool StillCurrent(const CardDiscoveryObservation &observation) const;
-    std::optional<bool> MatchesIdentity(const SessionRef &session, const std::string &iccid) const;
-    bool RevokeIdentity(const SessionRef &session, uint64_t sequence);
-    std::optional<DiscoveryStoreTicket> BeginStore(const CardDiscoveryObservation &observation,
-        const BindingIndex &bindings);
-    bool EndPreparationFailure(const DiscoveryStoreTicket &ticket, bool callFinished, const BindingIndex &bindings);
-    std::optional<DiscoveryStoreTicket> RetryAfterKnownNoEffect(const DiscoveryStoreTicket &ticket,
-        const BindingIndex &bindings);
-    DiscoveryStoreAcceptance CompleteStored(const DiscoveryStoreTicket &ticket, EffectKnowledge effect,
-        std::optional<SubscriptionId> identity, bool callFinished, BindingIndex &bindings,
+    explicit SimDiscoveryObservationLedger(SimRuntimeEpoch epoch) : simRuntimeEpoch_(epoch) {}
+    bool AcceptDiscovery(const SimCardDiscoveryObservation &observation);
+    bool AcceptInvalidation(const SimCardSessionInvalidation &invalidation);
+    bool StillCurrent(const SimCardDiscoveryObservation &observation) const;
+    std::optional<bool> MatchesIdentity(const SimSessionRef &session, const std::string &iccid) const;
+    bool RevokeIdentity(const SimSessionRef &session, uint64_t sequence);
+    std::optional<SimDiscoveryStoreTicket> BeginStore(const SimCardDiscoveryObservation &observation,
+        const SimBindingIndex &bindings);
+    bool EndPreparationFailure(const SimDiscoveryStoreTicket &ticket, bool callFinished, const SimBindingIndex &bindings);
+    std::optional<SimDiscoveryStoreTicket> RetryAfterKnownNoEffect(const SimDiscoveryStoreTicket &ticket,
+        const SimBindingIndex &bindings);
+    SimDiscoveryStoreAcceptance CompleteStored(const SimDiscoveryStoreTicket &ticket, SimEffectKnowledge effect,
+        std::optional<SimSubscriptionId> identity, bool callFinished, SimBindingIndex &bindings,
         bool allowBinding = true);
-    DiscoveryStoreAcceptance ReconcileStored(const DiscoveryStoreTicket &ticket, EffectKnowledge effect,
-        std::optional<SubscriptionId> identity, bool callFinished);
-    bool CanPublish(const DiscoveryStoreTicket &ticket, const BindingIndex &bindings) const
+    SimDiscoveryStoreAcceptance ReconcileStored(const SimDiscoveryStoreTicket &ticket, SimEffectKnowledge effect,
+        std::optional<SimSubscriptionId> identity, bool callFinished);
+    bool CanPublish(const SimDiscoveryStoreTicket &ticket, const SimBindingIndex &bindings) const
     { return MatchesStore(ticket, bindings); }
-    void ReleaseStore(const DiscoveryStoreTicket &ticket);
+    void ReleaseStore(const SimDiscoveryStoreTicket &ticket);
 private:
     struct Entry {
-        SessionRef session;
-        uint64_t sequence;
-        bool valid;
-        std::string iccid;
-        uint64_t admission {0};
-        bool pending {false};
-        EffectKnowledge effect {EffectKnowledge::NotSent};
-        bool callFinished {false};
+        SimSessionRef simSession_;
+        uint64_t simSequence_;
+        bool simValid_;
+        std::string simIccid_;
+        uint64_t simAdmission_ {0};
+        bool simPending_ {false};
+        SimEffectKnowledge simEffect_ {SimEffectKnowledge::NotSent};
+        bool simCallFinished_ {false};
     };
-    bool MatchesStore(const DiscoveryStoreTicket &ticket, const BindingIndex &bindings) const;
-    using Key = std::pair<SlotId, std::string>;
-    RuntimeEpoch epoch_;
-    std::map<Key, Entry> accepted_;
-    std::map<std::string, uint64_t> activeIccids_;
-    uint64_t nextAdmission_ {0};
+    bool MatchesStore(const SimDiscoveryStoreTicket &ticket, const SimBindingIndex &bindings) const;
+    using Key = std::pair<SimSlotId, std::string>;
+    SimRuntimeEpoch simRuntimeEpoch_;
+    std::map<Key, Entry> simAccepted_;
+    std::map<std::string, uint64_t> simActiveIccids_;
+    uint64_t simNextAdmissionToken_ {0};
 };
 } // namespace OHOS::Telephony::MultiSim
 

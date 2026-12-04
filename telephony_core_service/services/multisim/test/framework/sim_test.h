@@ -13,16 +13,17 @@ class PrimaryProtocol;
 // A card is a test resource, not a subscription/slot/simId mapping model.
 struct Card
 {
-    std::string name;
-    CardKind kind;
-    std::string iccid;
+    std::string simName_;
+    CardKind simKind_;
+    std::string simIccid_;
 
   private:
     friend class SimTest;
     friend class PrimaryProtocol;
-    int physicalSlot;
+    int simPhysicalSlot_;
     Card(std::string label, int endpoint, CardKind type, std::string identity)
-        : name(std::move(label)), kind(type), iccid(std::move(identity)), physicalSlot(endpoint)
+        : simName_(std::move(label)), simKind_(type), simIccid_(std::move(identity)),
+          simPhysicalSlot_(endpoint)
     {
     }
 };
@@ -61,7 +62,7 @@ class SimTest : public testing::Test
     friend class StateProtocol;
     friend class PrimaryProtocol;
     struct Environment;
-    std::unique_ptr<Environment> environment_;
+    std::unique_ptr<Environment> simEnvironment_;
 };
 } // namespace SimGuard
 

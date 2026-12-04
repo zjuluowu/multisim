@@ -11,59 +11,59 @@ namespace SimGuard {
 class FakeRil {
 public:
     using Reply = std::function<void(const DeviceCard &, bool)>;
-    struct Request { int slot; DeviceCard atRequest; Reply reply; };
+    struct Request { int simSlot_; DeviceCard simAtRequest_; Reply simReply_; };
     void Configure(int slots)
     {
-        std::lock_guard<std::mutex> guard(lock);
-        cards.assign(slots, {}); attempts.assign(slots, 3); pins.assign(slots,"1234"); pinFailure = false;
+        std::lock_guard<std::mutex> guard(simLock_);
+        simCards_.assign(slots, {}); simAttempts_.assign(slots, 3); simPins_.assign(slots,"1234"); simPinFailure_ = false;
     }
     void BindNotify(std::function<void(int)> callback)
     {
-        std::lock_guard<std::mutex> guard(lock);
-        notify = std::move(callback);
+        std::lock_guard<std::mutex> guard(simLock_);
+        simNotify_ = std::move(callback);
     }
     void Change(int slot, DeviceCard fact)
     {
-        { std::lock_guard<std::mutex> guard(lock); if(cards.at(slot).iccid!=fact.iccid)pins.at(slot)="1234"; cards.at(slot) = std::move(fact); }
+        { std::lock_guard<std::mutex> guard(simLock_); if(simCards_.at(slot).simIccid_!=fact.simIccid_)simPins_.at(slot)="1234"; simCards_.at(slot) = std::move(fact); }
         Notify(slot);
     }
     void Notify(int slot)
     {
         std::function<void(int)> callback;
-        { std::lock_guard<std::mutex> guard(lock); callback = notify; }
+        { std::lock_guard<std::mutex> guard(simLock_); callback = simNotify_; }
         if (!callback) throw std::logic_error("RIL notification boundary not bound");
         callback(slot);
     }
     void RequestStatus(int slot, Reply reply)
     {
-        std::lock_guard<std::mutex> guard(lock);
-        pending.push_back({slot, cards.at(slot), std::move(reply)});
-        calls.push_back("status:" + std::to_string(slot));
+        std::lock_guard<std::mutex> guard(simLock_);
+        simPending_.push_back({slot, simCards_.at(slot), std::move(reply)});
+        simCalls_.push_back("status:" + std::to_string(slot));
     }
-    size_t Pending() { std::lock_guard<std::mutex> guard(lock); return pending.size(); }
+    size_t Pending() { std::lock_guard<std::mutex> guard(simLock_); return simPending_.size(); }
     void Respond(size_t index = 0, bool error = false)
     {
         Request request;
         {
-            std::lock_guard<std::mutex> guard(lock);
-            request = pending.at(index);
-            pending.erase(pending.begin() + index);
-            last = request;
+            std::lock_guard<std::mutex> guard(simLock_);
+            request = simPending_.at(index);
+            simPending_.erase(simPending_.begin() + index);
+            simLast_ = request;
         }
-        request.reply(request.atRequest, error);
+        request.simReply_(request.simAtRequest_, error);
     }
     size_t RespondMatching(const std::function<bool(int, const DeviceCard &)> &matches, bool error = false)
     {
         std::vector<Request> batch;
         {
-            std::lock_guard<std::mutex> guard(lock);
-            for (auto it = pending.begin(); it != pending.end();) {
-                if (matches(it->slot, it->atRequest)) { batch.push_back(*it); it = pending.erase(it); }
+            std::lock_guard<std::mutex> guard(simLock_);
+            for (auto it = simPending_.begin(); it != simPending_.end();) {
+                if (matches(it->simSlot_, it->simAtRequest_)) { batch.push_back(*it); it = simPending_.erase(it); }
                 else ++it;
             }
-            if (!batch.empty()) last = batch.back();
+            if (!batch.empty()) simLast_ = batch.back();
         }
-        for (const auto &request : batch) request.reply(request.atRequest, error);
+        for (const auto &request : batch) request.simReply_(request.simAtRequest_, error);
         return batch.size();
     }
     size_t RespondAll(bool error = false)
@@ -73,41 +73,41 @@ public:
     void ReplayLast()
     {
         Request request;
-        { std::lock_guard<std::mutex> guard(lock); request = last; }
-        request.reply(request.atRequest, false);
+        { std::lock_guard<std::mutex> guard(simLock_); request = simLast_; }
+        request.simReply_(request.simAtRequest_, false);
     }
     UnlockResult Pin(int slot, const std::string &pin)
     {
-        std::lock_guard<std::mutex> guard(lock);
-        calls.push_back("pin:" + std::to_string(slot)); // never record credentials
-        if (pinFailure) return {-1, Unlock::Failure, attempts.at(slot)};
-        if (pin != pins.at(slot)) return {0, Unlock::Incorrect, --attempts.at(slot)};
-        cards.at(slot).state = State::Ready;
-        return {0, Unlock::Ok, attempts.at(slot)};
+        std::lock_guard<std::mutex> guard(simLock_);
+        simCalls_.push_back("pin:" + std::to_string(slot)); // never record credentials
+        if (simPinFailure_) return {-1, Unlock::Failure, simAttempts_.at(slot)};
+        if (pin != simPins_.at(slot)) return {0, Unlock::Incorrect, --simAttempts_.at(slot)};
+        simCards_.at(slot).simState_ = State::Ready;
+        return {0, Unlock::Ok, simAttempts_.at(slot)};
     }
     // External card credentials/facts only; the SUT still processes the RIL
     // response and an independent status query before any READY assertion.
     void AcceptPuk(int slot,const std::string &newPin,const UnlockResult &reply) {
-        if(reply.result!=Unlock::Ok)return;
-        std::lock_guard<std::mutex> guard(lock);
-        pins.at(slot)=newPin;attempts.at(slot)=3;cards.at(slot).state=State::Ready;
+        if(reply.simResult_!=Unlock::Ok)return;
+        std::lock_guard<std::mutex> guard(simLock_);
+        simPins_.at(slot)=newPin;simAttempts_.at(slot)=3;simCards_.at(slot).simState_=State::Ready;
     }
-    void FailPin(bool fail) { std::lock_guard<std::mutex> guard(lock); pinFailure = fail; }
-    std::vector<std::string> Calls() { std::lock_guard<std::mutex> guard(lock); return calls; }
+    void FailPin(bool fail) { std::lock_guard<std::mutex> guard(simLock_); simPinFailure_ = fail; }
+    std::vector<std::string> Calls() { std::lock_guard<std::mutex> guard(simLock_); return simCalls_; }
     void ClearTransport()
     {
-        std::lock_guard<std::mutex> guard(lock);
-        pending.clear(); last = {}; notify = {}; calls.clear();
+        std::lock_guard<std::mutex> guard(simLock_);
+        simPending_.clear(); simLast_ = {}; simNotify_ = {}; simCalls_.clear();
     }
 private:
-    std::function<void(int)> notify;
-    bool pinFailure = false;
-    std::vector<std::string> calls;
-    std::mutex lock;
-    std::vector<DeviceCard> cards;
-    std::vector<int> attempts;
-    std::vector<std::string> pins;
-    std::vector<Request> pending;
-    Request last{};
+    std::function<void(int)> simNotify_;
+    bool simPinFailure_ = false;
+    std::vector<std::string> simCalls_;
+    std::mutex simLock_;
+    std::vector<DeviceCard> simCards_;
+    std::vector<int> simAttempts_;
+    std::vector<std::string> simPins_;
+    std::vector<Request> simPending_;
+    Request simLast_{};
 };
 }

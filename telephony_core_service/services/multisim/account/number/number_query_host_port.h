@@ -22,25 +22,25 @@
 #include "account/topology_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct ImpuNumberResult {
-    int32_t legacyResult;
-    std::u16string number;
-    bool callFinished {true};
+struct SimImpuNumberResult {
+    int32_t simLegacyResult_;
+    std::u16string simNumber_;
+    bool simCallFinished_ {true};
 };
-struct NumberBackwrite {
-    BindingRef binding;
-    SessionRef sourceSession;
-    uint64_t expectedIdentityRevision;
-    NumberFieldRevisions expectedNumberRevisions;
-    std::u16string number;
-    NumberSource source;
+struct SimNumberBackwrite {
+    SimBindingRef simBinding_;
+    SimSessionRef simSourceSession_;
+    uint64_t simExpectedIdentityRevision_;
+    SimNumberFieldRevisions simExpectedNumberRevisions_;
+    std::u16string simNumber_;
+    SimNumberSource simSource_;
 };
-// T ShowNumberQuery 所需的窄宿主端口。Core 实现 IMS 查询及既有队列投递，H 注入。
+// T SimShowNumberQuery 所需的窄宿主端口。Core 实现 IMS 查询及既有队列投递，H 注入。
 // IMPU 是回退来源，不是 T/A 持有 IMS 注册状态；投递返回不代表存储完成。
-class NumberQueryHostPort {
+class SimNumberQueryHostPort {
 public:
-    virtual ~NumberQueryHostPort() = default;
-    virtual ImpuNumberResult ReadImpuNumber(SlotId slot) = 0;
+    virtual ~SimNumberQueryHostPort() = default;
+    virtual SimImpuNumberResult ReadImpuNumber(SimSlotId slot) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim
 

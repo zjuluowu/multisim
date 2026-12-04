@@ -7,134 +7,134 @@
 #include <tuple>
 
 namespace OHOS::Telephony::MultiSim {
-PrimaryHostLifecycle::PrimaryHostLifecycle(const std::shared_ptr<AssignmentService> &assignment,
-    ResourceRadioRuntime &radio, RetrySchedulerPort &scheduler,
-    const std::shared_ptr<RadioOwnerDispatchPort> &ownerDispatch)
-    : assignment_(assignment), radio_(radio), scheduler_(scheduler), ownerDispatch_(ownerDispatch),
-      state_(std::make_shared<State>())
+SimPrimaryHostLifecycle::SimPrimaryHostLifecycle(const std::shared_ptr<SimAssignmentService> &assignment,
+    SimResourceRadioRuntime &radio, SimRetrySchedulerPort &scheduler,
+    const std::shared_ptr<SimRadioOwnerDispatchPort> &ownerDispatch)
+    : simAssignmentService_(assignment), simRadioPort_(radio), simRetrySchedulerPort_(scheduler), simLifecycleOwnerDispatchPort_(ownerDispatch),
+      simLifecycleState_(std::make_shared<State>())
 {}
 
-PrimaryHostLifecycle::DrainResult PrimaryHostLifecycle::StopAcceptingAndDrain()
+SimPrimaryHostLifecycle::DrainResult SimPrimaryHostLifecycle::StopAcceptingAndDrain()
 {
     {
-        std::lock_guard<std::mutex> guard(state_->mutex);
-        if (state_->stopped) { return DrainResult::Drained; }
+        std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
+        if (simLifecycleState_->simStopped_) { return DrainResult::Drained; }
     }
     const auto observation = ObserveClose();
-    if (observation.result == DrainResult::Drained) {
-        std::lock_guard<std::mutex> guard(state_->mutex);
-        state_->stopped = true;
+    if (observation.simResult_ == DrainResult::Drained) {
+        std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
+        simLifecycleState_->simStopped_ = true;
     }
-    return observation.result;
+    return observation.simResult_;
 }
 
-bool PrimaryHostLifecycle::CloseObservation::SameActivity(const CloseObservation &other) const
+bool SimPrimaryHostLifecycle::CloseObservation::SameActivity(const CloseObservation &other) const
 {
-    return radioOwnerActivity == other.radioOwnerActivity &&
-        std::tie(scheduler.scheduled, scheduler.delivered, scheduler.cancelled, scheduler.rejected) ==
-        std::tie(other.scheduler.scheduled, other.scheduler.delivered, other.scheduler.cancelled,
-            other.scheduler.rejected);
+    return simRadioOwnerActivity_ == other.simRadioOwnerActivity_ &&
+        std::tie(simScheduler_.simScheduled_, simScheduler_.simDelivered_, simScheduler_.simCancelled_, simScheduler_.simRejected_) ==
+        std::tie(other.simScheduler_.simScheduled_, other.simScheduler_.simDelivered_, other.simScheduler_.simCancelled_,
+            other.simScheduler_.simRejected_);
 }
 
-PrimaryHostLifecycle::CloseObservation PrimaryHostLifecycle::ObserveClose()
+SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose()
 {
     bool sealGates = false;
     bool sealScheduler = false;
     {
-        std::lock_guard<std::mutex> guard(state_->mutex);
-        if (state_->gateSealStarted) { return {DrainResult::CallbacksStillInFlight}; }
-        if (!state_->gatesSealed) {
-            state_->gateSealStarted = true;
+        std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
+        if (simLifecycleState_->simGateSealStarted_) { return {DrainResult::CallbacksStillInFlight}; }
+        if (!simLifecycleState_->simGatesSealed_) {
+            simLifecycleState_->simGateSealStarted_ = true;
             sealGates = true;
-            sealScheduler = !state_->schedulerSealed;
+            sealScheduler = !simLifecycleState_->simSchedulerSealed_;
         }
     }
     if (sealGates) {
         bool sealed = false;
-        if (const auto assignment = assignment_.lock()) {
+        if (const auto assignment = simAssignmentService_.lock()) {
             assignment->RequestStopAccepting();
             bool schedulerSealed = !sealScheduler;
             if (sealScheduler) {
-                if (scheduler_.StopAcceptingAndCancel()) {
-                    std::lock_guard<std::mutex> guard(state_->mutex);
-                    state_->schedulerSealed = true;
+                if (simRetrySchedulerPort_.StopAcceptingAndCancel()) {
+                    std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
+                    simLifecycleState_->simSchedulerSealed_ = true;
                     schedulerSealed = true;
                 }
             }
             if (schedulerSealed) {
-                sealed = radio_.StopAcceptingAndObserveCloseGate().has_value();
+                sealed = simRadioPort_.StopAcceptingAndObserveCloseGate().has_value();
             }
         }
-        std::lock_guard<std::mutex> guard(state_->mutex);
-        state_->gateSealStarted = false;
-        state_->gatesSealed = sealed;
+        std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
+        simLifecycleState_->simGateSealStarted_ = false;
+        simLifecycleState_->simGatesSealed_ = sealed;
         if (!sealed) { return {DrainResult::CallbacksStillInFlight}; }
     }
 
     bool postClose = false;
     {
-        std::lock_guard<std::mutex> guard(state_->mutex);
-        if (!state_->closePosted && !state_->sealsComplete) {
-            state_->closePosted = true;
+        std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
+        if (!simLifecycleState_->simClosePosted_ && !simLifecycleState_->simSealsComplete_) {
+            simLifecycleState_->simClosePosted_ = true;
             postClose = true;
         }
     }
     if (postClose) {
-        const auto dispatch = ownerDispatch_.lock();
-        const auto assignment = assignment_.lock();
-        const auto state = state_;
+        const auto dispatch = simLifecycleOwnerDispatchPort_.lock();
+        const auto assignment = simAssignmentService_.lock();
+        const auto state = simLifecycleState_;
         bool posted = false;
         if (dispatch && assignment) {
             const auto submitted = dispatch->PostRadioOwnerTask([assignment, state] {
                 {
-                    std::lock_guard<std::mutex> guard(state->mutex);
-                    if (state->sealsComplete || state->ownerSealRunning) { return; }
-                    state->ownerSealRunning = true;
+                    std::lock_guard<std::mutex> guard(state->simMutex_);
+                    if (state->simSealsComplete_ || state->simOwnerSealRunning_) { return; }
+                    state->simOwnerSealRunning_ = true;
                 }
                 const bool complete =
-                    assignment->StopAcceptingAndObserveScheduledRetries().cancellationAcknowledged;
-                std::lock_guard<std::mutex> guard(state->mutex);
-                state->ownerSealRunning = false;
-                state->sealsComplete = complete;
-                if (!complete) { state->closePosted = false; }
+                    assignment->StopAcceptingAndObserveScheduledRetries().simCancellationAcknowledged_;
+                std::lock_guard<std::mutex> guard(state->simMutex_);
+                state->simOwnerSealRunning_ = false;
+                state->simSealsComplete_ = complete;
+                if (!complete) { state->simClosePosted_ = false; }
             });
             posted = submitted.ConfirmedQueued();
         }
         if (!posted) {
-            std::lock_guard<std::mutex> guard(state_->mutex);
-            if (!state_->ownerSealRunning && !state_->sealsComplete) { state_->closePosted = false; }
+            std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
+            if (!simLifecycleState_->simOwnerSealRunning_ && !simLifecycleState_->simSealsComplete_) { simLifecycleState_->simClosePosted_ = false; }
             return {DrainResult::CallbacksStillInFlight};
         }
     }
     {
-        std::lock_guard<std::mutex> guard(state_->mutex);
-        if (!state_->gatesSealed || !state_->sealsComplete) {
+        std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
+        if (!simLifecycleState_->simGatesSealed_ || !simLifecycleState_->simSealsComplete_) {
             return {DrainResult::CallbacksStillInFlight};
         }
     }
     uint64_t radioOwnerActivity = 0;
-    if (!radio_.OwnerCallbacksDrained(&radioOwnerActivity)) {
+    if (!simRadioPort_.OwnerCallbacksDrained(&radioOwnerActivity)) {
         return {DrainResult::CallbacksStillInFlight};
     }
-    const auto scheduler = scheduler_.Audit();
-    if (scheduler.accepting || scheduler.pending != 0 || scheduler.running != 0) {
+    const auto scheduler = simRetrySchedulerPort_.Audit();
+    if (scheduler.simAccepting_ || scheduler.simPending_ != 0 || scheduler.simRunning_ != 0) {
         return {DrainResult::CallbacksStillInFlight, scheduler};
     }
-    const auto assignment = assignment_.lock();
-    if (!assignment || !radio_.DeviceResourcesDrained()) {
+    const auto assignment = simAssignmentService_.lock();
+    if (!assignment || !simRadioPort_.DeviceResourcesDrained()) {
         return {DrainResult::DeviceEffectsUnresolved, scheduler};
     }
     const auto effects = assignment->ReadPrimaryCloseEffects();
-    if (effects.device) { return {DrainResult::DeviceEffectsUnresolved, scheduler}; }
-    if (effects.HasBusinessEffects() || radio_.HasCompletedC1Receipts()) {
+    if (effects.simDevice_) { return {DrainResult::DeviceEffectsUnresolved, scheduler}; }
+    if (effects.HasBusinessEffects() || simRadioPort_.HasCompletedProtocolReceipts()) {
         return {DrainResult::BusinessEffectsUnresolved, scheduler};
     }
     return {DrainResult::Drained, scheduler, radioOwnerActivity};
 }
 
-bool PrimaryHostLifecycle::IsStopped() const
+bool SimPrimaryHostLifecycle::IsStopped() const
 {
-    std::lock_guard<std::mutex> guard(state_->mutex);
-    return state_->stopped;
+    std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
+    return simLifecycleState_->simStopped_;
 }
 } // namespace OHOS::Telephony::MultiSim

@@ -20,66 +20,66 @@
 
 namespace OHOS::Telephony::MultiSim {
 namespace {
-bool SameActivationSession(const SessionRef &left, const SessionRef &right)
+bool SameActivationSession(const SimSessionRef &left, const SimSessionRef &right)
 {
-    return left.epoch == right.epoch && left.application.slot == right.application.slot &&
-        left.application.applicationKey == right.application.applicationKey &&
-        left.sessionGeneration == right.sessionGeneration;
+    return left.simEpoch_ == right.simEpoch_ && left.simApplication_.simSlot_ == right.simApplication_.simSlot_ &&
+        left.simApplication_.simApplicationKey_ == right.simApplication_.simApplicationKey_ &&
+        left.simSessionGeneration_ == right.simSessionGeneration_;
 }
 } // namespace
 
-std::optional<ActivationTransition> ActivationProgress::Prepare(const ActivationTransition &transition)
+std::optional<SimActivationTransition> SimActivationProgress::Prepare(const SimActivationTransition &transition)
 {
-    const auto owner = transition.owner.request.owner;
-    if (transition.owner.request.value == 0 ||
-        (owner != RequestOwner::Activation && owner != RequestOwner::LegacyBridge) ||
-        transition.owner.request.epoch != epoch_ || transition.sentSession.epoch != epoch_ ||
-        !(transition.slot == transition.sentSession.application.slot) || !transition.legacyProgress) {
+    const auto owner = transition.simOwner_.simRequest_.simOwner_;
+    if (transition.simOwner_.simRequest_.simValue_ == 0 ||
+        (owner != SimRequestOwner::Activation && owner != SimRequestOwner::LegacyBridge) ||
+        transition.simOwner_.simRequest_.simEpoch_ != simRuntimeEpoch_ || transition.simSentSession_.simEpoch_ != simRuntimeEpoch_ ||
+        !(transition.simSlot_ == transition.simSentSession_.simApplication_.simSlot_) || !transition.simLegacyProgress_) {
         return std::nullopt;
     }
     auto qualified = transition;
-    qualified.admission = ++nextAdmission_;
-    prepared_.insert_or_assign(qualified.slot, qualified);
+    qualified.simAdmission_ = ++simNextAdmissionToken_;
+    simPrepared_.insert_or_assign(qualified.simSlot_, qualified);
     return qualified;
 }
 
-bool ActivationProgress::Begin(const ActivationTransition &transition)
+bool SimActivationProgress::Begin(const SimActivationTransition &transition)
 {
-    const auto prepared = prepared_.find(transition.slot);
-    if (prepared == prepared_.end() || transition.admission <= lastStarted_[transition.slot] ||
-        transition.admission != prepared->second.admission || !(prepared->second.owner == transition.owner) ||
-        !SameActivationSession(prepared->second.sentSession, transition.sentSession) || !transition.legacyProgress) {
+    const auto prepared = simPrepared_.find(transition.simSlot_);
+    if (prepared == simPrepared_.end() || transition.simAdmission_ <= simLastStarted_[transition.simSlot_] ||
+        transition.simAdmission_ != prepared->second.simAdmission_ || !(prepared->second.simOwner_ == transition.simOwner_) ||
+        !SameActivationSession(prepared->second.simSentSession_, transition.simSentSession_) || !transition.simLegacyProgress_) {
         return false;
     }
-    auto current = transitions_.find(transition.slot);
-    if (current != transitions_.end() && (current->second.legacyProgress ||
-        current->second.owner == transition.owner)) { return false; }
-    lastStarted_[transition.slot] = transition.admission;
-    transitions_.insert_or_assign(transition.slot, transition);
+    auto current = simTransitions_.find(transition.simSlot_);
+    if (current != simTransitions_.end() && (current->second.simLegacyProgress_ ||
+        current->second.simOwner_ == transition.simOwner_)) { return false; }
+    simLastStarted_[transition.simSlot_] = transition.simAdmission_;
+    simTransitions_.insert_or_assign(transition.simSlot_, transition);
     return true;
 }
 
-bool ActivationProgress::Accept(const StepRef &owner, const SessionRef &session, bool inProgress)
+bool SimActivationProgress::Accept(const SimStepRef &owner, const SimSessionRef &session, bool inProgress)
 {
-    if (owner.request.epoch != epoch_ || session.epoch != epoch_) {
+    if (owner.simRequest_.simEpoch_ != simRuntimeEpoch_ || session.simEpoch_ != simRuntimeEpoch_) {
         return false;
     }
-    auto current = transitions_.find(session.application.slot);
-    if (current == transitions_.end() || !(current->second.owner == owner) ||
-        !SameActivationSession(current->second.sentSession, session)) {
+    auto current = simTransitions_.find(session.simApplication_.simSlot_);
+    if (current == simTransitions_.end() || !(current->second.simOwner_ == owner) ||
+        !SameActivationSession(current->second.simSentSession_, session)) {
         return false;
     }
     // 只有Begin建立进行中事实；旧步骤不得在已清零后将其复活。
-    if (inProgress && !current->second.legacyProgress) {
+    if (inProgress && !current->second.simLegacyProgress_) {
         return false;
     }
-    current->second.legacyProgress = inProgress;
+    current->second.simLegacyProgress_ = inProgress;
     return true;
 }
 
-bool ActivationProgress::ReadLegacy(SlotId slot) const
+bool SimActivationProgress::ReadLegacy(SimSlotId slot) const
 {
-    auto current = transitions_.find(slot);
-    return current != transitions_.end() && current->second.legacyProgress;
+    auto current = simTransitions_.find(slot);
+    return current != simTransitions_.end() && current->second.simLegacyProgress_;
 }
 } // namespace OHOS::Telephony::MultiSim

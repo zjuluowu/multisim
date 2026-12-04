@@ -14,22 +14,22 @@ namespace {
 constexpr uint16_t GET_RESPONSE_BYTES = 15;
 constexpr uint16_t IMSI_FILE_BYTES = 9;
 
-struct FieldRegistration {
-    EfField field;
-    const char *scope;
-    CardCommandKind command;
+struct SimFieldRegistration {
+    SimEfField simField_;
+    const char *simScope_;
+    SimCardCommandKind simCommand_;
 };
 
-constexpr FieldRegistration EF_FIELDS[] {
-    {EfField::Iccid, "ICCID", CardCommandKind::ReadIccid},
-    {EfField::Gid1, "GID1", CardCommandKind::ReadGid1},
-    {EfField::Imsi, "IMSI", CardCommandKind::ReadImsi},
+constexpr SimFieldRegistration EF_FIELDS[] {
+    {SimEfField::Iccid, "ICCID", SimCardCommandKind::ReadIccid},
+    {SimEfField::Gid1, "GID1", SimCardCommandKind::ReadGid1},
+    {SimEfField::Imsi, "IMSI", SimCardCommandKind::ReadImsi},
 };
 
-const FieldRegistration *FindField(EfField field)
+const SimFieldRegistration *FindField(SimEfField field)
 {
     for (const auto &registered : EF_FIELDS) {
-        if (registered.field == field) { return &registered; }
+        if (registered.simField_ == field) { return &registered; }
     }
     return nullptr;
 }
@@ -94,177 +94,178 @@ std::optional<uint16_t> FileSize(const std::string &hex)
 
 } // namespace
 
-EfRecordsRuntime::EfRecordsRuntime(CardObservationRuntime &card, CardCommandTransport &transport, EfIoPort &io)
-    : card_(card), transport_(transport), io_(io) {}
+SimEfRecordsRuntime::SimEfRecordsRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport, SimEfIoPort &io)
+    : simCardObservationRuntime_(card), simCommandTransport_(transport), simCardIoPort_(io) {}
 
-EfRecordsRuntime::Key EfRecordsRuntime::ApplicationKey(const SessionRef &session, EfField field)
+SimEfRecordsRuntime::Key SimEfRecordsRuntime::ApplicationKey(const SimSessionRef &session, SimEfField field)
 {
-    return {session.application.slot, session.application.applicationKey, field};
+    return {session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_, field};
 }
 
-bool EfRecordsRuntime::IsCurrentLoad(const Scope &scope, const LoadToken &token) const
+bool SimEfRecordsRuntime::IsCurrentLoad(const Scope &scope, const SimLoadToken &token) const
 {
-    return scope.session == token.session && scope.inFlight && scope.inFlight->member == token.member &&
-        scope.generation == token.recordsGeneration;
+    return scope.simSession_ == token.simSession_ && scope.simInFlight_ && scope.simInFlight_->simMember_ == token.simMember_ &&
+        scope.simGeneration_ == token.simRecordsGeneration_;
 }
 
-std::optional<RequestId> EfRecordsRuntime::Load(const SessionRef &session, EfField field)
+std::optional<SimRequestId> SimEfRecordsRuntime::Load(const SimSessionRef &session, SimEfField field)
 {
     const auto *registration = FindField(field);
     if (!registration) { return std::nullopt; }
-    const auto route = io_.ResolveEfRoute(session, field);
-    if (!route || route->resources.empty() || route->path.empty() || route->revision == 0) { return std::nullopt; }
+    const auto route = simCardIoPort_.ResolveEfRoute(session, field);
+    if (!route || route->simResources_.empty() || route->simPath_.empty() || route->simRevision_ == 0) { return std::nullopt; }
 
-    std::optional<LoadToken> token;
-    std::optional<StepRef> step;
-    if (!card_.WithCurrentApplication(session, [&] {
-        auto &scope = scopes_.try_emplace(ApplicationKey(session, field), Scope {session}).first->second;
-        if (!(scope.session == session)) { scope = Scope {session}; }
-        if (scope.inFlight || scope.generation == std::numeric_limits<uint64_t>::max()) { return false; }
-        step = transport_.BeginLocalRequest(session);
+    std::optional<SimLoadToken> token;
+    std::optional<SimStepRef> step;
+    if (!simCardObservationRuntime_.WithCurrentApplication(session, [&] {
+        auto &scope = simScopes_.try_emplace(ApplicationKey(session, field), Scope {session}).first->second;
+        if (!(scope.simSession_ == session)) { scope = Scope {session}; }
+        if (scope.simInFlight_ || scope.simGeneration_ == std::numeric_limits<uint64_t>::max()) { return false; }
+        step = simCommandTransport_.BeginLocalRequest(session);
         if (!step) { return false; }
-        token.emplace(LoadToken {session, registration->scope, ++scope.generation, step->request.value});
-        scope.loading.emplace(session, registration->scope, scope.generation);
-        scope.loading->AddMember({token->member, std::nullopt, true, LoadAccess::Read, LoadMemberState::Pending});
-        scope.inFlight = token;
+        token.emplace(SimLoadToken {
+            session, registration->simScope_, ++scope.simGeneration_, step->simRequest_.simValue_});
+        scope.simLoading_.emplace(session, registration->simScope_, scope.simGeneration_);
+        scope.simLoading_->AddMember({token->simMember_, std::nullopt, true, SimLoadAccess::Read, SimLoadMemberState::Pending});
+        scope.simInFlight_ = token;
         return true;
     })) { return std::nullopt; }
 
-    Submit(*step, *token, field, registration->command, *route, EfIoCommand::Code::GetResponse, GET_RESPONSE_BYTES);
-    return step->request;
+    Submit(*step, *token, field, registration->simCommand_, *route, SimEfIoCommand::Code::GetResponse, GET_RESPONSE_BYTES);
+    return step->simRequest_;
 }
 
-void EfRecordsRuntime::Submit(const StepRef &step, const LoadToken &token, EfField field, CardCommandKind kind,
-    const EfIoRoute &route, EfIoCommand::Code code, uint16_t requestedBytes)
+void SimEfRecordsRuntime::Submit(const SimStepRef &step, const SimLoadToken &token, SimEfField field, SimCardCommandKind kind,
+    const SimEfIoRoute &route, SimEfIoCommand::Code code, uint16_t requestedBytes)
 {
-    const EfIoCommand command {code, static_cast<uint16_t>(field), route.path, requestedBytes};
-    transport_.Submit({step, token.session, route.resources, EffectRequirement::NoBusinessWrite, [this, &token, field] {
-        const auto found = scopes_.find(ApplicationKey(token.session, field));
-        return found != scopes_.end() && IsCurrentLoad(found->second, token);
+    const SimEfIoCommand command {code, static_cast<uint16_t>(field), route.simPath_, requestedBytes};
+    simCommandTransport_.Submit({step, token.simSession_, route.simResources_, SimEffectRequirement::NoBusinessWrite, [this, &token, field] {
+        const auto found = simScopes_.find(ApplicationKey(token.simSession_, field));
+        return found != simScopes_.end() && IsCurrentLoad(found->second, token);
     }, kind},
-    [&](const CardCommandTicket &ticket) { return io_.SubmitEfIo(ticket, route, command); },
-    {{}, [this, step, token, field, kind, route, code, requestedBytes](const CardCommandEvidence &evidence,
-        const CardCommandDelivery &delivery) {
-        if (!delivery.isInitialResultDelivery) {
-            transport_.CloseLocalRequest(step, delivery.effect, delivery.isTransportSettled);
+    [&](const SimCardCommandTicket &ticket) { return simCardIoPort_.SubmitEfIo(ticket, route, command); },
+    {{}, [this, step, token, field, kind, route, code, requestedBytes](const SimCardCommandEvidence &evidence,
+        const SimCardCommandDelivery &delivery) {
+        if (!delivery.simIsInitialResultDelivery_) {
+            simCommandTransport_.CloseLocalRequest(step, delivery.simEffect_, delivery.simIsTransportSettled_);
             return true;
         }
-        const auto *raw = std::get_if<std::string>(&evidence.response);
+        const auto *raw = std::get_if<std::string>(&evidence.simResponse_);
         const bool validResponse =
-            delivery.effect == EffectKnowledge::ConfirmedApplied && evidence.legacyWaitSucceeded && raw;
-        if (validResponse && code == EfIoCommand::Code::GetResponse) {
+            delivery.simEffect_ == SimEffectKnowledge::ConfirmedApplied && evidence.simLegacyWaitSucceeded_ && raw;
+        if (validResponse && code == SimEfIoCommand::Code::GetResponse) {
             const auto length = FileSize(*raw);
-            const bool validLength = length && (field != EfField::Imsi || *length == IMSI_FILE_BYTES);
-            const auto next = validLength ? transport_.AdvanceLocalRequest(step) : std::nullopt;
+            const bool validLength = length && (field != SimEfField::Imsi || *length == IMSI_FILE_BYTES);
+            const auto next = validLength ? simCommandTransport_.AdvanceLocalRequest(step) : std::nullopt;
             if (next) {
-                Submit(*next, token, field, kind, route, EfIoCommand::Code::ReadBinary, *length);
+                Submit(*next, token, field, kind, route, SimEfIoCommand::Code::ReadBinary, *length);
                 return true;
             }
         }
 
         std::optional<std::string> data;
-        if (validResponse && code == EfIoCommand::Code::ReadBinary &&
+        if (validResponse && code == SimEfIoCommand::Code::ReadBinary &&
             raw->size() == static_cast<size_t>(requestedBytes) * 2 &&
             std::all_of(raw->begin(), raw->end(),
                 [](char value) { return DecodeNibble(value) >= 0; })) {
             data = *raw;
         }
         AcceptRead(token, field, data);
-        transport_.CloseLocalRequest(step, delivery.effect, delivery.isTransportSettled);
+        simCommandTransport_.CloseLocalRequest(step, delivery.simEffect_, delivery.simIsTransportSettled_);
         return true;
     }});
 }
 
-void EfRecordsRuntime::AcceptRead(const LoadToken &token, EfField field, const std::optional<std::string> &raw)
+void SimEfRecordsRuntime::AcceptRead(const SimLoadToken &token, SimEfField field, const std::optional<std::string> &raw)
 {
     const auto commit = [&](const std::optional<Record> &record, std::optional<uint64_t> sequence) {
-        const auto found = scopes_.find(ApplicationKey(token.session, field));
-        if (found == scopes_.end() || !IsCurrentLoad(found->second, token)) { return false; }
+        const auto found = simScopes_.find(ApplicationKey(token.simSession_, field));
+        if (found == simScopes_.end() || !IsCurrentLoad(found->second, token)) { return false; }
         auto &scope = found->second;
-        if (!scope.loading->TryConsumeRead(token, record.has_value())) { return false; }
-        scope.inFlight.reset();
-        if (record || field != EfField::Iccid) { scope.accepted = record; }
-        if (sequence) { scope.identityObservation = sequence; }
+        if (!scope.simLoading_->TryConsumeRead(token, record.has_value())) { return false; }
+        scope.simInFlight_.reset();
+        if (record || field != SimEfField::Iccid) { scope.simAccepted_ = record; }
+        if (sequence) { scope.simIdentityObservation_ = sequence; }
         return true;
     };
-    if (field == EfField::Iccid && raw) {
+    if (field == SimEfField::Iccid && raw) {
         const auto records = DecodeIccid(*raw);
         if (TrustedIdentity(records)) {
-            card_.PublishRecordIdentity(token.session, records.full, records.decimal, [&](bool accepted, auto sequence) {
+            simCardObservationRuntime_.PublishRecordIdentity(token.simSession_, records.simFull_, records.simDecimal_, [&](bool accepted, auto sequence) {
                 return commit(accepted ? std::make_optional(Record {records}) : std::nullopt, sequence);
             });
             return;
         }
     }
     std::optional<Record> record;
-    if (raw && field == EfField::Gid1) {
+    if (raw && field == SimEfField::Gid1) {
         record = *raw;
-    } else if (raw && field == EfField::Imsi) {
+    } else if (raw && field == SimEfField::Imsi) {
         if (auto digits = DecodeImsi(*raw)) { record = std::move(*digits); }
     }
-    card_.WithCurrentApplication(token.session, [&] { return commit(record, std::nullopt); });
+    simCardObservationRuntime_.WithCurrentApplication(token.simSession_, [&] { return commit(record, std::nullopt); });
 }
 
-bool EfRecordsRuntime::Refresh(const SessionRef &session, EfField field)
+bool SimEfRecordsRuntime::Refresh(const SimSessionRef &session, SimEfField field)
 {
     const auto invalidate = [&](std::optional<uint64_t> &sequence) {
-        const auto found = scopes_.find(ApplicationKey(session, field));
-        if (found == scopes_.end() || !(found->second.session == session)) { return false; }
+        const auto found = simScopes_.find(ApplicationKey(session, field));
+        if (found == simScopes_.end() || !(found->second.simSession_ == session)) { return false; }
         auto &scope = found->second;
-        if (scope.loading) { scope.loading->InvalidateAffectedReadMembers(); }
-        scope.inFlight.reset();
-        scope.accepted.reset();
-        sequence = std::exchange(scope.identityObservation, std::nullopt);
+        if (scope.simLoading_) { scope.simLoading_->InvalidateAffectedReadMembers(); }
+        scope.simInFlight_.reset();
+        scope.simAccepted_.reset();
+        sequence = std::exchange(scope.simIdentityObservation_, std::nullopt);
         return true;
     };
-    if (field == EfField::Iccid) { return card_.RefreshRecordIdentity(session, invalidate); }
-    return card_.WithCurrentApplication(session, [&] {
+    if (field == SimEfField::Iccid) { return simCardObservationRuntime_.RefreshRecordIdentity(session, invalidate); }
+    return simCardObservationRuntime_.WithCurrentApplication(session, [&] {
         std::optional<uint64_t> unused;
         return invalidate(unused);
     });
 }
 
-std::optional<EfRecordsRuntime::Record> EfRecordsRuntime::Read(const SessionRef &session, EfField field)
+std::optional<SimEfRecordsRuntime::Record> SimEfRecordsRuntime::Read(const SimSessionRef &session, SimEfField field)
 {
     std::optional<Record> data;
-    card_.WithCurrentApplication(session, [&] {
-        const auto found = scopes_.find(ApplicationKey(session, field));
-        if (found == scopes_.end() || !(found->second.session == session)) { return false; }
-        data = found->second.accepted;
+    simCardObservationRuntime_.WithCurrentApplication(session, [&] {
+        const auto found = simScopes_.find(ApplicationKey(session, field));
+        if (found == simScopes_.end() || !(found->second.simSession_ == session)) { return false; }
+        data = found->second.simAccepted_;
         return true;
     });
     return data;
 }
 
-std::optional<IccidRecords> EfRecordsRuntime::ReadIccid(const SessionRef &session)
+std::optional<SimIccidRecords> SimEfRecordsRuntime::ReadIccid(const SimSessionRef &session)
 {
-    auto data = Read(session, EfField::Iccid);
-    const auto *records = data ? std::get_if<IccidRecords>(&*data) : nullptr;
+    auto data = Read(session, SimEfField::Iccid);
+    const auto *records = data ? std::get_if<SimIccidRecords>(&*data) : nullptr;
     return records ? std::make_optional(*records) : std::nullopt;
 }
 
-std::optional<std::string> EfRecordsRuntime::ReadGid1(const SessionRef &session)
+std::optional<std::string> SimEfRecordsRuntime::ReadGid1(const SimSessionRef &session)
 {
-    auto data = Read(session, EfField::Gid1);
+    auto data = Read(session, SimEfField::Gid1);
     const auto *value = data ? std::get_if<std::string>(&*data) : nullptr;
     return value ? std::make_optional(*value) : std::nullopt;
 }
 
-std::optional<std::string> EfRecordsRuntime::ReadImsi(const SessionRef &session)
+std::optional<std::string> SimEfRecordsRuntime::ReadImsi(const SimSessionRef &session)
 {
-    auto data = Read(session, EfField::Imsi);
+    auto data = Read(session, SimEfField::Imsi);
     const auto *value = data ? std::get_if<std::string>(&*data) : nullptr;
     return value ? std::make_optional(*value) : std::nullopt;
 }
 
-std::optional<std::string> EfRecordsRuntime::ReadImsiMcc(const SessionRef &session)
+std::optional<std::string> SimEfRecordsRuntime::ReadImsiMcc(const SimSessionRef &session)
 {
     const auto imsi = ReadImsi(session);
     if (!imsi || imsi->size() < 3) { return std::nullopt; }
     return imsi->substr(0, 3);
 }
 
-std::optional<std::string> EfRecordsRuntime::ReadImsiMnc(const SessionRef &session)
+std::optional<std::string> SimEfRecordsRuntime::ReadImsiMnc(const SimSessionRef &session)
 {
     const auto imsi = ReadImsi(session);
     // Two-digit MNC is the safe default; three-digit MNC length remains a

@@ -25,17 +25,17 @@ using namespace OHOS::Telephony;
 using namespace OHOS::Telephony::MultiSim;
 
 namespace {
-StepRef Step(uint64_t request, uint32_t attempt = 1) { return {{request, {3, 9}, RequestOwner::LocalCard}, 1, attempt}; }
+SimStepRef Step(uint64_t request, uint32_t attempt = 1) { return {{request, {3, 9}, SimRequestOwner::LocalCard}, 1, attempt}; }
 
 void ExpectedTransitionScenarios()
 {
-    const RuntimeEpoch epoch {3, 9};
-    const SessionRef old {epoch, {{0}, "euicc-app"}, 1};
-    const SessionRef next {epoch, {{0}, "euicc-app"}, 2};
-    const ExpectedTransition expected {Step(7), old, {old.application}, std::string("new-iccid"),
-        TransitionCause::ProfileSwitch, 100, false};
-    TransitionEvidence evidence {Step(7), TransitionCause::ProfileSwitch, 50, std::string("new-iccid"), true, next};
-    SessionRegistry sessions(epoch);
+    const SimRuntimeEpoch epoch {3, 9};
+    const SimSessionRef old {epoch, {{0}, "euicc-app"}, 1};
+    const SimSessionRef next {epoch, {{0}, "euicc-app"}, 2};
+    const SimExpectedTransition expected {Step(7), old, {old.simApplication_}, std::string("new-iccid"),
+        SimTransitionCause::ProfileSwitch, 100, false};
+    SimTransitionEvidence evidence {Step(7), SimTransitionCause::ProfileSwitch, 50, std::string("new-iccid"), true, next};
+    SimSessionRegistry sessions(epoch);
     assert(!sessions.RegisterExpectedTransition(expected)); // 旧会话尚不可信。
     assert(sessions.PublishVerifiedSession(old));
     assert(sessions.RegisterExpectedTransition(expected));
@@ -44,7 +44,7 @@ void ExpectedTransitionScenarios()
     assert(sessions.CancelExpectedConfirmedNotSent(Step(7)));
     assert(!sessions.AcceptExpectedContinuation(evidence));
     assert(sessions.RegisterExpectedTransition(expected));
-    sessions.EndExpectedWait(Step(7), EffectKnowledge::Unknown);
+    sessions.EndExpectedWait(Step(7), SimEffectKnowledge::Unknown);
     assert(!sessions.AcceptExpectedContinuation(evidence)); // 期望不能自行创建新会话。
     // 模拟R已证实替换并完成T fence的会话发布输入；不模拟设备成功返回。
     sessions.InvalidateForVerifiedReplacement(old);
@@ -53,83 +53,83 @@ void ExpectedTransitionScenarios()
     assert(sessions.PublishVerifiedSession(next));
     assert(!sessions.MayPublishVerifiedSession(old)); // 旧观察在R撤销当前会话之前即被拒绝。
     auto wrongEpoch = next;
-    wrongEpoch.epoch = {4, 9};
+    wrongEpoch.simEpoch_ = {4, 9};
     assert(!sessions.MayPublishVerifiedSession(wrongEpoch));
     assert(!sessions.PublishVerifiedSession(wrongEpoch));
     assert(sessions.StillCurrent(next));
     assert(sessions.MayPublishVerifiedSession(next)); // 当前同会话幂等，不制造换卡。
     auto unrelated = evidence;
-    unrelated.protocolOrCorrelatedRequeryProvesCause = false;
+    unrelated.simProtocolOrCorrelatedRequeryProvesCause_ = false;
     assert(!sessions.AcceptExpectedContinuation(unrelated));
     unrelated = evidence;
-    unrelated.verifiedIdentity = "wrong-profile";
+    unrelated.simVerifiedIdentity_ = "wrong-profile";
     assert(!sessions.AcceptExpectedContinuation(unrelated));
     const auto accepted = sessions.AcceptExpectedContinuation(evidence);
-    assert(accepted && !accepted->mayAdvanceRequest && accepted->session.sessionGeneration == 2);
+    assert(accepted && !accepted->simMayAdvanceRequest_ && accepted->simSession_.simSessionGeneration_ == 2);
     assert(!sessions.AcceptExpectedContinuation(evidence)); // 一次消费。
     assert(!sessions.StillCurrent(old));
     auto nextExpected = expected;
-    nextExpected.step = Step(8);
-    nextExpected.oldSession = next;
+    nextExpected.simStep_ = Step(8);
+    nextExpected.simOldSession_ = next;
     assert(sessions.RegisterExpectedTransition(nextExpected));
     assert(sessions.ExpireExpectedTransitions(99) == 0);
     assert(sessions.ExpireExpectedTransitions(100) == 1);
     assert(sessions.StillCurrent(next)); // 清理期望不清理有效会话/资源。
-    nextExpected.step = Step(9);
+    nextExpected.simStep_ = Step(9);
     assert(sessions.RegisterExpectedTransition(nextExpected));
-    sessions.EndExpectedWait(Step(9), EffectKnowledge::ConfirmedNotApplied);
+    sessions.EndExpectedWait(Step(9), SimEffectKnowledge::ConfirmedNotApplied);
     assert(sessions.ExpireExpectedTransitions(100) == 0);
 }
 
-// 独立结果消费方：无需认识SetShowNumberUseCase/ActivateSimUseCase/AssignmentService。
-struct RecordingSinks final : MsisdnResultSink, ActivationResultSink, RadioResultSink, CardObservationSink {
+// 独立结果消费方：无需认识SetShowNumberUseCase/SimActivateUseCase/SimAssignmentService。
+struct RecordingSinks final : SimMsisdnResultSink, SimActivationResultSink, SimRadioResultSink, SimCardObservationSink {
     int advances = 0;
     int lateEvidence = 0;
-    std::optional<MsisdnWriteResult> number;
-    std::optional<ActivationDeviceResult> active;
-    std::optional<RadioSwitchResult> radio;
-    void AcceptMsisdnResult(const MsisdnWriteResult &result) override { ++advances; number = result; }
-    void AcceptLateEvidence(const MsisdnWriteResult &result) override { ++lateEvidence; number = result; }
-    void AcceptDeviceResult(const ActivationDeviceResult &result) override { active = result; }
-    void AcceptRadioStep(const RadioSwitchResult &result) override { radio = result; }
-    void AcceptLateRadioEvidence(const RadioSwitchResult &result) override { radio = result; }
-    bool RegisterCardDiscoveryObservation(const CardDiscoveryObservation &) override { return true; }
-    std::optional<bool> MatchesObservedIdentity(const SessionRef &, const std::string &) const override
+    std::optional<SimMsisdnWriteResult> number;
+    std::optional<SimActivationDeviceResult> active;
+    std::optional<SimRadioSwitchResult> radio;
+    void AcceptMsisdnResult(const SimMsisdnWriteResult &result) override { ++advances; number = result; }
+    void AcceptLateEvidence(const SimMsisdnWriteResult &result) override { ++lateEvidence; number = result; }
+    void AcceptDeviceResult(const SimActivationDeviceResult &result) override { active = result; }
+    void AcceptRadioStep(const SimRadioSwitchResult &result) override { radio = result; }
+    void AcceptLateRadioEvidence(const SimRadioSwitchResult &result) override { radio = result; }
+    bool RegisterCardDiscoveryObservation(const SimCardDiscoveryObservation &) override { return true; }
+    std::optional<bool> MatchesObservedIdentity(const SimSessionRef &, const std::string &) const override
     { return std::nullopt; }
-    bool RevokePendingIdentity(const SessionRef &, uint64_t) override { return false; }
-    DiscoveryAcceptance DiscoverAccount(const CardDiscoveryObservation &) override { return {}; }
-    void AcceptCardDiscoveryObservation(const CardDiscoveryObservation &) override {}
-    void AcceptCardSessionInvalidation(const CardSessionInvalidation &) override {}
+    bool RevokePendingIdentity(const SimSessionRef &, uint64_t) override { return false; }
+    SimDiscoveryAcceptance DiscoverAccount(const SimCardDiscoveryObservation &) override { return {}; }
+    void AcceptCardDiscoveryObservation(const SimCardDiscoveryObservation &) override {}
+    void AcceptCardSessionInvalidation(const SimCardSessionInvalidation &) override {}
 };
 
 void ResultSinkScenarios()
 {
     RecordingSinks consumer;
-    RuntimeResultSinks route {consumer, consumer, consumer, consumer};
-    const SessionRef session {{5, 6}, {{1}, "application"}, 3};
-    const MsisdnWriteResult completion {Step(11), session, EffectKnowledge::Unknown, false};
+    SimRuntimeResultSinks route {consumer, consumer, consumer, consumer};
+    const SimSessionRef session {{5, 6}, {{1}, "application"}, 3};
+    const SimMsisdnWriteResult completion {Step(11), session, SimEffectKnowledge::Unknown, false};
     route.DeliverMsisdn(completion, true);
     route.DeliverMsisdn(completion, false);
     assert(consumer.advances == 1 && consumer.lateEvidence == 1);
-    assert(consumer.number->step.request.value == 11 && consumer.number->sentSession.sessionGeneration == 3);
-    assert(consumer.number->effect == EffectKnowledge::Unknown && !consumer.number->legacyWaitSucceeded);
-    route.DeliverActivation({Step(12), session, EffectKnowledge::ConfirmedNotApplied, -8});
-    route.DeliverRadio({Step(13), {1}, std::nullopt, 17, 2, false, EffectKnowledge::Unknown, -9}, true);
-    assert(consumer.active->step.request.value == 12 && consumer.active->legacyResult == -8);
-    assert(consumer.radio->step.request.value == 13 && consumer.radio->protocolSession == 17);
-    assert(consumer.radio->phase == 2 && consumer.radio->legacyResult == -9);
+    assert(consumer.number->simStep_.simRequest_.simValue_ == 11 && consumer.number->simSentSession_.simSessionGeneration_ == 3);
+    assert(consumer.number->simEffect_ == SimEffectKnowledge::Unknown && !consumer.number->simLegacyWaitSucceeded_);
+    route.DeliverActivation({Step(12), session, SimEffectKnowledge::ConfirmedNotApplied, -8});
+    route.DeliverRadio({Step(13), {1}, std::nullopt, 17, 2, false, SimEffectKnowledge::Unknown, -9}, true);
+    assert(consumer.active->simStep_.simRequest_.simValue_ == 12 && consumer.active->simLegacyResult_ == -8);
+    assert(consumer.radio->simStep_.simRequest_.simValue_ == 13 && consumer.radio->simProtocolSession_ == 17);
+    assert(consumer.radio->simPhase_ == 2 && consumer.radio->simLegacyResult_ == -9);
     assert(consumer.advances == 1); // 迟到证据不被该R路由转成号码推进出口。
 }
 
 void ScopedRecordReadScenarios()
 {
-    const SessionRef first {{5, 6}, {{0}, "USIM"}, 1};
-    const SessionRef peer {{5, 6}, {{1}, "USIM"}, 1};
-    const LoadMember read {1, std::nullopt, true, LoadAccess::Read, LoadMemberState::Pending};
-    LoadSession oldIccid(first, "ICCID", 1);
-    LoadSession iccid(first, "ICCID", 2);
-    LoadSession spn(first, "SPN", 1);
-    LoadSession peerIccid(peer, "ICCID", 1);
+    const SimSessionRef first {{5, 6}, {{0}, "USIM"}, 1};
+    const SimSessionRef peer {{5, 6}, {{1}, "USIM"}, 1};
+    const SimLoadMember read {1, std::nullopt, true, SimLoadAccess::Read, SimLoadMemberState::Pending};
+    SimLoadSession oldIccid(first, "ICCID", 1);
+    SimLoadSession iccid(first, "ICCID", 2);
+    SimLoadSession spn(first, "SPN", 1);
+    SimLoadSession peerIccid(peer, "ICCID", 1);
     for (auto *load : {&oldIccid, &iccid, &spn, &peerIccid}) {
         assert(load->AddMember(read));
         assert(!load->AddMember(read));
@@ -159,12 +159,12 @@ void FactoryPublicationScenarios()
         auto simStorage = std::shared_ptr<OpaqueStorage>(new OpaqueStorage {destroyed});
         std::shared_ptr<IEsimManager> esim(esimStorage, reinterpret_cast<IEsimManager *>(esimStorage.get()));
         std::shared_ptr<ISimManager> sim(simStorage, reinterpret_cast<ISimManager *>(simStorage.get()));
-        ManagerPublicationSequence publication(true);
+        SimManagerPublicationSequence publication(true);
         assert(!publication.RecordSimInitialization({sim, true}));
         assert(!publication.ConfirmEsimPublished(esim));
         // 原OnInit false只记录；不偷偷改变原Core的检查/发布策略。
         assert(publication.RecordEsimInitialization({esim, false}));
-        assert(!publication.Esim().legacyOnInitResult);
+        assert(!publication.Esim().simLegacyOnInitResult_);
         assert(!publication.RecordSimInitialization({sim, true}));
         // 同地址、不同控制块不能冒充原对象；不对无虚析构接口裸delete。
         std::shared_ptr<IEsimManager> unrelatedControlBlock(esim.get(), [](IEsimManager *) {});
@@ -172,7 +172,7 @@ void FactoryPublicationScenarios()
         assert(publication.ConfirmEsimPublished(esim));
         assert(publication.RecordSimInitialization({sim, true}));
         assert(publication.ConfirmSimPublished(sim));
-        assert(publication.Stage() == PublicationStage::SimPublished);
+        assert(publication.Stage() == SimPublicationStage::SimPublished);
         assert(!publication.RecordEsimInitialization({esim, true}));
         esimStorage.reset();
         simStorage.reset();
@@ -181,8 +181,8 @@ void FactoryPublicationScenarios()
         assert(destroyed == 0); // 模块仍拥有原控制块。
     }
     assert(destroyed == 2); // 匹配原对象控制块析构，各一次。
-    ManagerPublicationSequence withoutEsim(false);
-    assert(withoutEsim.Stage() == PublicationStage::EsimPublished);
+    SimManagerPublicationSequence withoutEsim(false);
+    assert(withoutEsim.Stage() == SimPublicationStage::EsimPublished);
 }
 }
 

@@ -18,24 +18,24 @@ inline const char *StateName(State state)
 inline void PrintTo(State state, std::ostream *out) { *out << StateName(state); }
 inline void ExpectCard(const CardObservation &actual, int slot, State state, CardKind kind)
 {
-    EXPECT_EQ(actual.slot, slot);
-    EXPECT_EQ(actual.present, state != State::Absent);
-    EXPECT_EQ(actual.state, state);
-    EXPECT_EQ(actual.kind, kind);
+    EXPECT_EQ(actual.simSlot_, slot);
+    EXPECT_EQ(actual.simPresent_, state != State::Absent);
+    EXPECT_EQ(actual.simState_, state);
+    EXPECT_EQ(actual.simKind_, kind);
 }
 inline void ExpectNotification(const std::vector<StateNotification> &events, int slot, State state, Lock reason)
 {
     bool found = false;
     for (const auto &event : events)
-        if (event.slot == slot && event.state == state && event.reason == reason) found = true;
+        if (event.simSlot_ == slot && event.simState_ == state && event.simReason_ == reason) found = true;
     EXPECT_TRUE(found) << "missing public state notification slot=" << slot << " state=" << static_cast<int>(state);
 }
 inline std::string Describe(const StateSnapshot &snapshot)
 {
     std::ostringstream out;
-    for (const auto &card : snapshot.cards)
-        out << "slot=" << card.slot << ",present=" << card.present << ",state=" << StateName(card.state)
-            << ",kind=" << static_cast<int>(card.kind) << ";";
+    for (const auto &card : snapshot.simCards_)
+        out << "slot=" << card.simSlot_ << ",present=" << card.simPresent_ << ",state=" << StateName(card.simState_)
+            << ",kind=" << static_cast<int>(card.simKind_) << ";";
     return out.str();
 }
 }

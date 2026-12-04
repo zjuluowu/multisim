@@ -9,35 +9,35 @@
 #include "card/runtime/card_command_transport.h"
 
 namespace OHOS::Telephony::MultiSim {
-using MsisdnTransportTicket = CardCommandTicket;
-using MsisdnTransportEvidence = CardCommandEvidence;
+using SimMsisdnTransportTicket = SimCardCommandTicket;
+using SimMsisdnTransportEvidence = SimCardCommandEvidence;
 
-class MsisdnPlatformPort {
+class SimMsisdnPlatformPort {
 public:
-    virtual ~MsisdnPlatformPort() = default;
+    virtual ~SimMsisdnPlatformPort() = default;
     // Physical domain and card protocol are supplied by the installed records/transport bridge.
-    virtual std::optional<ResourceKey> ResourceFor(SlotId slot) const = 0;
-    virtual std::optional<CardNumberView> ReadCachedNumber(const SessionRef &session) const = 0;
+    virtual std::optional<SimResourceKey> ResourceFor(SimSlotId slot) const = 0;
+    virtual std::optional<SimCardNumberView> ReadCachedNumber(const SimSessionRef &session) const = 0;
     // The bridge hands off only to this original session and returns false only if it proved no send.
     // It returns evidence through the module ingress, including the original ticket on timeout.
     // Publish into the one records cache for the original session. The bridge must reject
     // an invalidated session at its cache commit point.
-    virtual void AcceptWrittenNumber(const CardNumberView &view) = 0;
-    virtual bool SubmitNumberWrite(const MsisdnTransportTicket &, const std::u16string &alphaTag,
+    virtual void AcceptWrittenNumber(const SimCardNumberView &view) = 0;
+    virtual bool SubmitNumberWrite(const SimMsisdnTransportTicket &, const std::u16string &alphaTag,
         const std::u16string &number) = 0;
 };
-// The number slice of CardRuntime. Uses H's session and physical-resource authorities.
-class MsisdnRuntime final : public ShowNumberRuntimePort {
+// The number slice of SimCardRuntime. Uses H's session and physical-resource authorities.
+class SimMsisdnRuntime final : public SimShowNumberRuntimePort {
 public:
-    MsisdnRuntime(CardObservationRuntime &card, CardCommandTransport &transport, MsisdnPlatformPort &platform);
-    void BindNumberSink(MsisdnResultSink &sink) { sink_ = &sink; }
-    std::optional<CardNumberView> ReadMsisdnCache(const SessionRef &session) const override;
-    void WriteMsisdn(const MsisdnWriteRequest &request) override;
+    SimMsisdnRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport, SimMsisdnPlatformPort &platform);
+    void BindNumberSink(SimMsisdnResultSink &sink) { simResultSink_ = &sink; }
+    std::optional<SimCardNumberView> ReadMsisdnCache(const SimSessionRef &session) const override;
+    void WriteMsisdn(const SimMsisdnWriteRequest &request) override;
 private:
-    CardObservationRuntime &card_;
-    CardCommandTransport &transport_;
-    MsisdnPlatformPort &platform_;
-    MsisdnResultSink *sink_ {nullptr};
+    SimCardObservationRuntime &simCardObservationRuntime_;
+    SimCardCommandTransport &simCommandTransport_;
+    SimMsisdnPlatformPort &simPlatformPort_;
+    SimMsisdnResultSink *simResultSink_ {nullptr};
 };
 } // namespace OHOS::Telephony::MultiSim
 #endif

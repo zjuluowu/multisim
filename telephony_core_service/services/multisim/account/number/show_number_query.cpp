@@ -19,38 +19,38 @@
 #include "account/number/show_number_query.h"
 
 namespace OHOS::Telephony::MultiSim {
-ShowNumberQuery::ShowNumberQuery(TopologyService &topology, ShowNumberRuntimePort &runtime,
-    NumberQueryHostPort &host) : topology_(topology), runtime_(runtime), host_(host) {}
-ShowNumberRead ShowNumberQuery::QueryWithConditionalBackwrite(SlotTarget origin,
-    const NumberLegacyErrors &errors, const std::function<void(NumberBackwrite)> &submitBackwrite)
+SimShowNumberQuery::SimShowNumberQuery(SimTopologyService &topology, SimShowNumberRuntimePort &runtime,
+    SimNumberQueryHostPort &host) : simTopologyService_(topology), simRuntimePort_(runtime), simHostPort_(host) {}
+SimShowNumberRead SimShowNumberQuery::QueryWithConditionalBackwrite(SimSlotTarget origin,
+    const SimNumberLegacyErrors &errors, const std::function<void(SimNumberBackwrite)> &submitBackwrite)
 {
-    const auto session = topology_.ReadNumberSession(origin.slot);
-    if (!session) { return {{}, NumberSource::Empty, errors.noCard}; }
-    const auto target = topology_.PrepareNumberTarget(origin, *session);
-    if (!target) { return {{}, NumberSource::Empty, errors.invalidArgument}; }
-    const auto card = runtime_.ReadMsisdnCache(*session);
-    if (!card) { return {{}, NumberSource::Empty, errors.unavailable}; }
-    const auto account = topology_.ReadAccount(target->binding.subscription);
-    if (!account || account->identityRevision != target->identityRevision) {
-        return {{}, NumberSource::Empty, errors.invalidArgument};
+    const auto session = simTopologyService_.ReadNumberSession(origin.simSlot_);
+    if (!session) { return {{}, SimNumberSource::Empty, errors.simNoCard_}; }
+    const auto target = simTopologyService_.PrepareNumberTarget(origin, *session);
+    if (!target) { return {{}, SimNumberSource::Empty, errors.simInvalidArgument_}; }
+    const auto card = simRuntimePort_.ReadMsisdnCache(*session);
+    if (!card) { return {{}, SimNumberSource::Empty, errors.simUnavailable_}; }
+    const auto account = simTopologyService_.ReadAccount(target->simBinding_.simSubscription_);
+    if (!account || account->simIdentityRevision_ != target->simIdentityRevision_) {
+        return {{}, SimNumberSource::Empty, errors.simInvalidArgument_};
     }
-    const auto result = [&]() -> ShowNumberRead {
-        if (!card->number.empty()) { return {card->number, NumberSource::CardMsisdnCache, 0}; }
-        if (!account->displayNumber.empty()) { return {account->displayNumber, NumberSource::AccountDisplay, 0}; }
-        const auto impu = host_.ReadImpuNumber(origin.slot);
-        if (!impu.callFinished) { return {{}, NumberSource::Empty, errors.unavailable}; }
-        return {impu.number, impu.number.empty() ? NumberSource::Empty : NumberSource::ImsImpu, impu.legacyResult};
+    const auto result = [&]() -> SimShowNumberRead {
+        if (!card->simNumber_.empty()) { return {card->simNumber_, SimNumberSource::CardMsisdnCache, 0}; }
+        if (!account->simDisplayNumber_.empty()) { return {account->simDisplayNumber_, SimNumberSource::AccountDisplay, 0}; }
+        const auto impu = simHostPort_.ReadImpuNumber(origin.simSlot_);
+        if (!impu.simCallFinished_) { return {{}, SimNumberSource::Empty, errors.simUnavailable_}; }
+        return {impu.simNumber_, impu.simNumber_.empty() ? SimNumberSource::Empty : SimNumberSource::ImsImpu, impu.simLegacyResult_};
     }();
-    if (result.legacyResult == 0 && !result.number.empty() && result.number != account->displayNumber) {
-        submitBackwrite({target->binding, target->session, target->identityRevision, target->numberRevisions,
-            result.number, result.source});
+    if (result.simLegacyResult_ == 0 && !result.simNumber_.empty() && result.simNumber_ != account->simDisplayNumber_) {
+        submitBackwrite({target->simBinding_, target->simSession_, target->simIdentityRevision_, target->simNumberRevisions_,
+            result.simNumber_, result.simSource_});
     }
     return result;
 }
 
-void ShowNumberQuery::RunIndependentBackwrite(const NumberBackwrite &backwrite)
+void SimShowNumberQuery::RunIndependentBackwrite(const SimNumberBackwrite &backwrite)
 {
-    topology_.AcceptIndependentNumberBackwrite({backwrite.binding, backwrite.sourceSession,
-        backwrite.expectedIdentityRevision, backwrite.expectedNumberRevisions}, backwrite.number);
+    simTopologyService_.AcceptIndependentNumberBackwrite({backwrite.simBinding_, backwrite.simSourceSession_,
+        backwrite.simExpectedIdentityRevision_, backwrite.simExpectedNumberRevisions_}, backwrite.simNumber_);
 }
 } // namespace OHOS::Telephony::MultiSim

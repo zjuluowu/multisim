@@ -7,31 +7,31 @@ namespace SimGuard
 extern "C" unsigned int SimHostParameterReads();
 struct SimTest::Environment
 {
-    testing::StrictMock<SimHost::MockParameterService> parameters_;
-    std::unique_ptr<SimHost::ScopedParameterService> scope_;
+    testing::StrictMock<SimHost::MockParameterService> simAssignmentParameterPort_;
+    std::unique_ptr<SimHost::ScopedParameterService> simScope_;
     Environment()
     {
         // Exact counts/order are intentionally unconstrained: queries may repeat.
-        EXPECT_CALL(parameters_, Read(testing::StrEq("const.telephony.slotCount"), testing::_, testing::_, testing::_))
+        EXPECT_CALL(simAssignmentParameterPort_, Read(testing::StrEq("const.telephony.slotCount"), testing::_, testing::_, testing::_))
             .Times(testing::AnyNumber())
             .WillRepeatedly([](const char *, const char *, char *value, unsigned int length)
                             { return SimHost::CopyParameterValue("1", value, length); });
-        EXPECT_CALL(parameters_,
+        EXPECT_CALL(simAssignmentParameterPort_,
                     Read(testing::StrEq("const.booster.virtual_modem_switch"), testing::_, testing::_, testing::_))
             .Times(testing::AnyNumber())
             .WillRepeatedly([](const char *, const char *, char *value, unsigned int length)
                             { return SimHost::CopyParameterValue("false", value, length); });
-        EXPECT_CALL(parameters_, Read(testing::StrEq("const.product.devicetype"), testing::_, testing::_, testing::_))
+        EXPECT_CALL(simAssignmentParameterPort_, Read(testing::StrEq("const.product.devicetype"), testing::_, testing::_, testing::_))
             .Times(testing::AnyNumber())
             .WillRepeatedly([](const char *, const char *, char *value, unsigned int length)
                             { return SimHost::CopyParameterValue("phone", value, length); });
-        scope_ = std::make_unique<SimHost::ScopedParameterService>(parameters_);
+        simScope_ = std::make_unique<SimHost::ScopedParameterService>(simAssignmentParameterPort_);
     }
 };
 SimTest::SimTest() = default;
 SimTest::~SimTest() = default;
-void SimTest::SetUp() { environment_ = std::make_unique<Environment>(); }
-void SimTest::TearDown() { environment_.reset(); }
+void SimTest::SetUp() { simEnvironment_ = std::make_unique<Environment>(); }
+void SimTest::TearDown() { simEnvironment_.reset(); }
 int SimTest::ReadCapacity() { return SimHost::ObserveCapacity(); }
 bool SimTest::ParameterBoundaryObserved() { return SimHostParameterReads() > 0; }
 void SimTest::StartPrimary(const Card &)

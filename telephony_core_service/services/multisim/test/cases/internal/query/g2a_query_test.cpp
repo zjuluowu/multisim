@@ -21,30 +21,30 @@ TEST_P(G2aReadOnlyQuery, OriginalManagerAttachment)
         });
     SimHost::ScopedParameterService installed(parameters);
     const auto seen = SimHost::ObserveReadOnlyAttachment(vendor);
-    EXPECT_EQ(seen.emptyManagerCount, expectedConfiguration);
-    EXPECT_EQ(seen.resetCount, expectedConfiguration);
-    EXPECT_EQ(seen.originalCoreCount, expectedManager);
-    EXPECT_EQ(seen.directManagerCount, expectedManager);
-    EXPECT_EQ(seen.bindingCount, expectedManager);
-    EXPECT_EQ(seen.attachedCoreCount, expectedManager);
-    EXPECT_TRUE(seen.nullBindingRejected);
-    EXPECT_TRUE(seen.attached);
-    EXPECT_TRUE(seen.failedAttach);
-    EXPECT_TRUE(seen.managerIdentityPreserved);
-    EXPECT_TRUE(seen.rilIdentityPreserved);
-    EXPECT_TRUE(seen.managerConstructorRetainedRil);
-    EXPECT_TRUE(seen.sameAddressDifferentControlBlockRejected);
-    EXPECT_TRUE(seen.resetReleasedOriginalManager);
-    EXPECT_TRUE(seen.failedReattachClearedBinding);
-    EXPECT_TRUE(seen.repeatedAttachStable);
-    EXPECT_TRUE(seen.nonNullReplacementReleasedOldManager);
-    EXPECT_TRUE(seen.replacementRilReleased);
+    EXPECT_EQ(seen.simEmptyManagerCount_, expectedConfiguration);
+    EXPECT_EQ(seen.simResetCount_, expectedConfiguration);
+    EXPECT_EQ(seen.simOriginalCoreCount_, expectedManager);
+    EXPECT_EQ(seen.simDirectManagerCount_, expectedManager);
+    EXPECT_EQ(seen.simBindingCount_, expectedManager);
+    EXPECT_EQ(seen.simAttachedCoreCount_, expectedManager);
+    EXPECT_TRUE(seen.simNullBindingRejected_);
+    EXPECT_TRUE(seen.simAttached_);
+    EXPECT_TRUE(seen.simFailedAttach_);
+    EXPECT_TRUE(seen.simManagerIdentityPreserved_);
+    EXPECT_TRUE(seen.simRilIdentityPreserved_);
+    EXPECT_TRUE(seen.simManagerConstructorRetainedRil_);
+    EXPECT_TRUE(seen.simSameAddressDifferentControlBlockRejected_);
+    EXPECT_TRUE(seen.simResetReleasedOriginalManager_);
+    EXPECT_TRUE(seen.simFailedReattachClearedBinding_);
+    EXPECT_TRUE(seen.simRepeatedAttachStable_);
+    EXPECT_TRUE(seen.simNonNullReplacementReleasedOldManager_);
+    EXPECT_TRUE(seen.simReplacementRilReleased_);
     RecordProperty("replacement_lifecycle", "null_reattach_repeat_nonnull_replace_and_release");
-    if (expectedConfiguration == 0) { EXPECT_TRUE(seen.zeroConfigurationWasReRead); }
+    if (expectedConfiguration == 0) { EXPECT_TRUE(seen.simZeroConfigurationWasReRead_); }
     if (vendor) {
-        EXPECT_EQ(seen.vendorInput, expectedConfiguration);
-        EXPECT_EQ(seen.attachedQueryVendorCalls, 1); // one attached request has exactly one legacy executor.
-        EXPECT_GT(seen.vendorCalls, 0); // execution evidence, not an exact call-count business oracle.
+        EXPECT_EQ(seen.simVendorInput_, expectedConfiguration);
+        EXPECT_EQ(seen.simAttachedQueryVendorCalls_, 1); // one attached request has exactly one legacy executor.
+        EXPECT_GT(seen.simVendorCalls_, 0); // execution evidence, not an exact call-count business oracle.
     }
     RecordProperty("case_id", "SIM-G2A-READ-001");
     RecordProperty("manager_kind", "production_SimManager");
@@ -53,13 +53,13 @@ TEST_P(G2aReadOnlyQuery, OriginalManagerAttachment)
     RecordProperty("card_presence", "not_observed_or_required");
     RecordProperty("parameter", configured);
     RecordProperty("original_configuration", expectedConfiguration);
-    RecordProperty("manager_result", seen.attachedCoreCount);
+    RecordProperty("manager_result", seen.simAttachedCoreCount_);
     RecordProperty("host_attachment_initialized", "true");
     RecordProperty("original_manager_control_block", "preserved");
     RecordProperty("original_ril_control_block", "preserved");
-    RecordProperty("attached_query_vendor_calls", seen.attachedQueryVendorCalls);
+    RecordProperty("attached_query_vendor_calls", seen.simAttachedQueryVendorCalls_);
     RecordProperty("vendor_boundary", vendor ? "explicit_test_ABI" : "not_loaded");
 }
 
 INSTANTIATE_TEST_SUITE_P(Configurations, G2aReadOnlyQuery, testing::ValuesIn(QUERY_INPUTS),
-    [](const auto &info) { return info.param.name; });
+    [](const auto &info) { return info.param.simName_; });

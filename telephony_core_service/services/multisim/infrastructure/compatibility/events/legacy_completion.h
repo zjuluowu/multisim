@@ -28,37 +28,37 @@
 
 namespace OHOS::Telephony::MultiSim {
 // T号码完成端口的实现；只解释旧出口，不通过通知再写业务状态。
-class LegacyCompletion final : public ShowNumberCompletionPort, public LegacyIntCompletionPort, public PinCompletionPort {
+class SimLegacyCompletion final : public SimShowNumberCompletionPort, public SimLegacyIntCompletionPort, public SimPinCompletionPort {
 public:
-    explicit LegacyCompletion(LegacyOutputPort &output) : output_(&output) {}
-    LegacyCompletion(LegacyIntCompletionPort &fallback, LegacyPrimaryHostPort *primary, LegacyOutputPort *number = nullptr,
-        LegacyPinHostPort *pin = nullptr, LegacyPrimaryWaitPort *primaryWait = nullptr)
-        : output_(number), fallback_(&fallback), primary_(primary), pin_(pin), primaryWait_(primaryWait) {}
-    std::optional<SynchronousWaitRef> RetainRoleWaiter();
-    bool AwaitPrimaryResult(SynchronousWaitRef waiter, std::optional<uint64_t> budgetMilliseconds);
-    std::optional<int32_t> TakeRoleResult(SynchronousWaitRef waiter);
-    void CompletePin(CompletionId callback, const PinReply &result) override;
-    void PublishPinStateChange(const SessionRef &session) override;
-    void NotifyImsiLoaded(const SessionRef &session);
+    explicit SimLegacyCompletion(SimLegacyOutputPort &output) : simOutputPort_(&output) {}
+    SimLegacyCompletion(SimLegacyIntCompletionPort &fallback, SimLegacyPrimaryHostPort *primary, SimLegacyOutputPort *number = nullptr,
+        SimLegacyPinHostPort *pin = nullptr, SimLegacyPrimaryWaitPort *primaryWait = nullptr)
+        : simOutputPort_(number), simLegacyCompletionFallback_(&fallback), simPrimaryHostPort_(primary), simPinHostPort_(pin), simPrimaryWaitPort_(primaryWait) {}
+    std::optional<SimSynchronousWaitRef> RetainRoleWaiter();
+    bool AwaitPrimaryResult(SimSynchronousWaitRef waiter, std::optional<uint64_t> budgetMilliseconds);
+    std::optional<int32_t> TakeRoleResult(SimSynchronousWaitRef waiter);
+    void CompletePin(SimCompletionId callback, const SimPinReply &result) override;
+    void PublishPinStateChange(const SimSessionRef &session) override;
+    void NotifyImsiLoaded(const SimSessionRef &session);
     void PublishSuccessfulPinCredential(
-        const SessionRef &session, PinCredentialKind kind, const std::u16string &credential) override;
-    void CompleteShowNumber(const ShowNumberCompletion &completion) override;
-    void CompleteLegacyInt(const CompletionPlan &plan, int32_t legacyResult) override;
+        const SimSessionRef &session, SimPinCredentialKind kind, const std::u16string &credential) override;
+    void CompleteShowNumber(const SimShowNumberCompletion &completion) override;
+    void CompleteLegacyInt(const SimCompletionPlan &plan, int32_t legacyResult) override;
     void NotifyRetriedPrimarySuccess() override;
 private:
     struct RoleWaiter {
-        CompletionCell cell;
-        bool ready {false};
-        bool awaitingPrimary {false};
+        SimCompletionCell simCell_;
+        bool simReady_ {false};
+        bool simAwaitingPrimary_ {false};
     };
-    LegacyOutputPort *output_ {nullptr};
-    LegacyIntCompletionPort *fallback_ {nullptr};
-    LegacyPrimaryHostPort *primary_ {nullptr};
-    LegacyPinHostPort *pin_ {nullptr};
-    LegacyPrimaryWaitPort *primaryWait_ {nullptr};
-    std::mutex waitersLock_;
-    std::map<uint64_t, RoleWaiter> roleWaiters_;
-    uint64_t nextWaiter_ {1};
+    SimLegacyOutputPort *simOutputPort_ {nullptr};
+    SimLegacyIntCompletionPort *simLegacyCompletionFallback_ {nullptr};
+    SimLegacyPrimaryHostPort *simPrimaryHostPort_ {nullptr};
+    SimLegacyPinHostPort *simPinHostPort_ {nullptr};
+    SimLegacyPrimaryWaitPort *simPrimaryWaitPort_ {nullptr};
+    std::mutex simCompletionWaitersMutex_;
+    std::map<uint64_t, RoleWaiter> simRoleWaiters_;
+    uint64_t simNextCompletionWaiterToken_ {1};
 };
 } // namespace OHOS::Telephony::MultiSim
 

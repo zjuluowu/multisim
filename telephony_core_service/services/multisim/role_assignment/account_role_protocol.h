@@ -23,155 +23,157 @@
 #include "role_assignment/assignment_requests.h"
 namespace OHOS::Telephony::MultiSim {
 // A受控域内的唯一建行资格及角色投影；不是provider CAS，未知效果不释放资格。
-class AccountRoleProtocol final {
+class SimAccountRoleProtocol final {
 public:
-    std::optional<AccountRoleFragment> Prepare(const AccountRolePlanningInput &input)
+    std::optional<SimAccountRoleFragment> Prepare(const SimAccountRolePlanningInput &input)
     {
-        for (const auto &[token, reserved] : reservations_) {
+        for (const auto &[token, reserved] : simReservations_) {
             (void)token;
-            if (reserved.receipt) { continue; }
-            if (input.existingSubscription) {
-                if (reserved.plan.subscription == input.existingSubscription ||
-                    reserved.resolvedIdentity == input.existingSubscription) { return std::nullopt; }
-            } else if (!input.discoveryCall && !reserved.plan.discoveryCall && !reserved.plan.subscription &&
-                reserved.discoveredSlot == input.discoveredSlot) {
+            if (reserved.simReceipt_) { continue; }
+            if (input.simExistingSubscription_) {
+                if (reserved.simPlan_.simSubscription_ == input.simExistingSubscription_ ||
+                    reserved.simResolvedIdentity_ == input.simExistingSubscription_) { return std::nullopt; }
+            } else if (!input.simDiscoveryCall_ && !reserved.simPlan_.simDiscoveryCall_ && !reserved.simPlan_.simSubscription_ &&
+                reserved.simDiscoveredSlot_ == input.simDiscoveredSlot_) {
                 return std::nullopt;
             }
         }
-        if (nextToken_ == std::numeric_limits<uint64_t>::max()) { return std::nullopt; }
-        const bool main = input.useLegacySingleSlotRoles;
-        AccountRoleFragment plan {input.existingSubscription, {nextToken_ + 1, roleRevision_},
-            main, main, main, main, !input.existingSubscription || main, input.discoveryCall};
-        reservations_.emplace(plan.reservation.token, ReservedPlan {plan, std::nullopt, input.discoveredSlot, std::nullopt});
-        ++nextToken_;
+        if (simNextRoleReservationToken_ == std::numeric_limits<uint64_t>::max()) { return std::nullopt; }
+        const bool main = input.simUseLegacySingleSlotRoles_;
+        SimAccountRoleFragment plan {input.simExistingSubscription_, {simNextRoleReservationToken_ + 1, simRoleRevision_},
+            main, main, main, main, !input.simExistingSubscription_ || main, input.simDiscoveryCall_};
+        simReservations_.emplace(plan.simReservation_.simToken_, ReservedPlan {plan, std::nullopt, input.simDiscoveredSlot_, std::nullopt});
+        ++simNextRoleReservationToken_;
         return plan;
     }
-    bool StillOwns(const AccountRoleFragment &plan) const
+    bool StillOwns(const SimAccountRoleFragment &plan) const
     {
-        const auto found = reservations_.find(plan.reservation.token);
-        return found != reservations_.end() && !found->second.receipt && SamePlan(found->second.plan, plan) &&
-            (found->second.resolvedIdentity.has_value() ||
-             plan.reservation.assignmentRevision == roleRevision_);
+        const auto found = simReservations_.find(plan.simReservation_.simToken_);
+        return found != simReservations_.end() && !found->second.simReceipt_ && SamePlan(found->second.simPlan_, plan) &&
+            (found->second.simResolvedIdentity_.has_value() ||
+             plan.simReservation_.simAssignmentRevision_ == simRoleRevision_);
     }
-    bool AcceptDiscovered(const AccountRoleFragment &plan, SubscriptionId identity)
+    bool AcceptDiscovered(const SimAccountRoleFragment &plan, SimSubscriptionId identity)
     {
-        if (!StillOwns(plan) || (plan.subscription && !(*plan.subscription == identity))) { return false; }
-        auto &reserved = reservations_.at(plan.reservation.token);
-        if (reserved.resolvedIdentity) { return *reserved.resolvedIdentity == identity; }
-        for (const auto &[token, other] : reservations_) {
-            if (token != plan.reservation.token && !other.receipt &&
-                (other.plan.subscription == identity || other.resolvedIdentity == identity)) { return false; }
+        if (!StillOwns(plan) || (plan.simSubscription_ && !(*plan.simSubscription_ == identity))) { return false; }
+        auto &reserved = simReservations_.at(plan.simReservation_.simToken_);
+        if (reserved.simResolvedIdentity_) { return *reserved.simResolvedIdentity_ == identity; }
+        for (const auto &[token, other] : simReservations_) {
+            if (token != plan.simReservation_.simToken_ && !other.simReceipt_ &&
+                (other.simPlan_.simSubscription_ == identity || other.simResolvedIdentity_ == identity)) {
+                return false;
+            }
         }
-        reserved.resolvedIdentity = identity;
+        reserved.simResolvedIdentity_ = identity;
         return true; // 原Insert不是current/all发布点；后续原重载才替换角色缓存。
     }
-    bool Finalize(const AccountRoleFragment &plan, const InitialRoleFinalizationEvidence &evidence)
+    bool Finalize(const SimAccountRoleFragment &plan, const SimInitialRoleFinalizationEvidence &evidence)
     {
-        const auto found = reservations_.find(plan.reservation.token);
-        if (found == reservations_.end() || !SamePlan(found->second.plan, plan) || !MayFinalizeInitialRoles(evidence)) {
+        const auto found = simReservations_.find(plan.simReservation_.simToken_);
+        if (found == simReservations_.end() || !SamePlan(found->second.simPlan_, plan) || !MayFinalizeInitialRoles(evidence)) {
             return false;
         }
         auto &reserved = found->second;
-        if (reserved.receipt) { return *reserved.receipt == evidence; }
-        if (plan.discoveryCall && (evidence.discoveryCall != plan.discoveryCall ||
-            (evidence.storageEffect == EffectKnowledge::ConfirmedApplied &&
-             (!evidence.assigned || !(reserved.resolvedIdentity == evidence.assigned))))) { return false; }
-        if (plan.discoveryCall) {
-            if (evidence.storageEffect == EffectKnowledge::ConfirmedApplied && plan.includeInStorage) {
-                const auto id = *evidence.assigned;
-                if (!evidence.historicalOnly) { current_.discovery.Set(evidence.position); }
-                historical_.discovery.Set(evidence.position);
-                confirmedDiscoveryRoles_.insert_or_assign(id, ConfirmedDiscoveryRoles {*plan.discoveryCall,
-                    {id, plan.voice, plan.sms, plan.mainCardColumn, plan.dataCardColumn}, evidence.historicalOnly});
+        if (reserved.simReceipt_) { return *reserved.simReceipt_ == evidence; }
+        if (plan.simDiscoveryCall_ && (evidence.simDiscoveryCall_ != plan.simDiscoveryCall_ ||
+            (evidence.simStorageEffect_ == SimEffectKnowledge::ConfirmedApplied &&
+             (!evidence.simAssigned_ || !(reserved.simResolvedIdentity_ == evidence.simAssigned_))))) { return false; }
+        if (plan.simDiscoveryCall_) {
+            if (evidence.simStorageEffect_ == SimEffectKnowledge::ConfirmedApplied && plan.simIncludeInStorage_) {
+                const auto id = *evidence.simAssigned_;
+                if (!evidence.simHistoricalOnly_) { simCurrentRoleProjection_.simDiscovery_.Set(evidence.simPosition_); }
+                simHistoricalRoleProjection_.simDiscovery_.Set(evidence.simPosition_);
+                simConfirmedDiscoveryRoles_.insert_or_assign(id, SimConfirmedDiscoveryRoles {*plan.simDiscoveryCall_,
+                    {id, plan.simVoice_, plan.simSms_, plan.simMainCardColumn_, plan.simDataCardColumn_}, evidence.simHistoricalOnly_});
             }
-            reserved.receipt = evidence;
+            reserved.simReceipt_ = evidence;
         } else {
-            reservations_.erase(found);
+            simReservations_.erase(found);
         }
         return true;
     }
-    void ConfirmReceipt(const AccountRoleFragment &plan, const InitialRoleFinalizationEvidence &evidence)
+    void ConfirmReceipt(const SimAccountRoleFragment &plan, const SimInitialRoleFinalizationEvidence &evidence)
     {
-        const auto found = reservations_.find(plan.reservation.token);
-        if (found != reservations_.end() && SamePlan(found->second.plan, plan) &&
-            found->second.receipt && *found->second.receipt == evidence) { reservations_.erase(found); }
+        const auto found = simReservations_.find(plan.simReservation_.simToken_);
+        if (found != simReservations_.end() && SamePlan(found->second.simPlan_, plan) &&
+            found->second.simReceipt_ && *found->second.simReceipt_ == evidence) { simReservations_.erase(found); }
     }
-    std::optional<ConfirmedDiscoveryRoles> ReadConfirmedDiscoveryRoles(SubscriptionId id) const
+    std::optional<SimConfirmedDiscoveryRoles> ReadConfirmedDiscoveryRoles(SimSubscriptionId id) const
     {
-        const auto row = confirmedDiscoveryRoles_.find(id);
-        return row == confirmedDiscoveryRoles_.end() ? std::nullopt : std::make_optional(row->second);
+        const auto row = simConfirmedDiscoveryRoles_.find(id);
+        return row == simConfirmedDiscoveryRoles_.end() ? std::nullopt : std::make_optional(row->second);
     }
-    size_t PendingDiscoveryRoles() const { return reservations_.size(); }
-    std::vector<AccountRoleFragment> ReadPendingDiscoveryRoles() const
+    size_t PendingDiscoveryRoles() const { return simReservations_.size(); }
+    std::vector<SimAccountRoleFragment> ReadPendingDiscoveryRoles() const
     {
-        std::vector<AccountRoleFragment> parts;
-        parts.reserve(reservations_.size());
-        for (const auto &entry : reservations_) { parts.push_back(entry.second.plan); }
+        std::vector<SimAccountRoleFragment> parts;
+        parts.reserve(simReservations_.size());
+        for (const auto &entry : simReservations_) { parts.push_back(entry.second.simPlan_); }
         return parts;
     }
-    uint64_t Revision(bool historical) const { return historical ? historical_.revision : current_.revision; }
-    bool AcceptReloadSet(const std::vector<StoredAccountRoleFragment> &rows, uint64_t attempt,
+    uint64_t Revision(bool historical) const { return historical ? simHistoricalRoleProjection_.simRevision_ : simCurrentRoleProjection_.simRevision_; }
+    bool AcceptReloadSet(const std::vector<SimStoredAccountRoleFragment> &rows, uint64_t attempt,
         uint64_t expectedRevision, bool historical)
     {
-        RoleReloadDelivery delivery {{}, attempt, expectedRevision, historical, {}, rows};
+        SimRoleReloadDelivery delivery {{}, attempt, expectedRevision, historical, {}, rows};
         AcceptReloadSet(delivery);
-        return delivery.receipt.load() == RoleReloadDisposition::Accepted;
+        return delivery.simReceipt_.load() == SimRoleReloadDisposition::Accepted;
     }
-    void AcceptReloadSet(const RoleReloadDelivery &delivery)
+    void AcceptReloadSet(const SimRoleReloadDelivery &delivery)
     {
-        auto &projection = delivery.historical ? historical_ : current_;
-        auto available = RoleReloadDisposition::Available;
-        if (delivery.receipt.load() != available) { return; }
-        if (projection.revision != delivery.expectedRevision || delivery.attempt <= projection.lastAttempt ||
-            projection.revision == std::numeric_limits<uint64_t>::max() ||
-            roleRevision_ == std::numeric_limits<uint64_t>::max()) {
-            (void)delivery.receipt.compare_exchange_strong(available, RoleReloadDisposition::StaleRevision);
+        auto &projection = delivery.simHistorical_ ? simHistoricalRoleProjection_ : simCurrentRoleProjection_;
+        auto available = SimRoleReloadDisposition::Available;
+        if (delivery.simReceipt_.load() != available) { return; }
+        if (projection.simRevision_ != delivery.simExpectedRevision_ || delivery.simAttempt_ <= projection.simLastAttempt_ ||
+            projection.simRevision_ == std::numeric_limits<uint64_t>::max() ||
+            simRoleRevision_ == std::numeric_limits<uint64_t>::max()) {
+            (void)delivery.simReceipt_.compare_exchange_strong(available, SimRoleReloadDisposition::StaleRevision);
             return;
         }
-        if (!projection.image.CoveredBy(delivery.position) || !projection.discovery.CoveredBy(delivery.position) ||
-            !projection.voice.CoveredBy(delivery.position) || !projection.sms.CoveredBy(delivery.position)) {
-            (void)delivery.receipt.compare_exchange_strong(available, RoleReloadDisposition::InsufficientCoverage);
+        if (!projection.simImage_.CoveredBy(delivery.simPosition_) || !projection.simDiscovery_.CoveredBy(delivery.simPosition_) ||
+            !projection.simVoice_.CoveredBy(delivery.simPosition_) || !projection.simSms_.CoveredBy(delivery.simPosition_)) {
+            (void)delivery.simReceipt_.compare_exchange_strong(available, SimRoleReloadDisposition::InsufficientCoverage);
             return;
         }
-        std::map<SubscriptionId, StoredAccountRoleFragment> next;
-        for (const auto &row : delivery.rows) {
-            if (row.subscription.legacySimId < 0 || !next.emplace(row.subscription, row).second) {
-                (void)delivery.receipt.compare_exchange_strong(available, RoleReloadDisposition::InvalidBatch);
+        std::map<SimSubscriptionId, SimStoredAccountRoleFragment> next;
+        for (const auto &row : delivery.simRows_) {
+            if (row.simSubscription_.simLegacySimId_ < 0 || !next.emplace(row.simSubscription_, row).second) {
+                (void)delivery.simReceipt_.compare_exchange_strong(available, SimRoleReloadDisposition::InvalidBatch);
                 return;
             }
         }
-        if (projection.image.floor && delivery.position == projection.image.floor && next != projection.rows) {
-            (void)delivery.receipt.compare_exchange_strong(available, RoleReloadDisposition::InvalidBatch);
+        if (projection.simImage_.simFloor_ && delivery.simPosition_ == projection.simImage_.simFloor_ && next != projection.simRows_) {
+            (void)delivery.simReceipt_.compare_exchange_strong(available, SimRoleReloadDisposition::InvalidBatch);
             return;
         }
-        if (!delivery.receipt.compare_exchange_strong(available, RoleReloadDisposition::Applying)) { return; }
-        if (next != projection.rows) {
-            projection.rows.swap(next);
-            ++projection.revision;
-            ++roleRevision_;
+        if (!delivery.simReceipt_.compare_exchange_strong(available, SimRoleReloadDisposition::Applying)) { return; }
+        if (next != projection.simRows_) {
+            projection.simRows_.swap(next);
+            ++projection.simRevision_;
+            ++simRoleRevision_;
         }
-        projection.lastAttempt = delivery.attempt;
-        if (delivery.position) { projection.image.Set(delivery.position); }
-        delivery.receipt.store(RoleReloadDisposition::Accepted);
+        projection.simLastAttempt_ = delivery.simAttempt_;
+        if (delivery.simPosition_) { projection.simImage_.Set(delivery.simPosition_); }
+        delivery.simReceipt_.store(SimRoleReloadDisposition::Accepted);
     }
     bool HasPendingStorageRoles() const
     {
-        for (const auto &[token, reserved] : reservations_) {
+        for (const auto &[token, reserved] : simReservations_) {
             (void)token;
-            if (reserved.plan.includeInStorage && !reserved.receipt) { return true; }
+            if (reserved.simPlan_.simIncludeInStorage_ && !reserved.simReceipt_) { return true; }
         }
         return false;
     }
-    void ProtectProviderRole(DefaultRole role, std::optional<StorePosition> position)
+    void ProtectProviderRole(SimDefaultRole role, std::optional<SimStorePosition> position)
     {
-        (role == DefaultRole::Voice ? current_.voice : current_.sms).Set(position);
-        (role == DefaultRole::Voice ? historical_.voice : historical_.sms).Set(position);
+        (role == SimDefaultRole::Voice ? simCurrentRoleProjection_.simVoice_ : simCurrentRoleProjection_.simSms_).Set(position);
+        (role == SimDefaultRole::Voice ? simHistoricalRoleProjection_.simVoice_ : simHistoricalRoleProjection_.simSms_).Set(position);
     }
-    void NoteLocalRoleMutation(DefaultRole role, std::optional<SubscriptionId> subscription,
-        std::optional<StorePosition> position = {})
+    void NoteLocalRoleMutation(SimDefaultRole role, std::optional<SimSubscriptionId> subscription,
+        std::optional<SimStorePosition> position = {})
     {
-        for (auto &[id, row] : current_.rows) {
-            auto &column = role == DefaultRole::Voice ? row.voice : row.sms;
+        for (auto &[id, row] : simCurrentRoleProjection_.simRows_) {
+            auto &column = role == SimDefaultRole::Voice ? row.simVoice_ : row.simSms_;
             column = subscription == id;
         }
         ProtectProviderRole(role, position);
@@ -179,53 +181,53 @@ public:
     }
     void NoteLocalRoleMutation()
     {
-        ++roleRevision_;
-        ++current_.revision; // 原setter仅更新current；historical保留原重载节点。
+        ++simRoleRevision_;
+        ++simCurrentRoleProjection_.simRevision_; // 原setter仅更新current；historical保留原重载节点。
     }
-    const std::map<SubscriptionId, StoredAccountRoleFragment> &Projection(bool historical) const
-    { return historical ? historical_.rows : current_.rows; }
+    const std::map<SimSubscriptionId, SimStoredAccountRoleFragment> &Projection(bool historical) const
+    { return historical ? simHistoricalRoleProjection_.simRows_ : simCurrentRoleProjection_.simRows_; }
 private:
-    static bool SamePlan(const AccountRoleFragment &a, const AccountRoleFragment &b)
+    static bool SamePlan(const SimAccountRoleFragment &a, const SimAccountRoleFragment &b)
     {
-        return a.subscription == b.subscription && a.reservation.token == b.reservation.token &&
-            a.reservation.assignmentRevision == b.reservation.assignmentRevision && a.voice == b.voice &&
-            a.sms == b.sms && a.mainCardColumn == b.mainCardColumn && a.dataCardColumn == b.dataCardColumn &&
-            a.includeInStorage == b.includeInStorage && a.discoveryCall == b.discoveryCall;
+        return a.simSubscription_ == b.simSubscription_ && a.simReservation_.simToken_ == b.simReservation_.simToken_ &&
+            a.simReservation_.simAssignmentRevision_ == b.simReservation_.simAssignmentRevision_ && a.simVoice_ == b.simVoice_ &&
+            a.simSms_ == b.simSms_ && a.simMainCardColumn_ == b.simMainCardColumn_ && a.simDataCardColumn_ == b.simDataCardColumn_ &&
+            a.simIncludeInStorage_ == b.simIncludeInStorage_ && a.simDiscoveryCall_ == b.simDiscoveryCall_;
     }
     struct ReservedPlan {
-        AccountRoleFragment plan;
-        std::optional<SubscriptionId> resolvedIdentity;
-        SlotId discoveredSlot;
-        std::optional<InitialRoleFinalizationEvidence> receipt;
+        SimAccountRoleFragment simPlan_;
+        std::optional<SimSubscriptionId> simResolvedIdentity_;
+        SimSlotId simDiscoveredSlot_;
+        std::optional<SimInitialRoleFinalizationEvidence> simReceipt_;
     };
     struct Protection {
-        bool known {false};
-        std::optional<StorePosition> floor;
-        bool CoveredBy(const std::optional<StorePosition> &position) const
-        { return !known || (floor && position && position->Covers(*floor)); }
-        void Set(std::optional<StorePosition> position)
+        bool simKnown_ {false};
+        std::optional<SimStorePosition> simFloor_;
+        bool CoveredBy(const std::optional<SimStorePosition> &position) const
+        { return !simKnown_ || (simFloor_ && position && position->Covers(*simFloor_)); }
+        void Set(std::optional<SimStorePosition> position)
         {
-            if (known && floor && position && !position->Covers(*floor)) { position.reset(); }
-            known = true;
-            floor = position;
+            if (simKnown_ && simFloor_ && position && !position->Covers(*simFloor_)) { position.reset(); }
+            simKnown_ = true;
+            simFloor_ = position;
         }
     };
     struct RoleProjection {
-        std::map<SubscriptionId, StoredAccountRoleFragment> rows;
-        uint64_t revision {0};
-        uint64_t lastAttempt {0};
-        Protection image;
-        Protection discovery;
-        Protection voice;
-        Protection sms;
+        std::map<SimSubscriptionId, SimStoredAccountRoleFragment> simRows_;
+        uint64_t simRevision_ {0};
+        uint64_t simLastAttempt_ {0};
+        Protection simImage_;
+        Protection simDiscovery_;
+        Protection simVoice_;
+        Protection simSms_;
     };
-    RoleProjection current_;
-    RoleProjection historical_;
-    uint64_t nextToken_ {0};
-    uint64_t roleRevision_ {0};
-    std::map<uint64_t, ReservedPlan> reservations_;
+    RoleProjection simCurrentRoleProjection_;
+    RoleProjection simHistoricalRoleProjection_;
+    uint64_t simNextRoleReservationToken_ {0};
+    uint64_t simRoleRevision_ {0};
+    std::map<uint64_t, ReservedPlan> simReservations_;
     // Original confirmed persisted effects, separate from the two Legacy-shaped read projections.
-    std::map<SubscriptionId, ConfirmedDiscoveryRoles> confirmedDiscoveryRoles_;
+    std::map<SimSubscriptionId, SimConfirmedDiscoveryRoles> simConfirmedDiscoveryRoles_;
 };
 } // namespace OHOS::Telephony::MultiSim
 #endif

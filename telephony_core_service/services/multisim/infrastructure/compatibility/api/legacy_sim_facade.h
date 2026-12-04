@@ -29,61 +29,61 @@
 
 namespace OHOS::Telephony::MultiSim {
 // 目标 C 私有桥，未来原 CoreServiceSim/SimManager/CMI 委托至此；不替换它们的公开签名。
-class LegacySimFacade final {
+class SimLegacyFacade final {
 public:
-    LegacySimFacade(const SlotCatalog &catalog, LegacyIngressPort &ingress, CallbackHostPort &callbacks,
-        SetShowNumberUseCase &numbers, ShowNumberQuery &query, ActivateSimUseCase &activation,
-        AssignmentService &assignment, LocalCardRequests &localCards);
+    SimLegacyFacade(const SimSlotCatalog &catalog, SimLegacyIngressPort &ingress, SimCallbackHostPort &callbacks,
+        SimSetShowNumberUseCase &numbers, SimShowNumberQuery &query, SimActivateUseCase &activation,
+        SimAssignmentService &assignment, SimLocalCardRequests &localCards);
     int32_t SetShowNumber(int32_t slotId, const std::u16string &number,
-        LegacyCallerRef caller, LegacyCallbackRef callback);
-    void RunQueuedSetShowNumber(const SetShowNumberCommand &command);
-    ShowNumberRead GetShowNumberAtExecutionPoint(int32_t slotId);
-    int32_t RunOrdinaryActivationAtExecutionPoint(const ActivateSimCommand &command);
+        SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
+    void RunQueuedSetShowNumber(const SimSetShowNumberCommand &command);
+    SimShowNumberRead GetShowNumberAtExecutionPoint(int32_t slotId);
+    int32_t RunOrdinaryActivationAtExecutionPoint(const SimActivateCommand &command);
     // The H lease covers validation, dispatch and taking the original synchronous result.
     struct PrimaryStart {
-        RequestId request;
-        std::optional<uint64_t> waitMilliseconds;
+        SimRequestId simRequest_;
+        std::optional<uint64_t> simWaitMilliseconds_;
     };
-    static int32_t SetPrimarySlotId(SlotId slot, LegacyCallerRef caller, const SlotCatalog &catalog,
-        LegacyPrimaryHostPort &host, const PrimaryTopologyPort &topology, LegacyCompletion &completion,
-        const std::function<bool(SlotId)> &hasVerifiedCard,
-        const std::function<PrimaryStart(const SwitchPrimaryCommand &)> &issue,
-        const std::function<bool(RequestId, uint64_t)> &timeout = {});
-    static int32_t SetDefaultCellularDataSlotId(SlotId slot, LegacyCallerRef caller, const SlotCatalog &catalog,
-        LegacyPrimaryHostPort &host, const PrimaryTopologyPort &topology, LegacyCompletion &completion,
-        AssignmentService &assignment, const std::function<bool(SlotId)> &hasVerifiedCard);
-    static int32_t SetDefaultCallMessageRole(DefaultRole role, SlotId slot, LegacyCallerRef caller,
-        const SlotCatalog &catalog, LegacyPrimaryHostPort &host, const PrimaryTopologyPort &topology,
-        LegacyCompletion &completion, AssignmentService &assignment,
-        const std::function<bool(SlotId)> &hasVerifiedCard);
-    static int32_t CheckNumberEntry(SlotId slot, LegacyCallerRef caller, LegacyCallbackRef callback,
-        bool writing, bool available, LegacyPrimaryHostPort &host);
-    static NumberLegacyErrors NumberErrors(const LegacyPrimaryHostPort &host);
-    static int32_t SaveImsSwitch(SlotId slot, const SlotCatalog &catalog, LegacyPrimaryHostPort &host,
-        LegacyCompletion &completion, const std::function<int32_t(const CompletionPlan &)> &issue);
-    static int32_t QueryImsSwitch(SlotId slot, const SlotCatalog &catalog, LegacyPrimaryHostPort &host,
+    static int32_t SetPrimarySlotId(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
+        SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
+        const std::function<bool(SimSlotId)> &hasVerifiedCard,
+        const std::function<PrimaryStart(const SimSwitchPrimaryCommand &)> &issue,
+        const std::function<bool(SimRequestId, uint64_t)> &timeout = {});
+    static int32_t SetDefaultCellularDataSlotId(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
+        SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
+        SimAssignmentService &assignment, const std::function<bool(SimSlotId)> &hasVerifiedCard);
+    static int32_t SetDefaultCallMessageRole(SimDefaultRole role, SimSlotId slot, SimLegacyCallerRef caller,
+        const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology,
+        SimLegacyCompletion &completion, SimAssignmentService &assignment,
+        const std::function<bool(SimSlotId)> &hasVerifiedCard);
+    static int32_t CheckNumberEntry(SimSlotId slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback,
+        bool writing, bool available, SimLegacyPrimaryHostPort &host);
+    static SimNumberLegacyErrors NumberErrors(const SimLegacyPrimaryHostPort &host);
+    static int32_t SaveImsSwitch(SimSlotId slot, const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host,
+        SimLegacyCompletion &completion, const std::function<int32_t(const SimCompletionPlan &)> &issue);
+    static int32_t QueryImsSwitch(SimSlotId slot, const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host,
         const std::function<int32_t()> &read);
-    static int32_t SetShowName(SlotId slot, LegacyCallerRef caller, const SlotCatalog &catalog,
-        LegacyPrimaryHostPort &host, LegacyCompletion &completion, const std::function<bool(SlotId)> &hasCard,
-        const std::function<AccountMetadataResult(const CompletionPlan &)> &issue);
-    static int32_t SetSimLabelIndexByIccId(LegacyPrimaryHostPort &host, LegacyCompletion &completion,
-        const std::function<AccountMetadataResult(const CompletionPlan &)> &issue);
-    static int32_t GetShowName(SlotId slot, LegacyCallerRef caller, const SlotCatalog &catalog,
-        LegacyPrimaryHostPort &host, std::u16string &name, const std::function<bool(SlotId)> &hasCard,
-        const std::function<std::optional<AccountView>()> &read);
-    AssignmentView ReadAssignmentForLegacyProjection() const;
-    void VerifyPinAtExecutionPoint(const VerifyPinRequest &request);
-    EuiccPrimitiveResult SwitchLocalProfileAtExecutionPoint(const SwitchProfileRequest &request);
-    int32_t SwitchLocalProfileAndAssignAtExecutionPoint(const SwitchProfileRequest &request, int32_t &enumResult);
+    static int32_t SetShowName(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
+        SimLegacyPrimaryHostPort &host, SimLegacyCompletion &completion, const std::function<bool(SimSlotId)> &hasCard,
+        const std::function<SimAccountMetadataResult(const SimCompletionPlan &)> &issue);
+    static int32_t SetSimLabelIndexByIccId(SimLegacyPrimaryHostPort &host, SimLegacyCompletion &completion,
+        const std::function<SimAccountMetadataResult(const SimCompletionPlan &)> &issue);
+    static int32_t GetShowName(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
+        SimLegacyPrimaryHostPort &host, std::u16string &name, const std::function<bool(SimSlotId)> &hasCard,
+        const std::function<std::optional<SimAccountView>()> &read);
+    SimAssignmentView ReadAssignmentForLegacyProjection() const;
+    void VerifyPinAtExecutionPoint(const SimVerifyPinRequest &request);
+    SimEuiccPrimitiveResult SwitchLocalProfileAtExecutionPoint(const SimSwitchProfileRequest &request);
+    int32_t SwitchLocalProfileAndAssignAtExecutionPoint(const SimSwitchProfileRequest &request, int32_t &enumResult);
 private:
-    const SlotCatalog &catalog_;
-    LegacyIngressPort &ingress_;
-    CallbackHostPort &callbacks_;
-    SetShowNumberUseCase &numbers_;
-    ShowNumberQuery &query_;
-    ActivateSimUseCase &activation_;
-    AssignmentService &assignment_;
-    LocalCardRequests &localCards_;
+    const SimSlotCatalog &simSlotCatalog_;
+    SimLegacyIngressPort &simIngress_;
+    SimCallbackHostPort &simCallbacks_;
+    SimSetShowNumberUseCase &simSetShowNumberUseCase_;
+    SimShowNumberQuery &simQuery_;
+    SimActivateUseCase &simActivation_;
+    SimAssignmentService &simAssignmentService_;
+    SimLocalCardRequests &simLocalCards_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

@@ -11,16 +11,16 @@ template<class T> struct HasShutdown<T, std::void_t<
     decltype(std::declval<const T &>().IsStopped())>> : std::bool_constant<
         std::is_same_v<decltype(std::declval<T &>().Stop()), bool>> {};
 struct QueueBaseline {
-    std::set<uintptr_t> addresses;
-    unsigned failures;
-    QueueBaseline() : failures(SimHost::GetSchedulerEvidence().taskFailures)
-    { for (const auto &q : SimHost::GetQueueEvidence()) addresses.insert(q.address); }
+    std::set<uintptr_t> simAddresses_;
+    unsigned simFailures_;
+    QueueBaseline() : simFailures_(SimHost::GetSchedulerEvidence().taskFailures)
+    { for (const auto &q : SimHost::GetQueueEvidence()) simAddresses_.insert(q.address); }
     void ExpectNoOwnedWork() const
     {
         for (const auto &q : SimHost::GetQueueEvidence())
-            EXPECT_TRUE(addresses.count(q.address)) << "OWNED_QUEUE_REMAINS " << q.name
+            EXPECT_TRUE(simAddresses_.count(q.address)) << "OWNED_QUEUE_REMAINS " << q.name
                 << " pending=" << q.pending << " running=" << q.running;
-        EXPECT_EQ(SimHost::GetSchedulerEvidence().taskFailures, failures);
+        EXPECT_EQ(SimHost::GetSchedulerEvidence().taskFailures, simFailures_);
     }
 };
 template<class Body> void ShutdownContract(Body body)
@@ -39,25 +39,25 @@ template<class Manager> void VerifyStopped(PrimaryEnvironment &s, const Manager 
 {
     EXPECT_TRUE(manager->IsStopped());
     EXPECT_EQ(ActiveWatchers(), 0u) << "PARAMETER_WATCHER_NOT_UNREGISTERED";
-    if (s.coreRilAttached) {
-        EXPECT_EQ(s.ril.use_count(), 2) << "SIM_MUST_PRESERVE_CORE_RIL_OWNER";
+    if (s.simCoreRilAttached_) {
+        EXPECT_EQ(s.simRil_.use_count(), 2) << "SIM_MUST_PRESERVE_CORE_RIL_OWNER";
         CoreManagerInner::GetInstance().SetTelRilMangerObj(nullptr);
-        s.coreRilAttached = false;
+        s.simCoreRilAttached_ = false;
     }
-    EXPECT_EQ(s.ril.use_count(), 1) << "PRODUCTION_RIL_REFERENCES_BEFORE_ROOT_RELEASE";
+    EXPECT_EQ(s.simRil_.use_count(), 1) << "PRODUCTION_RIL_REFERENCES_BEFORE_ROOT_RELEASE";
     {
-        std::lock_guard<std::mutex> lock(s.mutex);
-        EXPECT_TRUE(s.notifications.empty()) << "RIL_SUBSCRIPTIONS_BEFORE_ROOT_RELEASE";
-        for (const auto &r : s.registrationLedger) {
-            EXPECT_FALSE(r.active) << "UNPAIRED_RIL_EVENT slot=" << r.slot << " event=" << r.event;
-            EXPECT_TRUE(r.owner.expired()) << "RIL_OBSERVER_ALIVE slot=" << r.slot << " event=" << r.event;
+        std::lock_guard<std::mutex> lock(s.simMutex_);
+        EXPECT_TRUE(s.simNotifications_.empty()) << "RIL_SUBSCRIPTIONS_BEFORE_ROOT_RELEASE";
+        for (const auto &r : s.simRegistrationLedger_) {
+            EXPECT_FALSE(r.simActive_) << "UNPAIRED_RIL_EVENT slot=" << r.simSlot_ << " event=" << r.simEvent_;
+            EXPECT_TRUE(r.simOwner_.expired()) << "RIL_OBSERVER_ALIVE slot=" << r.simSlot_ << " event=" << r.simEvent_;
         }
     }
-    for (const auto &sample : s.lifetimeSamples)
-        EXPECT_TRUE(sample.object.expired()) << "RIL_SUBSCRIBER_ALIVE " << sample.type;
-    if (s.accountObserver) {
-        EXPECT_EQ(s.accountObserver.use_count(), 1);
-        EXPECT_TRUE(s.accountObserver->StopEvents()); // Caller-owned executor, not part of SIM Stop.
+    for (const auto &sample : s.simLifetimeSamples_)
+        EXPECT_TRUE(sample.simObject_.expired()) << "RIL_SUBSCRIBER_ALIVE " << sample.simType_;
+    if (s.simAccountObserver_) {
+        EXPECT_EQ(s.simAccountObserver_.use_count(), 1);
+        EXPECT_TRUE(s.simAccountObserver_->StopEvents()); // Caller-owned executor, not part of SIM Stop.
     }
     baseline.ExpectNoOwnedWork();
     EXPECT_FALSE(manager->IsSetPrimarySlotIdInProgress());

@@ -6,14 +6,14 @@ BootstrapObservation ObserveBootstrap()
     OHOS::Telephony::SimManager production(nullptr);
     OHOS::Telephony::ISimManager &component = production;
     BootstrapObservation result{};
-    result.hasCard = true;
-    result.hasCardResult = component.HasSimCard(0, result.hasCard);
+    result.simHasCard_ = true;
+    result.simHasCardResult_ = component.HasSimCard(0, result.simHasCard_);
     auto state = OHOS::Telephony::SimState::SIM_STATE_UNKNOWN;
-    result.stateResult = component.GetSimState(0, state);
-    result.state = static_cast<int>(state);
+    result.simStateResult_ = component.GetSimState(0, state);
+    result.simState_ = static_cast<int>(state);
     std::vector<OHOS::Telephony::IccAccountInfo> accounts;
-    result.accountsResult = component.GetActiveSimAccountInfoList(false, accounts);
-    result.accountsCount = accounts.size();
+    result.simAccountsResult_ = component.GetActiveSimAccountInfoList(false, accounts);
+    result.simAccountsCount_ = accounts.size();
     return result;
 }
 }

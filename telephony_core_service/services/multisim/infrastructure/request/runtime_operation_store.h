@@ -26,149 +26,149 @@
 #include "infrastructure/request/request_context.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct ScheduledRetryEvent {
+struct SimScheduledRetryEvent {
     enum class Purpose { Retry, ProtocolDeadline };
-    RequestId request;
-    uint64_t scheduleGeneration;
-    uint32_t attempt;
-    Purpose purpose {Purpose::Retry};
+    SimRequestId simRequest_;
+    uint64_t simScheduleGeneration_;
+    uint32_t simAttempt_;
+    Purpose simPurpose_ {Purpose::Retry};
 };
-struct RetrySchedulerAudit {
-    uint64_t scheduled {0};
-    uint64_t delivered {0};
-    uint64_t cancelled {0};
-    uint64_t rejected {0};
-    size_t pending {0};
-    size_t running {0};
-    bool accepting {true};
+struct SimRetrySchedulerAudit {
+    uint64_t simScheduled_ {0};
+    uint64_t simDelivered_ {0};
+    uint64_t simCancelled_ {0};
+    uint64_t simRejected_ {0};
+    size_t simPending_ {0};
+    size_t simRunning_ {0};
+    bool simAccepting_ {true};
 };
-class ScheduledRetrySink {
+class SimScheduledRetrySink {
 public:
-    virtual ~ScheduledRetrySink() = default;
-    virtual bool AcceptScheduledC1Retry(const ScheduledRetryEvent &event) = 0;
+    virtual ~SimScheduledRetrySink() = default;
+    virtual bool AcceptScheduledProtocolRetry(const SimScheduledRetryEvent &event) = 0;
 };
 // H owns queue/thread/cancel/drain. A supplies immutable business identity and policy decision.
-class RetrySchedulerPort {
+class SimRetrySchedulerPort {
 public:
-    virtual ~RetrySchedulerPort() = default;
-    virtual std::optional<uint64_t> ScheduleRetry(const ScheduledRetryEvent &event,
-        uint64_t delayMilliseconds, const std::weak_ptr<ScheduledRetrySink> &sink) = 0;
+    virtual ~SimRetrySchedulerPort() = default;
+    virtual std::optional<uint64_t> ScheduleRetry(const SimScheduledRetryEvent &event,
+        uint64_t delayMilliseconds, const std::weak_ptr<SimScheduledRetrySink> &sink) = 0;
     virtual bool CancelRetry(uint64_t schedulerTask) = 0;
-    virtual bool CancelAllForOwner(RuntimeEpoch epoch, RequestOwner owner) = 0;
+    virtual bool CancelAllForOwner(SimRuntimeEpoch epoch, SimRequestOwner owner) = 0;
     virtual bool StopAcceptingAndCancel() = 0;
-    virtual RetrySchedulerAudit Audit() const = 0;
+    virtual SimRetrySchedulerAudit Audit() const = 0;
 };
-// 消费方：T SetShowNumber/ActivateSim，A AssignmentService。每个 Owner 自有容器。
+// 消费方：T SetShowNumber/ActivateSim，A SimAssignmentService。每个 Owner 自有容器。
 // 不是业务聚合/持久日志，不存账户、角色、进行中标志，不安排重试或调用端口。
-class RuntimeOperationStore final {
+class SimRuntimeOperationStore final {
 public:
     enum class ResultAdmission { Accepted, Duplicate, WrongStep, AlreadyTerminal, UnknownRequest };
-    RuntimeOperationStore(RuntimeEpoch epoch, RequestOwner owner) : epoch_(epoch), owner_(owner) {}
-    RuntimeEpoch ReadRuntimeEpoch() const { return epoch_; }
-    RequestId Begin(ResolvedTarget origin, CompletionPlan completion, std::optional<StepRef> parent = std::nullopt);
-    bool AdvanceStep(StepRef expected, uint32_t nextStep, uint32_t attempt,
-        std::optional<SessionRef> sentSession); // 同域推进，禁止外部直接改Context。
-    bool AdvanceReconciliationStep(StepRef expected, uint32_t nextStep)
+    SimRuntimeOperationStore(SimRuntimeEpoch epoch, SimRequestOwner owner) : simRuntimeEpoch_(epoch), simRuntimeOwner_(owner) {}
+    SimRuntimeEpoch ReadRuntimeEpoch() const { return simRuntimeEpoch_; }
+    SimRequestId Begin(SimResolvedTarget origin, SimCompletionPlan completion, std::optional<SimStepRef> parent = std::nullopt);
+    bool AdvanceStep(SimStepRef expected, uint32_t nextStep, uint32_t attempt,
+        std::optional<SimSessionRef> sentSession); // 同域推进，禁止外部直接改Context。
+    bool AdvanceReconciliationStep(SimStepRef expected, uint32_t nextStep)
     {
-        return AdvanceStepAtTerminal(expected, nextStep, expected.attempt, std::nullopt,
-            TerminalState::NeedsReconciliation);
+        return AdvanceStepAtTerminal(expected, nextStep, expected.simAttempt_, std::nullopt,
+            SimTerminalState::NeedsReconciliation);
     }
-    bool RecordSent(StepRef expected, const SessionRef &sentSession)
+    bool RecordSent(SimStepRef expected, const SimSessionRef &sentSession)
     { return RegisterDeviceStep(expected, sentSession); }
-    bool RecordRadioStep(StepRef expected)
+    bool RecordRadioStep(SimStepRef expected)
     { return RegisterDeviceStep(expected, std::nullopt); }
-    std::optional<RuntimeOperation> Read(RequestId request) const;
-    ResultAdmission AcceptResult(StepRef step, EffectKnowledge evidence);
-    bool AcceptLateEvidence(StepRef step, EffectKnowledge evidence);
-    std::optional<EffectKnowledge> ReadLateEvidence(RequestId request) const;
-    bool ClaimCompletion(RequestId request);
-    bool ClaimEarlyCompletion(RequestId request);
-    void EndWait(RequestId request, WaitState reason)
+    std::optional<SimRuntimeOperation> Read(SimRequestId request) const;
+    ResultAdmission AcceptResult(SimStepRef step, SimEffectKnowledge evidence);
+    bool AcceptLateEvidence(SimStepRef step, SimEffectKnowledge evidence);
+    std::optional<SimEffectKnowledge> ReadLateEvidence(SimRequestId request) const;
+    bool ClaimCompletion(SimRequestId request);
+    bool ClaimEarlyCompletion(SimRequestId request);
+    void EndWait(SimRequestId request, SimWaitState reason)
     {
-        if (request.epoch != epoch_ || request.owner != owner_) { return; }
-        const auto found = operations_.find(request.value);
-        if (found != operations_.end()) { found->second.wait = reason; }
+        if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return; }
+        const auto found = simRuntimeOperationStore_.find(request.simValue_);
+        if (found != simRuntimeOperationStore_.end()) { found->second.simWait_ = reason; }
     }
-    void MarkTerminal(RequestId request, TerminalState terminal) { (void)TryMarkTerminal(request, terminal); }
-    bool TryMarkTerminal(RequestId request, TerminalState terminal);
-    void RetireAfterEvidenceRetention(RequestId request, bool verifiedTransportEnd = false)
+    void MarkTerminal(SimRequestId request, SimTerminalState terminal) { (void)TryMarkTerminal(request, terminal); }
+    bool TryMarkTerminal(SimRequestId request, SimTerminalState terminal);
+    void RetireAfterEvidenceRetention(SimRequestId request, bool verifiedTransportEnd = false)
     {
-        if (request.epoch != epoch_ || request.owner != owner_) { return; }
-        const auto found = operations_.find(request.value);
-        if (found != operations_.end() && found->second.terminal != TerminalState::Open &&
-            (verifiedTransportEnd || found->second.deviceEffect != EffectKnowledge::Unknown ||
-             lateEffects_.find(request.value) != lateEffects_.end())) {
-            stepConsumed_.erase(request.value);
-            completionClaimed_.erase(request.value);
-            lateEffects_.erase(request.value);
-            operations_.erase(found);
+        if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return; }
+        const auto found = simRuntimeOperationStore_.find(request.simValue_);
+        if (found != simRuntimeOperationStore_.end() && found->second.simTerminal_ != SimTerminalState::Open &&
+            (verifiedTransportEnd || found->second.simDeviceEffect_ != SimEffectKnowledge::Unknown ||
+             simLateEffects_.find(request.simValue_) != simLateEffects_.end())) {
+            simStepConsumed_.erase(request.simValue_);
+            simCompletionClaimed_.erase(request.simValue_);
+            simLateEffects_.erase(request.simValue_);
+            simRuntimeOperationStore_.erase(found);
         }
     }
 private:
-    bool AdvanceStepAtTerminal(StepRef expected, uint32_t nextStep, uint32_t attempt,
-        std::optional<SessionRef> sentSession, TerminalState terminal);
-    bool RegisterDeviceStep(StepRef expected, std::optional<SessionRef> sentSession)
+    bool AdvanceStepAtTerminal(SimStepRef expected, uint32_t nextStep, uint32_t attempt,
+        std::optional<SimSessionRef> sentSession, SimTerminalState terminal);
+    bool RegisterDeviceStep(SimStepRef expected, std::optional<SimSessionRef> sentSession)
     {
-        const auto found = operations_.find(expected.request.value);
-        if (expected.request.epoch != epoch_ || expected.request.owner != owner_ || found == operations_.end() ||
-            !(found->second.context.step == expected) || found->second.terminal != TerminalState::Open ||
-            found->second.context.deviceStepRegistered) {
+        const auto found = simRuntimeOperationStore_.find(expected.simRequest_.simValue_);
+        if (expected.simRequest_.simEpoch_ != simRuntimeEpoch_ || expected.simRequest_.simOwner_ != simRuntimeOwner_ || found == simRuntimeOperationStore_.end() ||
+            !(found->second.simContext_.simStep_ == expected) || found->second.simTerminal_ != SimTerminalState::Open ||
+            found->second.simContext_.simDeviceStepRegistered_) {
             return false;
         }
-        found->second.context.sentSession = std::move(sentSession);
-        found->second.context.deviceStepRegistered = true;
+        found->second.simContext_.simSentSession_ = std::move(sentSession);
+        found->second.simContext_.simDeviceStepRegistered_ = true;
         return true;
     }
     // 由所属 Owner 的短提交域保护；未来实现使用 FFRT，不持锁跨 I/O。
-    RuntimeEpoch epoch_;
-    RequestOwner owner_;
-    std::map<uint64_t, RuntimeOperation> operations_;
-    std::map<uint64_t, bool> stepConsumed_;
-    std::map<uint64_t, bool> completionClaimed_;
-    std::map<uint64_t, EffectKnowledge> lateEffects_;
-    uint64_t nextId_ {1}; // Begin/Read/Accept均核验epoch+owner；无跨重启恢复。
+    SimRuntimeEpoch simRuntimeEpoch_;
+    SimRequestOwner simRuntimeOwner_;
+    std::map<uint64_t, SimRuntimeOperation> simRuntimeOperationStore_;
+    std::map<uint64_t, bool> simStepConsumed_;
+    std::map<uint64_t, bool> simCompletionClaimed_;
+    std::map<uint64_t, SimEffectKnowledge> simLateEffects_;
+    uint64_t simNextRuntimeOperationId_ {1}; // Begin/Read/Accept均核验epoch+owner；无跨重启恢复。
     // Parent等待不占Owner短提交域；同一冲突集合须在唯一准入处一次登记，不能跨Owner持资格嵌套等。
 };
 
-inline RequestId RuntimeOperationStore::Begin(ResolvedTarget origin, CompletionPlan completion,
-    std::optional<StepRef> parent)
+inline SimRequestId SimRuntimeOperationStore::Begin(SimResolvedTarget origin, SimCompletionPlan completion,
+    std::optional<SimStepRef> parent)
 {
-    const RequestId request {nextId_++, epoch_, owner_};
-    operations_[request.value] = {{StepRef {request, 0, 0}, parent, std::move(origin), std::nullopt,
-        std::move(completion)}, EffectKnowledge::NotSent, WaitState::Waiting, TerminalState::Open};
+    const SimRequestId request {simNextRuntimeOperationId_++, simRuntimeEpoch_, simRuntimeOwner_};
+    simRuntimeOperationStore_[request.simValue_] = {{SimStepRef {request, 0, 0}, parent, std::move(origin), std::nullopt,
+        std::move(completion)}, SimEffectKnowledge::NotSent, SimWaitState::Waiting, SimTerminalState::Open};
     return request;
 }
 
-inline bool RuntimeOperationStore::AdvanceStep(StepRef expected, uint32_t nextStep, uint32_t attempt,
-    std::optional<SessionRef> sentSession)
+inline bool SimRuntimeOperationStore::AdvanceStep(SimStepRef expected, uint32_t nextStep, uint32_t attempt,
+    std::optional<SimSessionRef> sentSession)
 {
-    return AdvanceStepAtTerminal(expected, nextStep, attempt, std::move(sentSession), TerminalState::Open);
+    return AdvanceStepAtTerminal(expected, nextStep, attempt, std::move(sentSession), SimTerminalState::Open);
 }
 
-inline bool RuntimeOperationStore::AdvanceStepAtTerminal(StepRef expected, uint32_t nextStep, uint32_t attempt,
-    std::optional<SessionRef> sentSession, TerminalState terminal)
+inline bool SimRuntimeOperationStore::AdvanceStepAtTerminal(SimStepRef expected, uint32_t nextStep, uint32_t attempt,
+    std::optional<SimSessionRef> sentSession, SimTerminalState terminal)
 {
-    if (expected.request.epoch != epoch_ || expected.request.owner != owner_ || nextStep <= expected.step) {
+    if (expected.simRequest_.simEpoch_ != simRuntimeEpoch_ || expected.simRequest_.simOwner_ != simRuntimeOwner_ || nextStep <= expected.simStep_) {
         return false;
     }
-    const auto found = operations_.find(expected.request.value);
-    if (found == operations_.end() || !(found->second.context.step == expected) ||
-        found->second.terminal != terminal) {
+    const auto found = simRuntimeOperationStore_.find(expected.simRequest_.simValue_);
+    if (found == simRuntimeOperationStore_.end() || !(found->second.simContext_.simStep_ == expected) ||
+        found->second.simTerminal_ != terminal) {
         return false;
     }
-    found->second.context.step = StepRef {expected.request, nextStep, attempt};
-    found->second.context.deviceStepRegistered = sentSession.has_value();
-    found->second.context.sentSession = std::move(sentSession);
-    found->second.deviceEffect = EffectKnowledge::NotSent;
-    stepConsumed_[expected.request.value] = false;
+    found->second.simContext_.simStep_ = SimStepRef {expected.simRequest_, nextStep, attempt};
+    found->second.simContext_.simDeviceStepRegistered_ = sentSession.has_value();
+    found->second.simContext_.simSentSession_ = std::move(sentSession);
+    found->second.simDeviceEffect_ = SimEffectKnowledge::NotSent;
+    simStepConsumed_[expected.simRequest_.simValue_] = false;
     return true;
 }
 
-inline std::optional<RuntimeOperation> RuntimeOperationStore::Read(RequestId request) const
+inline std::optional<SimRuntimeOperation> SimRuntimeOperationStore::Read(SimRequestId request) const
 {
-    if (request.epoch != epoch_ || request.owner != owner_) { return std::nullopt; }
-    const auto found = operations_.find(request.value);
-    return found == operations_.end() ? std::nullopt : std::make_optional(found->second);
+    if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return std::nullopt; }
+    const auto found = simRuntimeOperationStore_.find(request.simValue_);
+    return found == simRuntimeOperationStore_.end() ? std::nullopt : std::make_optional(found->second);
 }
 
 } // namespace OHOS::Telephony::MultiSim

@@ -25,33 +25,33 @@
 #include "infrastructure/assembly/slot_catalog.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct SlotRuntimeEntry {
-    SlotId slot;
-    bool instanceAssembled {false};
-    uint64_t bindingRevision {0}; // 空位置也保存；移除后不得归零，防同卡再插ABA。
-    std::optional<BindingRef> acceptedBinding;
-    std::optional<SessionRef> source {};
+struct SimSlotRuntimeEntry {
+    SimSlotId simSlot_;
+    bool simInstanceAssembled_ {false};
+    uint64_t simBindingRevision_ {0}; // 空位置也保存；移除后不得归零，防同卡再插ABA。
+    std::optional<SimBindingRef> simAcceptedBinding_;
+    std::optional<SimSessionRef> simSource_ {};
 };
 // T 维护已接受绑定/空位置版本；R 维护原始设备会话。目录不证明对象已装配。
 // 一位置一当前绑定沿旧契约；Port映到不同逻辑槽不自动要求新schema。
-class BindingIndex final {
+class SimBindingIndex final {
 public:
-    explicit BindingIndex(const SlotCatalog &catalog);
-    std::optional<BindingRef> Find(SlotId slot) const;
-    std::optional<uint64_t> ReadPositionRevision(SlotId slot) const;
-    std::optional<SessionRef> Source(SlotId slot) const;
-    bool StillMatches(const BindingRef &expected) const;
-    bool AcceptAssemblyState(SlotId slot, bool assembled);
-    std::optional<BindingRef> PrepareBinding(SlotId slot, SubscriptionId subscription, uint64_t expectedRevision) const;
-    void PublishBinding(const BindingRef &binding, std::optional<SessionRef> source) noexcept;
-    void InvalidateSource(const SessionRef &session);
-    bool CanObserve(const CardApplicationTarget &application) const;
-    bool AcceptBinding(SlotId slot, SubscriptionId subscription, uint64_t expectedRevision);
-    bool RemoveBinding(const BindingRef &expected);
-    std::vector<SlotRuntimeEntry> ReadRuntimeSlots() const;
+    explicit SimBindingIndex(const SimSlotCatalog &catalog);
+    std::optional<SimBindingRef> Find(SimSlotId slot) const;
+    std::optional<uint64_t> ReadPositionRevision(SimSlotId slot) const;
+    std::optional<SimSessionRef> Source(SimSlotId slot) const;
+    bool StillMatches(const SimBindingRef &expected) const;
+    bool AcceptAssemblyState(SimSlotId slot, bool assembled);
+    std::optional<SimBindingRef> PrepareBinding(SimSlotId slot, SimSubscriptionId subscription, uint64_t expectedRevision) const;
+    void PublishBinding(const SimBindingRef &binding, std::optional<SimSessionRef> source) noexcept;
+    void InvalidateSource(const SimSessionRef &session);
+    bool CanObserve(const SimCardApplicationTarget &application) const;
+    bool AcceptBinding(SimSlotId slot, SimSubscriptionId subscription, uint64_t expectedRevision);
+    bool RemoveBinding(const SimBindingRef &expected);
+    std::vector<SimSlotRuntimeEntry> ReadRuntimeSlots() const;
 private:
-    const SlotCatalog &catalog_;
-    std::map<SlotId, SlotRuntimeEntry> slots_;
+    const SimSlotCatalog &simSlotCatalog_;
+    std::map<SimSlotId, SimSlotRuntimeEntry> simSlots_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

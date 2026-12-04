@@ -22,12 +22,12 @@
 #include "account/topology_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
-class SetShowNumberUseCase;
-class ShowNumberQuery;
-class ActivateSimUseCase;
+class SimSetShowNumberUseCase;
+class SimShowNumberQuery;
+class SimActivateUseCase;
 // C sees only this delegation seam; the original business method remains declaration-only.
 // H owns the concrete object; this API adds no runtime object or business state.
-RequestId StartLegacyOrdinaryActivation(ActivateSimUseCase &entry, const ActivateSimCommand &command);
+SimRequestId StartLegacyOrdinaryActivation(SimActivateUseCase &entry, const SimActivateCommand &command);
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_TOPOLOGY_API_LEGACY_ENTRY_H

@@ -4,30 +4,30 @@ namespace SimGuard
 {
 struct CardObservation
 {
-    int slot;
-    bool present;
-    State state;
-    CardKind kind;
-    std::string iccid;
+    int simSlot_;
+    bool simPresent_;
+    State simState_;
+    CardKind simKind_;
+    std::string simIccid_;
 };
 struct StateNotification
 {
-    int slot;
-    State state;
-    CardKind kind;
-    Lock reason;
+    int simSlot_;
+    State simState_;
+    CardKind simKind_;
+    Lock simReason_;
 };
 struct StateSnapshot
 {
-    std::vector<CardObservation> cards;
+    std::vector<CardObservation> simCards_;
 };
 
 enum class StatusFault { None, Malformed, Drop };
 enum class PinFault { None, GenericTransportError, Hold };
 struct DeviceCard {
-    State state=State::Absent;
-    CardKind kind=CardKind::Unknown;
-    std::string iccid;
-    Lock reason=Lock::None;
+    State simState_=State::Absent;
+    CardKind simKind_=CardKind::Unknown;
+    std::string simIccid_;
+    Lock simReason_=Lock::None;
 };
 } // namespace SimGuard

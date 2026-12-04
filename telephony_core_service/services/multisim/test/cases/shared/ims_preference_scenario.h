@@ -13,14 +13,14 @@ namespace SimGuard {
 enum class ImsReadMode { Row, NoRow, Failure };
 
 struct ImsPreferenceResult {
-    int32_t first;
-    int32_t repeat;
-    int32_t positive;
-    int32_t failure;
-    int32_t external;
-    int32_t empty;
-    int32_t failedRead;
-    int32_t value;
+    int32_t simFirst_;
+    int32_t simRepeat_;
+    int32_t simPositive_;
+    int32_t simFailure_;
+    int32_t simExternal_;
+    int32_t simEmpty_;
+    int32_t simFailedRead_;
+    int32_t simValue_;
 };
 
 template<class Save, class Query, class SetWriteResult, class SetStoredValue, class SetReadMode>

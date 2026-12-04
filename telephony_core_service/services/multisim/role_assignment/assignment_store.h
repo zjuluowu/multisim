@@ -23,77 +23,77 @@
 #include "role_assignment/assignment_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct PrimaryParameterSnapshot {
-    std::string slotText;
-    std::string mainIccidText;
-    bool confirmed {true};
+struct SimPrimaryParameterSnapshot {
+    std::string simSlotText_;
+    std::string simMainIccidText_;
+    bool simConfirmed_ {true};
     bool CanRestore() const
     {
-        return confirmed && !slotText.empty() && slotText.find_first_not_of("0123456789") == std::string::npos;
+        return simConfirmed_ && !simSlotText_.empty() && simSlotText_.find_first_not_of("0123456789") == std::string::npos;
     }
 };
-struct AssignmentParameterResult {
-    int32_t parameterResult;
-    bool callFinished; // false: effect is unknown/unconfirmed; 0 must not be translated to success.
+struct SimAssignmentParameterResult {
+    int32_t simParameterResult_;
+    bool simCallFinished_; // false: effect is unknown/unconfirmed; 0 must not be translated to success.
 };
-enum class C0ParameterKey { Preference, PrimarySlot, PrimaryIccid, DefaultData, Count };
-struct C0ParameterOperation {
-    StepRef original;
-    C0ParameterKey key;
-    bool operator==(const C0ParameterOperation &other) const
-    { return original == other.original && key == other.key; }
+enum class SimTrackedParameterKey { Preference, PrimarySlot, PrimaryIccid, DefaultData, Count };
+struct SimTrackedParameterOperation {
+    SimStepRef simOriginal_;
+    SimTrackedParameterKey simKey_;
+    bool operator==(const SimTrackedParameterOperation &other) const
+    { return simOriginal_ == other.simOriginal_ && simKey_ == other.simKey_; }
 };
-struct C0ParameterOutcome {
-    AssignmentParameterResult call {-1, false};
-    EffectKnowledge effect {EffectKnowledge::Unknown};
+struct SimTrackedParameterOutcome {
+    SimAssignmentParameterResult simCall_ {-1, false};
+    SimEffectKnowledge simEffect_ {SimEffectKnowledge::Unknown};
 };
-struct C0ParameterEvidence {
-    C0ParameterOperation operation;
-    C0ParameterOutcome outcome;
+struct SimTrackedParameterEvidence {
+    SimTrackedParameterOperation simOperation_;
+    SimTrackedParameterOutcome simOutcome_;
 };
-enum class RoleProviderEffect { Unknown, NotWritten, Applied, Partial };
-struct RoleProviderOperation {
-    StepRef original;
-    DefaultRole role;
-    std::optional<SubscriptionId> subscription;
-    bool operator==(const RoleProviderOperation &other) const
-    { return original == other.original && role == other.role && subscription == other.subscription; }
+enum class SimRoleProviderEffect { Unknown, NotWritten, Applied, Partial };
+struct SimRoleProviderOperation {
+    SimStepRef simOriginal_;
+    SimDefaultRole simRole_;
+    std::optional<SimSubscriptionId> simSubscription_;
+    bool operator==(const SimRoleProviderOperation &other) const
+    { return simOriginal_ == other.simOriginal_ && simRole_ == other.simRole_ && simSubscription_ == other.simSubscription_; }
 };
-struct RoleProviderOutcome {
-    int32_t result {-1};
-    bool callFinished {false};
-    RoleProviderEffect effect {RoleProviderEffect::Unknown};
-    std::optional<StorePosition> position {};
-    bool Settled() const { return callFinished && effect != RoleProviderEffect::Unknown; }
+struct SimRoleProviderOutcome {
+    int32_t simResult_ {-1};
+    bool simCallFinished_ {false};
+    SimRoleProviderEffect simEffect_ {SimRoleProviderEffect::Unknown};
+    std::optional<SimStorePosition> simPosition_ {};
+    bool Settled() const { return simCallFinished_ && simEffect_ != SimRoleProviderEffect::Unknown; }
 };
-struct RoleProviderEvidence {
-    RoleProviderOperation operation;
-    RoleProviderOutcome outcome;
+struct SimRoleProviderEvidence {
+    SimRoleProviderOperation simOperation_;
+    SimRoleProviderOutcome simOutcome_;
 };
-struct RoleStoreResult { int32_t legacyResult; bool writeConfirmed; bool callFinished; };
-// A 专属字段/参数协议。A专属 AssignmentStoreAdapter 实现，保持原 URI/键，非新 schema。
-class AssignmentStore {
+struct SimRoleStoreResult { int32_t simLegacyResult_; bool simWriteConfirmed_; bool simCallFinished_; };
+// A 专属字段/参数协议。A专属 SimAssignmentStoreAdapter 实现，保持原 URI/键，非新 schema。
+class SimAssignmentStore {
 public:
-    virtual ~AssignmentStore() = default;
-    virtual bool SupportsTrackedC0() const { return false; }
-    virtual C0ParameterOutcome WriteC0Parameter(const C0ParameterOperation &, SlotId, const std::string &, bool)
+    virtual ~SimAssignmentStore() = default;
+    virtual bool SupportsTrackedParameterEvidence() const { return false; }
+    virtual SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &, SimSlotId, const std::string &, bool)
     { return {}; }
-    virtual std::optional<C0ParameterEvidence> ReadC0ParameterEvidence(const C0ParameterOperation &)
+    virtual std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(const SimTrackedParameterOperation &)
     { return std::nullopt; }
-    virtual C0ParameterOutcome RestorePrimaryParameter(const C0ParameterOperation &, const PrimaryParameterSnapshot &)
+    virtual SimTrackedParameterOutcome RestorePrimaryParameter(const SimTrackedParameterOperation &, const SimPrimaryParameterSnapshot &)
     { return {}; }
     virtual bool SupportsRoleProvider() const { return false; }
     virtual bool HasIndependentRoleTransactions() const { return false; }
-    virtual RoleProviderOutcome WriteDefaultRole(const RoleProviderOperation &) { return {}; }
-    virtual std::optional<RoleProviderEvidence> ReadRoleProviderEvidence(const RoleProviderOperation &)
+    virtual SimRoleProviderOutcome WriteDefaultRole(const SimRoleProviderOperation &) { return {}; }
+    virtual std::optional<SimRoleProviderEvidence> ReadRoleProviderEvidence(const SimRoleProviderOperation &)
     { return std::nullopt; }
-    virtual RoleStoreResult WriteDefaultRole(const SetRoleCommand &command) = 0;
-    virtual PrimaryParameterSnapshot ReadPrimaryParameters() = 0;
+    virtual SimRoleStoreResult WriteDefaultRole(const SimSetRoleCommand &command) = 0;
+    virtual SimPrimaryParameterSnapshot ReadPrimaryParameters() = 0;
     // Despite the historical argument name, input is raw ICCID; the Store adapter owns Legacy-compatible encoding.
-    virtual AssignmentParameterResult WritePrimaryParameters(SlotId slot, const std::string &encodedIccid) = 0;
-    virtual AssignmentParameterResult RestorePrimaryIfLegacyValid(const PrimaryParameterSnapshot &old) = 0;
-    virtual AssignmentParameterResult WriteDefaultData(SlotId slot) = 0;
-    virtual AssignmentParameterResult WriteUserPrimaryPreference(bool userSet) = 0;
+    virtual SimAssignmentParameterResult WritePrimaryParameters(SimSlotId slot, const std::string &encodedIccid) = 0;
+    virtual SimAssignmentParameterResult RestorePrimaryIfLegacyValid(const SimPrimaryParameterSnapshot &old) = 0;
+    virtual SimAssignmentParameterResult WriteDefaultData(SimSlotId slot) = 0;
+    virtual SimAssignmentParameterResult WriteUserPrimaryPreference(bool userSet) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim
 

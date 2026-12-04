@@ -24,38 +24,38 @@
 #include "infrastructure/request/request_ref.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct MsisdnWriteRequest {
-    StepRef step;
-    SessionRef session; // 发起时固定，R 保存号码/tag 与原传输关联。
-    std::u16string alphaTag;
-    std::u16string number;
+struct SimMsisdnWriteRequest {
+    SimStepRef simStep_;
+    SimSessionRef simSession_; // 发起时固定，R 保存号码/tag 与原传输关联。
+    std::u16string simAlphaTag_;
+    std::u16string simNumber_;
 };
-struct MsisdnWriteResult {
-    StepRef step;
-    SessionRef sentSession;
-    EffectKnowledge effect;
-    bool legacyWaitSucceeded;
+struct SimMsisdnWriteResult {
+    SimStepRef simStep_;
+    SimSessionRef simSentSession_;
+    SimEffectKnowledge simEffect_;
+    bool simLegacyWaitSucceeded_;
     // false 可能为错误或等待超时；无证据时 effect=Unknown，不能推断未写卡。
 };
 // R只绑定该窄结果出口；普通结果与晚到证据由同一用例分别接纳。
-class MsisdnResultSink {
+class SimMsisdnResultSink {
 public:
-    virtual ~MsisdnResultSink() = default;
-    virtual void AcceptMsisdnResult(const MsisdnWriteResult &result) = 0;
-    virtual void AcceptLateEvidence(const MsisdnWriteResult &result) = 0;
+    virtual ~SimMsisdnResultSink() = default;
+    virtual void AcceptMsisdnResult(const SimMsisdnWriteResult &result) = 0;
+    virtual void AcceptLateEvidence(const SimMsisdnWriteResult &result) = 0;
 };
-struct CardNumberView {
-    SessionRef session;
-    std::u16string number;
-    std::u16string alphaTag;
+struct SimCardNumberView {
+    SimSessionRef simSession_;
+    std::u16string simNumber_;
+    std::u16string simAlphaTag_;
 };
-// Owner/消费者：T 的号码设置与查询用例；实现：R CardRuntime。
+// Owner/消费者：T 的号码设置与查询用例；实现：R SimCardRuntime。
 // 不是通用 ICardChannel。此处只读不额外发 RIL；写调用沿原卡型协议。
-class ShowNumberRuntimePort {
+class SimShowNumberRuntimePort {
 public:
-    virtual ~ShowNumberRuntimePort() = default;
-    virtual std::optional<CardNumberView> ReadMsisdnCache(const SessionRef &session) const = 0;
-    virtual void WriteMsisdn(const MsisdnWriteRequest &request) = 0;
+    virtual ~SimShowNumberRuntimePort() = default;
+    virtual std::optional<SimCardNumberView> ReadMsisdnCache(const SimSessionRef &session) const = 0;
+    virtual void WriteMsisdn(const SimMsisdnWriteRequest &request) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim
 

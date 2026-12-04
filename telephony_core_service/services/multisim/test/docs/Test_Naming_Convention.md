@@ -1,8 +1,8 @@
 # SIM 测试命名规范
 
 Target 测试辅助类型置于 `OHOS::Telephony::MultiSim::Test`，仅当前翻译单元使用的
-类型还可放在匿名命名空间。生产类型沿用源码名称，如 `TopologyService` 和
-`AssignmentService`。对照声明和构造参数即可看出测试在哪个端口注入替身。
+类型还可放在匿名命名空间。生产类型沿用源码名称，如 `SimTopologyService` 和
+`SimAssignmentService`。对照声明和构造参数即可看出测试在哪个端口注入替身。
 
 | 类型 | 命名 | 使用方式 |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Target 测试辅助类型置于 `OHOS::Telephony::MultiSim::Test`，仅当前翻
 | 测试数据构造器 | `XxxTestDataBuilder` | 构造一组有意义的业务输入 |
 | 端口集合 | `XxxTestPorts` | 持有装配使用的端口，如 `MetadataStoreTestPorts` |
 
-`MetadataStoreTestPorts` 中的 `AccountStoreAdapter` 仍是真实生产类。其前后分别
+`MetadataStoreTestPorts` 中的 `SimAccountStoreAdapter` 仍是真实生产类。其前后分别
 连接生产 Topology 和测试端口，`FakeDiscoveryAccountStore` 与
 `FakeAccountMetadataProviderPort` 模拟各自的数据边界。
 `RecordingAssignmentOutputPort` 捕获通知请求，事件来自生产决策，接收方为测试记录器。

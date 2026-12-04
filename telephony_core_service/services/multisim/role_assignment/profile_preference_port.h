@@ -23,10 +23,10 @@
 
 namespace OHOS::Telephony::MultiSim {
 // 本地Profile短请求消费，A实现；在原有效File调用返回节点提示，卡enum失败仍适用。
-class ProfilePreferencePort {
+class SimProfilePreferencePort {
 public:
-    virtual ~ProfilePreferencePort() = default;
-    virtual void AcceptLocalProfilePreference(const StepRef &source, SlotId slot) = 0;
+    virtual ~SimProfilePreferencePort() = default;
+    virtual void AcceptLocalProfilePreference(const SimStepRef &source, SimSlotId slot) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim
 

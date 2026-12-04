@@ -26,67 +26,67 @@ namespace OHOS::Telephony { class SimRdbHelper; }
 namespace OHOS::Telephony::MultiSim {
 // Narrow legacy-provider bridge. The production implementation calls the existing
 // SimRdbHelper; it is linked by the future owning assembly, not by the closed skeleton.
-AccountLoadResult LoadLegacyAccounts(OHOS::Telephony::SimRdbHelper &store,
-    const AccountLoadRequest &request);
-AccountIdentityMatch MatchLegacyAccountByIccid(OHOS::Telephony::SimRdbHelper &store,
+SimAccountLoadResult LoadLegacyAccounts(OHOS::Telephony::SimRdbHelper &store,
+    const SimAccountLoadRequest &request);
+SimAccountIdentityMatch MatchLegacyAccountByIccid(OHOS::Telephony::SimRdbHelper &store,
     const std::string &iccid);
-AccountDiscoveryStoreResult WriteLegacyDiscoveredAccount(OHOS::Telephony::SimRdbHelper &store,
-    const AccountDiscoveryWritePlan &plan);
-using AccountMetadataValue = std::variant<std::u16string, int32_t>;
-class AccountMetadataProviderPort {
+SimAccountDiscoveryStoreResult WriteLegacyDiscoveredAccount(OHOS::Telephony::SimRdbHelper &store,
+    const SimAccountDiscoveryWritePlan &plan);
+using SimAccountMetadataValue = std::variant<std::u16string, int32_t>;
+class SimAccountMetadataProviderPort {
 public:
-    virtual ~AccountMetadataProviderPort() = default;
+    virtual ~SimAccountMetadataProviderPort() = default;
     virtual bool HasIndependentMetadataFields() const = 0;
-    virtual AccountMetadataOutcome UpdateAccountField(const AccountMetadataOperation &, std::string_view uri,
+    virtual SimAccountMetadataOutcome UpdateAccountField(const SimAccountMetadataOperation &, std::string_view uri,
         std::string_view predicateColumn, const std::string &predicateValue, std::string_view field,
-        const AccountMetadataValue &value) = 0;
+        const SimAccountMetadataValue &value) = 0;
     // A found row can carry the original UNKNOWN value. Query results never attribute a write.
-    virtual ImsPreferenceRead QueryAccountField(std::string_view, std::string_view,
+    virtual SimImsPreferenceRead QueryAccountField(std::string_view, std::string_view,
         const std::string &, std::string_view) { return {}; }
-    virtual std::optional<AccountMetadataEvidence> ReadMetadataEvidence(const AccountMetadataOperation &) = 0;
+    virtual std::optional<SimAccountMetadataEvidence> ReadMetadataEvidence(const SimAccountMetadataOperation &) = 0;
 };
 // The platform port encodes the typed value in the original DataShare values bucket.
 
-class AccountStoreAdapter final : public AccountStore {
+class SimAccountStoreAdapter final : public SimAccountStore {
 public:
-    explicit AccountStoreAdapter(SimRdbHelper &legacyStore)
-        : legacy_ {&legacyStore, LoadLegacyAccounts, MatchLegacyAccountByIccid, WriteLegacyDiscoveredAccount} {}
-    AccountStoreAdapter(AccountStore &discovery, AccountMetadataProviderPort &metadata)
-        : discovery_(&discovery), metadata_(&metadata) {}
-    bool SupportsMetadata() const override { return metadata_ != nullptr; }
+    explicit SimAccountStoreAdapter(SimRdbHelper &legacyStore)
+        : simLegacy_ {&legacyStore, LoadLegacyAccounts, MatchLegacyAccountByIccid, WriteLegacyDiscoveredAccount} {}
+    SimAccountStoreAdapter(SimAccountStore &discovery, SimAccountMetadataProviderPort &metadata)
+        : simDiscovery_(&discovery), simMetadata_(&metadata) {}
+    bool SupportsMetadata() const override { return simMetadata_ != nullptr; }
     bool HasIndependentMetadataFields() const override
-    { return metadata_ && metadata_->HasIndependentMetadataFields(); }
-    AccountMetadataOutcome WriteDisplayName(const AccountMetadataOperation &, const AccountNamePatch &) override;
-    AccountMetadataOutcome WriteLabel(const AccountMetadataOperation &, const AccountLabelPatch &) override;
-    std::optional<AccountMetadataEvidence> ReadMetadataEvidence(const AccountMetadataOperation &) override;
-    AccountStoreWriteResult WriteDisplayNumber(const AccountNumberPatch &patch) override;
-    AccountMetadataOutcome WriteDisplayNumber(const AccountMetadataOperation &, const AccountNumberPatch &) override;
-    AccountStoreWriteResult WriteActiveProjection(const AccountActivePatch &patch) override;
-    AccountStoreWriteResult WriteDisplayName(const AccountNamePatch &patch) override;
-    AccountStoreWriteResult WriteLabel(const AccountLabelPatch &patch) override;
-    AccountMetadataOutcome WriteImsPreference(const AccountMetadataOperation &operation,
-        const AccountImsPreferencePatch &patch) override;
-    AccountLoadResult LoadAccounts(const AccountLoadRequest &request) override;
-    AccountIdentityMatch MatchAccountByIccid(const std::string &iccid) override;
-    AccountIdentityMatch MatchDiscoveryAccount(DiscoveryCallRef call, const std::string &iccid) override
-    { return discovery_ ? discovery_->MatchDiscoveryAccount(call, iccid) : MatchAccountByIccid(iccid); }
-    bool DiscoveryMatchReturned(DiscoveryCallRef call) override
-    { return discovery_ && discovery_->DiscoveryMatchReturned(call); }
-    std::optional<AccountDiscoveryStoreResult> ReadDiscoveryEvidence(DiscoveryCallRef call) override
-    { return discovery_ ? discovery_->ReadDiscoveryEvidence(call) : std::nullopt; }
-    AccountDiscoveryStoreResult WriteDiscoveredAccount(const AccountDiscoveryWritePlan &plan) override;
-    AccountStoreWriteResult WriteRemoval(const AccountRemovalPatch &patch) override;
-    ImsPreferenceRead QueryImsPreferenceByIccid(const std::string &iccid) override;
+    { return simMetadata_ && simMetadata_->HasIndependentMetadataFields(); }
+    SimAccountMetadataOutcome WriteDisplayName(const SimAccountMetadataOperation &, const SimAccountNamePatch &) override;
+    SimAccountMetadataOutcome WriteLabel(const SimAccountMetadataOperation &, const SimAccountLabelPatch &) override;
+    std::optional<SimAccountMetadataEvidence> ReadMetadataEvidence(const SimAccountMetadataOperation &) override;
+    SimAccountStoreWriteResult WriteDisplayNumber(const SimAccountNumberPatch &patch) override;
+    SimAccountMetadataOutcome WriteDisplayNumber(const SimAccountMetadataOperation &, const SimAccountNumberPatch &) override;
+    SimAccountStoreWriteResult WriteActiveProjection(const SimAccountActivePatch &patch) override;
+    SimAccountStoreWriteResult WriteDisplayName(const SimAccountNamePatch &patch) override;
+    SimAccountStoreWriteResult WriteLabel(const SimAccountLabelPatch &patch) override;
+    SimAccountMetadataOutcome WriteImsPreference(const SimAccountMetadataOperation &operation,
+        const SimAccountImsPreferencePatch &patch) override;
+    SimAccountLoadResult LoadAccounts(const SimAccountLoadRequest &request) override;
+    SimAccountIdentityMatch MatchAccountByIccid(const std::string &iccid) override;
+    SimAccountIdentityMatch MatchDiscoveryAccount(SimDiscoveryCallRef call, const std::string &iccid) override
+    { return simDiscovery_ ? simDiscovery_->MatchDiscoveryAccount(call, iccid) : MatchAccountByIccid(iccid); }
+    bool DiscoveryMatchReturned(SimDiscoveryCallRef call) override
+    { return simDiscovery_ && simDiscovery_->DiscoveryMatchReturned(call); }
+    std::optional<SimAccountDiscoveryStoreResult> ReadDiscoveryEvidence(SimDiscoveryCallRef call) override
+    { return simDiscovery_ ? simDiscovery_->ReadDiscoveryEvidence(call) : std::nullopt; }
+    SimAccountDiscoveryStoreResult WriteDiscoveredAccount(const SimAccountDiscoveryWritePlan &plan) override;
+    SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &patch) override;
+    SimImsPreferenceRead QueryImsPreferenceByIccid(const std::string &iccid) override;
 private:
     struct LegacyDiscoveryBridge {
-        SimRdbHelper *store {nullptr};
-        decltype(&LoadLegacyAccounts) load {nullptr};
-        decltype(&MatchLegacyAccountByIccid) match {nullptr};
-        decltype(&WriteLegacyDiscoveredAccount) write {nullptr};
+        SimRdbHelper *simStore_ {nullptr};
+        decltype(&LoadLegacyAccounts) simLoad_ {nullptr};
+        decltype(&MatchLegacyAccountByIccid) simMatch_ {nullptr};
+        decltype(&WriteLegacyDiscoveredAccount) simWrite_ {nullptr};
     };
-    LegacyDiscoveryBridge legacy_;
-    AccountStore *discovery_ {nullptr};
-    AccountMetadataProviderPort *metadata_ {nullptr};
+    LegacyDiscoveryBridge simLegacy_;
+    SimAccountStore *simDiscovery_ {nullptr};
+    SimAccountMetadataProviderPort *simMetadata_ {nullptr};
 };
 } // namespace OHOS::Telephony::MultiSim
 

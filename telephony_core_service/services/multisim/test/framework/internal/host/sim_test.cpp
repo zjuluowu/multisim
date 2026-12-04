@@ -31,24 +31,24 @@ public:
     void ProcessEvent(const InnerEvent::Pointer &event) override
     {
         if (event->GetInnerEventId() == RadioEvent::RADIO_SIM_STATE_CHANGE) {
-            ++stateCalls;
+            ++simStateCalls_;
         } else if (event->GetInnerEventId() == RadioEvent::RADIO_CARD_TYPE_CHANGE) {
-            ++typeCalls;
+            ++simTypeCalls_;
         }
     }
-    std::atomic<unsigned> stateCalls{0};
-    std::atomic<unsigned> typeCalls{0};
+    std::atomic<unsigned> simStateCalls_{0};
+    std::atomic<unsigned> simTypeCalls_{0};
 };
 
 int WireState(const DeviceCard &card)
 {
-    switch (card.state) {
+    switch (card.simState_) {
         case State::Absent: return ICC_CARD_ABSENT;
         case State::Ready: return ICC_CONTENT_READY;
         case State::Unknown: return ICC_CONTENT_UNKNOWN;
         case State::Locked:
-            if (card.reason == Lock::Pin) return ICC_CONTENT_PIN;
-            if (card.reason == Lock::Puk) return ICC_CONTENT_PUK;
+            if (card.simReason_ == Lock::Pin) return ICC_CONTENT_PIN;
+            if (card.simReason_ == Lock::Puk) return ICC_CONTENT_PUK;
             throw std::invalid_argument("locked card requires device lock reason");
         default: throw std::invalid_argument("unsupported device input");
     }
@@ -62,39 +62,40 @@ template<class T> void Deliver(const std::weak_ptr<EventHandler> &owner, uint32_
 }
 struct SimTest::Environment {
 public:
-    std::vector<std::pair<Card, std::pair<State, Lock>>> prepared;
-    bool started = false;
-    std::string trace;
-    std::map<int, size_t> notificationStarts;
+    std::vector<std::pair<Card, std::pair<State, Lock>>> simPrepared_;
+    bool simStarted_ = false;
+    std::string simTrace_;
+    std::map<int, size_t> simNotificationStarts_;
     Environment()
-        : device_(ownedDevice_), faults_(&ownedFaults_), ril_(std::make_shared<testing::StrictMock<MockTelRilManager>>())
+        : simDevice_(simOwnedDevice_), simFaults_(&simOwnedFaults_),
+          simRil_(std::make_shared<testing::StrictMock<MockTelRilManager>>())
     {
-        EXPECT_CALL(parameters_, Read(testing::StrEq("const.telephony.vsimModemCount"), _, _, _))
+        EXPECT_CALL(simAssignmentParameterPort_, Read(testing::StrEq("const.telephony.vsimModemCount"), _, _, _))
             .WillRepeatedly([](const char *, const char *, char *buffer, unsigned size) {
                 return SimHost::CopyParameterValue("0", buffer, size);
             });
-        parameterScope_ = std::make_unique<SimHost::ScopedParameterService>(parameters_);
-        EXPECT_CALL(services_, Publish(_, _)).WillRepeatedly([this](const auto &, const auto &) {
-            std::lock_guard<std::mutex> guard(spy_.mutex);
-            ++spy_.commonEvents;
+        simParameterScope_ = std::make_unique<SimHost::ScopedParameterService>(simAssignmentParameterPort_);
+        EXPECT_CALL(simServices_, Publish(_, _)).WillRepeatedly([this](const auto &, const auto &) {
+            std::lock_guard<std::mutex> guard(simSpy_.simMutex_);
+            ++simSpy_.simCommonEvents_;
             return true;
         });
-        external_ = std::make_unique<SimHost::ScopedExternalServices>(services_);
-        EXPECT_CALL(*ril_, RegisterCoreNotify(_, _, _, _)).WillRepeatedly([this](int slot, const auto &handler, int event, int *) {
-            handlers_[{slot, event}] = handler;
+        simExternal_ = std::make_unique<SimHost::ScopedExternalServices>(simServices_);
+        EXPECT_CALL(*simRil_, RegisterCoreNotify(_, _, _, _)).WillRepeatedly([this](int slot, const auto &handler, int event, int *) {
+            simHandlers_[{slot, event}] = handler;
             return TELEPHONY_ERR_SUCCESS;
         });
-        EXPECT_CALL(*ril_, UnRegisterCoreNotify(_, _, _)).WillRepeatedly([this](int slot, const auto &, int event) {
-            handlers_.erase({slot, event});
+        EXPECT_CALL(*simRil_, UnRegisterCoreNotify(_, _, _)).WillRepeatedly([this](int slot, const auto &, int event) {
+            simHandlers_.erase({slot, event});
             return TELEPHONY_ERR_SUCCESS;
         });
-        EXPECT_CALL(*ril_, GetSimStatus(_, _)).WillRepeatedly([this](int slot, const auto &event) {
+        EXPECT_CALL(*simRil_, GetSimStatus(_, _)).WillRepeatedly([this](int slot, const auto &event) {
             std::weak_ptr<EventHandler> owner = event->GetOwner();
             auto id = event->GetInnerEventId();
             const auto correlation = event->GetParam();
-            lastStatusRequests_.at(slot) = correlation;
-            const auto fault = faults_ ? faults_->TakeStatusFault() : StatusFault::None;
-            device_.RequestStatus(slot, [owner, id, fault, correlation](const DeviceCard &card, bool error) {
+            simLastStatusRequests_.at(slot) = correlation;
+            const auto fault = simFaults_ ? simFaults_->TakeStatusFault() : StatusFault::None;
+            simDevice_.RequestStatus(slot, [owner, id, fault, correlation](const DeviceCard &card, bool error) {
                 if (fault == StatusFault::Drop) return;
                 if (fault == StatusFault::Malformed) {
                     Deliver(owner, id, std::make_shared<std::string>("invalid-status-payload"), correlation);
@@ -107,17 +108,17 @@ public:
                 } else {
                     auto response = std::make_shared<SimCardStatusInfo>();
                     response->simState = WireState(card);
-                    response->simType = card.kind == CardKind::Usim ? ICC_USIM_TYPE :
-                        card.kind == CardKind::Sim ? ICC_SIM_TYPE : ICC_UNKNOWN_TYPE;
-                    response->iccid = card.iccid;
+                    response->simType = card.simKind_ == CardKind::Usim ? ICC_USIM_TYPE :
+                        card.simKind_ == CardKind::Sim ? ICC_SIM_TYPE : ICC_UNKNOWN_TYPE;
+                    response->iccid = card.simIccid_;
                     Deliver(owner, id, response, correlation);
                 }
             });
-            if (faults_) faults_->StatusRequested();
+            if (simFaults_) simFaults_->StatusRequested();
             return TELEPHONY_ERR_SUCCESS;
         });
-        EXPECT_CALL(*ril_, UnlockPin(_, _, _)).WillRepeatedly([this](int slot, const std::string &pin, const auto &event) {
-            const auto fault = faults_ ? faults_->TakePinFault() : PinFault::None;
+        EXPECT_CALL(*simRil_, UnlockPin(_, _, _)).WillRepeatedly([this](int slot, const std::string &pin, const auto &event) {
+            const auto fault = simFaults_ ? simFaults_->TakePinFault() : PinFault::None;
             const std::weak_ptr<EventHandler> owner = event->GetOwner();
             const auto id = event->GetInnerEventId();
             const auto correlation = event->GetParam();
@@ -127,24 +128,24 @@ public:
                 Deliver(owner, id, error, correlation);
                 return TELEPHONY_ERR_SUCCESS;
             }
-            const auto result = device_.Pin(slot, pin);
+            const auto result = simDevice_.Pin(slot, pin);
             auto response = std::make_shared<LockStatusResp>();
-            response->result = result.result == Unlock::Ok ? UNLOCK_SUCCESS :
-                result.result == Unlock::Incorrect ? UNLOCK_PASSWORD_ERR : UNLOCK_OTHER_ERR;
-            response->remain = result.remaining;
+            response->result = result.simResult_ == Unlock::Ok ? UNLOCK_SUCCESS :
+                result.simResult_ == Unlock::Incorrect ? UNLOCK_PASSWORD_ERR : UNLOCK_OTHER_ERR;
+            response->remain = result.simRemaining_;
             auto reply = [owner, id, response, correlation] { Deliver(owner, id, response, correlation); };
-            if (fault == PinFault::Hold) faults_->HoldPin(reply);
+            if (fault == PinFault::Hold) simFaults_->HoldPin(reply);
             else reply();
             return TELEPHONY_ERR_SUCCESS;
         });
-        EXPECT_CALL(*ril_, UnlockPuk(_, _, _, _)).WillRepeatedly([this](int slot, const auto &puk, const auto &newPin, const auto &event) {
-            if (!faults_) throw std::logic_error("PUK device response is not configured");
-            auto result = faults_->PukReply(puk, newPin);
-            device_.AcceptPuk(slot,newPin,result);
+        EXPECT_CALL(*simRil_, UnlockPuk(_, _, _, _)).WillRepeatedly([this](int slot, const auto &puk, const auto &newPin, const auto &event) {
+            if (!simFaults_) throw std::logic_error("PUK device response is not configured");
+            auto result = simFaults_->PukReply(puk, newPin);
+            simDevice_.AcceptPuk(slot,newPin,result);
             auto response = std::make_shared<LockStatusResp>();
-            response->result = result.result == Unlock::Ok ? UNLOCK_SUCCESS :
-                result.result == Unlock::Incorrect ? UNLOCK_PASSWORD_ERR : UNLOCK_OTHER_ERR;
-            response->remain = result.remaining;
+            response->result = result.simResult_ == Unlock::Ok ? UNLOCK_SUCCESS :
+                result.simResult_ == Unlock::Incorrect ? UNLOCK_PASSWORD_ERR : UNLOCK_OTHER_ERR;
+            response->remain = result.simRemaining_;
             Deliver(std::weak_ptr<EventHandler>(event->GetOwner()), event->GetInnerEventId(), response);
             return TELEPHONY_ERR_SUCCESS;
         });
@@ -152,8 +153,8 @@ public:
     ~Environment()
     {
         try { Stop(); } catch (...) { std::terminate(); }
-        external_.reset();
-        parameterScope_.reset();
+        simExternal_.reset();
+        simParameterScope_.reset();
     }
     void Start(int physicalSlots)
     {
@@ -165,67 +166,67 @@ public:
     }
     void Recreate(bool available)
     {
-        if (!configuredSlots_) throw std::logic_error("No prior session to recreate");
+        if (!simConfiguredSlots_) throw std::logic_error("No prior session to recreate");
         Stop();
-        StartComponents(configuredSlots_, available, false);
+        StartComponents(simConfiguredSlots_, available, false);
     }
     void StartComponents(int physicalSlots, bool available, bool resetDevice)
     {
-        if (!states_.empty() || physicalSlots < 1 || physicalSlots > 2)
+        if (!simStates_.empty() || physicalSlots < 1 || physicalSlots > 2)
             throw std::invalid_argument("legacy state host supports one or two physical slots");
-        configuredSlots_ = physicalSlots;
-        lastStatusRequests_.assign(physicalSlots, 0);
-        stateObservers_.resize(physicalSlots);
-        if (resetDevice) device_.Configure(physicalSlots);
-        device_.BindNotify([this](int slot) {
-            auto handler = std::dynamic_pointer_cast<TelEventHandler>(handlers_.at({slot, RadioEvent::RADIO_SIM_STATE_CHANGE}).lock());
+        simConfiguredSlots_ = physicalSlots;
+        simLastStatusRequests_.assign(physicalSlots, 0);
+        simStateObservers_.resize(physicalSlots);
+        if (resetDevice) simDevice_.Configure(physicalSlots);
+        simDevice_.BindNotify([this](int slot) {
+            auto handler = std::dynamic_pointer_cast<TelEventHandler>(simHandlers_.at({slot, RadioEvent::RADIO_SIM_STATE_CHANGE}).lock());
             if (!handler || !handler->SendEvent(RadioEvent::RADIO_SIM_STATE_CHANGE))
                 throw std::runtime_error("RIL event receiver unavailable");
         });
         for (int slot = 0; slot < physicalSlots; ++slot) {
-            auto state = std::make_shared<SimStateManager>(available ? ril_ : nullptr);
-            states_.push_back(state);
+            auto state = std::make_shared<SimStateManager>(available ? simRil_ : nullptr);
+            simStates_.push_back(state);
             state->Init(slot);
-            ++createdInstances_;
+            ++simCreatedInstances_;
         }
-        testing::Test::RecordProperty("real_instances_created", static_cast<int>(createdInstances_));
+        testing::Test::RecordProperty("real_instances_created", static_cast<int>(simCreatedInstances_));
         Settle();
     }
     void Complete()
     {
         for (unsigned round = 0; round < 32; ++round) {
             Settle();
-            if (!device_.Pending()) return;
-            device_.RespondAll();
+            if (!simDevice_.Pending()) return;
+            simDevice_.RespondAll();
         }
         throw std::runtime_error("status transport failed to converge");
     }
     void Change(int slot, DeviceCard card)
     {
-        notificationStarts[slot] = Notifications().size();
-        device_.Change(slot, std::move(card));
+        simNotificationStarts_[slot] = Notifications().size();
+        simDevice_.Change(slot, std::move(card));
         Settle();
-        if (!device_.Pending()) throw std::runtime_error("SUT did not issue a real RIL status request");
+        if (!simDevice_.Pending()) throw std::runtime_error("SUT did not issue a real RIL status request");
         Complete();
     }
     void NotifyAndComplete(int slot)
     {
-        notificationStarts[slot] = Notifications().size();
-        device_.Notify(slot); Complete();
+        simNotificationStarts_[slot] = Notifications().size();
+        simDevice_.Notify(slot); Complete();
     }
     void Stop()
     {
         Settle();
-        device_.ClearTransport();
-        std::vector<std::weak_ptr<SimStateManager>> retiring(states_.begin(), states_.end());
-        states_.clear(); // real destructors unregister RIL handlers
-        stateObservers_.clear();
+        simDevice_.ClearTransport();
+        std::vector<std::weak_ptr<SimStateManager>> retiring(simStates_.begin(), simStates_.end());
+        simStates_.clear(); // real destructors unregister RIL handlers
+        simStateObservers_.clear();
         for (const auto &instance : retiring) {
             if (!instance.expired()) throw std::runtime_error("Real state instance not destroyed");
-            ++retiredInstances_;
+            ++simRetiredInstances_;
         }
-        if (!retiring.empty()) testing::Test::RecordProperty("real_instances_destroyed", static_cast<int>(retiredInstances_));
-        if (!handlers_.empty()) throw std::runtime_error("RIL subscriptions leaked");
+        if (!retiring.empty()) testing::Test::RecordProperty("real_instances_destroyed", static_cast<int>(simRetiredInstances_));
+        if (!simHandlers_.empty()) throw std::runtime_error("RIL subscriptions leaked");
         if (!SimHost::AwaitSchedulerStopped(std::chrono::seconds(2)))
             throw std::runtime_error("event worker leaked");
         if (SimHost::GetSchedulerEvidence().taskFailures)
@@ -242,9 +243,9 @@ public:
     {
         Settle();
         StateSnapshot snapshot;
-        for (size_t slot = 0; slot < states_.size(); ++slot) {
-            auto &state = states_[slot];
-            snapshot.cards.push_back({static_cast<int>(slot), state->HasSimCard(),
+        for (size_t slot = 0; slot < simStates_.size(); ++slot) {
+            auto &state = simStates_[slot];
+            snapshot.simCards_.push_back({static_cast<int>(slot), state->HasSimCard(),
                 NormalizeState(static_cast<int>(state->GetSimState())),
                 NormalizeKind(static_cast<int>(state->GetCardType())), state->GetIccid()});
         }
@@ -253,225 +254,225 @@ public:
     std::vector<StateNotification> Notifications()
     {
         Settle();
-        std::lock_guard<std::mutex> guard(spy_.mutex);
-        return spy_.notifications;
+        std::lock_guard<std::mutex> guard(simSpy_.simMutex_);
+        return simSpy_.simNotifications_;
     }
     UnlockResult UnlockPin(int slot, const std::string &pin)
     {
         LockStatusResponse response{};
-        auto error = states_.at(slot)->UnlockPin(slot, pin, response);
+        auto error = simStates_.at(slot)->UnlockPin(slot, pin, response);
         Settle();
         return {error, response.result == UNLOCK_OK ? Unlock::Ok :
             response.result == UNLOCK_INCORRECT ? Unlock::Incorrect : Unlock::Failure, response.remain};
     }
-    int Refresh(int slot) { return states_.at(slot)->RefreshSimState(slot); }
+    int Refresh(int slot) { return simStates_.at(slot)->RefreshSimState(slot); }
     UnlockResult UnlockPuk(int slot, const std::string &newPin, const std::string &puk)
     {
         LockStatusResponse response{};
-        auto error = states_.at(slot)->UnlockPuk(slot, newPin, puk, response);
+        auto error = simStates_.at(slot)->UnlockPuk(slot, newPin, puk, response);
         Settle();
         return {error, response.result == UNLOCK_OK ? Unlock::Ok :
             response.result == UNLOCK_INCORRECT ? Unlock::Incorrect : Unlock::Failure, response.remain};
     }
 public:
-    FakeRil ownedDevice_;
-    RilFaultControls ownedFaults_;
-    FakeRil &device_;
-    RilFaultControls *faults_ = nullptr;
-    int configuredSlots_ = 0;
-    unsigned createdInstances_ = 0;
-    unsigned retiredInstances_ = 0;
-    PlatformSpy spy_;
-    ScopedPlatformSpy spyBinding_{spy_};
-    testing::StrictMock<SimHost::MockExternalServices> services_;
-    testing::StrictMock<SimHost::MockParameterService> parameters_;
-    std::unique_ptr<SimHost::ScopedParameterService> parameterScope_;
-    std::unique_ptr<SimHost::ScopedExternalServices> external_;
-    std::shared_ptr<testing::StrictMock<MockTelRilManager>> ril_;
-    std::map<std::pair<int, int>, std::weak_ptr<EventHandler>> handlers_;
-    std::vector<std::shared_ptr<SimStateManager>> states_;
-    std::vector<std::shared_ptr<StateChangeObserver>> stateObservers_;
-    std::vector<int64_t> lastStatusRequests_;
+    FakeRil simOwnedDevice_;
+    RilFaultControls simOwnedFaults_;
+    FakeRil &simDevice_;
+    RilFaultControls *simFaults_ = nullptr;
+    int simConfiguredSlots_ = 0;
+    unsigned simCreatedInstances_ = 0;
+    unsigned simRetiredInstances_ = 0;
+    PlatformSpy simSpy_;
+    ScopedPlatformSpy simSpyBinding_{simSpy_};
+    testing::StrictMock<SimHost::MockExternalServices> simServices_;
+    testing::StrictMock<SimHost::MockParameterService> simAssignmentParameterPort_;
+    std::unique_ptr<SimHost::ScopedParameterService> simParameterScope_;
+    std::unique_ptr<SimHost::ScopedExternalServices> simExternal_;
+    std::shared_ptr<testing::StrictMock<MockTelRilManager>> simRil_;
+    std::map<std::pair<int, int>, std::weak_ptr<EventHandler>> simHandlers_;
+    std::vector<std::shared_ptr<SimStateManager>> simStates_;
+    std::vector<std::shared_ptr<StateChangeObserver>> simStateObservers_;
+    std::vector<int64_t> simLastStatusRequests_;
 };
 
 SimTest::SimTest() = default;
 SimTest::~SimTest() = default;
-void SimTest::SetUp() { environment_ = std::make_unique<Environment>(); }
+void SimTest::SetUp() { simEnvironment_ = std::make_unique<Environment>(); }
 void SimTest::TearDown()
 {
-    if (environment_) {
-        RecordProperty("pending_responses", std::to_string(environment_->ownedDevice_.Pending()));
+    if (simEnvironment_) {
+        RecordProperty("pending_responses", std::to_string(simEnvironment_->simOwnedDevice_.Pending()));
         std::string calls;
-        for (const auto &call : environment_->ownedDevice_.Calls()) calls += call + ";";
+        for (const auto &call : simEnvironment_->simOwnedDevice_.Calls()) calls += call + ";";
         RecordProperty("external_calls", calls);
-        if (!environment_->trace.empty()) RecordProperty("observations", environment_->trace);
-        EXPECT_NO_THROW(environment_->Stop());
-        environment_.reset();
+        if (!simEnvironment_->simTrace_.empty()) RecordProperty("observations", simEnvironment_->simTrace_);
+        EXPECT_NO_THROW(simEnvironment_->Stop());
+        simEnvironment_.reset();
     }
 }
 Card SimTest::AddCard(std::string name, int slot, CardKind kind, State state, Lock lock)
 {
-    if (environment_->started) throw std::logic_error("Prepare cards before Start");
+    if (simEnvironment_->simStarted_) throw std::logic_error("Prepare cards before Start");
     if(slot<0)throw std::invalid_argument("Invalid physical endpoint");
     if(slot>=CardCapacity())SkipCapability("UNSUPPORTED: controlled Legacy component supports two physical card resources");
-    for (const auto &entry : environment_->prepared) {
-        if (entry.first.name == name || entry.first.physicalSlot == slot)
+    for (const auto &entry : simEnvironment_->simPrepared_) {
+        if (entry.first.simName_ == name || entry.first.simPhysicalSlot_ == slot)
             throw std::invalid_argument("Duplicate test card name or physical resource");
     }
     Card card{std::move(name), slot, kind, "synthetic-card-" + std::to_string(slot)};
-    environment_->prepared.push_back({card, {state, lock}});
+    simEnvironment_->simPrepared_.push_back({card, {state, lock}});
     return card;
 }
 Card SimTest::AddCard(std::string name, CardKind kind, State state, Lock lock)
-{ return AddCard(std::move(name), static_cast<int>(environment_->prepared.size()), kind, state, lock); }
+{ return AddCard(std::move(name), static_cast<int>(simEnvironment_->simPrepared_.size()), kind, state, lock); }
 int SimTest::CardCapacity() { return 2; } // Explicit capacity of this controlled Legacy slice.
 Card SimTest::ExistingCard(int slot) {
     if(slot<0)throw std::invalid_argument("Negative card endpoint");
     if(slot>=CardCapacity())SkipCapability("UNSUPPORTED: query endpoint exceeds controlled Legacy resources");
-    if(!environment_->started) environment_->Start(CardCapacity());
-    environment_->started=true;
-    environment_->Complete();
-    const auto value=environment_->Observe().cards.at(slot);
-    return {"existing-"+std::to_string(slot),slot,value.kind,value.iccid};
+    if(!simEnvironment_->simStarted_) simEnvironment_->Start(CardCapacity());
+    simEnvironment_->simStarted_=true;
+    simEnvironment_->Complete();
+    const auto value=simEnvironment_->Observe().simCards_.at(slot);
+    return {"existing-"+std::to_string(slot),slot,value.simKind_,value.simIccid_};
 }
-State SimTest::ReadCardState(const Card &card) { return environment_->Observe().cards.at(card.physicalSlot).state; }
+State SimTest::ReadCardState(const Card &card) { return simEnvironment_->Observe().simCards_.at(card.simPhysicalSlot_).simState_; }
 void SimTest::Start()
 {
     int slots = 1;
-    for (const auto &entry : environment_->prepared) slots = std::max(slots, entry.first.physicalSlot + 1);
-    environment_->Start(slots);
-    environment_->started = true;
-    for (const auto &entry : environment_->prepared)
+    for (const auto &entry : simEnvironment_->simPrepared_) slots = std::max(slots, entry.first.simPhysicalSlot_ + 1);
+    simEnvironment_->Start(slots);
+    simEnvironment_->simStarted_ = true;
+    for (const auto &entry : simEnvironment_->simPrepared_)
         ChangeCard(entry.first, entry.second.first, entry.second.second);
 }
 void SimTest::ChangeCard(const Card &card, State state, Lock lock)
 {
-    environment_->Change(card.physicalSlot, {state,
-        state == State::Absent ? CardKind::Unknown : card.kind,
-        state == State::Absent ? "" : card.iccid, lock});
-    environment_->trace += "card-event:" + Describe(environment_->Observe()) + "\n";
-    RecordProperty("observations", environment_->trace);
+    simEnvironment_->Change(card.simPhysicalSlot_, {state,
+        state == State::Absent ? CardKind::Unknown : card.simKind_,
+        state == State::Absent ? "" : card.simIccid_, lock});
+    simEnvironment_->simTrace_ += "card-event:" + Describe(simEnvironment_->Observe()) + "\n";
+    RecordProperty("observations", simEnvironment_->simTrace_);
 }
 UnlockResult SimTest::UnlockPin(const Card &card, const std::string &pin)
 {
-    auto result = environment_->UnlockPin(card.physicalSlot, pin);
+    auto result = simEnvironment_->UnlockPin(card.simPhysicalSlot_, pin);
     // Success does not imply READY: request a separate device-status observation.
-    environment_->NotifyAndComplete(card.physicalSlot);
+    simEnvironment_->NotifyAndComplete(card.simPhysicalSlot_);
     return result;
 }
 UnlockResult SimTest::UnlockPuk(const Card &card,const std::string &newPin,const std::string &puk)
-{ auto result=environment_->UnlockPuk(card.physicalSlot,newPin,puk);environment_->NotifyAndComplete(card.physicalSlot);return result; }
+{ auto result=simEnvironment_->UnlockPuk(card.simPhysicalSlot_,newPin,puk);simEnvironment_->NotifyAndComplete(card.simPhysicalSlot_);return result; }
 void SimTest::ExpectReadableCard(const Card &card)
 {
-    const auto actual=environment_->Observe().cards.at(card.physicalSlot);
+    const auto actual=simEnvironment_->Observe().simCards_.at(card.simPhysicalSlot_);
     // UNKNOWN/NOT_READY do not determine ICC presence; do not manufacture a
     // status-change event just to make a read-only query look initialized.
-    if(actual.state==State::Absent)EXPECT_FALSE(actual.present);
-    if(actual.state==State::Ready || actual.state==State::Locked)EXPECT_TRUE(actual.present);
+    if(actual.simState_==State::Absent)EXPECT_FALSE(actual.simPresent_);
+    if(actual.simState_==State::Ready || actual.simState_==State::Locked)EXPECT_TRUE(actual.simPresent_);
 }
 void SimTest::ExpectCardState(const Card &card, State state)
 {
-    const auto actual = environment_->Observe().cards.at(card.physicalSlot);
-    EXPECT_EQ(actual.slot, card.physicalSlot);
-    if(state!=State::Unknown)EXPECT_EQ(actual.present, state != State::Absent);
-    EXPECT_EQ(actual.state, state);
-    EXPECT_EQ(actual.kind, state == State::Absent ? CardKind::Unknown : card.kind);
+    const auto actual = simEnvironment_->Observe().simCards_.at(card.simPhysicalSlot_);
+    EXPECT_EQ(actual.simSlot_, card.simPhysicalSlot_);
+    if(state!=State::Unknown)EXPECT_EQ(actual.simPresent_, state != State::Absent);
+    EXPECT_EQ(actual.simState_, state);
+    EXPECT_EQ(actual.simKind_, state == State::Absent ? CardKind::Unknown : card.simKind_);
 }
 void SimTest::ExpectStateNotification(const Card &card, State state, Lock lock)
 {
-    const auto events = environment_->Notifications();
+    const auto events = simEnvironment_->Notifications();
     bool found = false;
-    for (size_t i = environment_->notificationStarts.at(card.physicalSlot); i < events.size(); ++i) {
+    for (size_t i = simEnvironment_->simNotificationStarts_.at(card.simPhysicalSlot_); i < events.size(); ++i) {
         const auto &event = events[i];
-        if (event.slot == card.physicalSlot && event.state == state && event.reason == lock) found = true;
+        if (event.simSlot_ == card.simPhysicalSlot_ && event.simState_ == state && event.simReason_ == lock) found = true;
     }
-    EXPECT_TRUE(found) << "Missing actual production state notification for " << card.name;
+    EXPECT_TRUE(found) << "Missing actual production state notification for " << card.simName_;
 }
-void StateProtocol::Start(int slots) { if(slots>test_.CardCapacity())SkipCapability("UNSUPPORTED: requested controlled endpoints exceed the Legacy material");test_.environment_->Start(slots); }
-void StateProtocol::StartWithRil(int slots, bool available) { if(slots>test_.CardCapacity())SkipCapability("UNSUPPORTED: requested controlled endpoints exceed the Legacy material");test_.environment_->StartWithRil(slots, available); }
-void StateProtocol::Stop() { test_.environment_->Stop(); }
-void StateProtocol::Recreate(bool available) { test_.environment_->Recreate(available); }
-StateSnapshot StateProtocol::Observe() { return test_.environment_->Observe(); }
-void StateProtocol::Settle() { test_.environment_->Settle(); }
-void StateProtocol::Complete() { test_.environment_->Complete(); }
-void StateProtocol::Change(int slot, DeviceCard card) { test_.environment_->Change(slot, std::move(card)); Observe("card-event"); }
-UnlockResult StateProtocol::UnlockPin(int slot, const std::string &pin) { return test_.environment_->UnlockPin(slot, pin); }
+void StateProtocol::Start(int slots) { if(slots>simTest_.CardCapacity())SkipCapability("UNSUPPORTED: requested controlled endpoints exceed the Legacy material");simTest_.simEnvironment_->Start(slots); }
+void StateProtocol::StartWithRil(int slots, bool available) { if(slots>simTest_.CardCapacity())SkipCapability("UNSUPPORTED: requested controlled endpoints exceed the Legacy material");simTest_.simEnvironment_->StartWithRil(slots, available); }
+void StateProtocol::Stop() { simTest_.simEnvironment_->Stop(); }
+void StateProtocol::Recreate(bool available) { simTest_.simEnvironment_->Recreate(available); }
+StateSnapshot StateProtocol::Observe() { return simTest_.simEnvironment_->Observe(); }
+void StateProtocol::Settle() { simTest_.simEnvironment_->Settle(); }
+void StateProtocol::Complete() { simTest_.simEnvironment_->Complete(); }
+void StateProtocol::Change(int slot, DeviceCard card) { simTest_.simEnvironment_->Change(slot, std::move(card)); Observe("card-event"); }
+UnlockResult StateProtocol::UnlockPin(int slot, const std::string &pin) { return simTest_.simEnvironment_->UnlockPin(slot, pin); }
 UnlockResult StateProtocol::UnlockPuk(int slot, const std::string &pin, const std::string &puk)
-{ return test_.environment_->UnlockPuk(slot, pin, puk); }
-int StateProtocol::Refresh(int slot) { return test_.environment_->Refresh(slot); }
+{ return simTest_.simEnvironment_->UnlockPuk(slot, pin, puk); }
+int StateProtocol::Refresh(int slot) { return simTest_.simEnvironment_->Refresh(slot); }
 void StateProtocol::Observe(const char *step)
 {
-    trace_ += std::string(step) + ":" + Describe(Observe()) + "\n";
-    testing::Test::RecordProperty("observations", trace_);
+    simTrace_ += std::string(step) + ":" + Describe(Observe()) + "\n";
+    testing::Test::RecordProperty("observations", simTrace_);
 }
 
-void StateProtocol::DeviceChange(int slot,DeviceCard card){test_.environment_->ownedDevice_.Change(slot,std::move(card));}
+void StateProtocol::DeviceChange(int slot,DeviceCard card){simTest_.simEnvironment_->simOwnedDevice_.Change(slot,std::move(card));}
 void StateProtocol::ChangeWhileStopped(int slot,DeviceCard card){
-    if(!test_.environment_->states_.empty())throw std::logic_error("ChangeWhileStopped requires a stopped SUT");
-    test_.environment_->ownedDevice_.BindNotify([](int){});DeviceChange(slot,std::move(card));
+    if(!simTest_.simEnvironment_->simStates_.empty())throw std::logic_error("ChangeWhileStopped requires a stopped SUT");
+    simTest_.simEnvironment_->simOwnedDevice_.BindNotify([](int){});DeviceChange(slot,std::move(card));
 }
-void StateProtocol::Notify(int slot){test_.environment_->ownedDevice_.Notify(slot);}
-size_t StateProtocol::Pending(){return test_.environment_->ownedDevice_.Pending();}
-size_t StateProtocol::RespondAll(bool error){return test_.environment_->ownedDevice_.RespondAll(error);}
-size_t StateProtocol::RespondMatching(const std::function<bool(int,const DeviceCard &)> &match,bool error){return test_.environment_->ownedDevice_.RespondMatching(match,error);}
-void StateProtocol::ReplayLast(){test_.environment_->ownedDevice_.ReplayLast();}
-void StateProtocol::FailPin(bool fail){test_.environment_->ownedDevice_.FailPin(fail);}
-void StateProtocol::NextStatus(StatusFault fault){test_.environment_->ownedFaults_.NextStatus(fault);}
-void StateProtocol::NextPin(PinFault fault){test_.environment_->ownedFaults_.NextPin(fault);}
-unsigned StateProtocol::StatusRevision(){return test_.environment_->ownedFaults_.StatusRevision();}
-bool StateProtocol::AwaitStatusAfter(unsigned revision){return test_.environment_->ownedFaults_.AwaitStatusAfter(revision);}
-bool StateProtocol::AwaitHeldPin(){return test_.environment_->ownedFaults_.AwaitHeldPin();}
-void StateProtocol::ReleasePin(){test_.environment_->ownedFaults_.ReleasePin();}
-void StateProtocol::SetPukRemaining(int remaining){test_.environment_->ownedFaults_.SetPukRemaining(remaining);}
+void StateProtocol::Notify(int slot){simTest_.simEnvironment_->simOwnedDevice_.Notify(slot);}
+size_t StateProtocol::Pending(){return simTest_.simEnvironment_->simOwnedDevice_.Pending();}
+size_t StateProtocol::RespondAll(bool error){return simTest_.simEnvironment_->simOwnedDevice_.RespondAll(error);}
+size_t StateProtocol::RespondMatching(const std::function<bool(int,const DeviceCard &)> &match,bool error){return simTest_.simEnvironment_->simOwnedDevice_.RespondMatching(match,error);}
+void StateProtocol::ReplayLast(){simTest_.simEnvironment_->simOwnedDevice_.ReplayLast();}
+void StateProtocol::FailPin(bool fail){simTest_.simEnvironment_->simOwnedDevice_.FailPin(fail);}
+void StateProtocol::NextStatus(StatusFault fault){simTest_.simEnvironment_->simOwnedFaults_.NextStatus(fault);}
+void StateProtocol::NextPin(PinFault fault){simTest_.simEnvironment_->simOwnedFaults_.NextPin(fault);}
+unsigned StateProtocol::StatusRevision(){return simTest_.simEnvironment_->simOwnedFaults_.StatusRevision();}
+bool StateProtocol::AwaitStatusAfter(unsigned revision){return simTest_.simEnvironment_->simOwnedFaults_.AwaitStatusAfter(revision);}
+bool StateProtocol::AwaitHeldPin(){return simTest_.simEnvironment_->simOwnedFaults_.AwaitHeldPin();}
+void StateProtocol::ReleasePin(){simTest_.simEnvironment_->simOwnedFaults_.ReleasePin();}
+void StateProtocol::SetPukRemaining(int remaining){simTest_.simEnvironment_->simOwnedFaults_.SetPukRemaining(remaining);}
 
 StateCheckpoint StateProtocol::Checkpoint(int slot)
 {
-    auto &environment = *test_.environment_;
-    const auto card = environment.Observe().cards.at(slot);
-    const auto &state = environment.states_.at(slot);
-    auto &observer = environment.stateObservers_.at(slot);
+    auto &environment = *simTest_.simEnvironment_;
+    const auto card = environment.Observe().simCards_.at(slot);
+    const auto &state = environment.simStates_.at(slot);
+    auto &observer = environment.simStateObservers_.at(slot);
     if (!observer) {
         observer = std::make_shared<StateChangeObserver>();
         state->RegisterCoreNotify(observer, RadioEvent::RADIO_SIM_STATE_CHANGE);
         state->RegisterCoreNotify(observer, RadioEvent::RADIO_CARD_TYPE_CHANGE);
     }
-    std::lock_guard<std::mutex> guard(environment.spy_.mutex);
+    std::lock_guard<std::mutex> guard(environment.simSpy_.simMutex_);
     std::vector<StateNotification> registry;
-    for (const auto &notification : environment.spy_.notifications) {
-        if (notification.slot == slot) {
+    for (const auto &notification : environment.simSpy_.simNotifications_) {
+        if (notification.simSlot_ == slot) {
             registry.push_back(notification);
         }
     }
     return {card, static_cast<int>(state->GetSimIccStatus()), state->IsModemInitDone(),
-        std::move(registry), observer->stateCalls.load(), observer->typeCalls.load(),
-        environment.spy_.commonEvents, environment.lastStatusRequests_.at(slot)};
+        std::move(registry), observer->simStateCalls_.load(), observer->simTypeCalls_.load(),
+        environment.simSpy_.simCommonEvents_, environment.simLastStatusRequests_.at(slot)};
 }
 
 int StateProtocol::NotifyMapping(int slot)
 {
-    return test_.environment_->states_.at(slot)->NotifySimSlotsMapping(slot);
+    return simTest_.simEnvironment_->simStates_.at(slot)->NotifySimSlotsMapping(slot);
 }
 
 void StateProtocol::SetSenseSwitch(int slot, bool active)
 {
-    test_.environment_->states_.at(slot)->SetInSenseSwitchPhase(active);
+    simTest_.simEnvironment_->simStates_.at(slot)->SetInSenseSwitchPhase(active);
 }
 
 void StateProtocol::SpecifyIccid(int slot, std::string iccid)
 {
-    test_.environment_->states_.at(slot)->SetSpecifiedIccidBySlotId(iccid);
+    simTest_.simEnvironment_->simStates_.at(slot)->SetSpecifiedIccidBySlotId(iccid);
 }
 
 void StateProtocol::FailNextRegistryUpdate()
 {
-    auto &spy = test_.environment_->spy_;
-    std::lock_guard<std::mutex> guard(spy.mutex);
-    spy.failNextRegistryUpdate = true;
+    auto &spy = simTest_.simEnvironment_->simSpy_;
+    std::lock_guard<std::mutex> guard(spy.simMutex_);
+    spy.simFailNextRegistryUpdate_ = true;
 }
 
 void StateProtocol::RadioUnavailable(int slot)
 {
-    auto owner = test_.environment_->handlers_.at({slot, RadioEvent::RADIO_STATE_CHANGED});
+    auto owner = simTest_.simEnvironment_->simHandlers_.at({slot, RadioEvent::RADIO_STATE_CHANGED});
     auto state = std::make_shared<OHOS::Telephony::Int32Parcel>();
     state->data = ModemPowerState::CORE_SERVICE_POWER_NOT_AVAILABLE;
     Deliver(owner, RadioEvent::RADIO_STATE_CHANGED, state);

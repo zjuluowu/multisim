@@ -23,7 +23,7 @@
 #include "infrastructure/request/request_context.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct ReadEfRequest { RequestContext context; CardApplicationTarget target; int32_t fileId; std::string path; };
+struct SimReadEfRequest { SimRequestContext simContext_; SimCardApplicationTarget simTarget_; int32_t simFileId_; std::string simPath_; };
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_RUNTIME_RECORDS_EF_REQUESTS_H

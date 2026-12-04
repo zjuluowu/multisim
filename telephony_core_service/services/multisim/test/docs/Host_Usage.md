@@ -39,8 +39,8 @@ python3 -B "$TEST/scripts/test.py" debug --backend target --interactive \
 在 VS Code 的 **Run and Debug** 选择 **SIM Target (step-through)**，输入完整
 GoogleTest ID。前置任务编译 Developer ELF，`preRunCommands` 加载同一份映射。
 Debug Console 显示符号解析、ELF 路径和 SHA256。Primary 正例先停在
-`SimModule::SetPrimarySlotId`，继续可到 `TopologyService::ReadPrimaryTarget` 和
-`AssignmentService::StartPrimarySwitch`。按 F10 单步，观察 `slot`、`caller`、`facts.binding`
+`SimModule::SetPrimarySlotId`，继续可到 `SimTopologyService::ReadPrimaryTarget` 和
+`SimAssignmentService::StartPrimarySwitch`。按 F10 单步，观察 `slot`、`caller`、`facts.binding`
 及生成的 `request`。在 Testing 面板使用 **Debug Test** 时可手动设置源码断点。
 演示及原始证据见[专项质量报告](evidence/test_engineering/README.md)。
 
@@ -145,7 +145,7 @@ lldb /tmp/af2-m1/host/build/sim_test_target_host
 | --- | --- |
 | `infrastructure/assembly/sim_module_factory.cpp` 的 `CreateCoreSimModule`、`SimModule::SeedAccount` | 工厂签发 `epoch_`、接纳只读 `catalog_`，构造唯一的 `resources_`、`sessions_`、`topology_` 和共享的 `assignment_`。看 `confirmed.application`、`generation`、两条账户证明和 `radio_` 借用的同一屏障。 |
 | `account/topology_service.cpp` 的 `AcceptStoredDiscovery` | 核对 `observation.session.epoch` 与 H、`account.subscription`、原 Store 证明和实际 Binding。M1 的输入是启动时已确认的卡及账户。 |
-| `role_assignment/assignment_service.cpp` 的 `StartPrimarySwitch` 与 `role_assignment/assignment_store_adapter.cpp` 的 `WriteC0Parameter` | `command.expectedBinding` 固定原订阅、槽和版本，`request` 带实例 epoch。观察 C0 的 `c0Receipt_`、参数调用、Primary/Data 投影及原完成。平台观察来自 R，设备提交次数为零。 |
+| `role_assignment/assignment_service.cpp` 的 `StartPrimarySwitch` 与 `role_assignment/assignment_store_adapter.cpp` 的 `WriteTrackedParameter` | `command.expectedBinding` 固定原订阅、槽和版本，`request` 带实例 epoch。观察 C0 的 `simPrimaryProjectionReceipt_`、参数调用、Primary/Data 投影及原完成。平台观察来自 R，设备提交次数为零。 |
 | `SimModule::StopAcceptingAndDrain` 与 `SimModuleDeleter::operator()` | `ReadCloseReceipt()` 可查看原执行帧、角色、卡传输、Radio 投递及 Store 原票。宿主在返回未排空时保留操作入口供核对和重读，Drain 成功后释放最后一个句柄。普通单例走匹配 deleter。 |
 
 M1 的共享资源只登记 `primary-shared`。宿主提供的该键初始证据必须匹配本次 epoch。持有同一物理域的另一个执行实例、未排空的旧命令和真实硬件复用仍按产品门禁取证。工厂在 M1 只开放观察及 C0，B/C1 的旧组件夹具继续单独回归。Store 效果未确认时，原请求和写权留在 A，图保留，后继写拒绝，M3 已接入原操作证据核对，见本页 M3。
@@ -170,10 +170,10 @@ lldb /tmp/af2-m2/host/build/sim_test_target_host
 ```mermaid
 sequenceDiagram
     participant H as SimModule
-    participant R as CardObservationRuntime
-    participant T as TopologyService
-    participant I as AccountStore
-    participant A as AssignmentService
+    participant R as SimCardObservationRuntime
+    participant T as SimTopologyService
+    participant I as SimAccountStore
+    participant A as SimAssignmentService
     H->>R: ObserveVerifiedCard
     R->>R: PublishVerifiedSession
     R->>T: RegisterCardDiscoveryObservation
@@ -193,23 +193,23 @@ sequenceDiagram
 
 ```mermaid
 classDiagram
-    SimModule *-- CardObservationRuntime
-    SimModule *-- SessionRegistry
-    SimModule *-- TopologyService
-    SimModule --> AssignmentService
-    CardObservationRuntime --> SessionRegistry
-    CardObservationRuntime --> CardObservationSink
-    TopologyService ..|> CardObservationSink
-    TopologyService *-- DiscoveryStoreTicket
-    TopologyService *-- AccountRegistry
-    TopologyService *-- BindingIndex
-    DiscoveryStoreTicket --> SessionRef
-    DiscoveryStoreTicket --> DiscoveryCallRef
-    DiscoveryCallRef --> AccountRoleFragment
-    BindingIndex --> BindingRef
-    AccountRegistry --> AccountRecord
-    BindingRef --> AccountRecord : SubscriptionId
-    AssignmentService --> AccountRoleFragment
+    SimModule *-- SimCardObservationRuntime
+    SimModule *-- SimSessionRegistry
+    SimModule *-- SimTopologyService
+    SimModule --> SimAssignmentService
+    SimCardObservationRuntime --> SimSessionRegistry
+    SimCardObservationRuntime --> SimCardObservationSink
+    SimTopologyService ..|> SimCardObservationSink
+    SimTopologyService *-- SimDiscoveryStoreTicket
+    SimTopologyService *-- SimAccountRegistry
+    SimTopologyService *-- SimBindingIndex
+    SimDiscoveryStoreTicket --> SimSessionRef
+    SimDiscoveryStoreTicket --> SimDiscoveryCallRef
+    SimDiscoveryCallRef --> SimAccountRoleFragment
+    SimBindingIndex --> SimBindingRef
+    SimAccountRegistry --> SimAccountRecord
+    SimBindingRef --> SimAccountRecord : SimSubscriptionId
+    SimAssignmentService --> SimAccountRoleFragment
 ```
 
 | 源码断点 | 查看数据 |
@@ -217,9 +217,9 @@ classDiagram
 | `infrastructure/assembly/sim_module_factory.cpp` 的 `CreateCoreSimModule` | 空 `accounts`、只读目录与本次 epoch，H 持卡观察、T 和 A。 |
 | `card/runtime/card_observation_runtime.cpp` 的 `ObserveVerifiedCard` 及 `card/state/session_registry.cpp` 的 `PublishVerifiedSession` | slot 1、USIM、来源代次 1，R 发布 Session 后签观察序号。可信撤销经同一短域到 T，Store I/O 在 R 短域外。 |
 | `account/topology_service.cpp` 的 `DiscoverAccount`、`account/discovery/discovery_observation_ledger.cpp` 的 `BeginStore` | 原 `admission`、epoch、ICCID 和预期绑定水位，初次 live 观察没有现存 Binding。 |
-| `ControlledDiscoveryStore::MatchDiscoveryAccount`、`AssignmentService::PrepareAccountRoleFragment`、`ControlledDiscoveryStore::WriteDiscoveredAccount` | Match 为确定没有行，A 按原 call 保留 token，I 的原计划和列证据对应同一次写。 |
-| `AccountRegistry::PublishDiscovery`、`BindingIndex::PublishBinding` | T 在同一提交域做准备和发布。新订阅为 Store 返回的 41，Current/Historical 各有投影，绑定版本从 0 到 1。 |
-| `AssignmentService::FinalizeInitialRoleReservation`、`SimModule::FindBinding`、`SimModule::ReadAccount` | A 精确核对 call、token、结果身份和当前／历史处置，T 收回确认后未决项为零。外部读口可得到账户 41 和 slot 1 的绑定。 |
+| `ControlledDiscoveryStore::MatchDiscoveryAccount`、`SimAssignmentService::PrepareAccountRoleFragment`、`ControlledDiscoveryStore::WriteDiscoveredAccount` | Match 为确定没有行，A 按原 call 保留 token，I 的原计划和列证据对应同一次写。 |
+| `SimAccountRegistry::PublishDiscovery`、`SimBindingIndex::PublishBinding` | T 在同一提交域做准备和发布。新订阅为 Store 返回的 41，Current/Historical 各有投影，绑定版本从 0 到 1。 |
+| `SimAssignmentService::FinalizeInitialRoleReservation`、`SimModule::FindBinding`、`SimModule::ReadAccount` | A 精确核对 call、token、结果身份和当前／历史处置，T 收回确认后未决项为零。外部读口可得到账户 41 和 slot 1 的绑定。 |
 
 Unknown 同票从 `SimModule::ReconcileDiscovery(call)` 续行。只认可实际 Store 原调用证据，按列累计，同值普通查询不会提升归因。可信换卡撤掉原关系，原票仍可凭后继证明只结历史。用 `ReadDiscoveryReceipt` 观察原阶段、列和 token。`ReadConfirmedDiscoveryRoles` 读取确认过的存储角色结果。Stop 之后这些续行保留，新的发现写入封口。未接入的真实产品 Provider 仍需证明原操作及实际列。
 
@@ -229,13 +229,13 @@ M2 的 `AF2Discovery.LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance` 继�
 
 ## AF-2 M3 从兼容主卡入口单步
 
-在 WSL 中选择 `AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry` 调试。该用例先发现两张实体卡，再调用 `SimModule::SetPrimarySlotId(1, caller)`。沿 `LegacySimFacade::SetPrimarySlotId`、`AssignmentService::RunTrackedPrimaryParameters`、`AssignmentStoreAdapter::WriteC0Parameter`、`LegacyCompletion::CompleteLegacyInt` 观察兼容检查、目标资格、原步、逐键写入和同步取值。查看 `ReadAssignment()` 的 Primary/Data 投影及 `StopAcceptingAndDrain()`。[M3 主卡调试对照](../../../../docs/reference_archive/test_engineering/af2/M3_Primary_Debug.md)
+在 WSL 中选择 `AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry` 调试。该用例先发现两张实体卡，再调用 `SimModule::SetPrimarySlotId(1, caller)`。沿 `SimLegacyFacade::SetPrimarySlotId`、`SimAssignmentService::RunTrackedPrimaryParameters`、`SimAssignmentStoreAdapter::WriteTrackedParameter`、`SimLegacyCompletion::CompleteLegacyInt` 观察兼容检查、目标资格、原步、逐键写入和同步取值。查看 `ReadAssignment()` 的 Primary/Data 投影及 `StopAcceptingAndDrain()`。[M3 主卡调试对照](../../../../docs/reference_archive/test_engineering/af2/M3_Primary_Debug.md)
 
-正式 Host 专用 B 可用 `AF2Primary.FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns` 进入生产代码。选择 Target 单步构建，在 `AssignmentService::SubmitRadioOutsideCommit` 设置断点，跟踪平台验证的成员和路由、原发令票、同步回包和原 Store 写。异步等待、并发 Voice、未决 Store 和关闭用例共用同一模块装配。[正式 B 入口和实测](evidence/af2_m9_d01_formal_b_20261127/README.md)
+正式 Host 专用 B 可用 `AF2Primary.FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns` 进入生产代码。选择 Target 单步构建，在 `SimAssignmentService::SubmitRadioOutsideCommit` 设置断点，跟踪平台验证的成员和路由、原发令票、同步回包和原 Store 写。异步等待、并发 Voice、未决 Store 和关闭用例共用同一模块装配。[正式 B 入口和实测](evidence/af2_m9_d01_formal_b_20261127/README.md)
 
 正式 Host C1 的关闭恢复可运行 `AF2Primary.FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck`。
-先在 `ResourceRadioRuntime::RecoverC1Round` 设置断点，核对首条 CHECK 的原票、协议会话和完整成员。随后在
-`AssignmentService::AcceptC1RoundRecovery` 查看 Owner 对原预写的核对和 Completion。要复现原 Store 回执在
+先在 `SimResourceRadioRuntime::RecoverProtocolRound` 设置断点，核对首条 CHECK 的原票、协议会话和完整成员。随后在
+`SimAssignmentService::AcceptRadioProtocolRoundRecovery` 查看 Owner 对原预写的核对和 Completion。要复现原 Store 回执在
 结束通知中的重入，运行 `AF2Primary.FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion`。两个用例的整轮证据
 由受控 Host 适配器提供，RIL/HDI 的真实整轮证明仍通过产品门禁验证。
 
@@ -270,12 +270,12 @@ python3 -B "$TEST/scripts/test.py" run --backend target --debug-build --out "$SI
   --filter AF2EfRecords.RefreshIccidLeavesSameCardGid1AndNeighbourInFlight
 ```
 
-在 `PinUnlockRuntime::Unlock` 看原卡应用和传输票；在 `LegacyCompletion::CompletePin` 核对 API 返回、
+在 `SimPinUnlockRuntime::Unlock` 看原卡应用和传输票；在 `SimLegacyCompletion::CompletePin` 核对 API 返回、
 业务结果及剩余次数。成功的安全请求可将原应用从 LOCKED 推进到 NOT_READY。
-在 `EfRecordsRuntime::Submit` 观察原路由、GET RESPONSE 和 READ BINARY。在
-`EfRecordsRuntime::AcceptRead` 核对原字段作用域及回包，在 `TopologyService::DiscoverAccount`
+在 `SimEfRecordsRuntime::Submit` 观察原路由、GET RESPONSE 和 READ BINARY。在
+`SimEfRecordsRuntime::AcceptRead` 核对原字段作用域及回包，在 `SimTopologyService::DiscoverAccount`
 核对 ICCID 可信身份和账户发现。GID1 保留原响应的十六进制值，按自身字段独立提交。
-卡安全与透明 EF 复用 `CardCommandTransport` 传输和租约，支持尚未建立账户的应用。
+卡安全与透明 EF 复用 `SimCardCommandTransport` 传输和租约，支持尚未建立账户的应用。
 
 将新生产 CPP 放入本模块五个既有目录中的所属业务目录，在本模块 `BUILD.gn` 登记逻辑归属。
 运行上述 Host 入口会自动刷新 Target 生产源清单并重新生成所需构建图。新测试 CPP 由同一入口发现。

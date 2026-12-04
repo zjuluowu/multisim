@@ -37,33 +37,33 @@ public:
 };
 class PrimaryEntry : public testing::Test {
 protected:
-    testing::StrictMock<ExternalIdentity> identity;
-    IdentityScope installed{identity};
-    std::shared_ptr<testing::StrictMock<ManagerSeam>> manager =
+    testing::StrictMock<ExternalIdentity> simIdentity_;
+    IdentityScope simInstalled_{simIdentity_};
+    std::shared_ptr<testing::StrictMock<ManagerSeam>> simManager_ =
         std::make_shared<testing::StrictMock<ManagerSeam>>();
-    CoreServiceSim core;
+    CoreServiceSim simCore_;
     void SetUp() override
     {
-        core.SetSimManager(manager);
+        simCore_.SetSimManager(simManager_);
         RecordProperty("scope", "real_CoreServiceSim_Permission_Capability_internal_ISimManager_seam");
         RecordProperty("whole_core_service_chain", "BLOCKED_not_executed");
     }
     void Permit(ATokenTypeEnum type = TOKEN_NATIVE, bool granted = true)
     {
-        EXPECT_CALL(identity, TokenType(101)).Times(2).WillRepeatedly(Return(type));
-        if (type == TOKEN_HAP) EXPECT_CALL(identity, SystemApp(0x100000065ULL)).WillOnce(Return(true));
-        EXPECT_CALL(identity, Verify(101, Permission::SET_TELEPHONY_STATE))
+        EXPECT_CALL(simIdentity_, TokenType(101)).Times(2).WillRepeatedly(Return(type));
+        if (type == TOKEN_HAP) EXPECT_CALL(simIdentity_, SystemApp(0x100000065ULL)).WillOnce(Return(true));
+        EXPECT_CALL(simIdentity_, Verify(101, Permission::SET_TELEPHONY_STATE))
             .WillOnce(Return(granted ? PERMISSION_GRANTED : PERMISSION_DENIED));
     }
     void Ready(int slot, int hasResult = TELEPHONY_ERR_SUCCESS)
     {
-        EXPECT_CALL(*manager, HasSimCard(slot, _)).WillOnce(DoAll(SetArgReferee<1>(true), Return(hasResult)));
-        EXPECT_CALL(*manager, IsSimActive(slot)).WillOnce(Return(true));
+        EXPECT_CALL(*simManager_, HasSimCard(slot, _)).WillOnce(DoAll(SetArgReferee<1>(true), Return(hasResult)));
+        EXPECT_CALL(*simManager_, IsSimActive(slot)).WillOnce(Return(true));
     }
     void Delegate(int slot, int result, int parameterResult = 0)
     {
-        EXPECT_CALL(identity, WriteParameter(USER_PREFER_PRIMARY_SLOT, "true")).WillOnce(Return(parameterResult));
-        EXPECT_CALL(*manager, SetPrimarySlotId(slot, true)).WillOnce(Return(result));
+        EXPECT_CALL(simIdentity_, WriteParameter(USER_PREFER_PRIMARY_SLOT, "true")).WillOnce(Return(parameterResult));
+        EXPECT_CALL(*simManager_, SetPrimarySlotId(slot, true)).WillOnce(Return(result));
     }
 };
 }

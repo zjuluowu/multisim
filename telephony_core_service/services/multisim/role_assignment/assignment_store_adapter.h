@@ -25,52 +25,52 @@
 namespace OHOS::Telephony::MultiSim {
 // Narrow platform boundary for the A-owned system-parameter fields. SIM account
 // database responsibilities remain outside this C0 adapter.
-class AssignmentParameterPort {
+class SimAssignmentParameterPort {
 public:
-    virtual ~AssignmentParameterPort() = default;
-    virtual AssignmentParameterResult Read(const std::string &key, const std::string &fallback,
+    virtual ~SimAssignmentParameterPort() = default;
+    virtual SimAssignmentParameterResult Read(const std::string &key, const std::string &fallback,
         std::string &value) = 0;
-    virtual AssignmentParameterResult Write(const std::string &key, const std::string &value) = 0;
-    virtual C0ParameterOutcome WriteC0Parameter(const C0ParameterOperation &, const std::string &key,
+    virtual SimAssignmentParameterResult Write(const std::string &key, const std::string &value) = 0;
+    virtual SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &, const std::string &key,
         const std::string &value);
-    virtual std::optional<C0ParameterEvidence> ReadC0ParameterEvidence(const C0ParameterOperation &)
+    virtual std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(const SimTrackedParameterOperation &)
     { return std::nullopt; }
 };
 
-using RoleProviderValues = std::array<std::pair<std::string_view, int32_t>, 2>;
-class AssignmentRoleProviderPort {
+using SimRoleProviderValues = std::array<std::pair<std::string_view, int32_t>, 2>;
+class SimAssignmentRoleProviderPort {
 public:
-    virtual ~AssignmentRoleProviderPort() = default;
+    virtual ~SimAssignmentRoleProviderPort() = default;
     virtual bool HasIndependentRoleTransactions() const = 0;
-    virtual RoleProviderOutcome UpdateDefaultCard(const RoleProviderOperation &, std::string_view uri,
-        const RoleProviderValues &values) = 0;
-    virtual std::optional<RoleProviderEvidence> ReadRoleProviderEvidence(const RoleProviderOperation &) = 0;
+    virtual SimRoleProviderOutcome UpdateDefaultCard(const SimRoleProviderOperation &, std::string_view uri,
+        const SimRoleProviderValues &values) = 0;
+    virtual std::optional<SimRoleProviderEvidence> ReadRoleProviderEvidence(const SimRoleProviderOperation &) = 0;
 };
 
-class AssignmentStoreAdapter final : public AssignmentStore {
+class SimAssignmentStoreAdapter final : public SimAssignmentStore {
 public:
-    explicit AssignmentStoreAdapter(AssignmentParameterPort &parameters, AssignmentRoleProviderPort *provider = nullptr)
-        : parameters_(parameters), provider_(provider) {}
-    bool SupportsRoleProvider() const override { return provider_ != nullptr; }
+    explicit SimAssignmentStoreAdapter(SimAssignmentParameterPort &parameters, SimAssignmentRoleProviderPort *provider = nullptr)
+        : simAssignmentParameterPort_(parameters), simRoleProviderPort_(provider) {}
+    bool SupportsRoleProvider() const override { return simRoleProviderPort_ != nullptr; }
     bool HasIndependentRoleTransactions() const override
-    { return provider_ && provider_->HasIndependentRoleTransactions(); }
-    RoleProviderOutcome WriteDefaultRole(const RoleProviderOperation &operation) override;
-    std::optional<RoleProviderEvidence> ReadRoleProviderEvidence(const RoleProviderOperation &operation) override;
-    bool SupportsTrackedC0() const override { return true; }
-    C0ParameterOutcome WriteC0Parameter(const C0ParameterOperation &operation, SlotId slot,
+    { return simRoleProviderPort_ && simRoleProviderPort_->HasIndependentRoleTransactions(); }
+    SimRoleProviderOutcome WriteDefaultRole(const SimRoleProviderOperation &operation) override;
+    std::optional<SimRoleProviderEvidence> ReadRoleProviderEvidence(const SimRoleProviderOperation &operation) override;
+    bool SupportsTrackedParameterEvidence() const override { return true; }
+    SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &operation, SimSlotId slot,
         const std::string &rawIccid, bool userSet) override;
-    std::optional<C0ParameterEvidence> ReadC0ParameterEvidence(const C0ParameterOperation &operation) override;
-    C0ParameterOutcome RestorePrimaryParameter(const C0ParameterOperation &operation,
-        const PrimaryParameterSnapshot &old) override;
-    RoleStoreResult WriteDefaultRole(const SetRoleCommand &command) override;
-    PrimaryParameterSnapshot ReadPrimaryParameters() override;
-    AssignmentParameterResult WritePrimaryParameters(SlotId slot, const std::string &rawIccid) override;
-    AssignmentParameterResult RestorePrimaryIfLegacyValid(const PrimaryParameterSnapshot &old) override;
-    AssignmentParameterResult WriteDefaultData(SlotId slot) override;
-    AssignmentParameterResult WriteUserPrimaryPreference(bool userSet) override;
+    std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(const SimTrackedParameterOperation &operation) override;
+    SimTrackedParameterOutcome RestorePrimaryParameter(const SimTrackedParameterOperation &operation,
+        const SimPrimaryParameterSnapshot &old) override;
+    SimRoleStoreResult WriteDefaultRole(const SimSetRoleCommand &command) override;
+    SimPrimaryParameterSnapshot ReadPrimaryParameters() override;
+    SimAssignmentParameterResult WritePrimaryParameters(SimSlotId slot, const std::string &rawIccid) override;
+    SimAssignmentParameterResult RestorePrimaryIfLegacyValid(const SimPrimaryParameterSnapshot &old) override;
+    SimAssignmentParameterResult WriteDefaultData(SimSlotId slot) override;
+    SimAssignmentParameterResult WriteUserPrimaryPreference(bool userSet) override;
 private:
-    AssignmentParameterPort &parameters_;
-    AssignmentRoleProviderPort *provider_;
+    SimAssignmentParameterPort &simAssignmentParameterPort_;
+    SimAssignmentRoleProviderPort *simRoleProviderPort_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

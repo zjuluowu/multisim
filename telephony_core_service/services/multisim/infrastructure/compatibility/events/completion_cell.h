@@ -24,28 +24,28 @@ namespace OHOS::Telephony::MultiSim {
 // C宿主按SynchronousWaitRef/原完成路由持有一个cell；所有调用由宿主的同一受控域保护。
 // 此类仅是一次完成状态机。真实等待/唤醒由CallbackHostPort使用FFRT实现；
 // 应用提交域不得等待，宿主在投递前建立cell，完成先于等待时也不能丢失结果。
-class CompletionCell final {
+class SimCompletionCell final {
 public:
     bool Deliver(int32_t result)
     {
-        if (state_ != WaitState::Waiting) { return false; }
-        result_ = result;
-        state_ = WaitState::Delivered;
+        if (simLifecycleState_ != SimWaitState::Waiting) { return false; }
+        simCompletionResult_ = result;
+        simLifecycleState_ = SimWaitState::Delivered;
         return true;
     }
-    std::optional<int32_t> Result() const { return result_; }
-    WaitState State() const { return state_; }
-    bool EndWait(WaitState reason)
+    std::optional<int32_t> Result() const { return simCompletionResult_; }
+    SimWaitState State() const { return simLifecycleState_; }
+    bool EndWait(SimWaitState reason)
     {
-        if (reason != WaitState::CancelledWait && reason != WaitState::CallerDied &&
-            reason != WaitState::TimedOut) { return false; }
-        if (state_ != WaitState::Waiting) { return false; }
-        state_ = reason;
+        if (reason != SimWaitState::CancelledWait && reason != SimWaitState::CallerDied &&
+            reason != SimWaitState::TimedOut) { return false; }
+        if (simLifecycleState_ != SimWaitState::Waiting) { return false; }
+        simLifecycleState_ = reason;
         return true;
     }
 private:
-    std::optional<int32_t> result_;
-    WaitState state_ {WaitState::Waiting};
+    std::optional<int32_t> simCompletionResult_;
+    SimWaitState simLifecycleState_ {SimWaitState::Waiting};
 };
 } // namespace OHOS::Telephony::MultiSim
 #endif

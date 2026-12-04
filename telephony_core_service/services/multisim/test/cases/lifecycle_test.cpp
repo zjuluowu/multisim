@@ -4,169 +4,169 @@
 namespace SimGuard {
 class SessionLifecycle : public SimTest {
 protected:
-    StateProtocol protocol{*this};
+    StateProtocol simProtocol_{*this};
     void ObservePending(int slots)
     {
-        auto actual = protocol.Observe();
-        ASSERT_EQ(actual.cards.size(), static_cast<size_t>(slots));
+        auto actual = simProtocol_.Observe();
+        ASSERT_EQ(actual.simCards_.size(), static_cast<size_t>(slots));
         RecordProperty("pending_state_policy", "C observation only; no initial/restart state policy frozen");
     }
     void RespondFor(int slot)
     {
-        ASSERT_GT(protocol.RespondMatching([slot](int target, const DeviceCard &) { return target == slot; }), 0u);
-        protocol.Settle();
+        ASSERT_GT(simProtocol_.RespondMatching([slot](int target, const DeviceCard &) { return target == slot; }), 0u);
+        simProtocol_.Settle();
     }
     int RefreshToLocked()
     {
-        protocol.Start(1); protocol.Change(0, {State::Ready, CardKind::Usim, "refresh-A"});
-        protocol.DeviceChange(0, {State::Locked, CardKind::Usim, "refresh-A", Lock::Puk}); protocol.Settle();
-        auto revision = protocol.StatusRevision();
-        auto refreshed = std::async(std::launch::async, [&] { return protocol.Refresh(0); });
-        EXPECT_TRUE(protocol.AwaitStatusAfter(revision));
-        protocol.Complete();
+        simProtocol_.Start(1); simProtocol_.Change(0, {State::Ready, CardKind::Usim, "refresh-A"});
+        simProtocol_.DeviceChange(0, {State::Locked, CardKind::Usim, "refresh-A", Lock::Puk}); simProtocol_.Settle();
+        auto revision = simProtocol_.StatusRevision();
+        auto refreshed = std::async(std::launch::async, [&] { return simProtocol_.Refresh(0); });
+        EXPECT_TRUE(simProtocol_.AwaitStatusAfter(revision));
+        simProtocol_.Complete();
         const auto result = refreshed.get();
         RecordProperty("raw_refresh_return", result);
-        protocol.Observe("explicit-refresh-completed");
+        simProtocol_.Observe("explicit-refresh-completed");
         return result;
     }
 };
 struct FinishHeldPin {
-    StateProtocol &protocol;
-    ~FinishHeldPin() { protocol.ReleasePin(); }
+    StateProtocol &simProtocol_;
+    ~FinishHeldPin() { simProtocol_.ReleasePin(); }
 };
 TEST_F(SessionLifecycle, INIT_001_SingleEnumeration)
 {
-    protocol.Start(1); ObservePending(1); protocol.Observe("initialized-without-card-response");
-    protocol.Change(0, {State::Ready, CardKind::Usim, "init-A"});
-    ExpectCard(protocol.Observe().cards.at(0), 0, State::Ready, CardKind::Usim);
+    simProtocol_.Start(1); ObservePending(1); simProtocol_.Observe("initialized-without-card-response");
+    simProtocol_.Change(0, {State::Ready, CardKind::Usim, "init-A"});
+    ExpectCard(simProtocol_.Observe().simCards_.at(0), 0, State::Ready, CardKind::Usim);
 }
 TEST_F(SessionLifecycle, INIT_002_MissingRilThenRecreate)
 {
-    protocol.StartWithRil(1, false); ObservePending(1); protocol.Observe("ril-unavailable");
-    protocol.Recreate(true); ObservePending(1);
-    protocol.Change(0, {State::Locked, CardKind::Sim, "init-B", Lock::Pin});
-    ExpectCard(protocol.Observe().cards.at(0), 0, State::Locked, CardKind::Sim);
+    simProtocol_.StartWithRil(1, false); ObservePending(1); simProtocol_.Observe("ril-unavailable");
+    simProtocol_.Recreate(true); ObservePending(1);
+    simProtocol_.Change(0, {State::Locked, CardKind::Sim, "init-B", Lock::Pin});
+    ExpectCard(simProtocol_.Observe().simCards_.at(0), 0, State::Locked, CardKind::Sim);
 }
 TEST_F(SessionLifecycle, INIT_DUAL_002_ReversedEnumeration)
 {
-    protocol.Start(2); ObservePending(2);
-    protocol.DeviceChange(0, {State::Ready, CardKind::Usim, "dual-A"});
-    protocol.DeviceChange(1, {State::Locked, CardKind::Sim, "dual-B", Lock::Puk});
-    protocol.Settle(); RespondFor(1); protocol.Observe("second-slot-response-first");
-    auto partial = protocol.Observe();
-    ExpectCard(partial.cards.at(1), 1, State::Locked, CardKind::Sim);
-    protocol.Complete(); protocol.Observe("both-enumerated");
-    ExpectCard(protocol.Observe().cards.at(0), 0, State::Ready, CardKind::Usim);
+    simProtocol_.Start(2); ObservePending(2);
+    simProtocol_.DeviceChange(0, {State::Ready, CardKind::Usim, "dual-A"});
+    simProtocol_.DeviceChange(1, {State::Locked, CardKind::Sim, "dual-B", Lock::Puk});
+    simProtocol_.Settle(); RespondFor(1); simProtocol_.Observe("second-slot-response-first");
+    auto partial = simProtocol_.Observe();
+    ExpectCard(partial.simCards_.at(1), 1, State::Locked, CardKind::Sim);
+    simProtocol_.Complete(); simProtocol_.Observe("both-enumerated");
+    ExpectCard(simProtocol_.Observe().simCards_.at(0), 0, State::Ready, CardKind::Usim);
 }
 TEST_F(SessionLifecycle, CALLBACK_002_MalformedThenRecovery)
 {
-    protocol.Start(1); protocol.NextStatus(StatusFault::Malformed);
-    protocol.DeviceChange(0, {State::Ready, CardKind::Usim, "callback-A"});
-    protocol.Complete(); ObservePending(1); protocol.Observe("malformed-status");
+    simProtocol_.Start(1); simProtocol_.NextStatus(StatusFault::Malformed);
+    simProtocol_.DeviceChange(0, {State::Ready, CardKind::Usim, "callback-A"});
+    simProtocol_.Complete(); ObservePending(1); simProtocol_.Observe("malformed-status");
     RecordProperty("injected_fault", "wrong typed RIL response payload");
-    protocol.Notify(0); protocol.Complete(); protocol.Observe("valid-status-recovery");
-    ExpectCard(protocol.Observe().cards.at(0), 0, State::Ready, CardKind::Usim);
+    simProtocol_.Notify(0); simProtocol_.Complete(); simProtocol_.Observe("valid-status-recovery");
+    ExpectCard(simProtocol_.Observe().simCards_.at(0), 0, State::Ready, CardKind::Usim);
 }
 TEST_F(SessionLifecycle, CALLBACK_003_DroppedThenRecovery)
 {
-    protocol.Start(1); protocol.NextStatus(StatusFault::Drop);
-    protocol.DeviceChange(0, {State::Locked, CardKind::Usim, "callback-B", Lock::Puk});
-    protocol.Complete(); ObservePending(1); protocol.Observe("status-response-not-delivered");
+    simProtocol_.Start(1); simProtocol_.NextStatus(StatusFault::Drop);
+    simProtocol_.DeviceChange(0, {State::Locked, CardKind::Usim, "callback-B", Lock::Puk});
+    simProtocol_.Complete(); ObservePending(1); simProtocol_.Observe("status-response-not-delivered");
     RecordProperty("injected_fault", "RIL response dropped; no timeout-policy assertion");
-    protocol.Notify(0); protocol.Complete(); protocol.Observe("new-status-response");
-    ExpectCard(protocol.Observe().cards.at(0), 0, State::Locked, CardKind::Usim);
+    simProtocol_.Notify(0); simProtocol_.Complete(); simProtocol_.Observe("new-status-response");
+    ExpectCard(simProtocol_.Observe().simCards_.at(0), 0, State::Locked, CardKind::Usim);
 }
 TEST_F(SessionLifecycle, PUK_002_WrongThenSuccessfulUnlock)
 {
-    protocol.Start(1); protocol.Change(0, {State::Locked, CardKind::Usim, "puk-A", Lock::Puk});
-    protocol.SetPukRemaining(7);
+    simProtocol_.Start(1); simProtocol_.Change(0, {State::Locked, CardKind::Usim, "puk-A", Lock::Puk});
+    simProtocol_.SetPukRemaining(7);
     ExerciseWrongThenSuccessfulPuk([&](const char *newPin, const char *puk) {
-        return protocol.UnlockPuk(0, newPin, puk);
-    }, [&] { ExpectCard(protocol.Observe().cards.at(0), 0, State::Locked, CardKind::Usim); });
-    protocol.Change(0, {State::Ready, CardKind::Usim, "puk-A"});
-    ExpectCard(protocol.Observe().cards.at(0), 0, State::Ready, CardKind::Usim);
+        return simProtocol_.UnlockPuk(0, newPin, puk);
+    }, [&] { ExpectCard(simProtocol_.Observe().simCards_.at(0), 0, State::Locked, CardKind::Usim); });
+    simProtocol_.Change(0, {State::Ready, CardKind::Usim, "puk-A"});
+    ExpectCard(simProtocol_.Observe().simCards_.at(0), 0, State::Ready, CardKind::Usim);
 }
 TEST_F(SessionLifecycle, REFRESH_001_ExplicitStatusQuery)
 {
     RefreshToLocked(); // The return-code contract is checked separately in DEFECT_005.
-    ExpectCard(protocol.Observe().cards.at(0), 0, State::Locked, CardKind::Usim);
+    ExpectCard(simProtocol_.Observe().simCards_.at(0), 0, State::Locked, CardKind::Usim);
 }
 TEST_F(SessionLifecycle, RECREATE_001_DualCardReenumeration)
 {
-    protocol.Start(2);
-    protocol.Change(0, {State::Ready, CardKind::Usim, "restart-A"});
-    protocol.Change(1, {State::Locked, CardKind::Sim, "restart-B", Lock::Pin});
-    protocol.Recreate(); ObservePending(2); protocol.Observe("new-real-SUT-before-enumeration");
+    simProtocol_.Start(2);
+    simProtocol_.Change(0, {State::Ready, CardKind::Usim, "restart-A"});
+    simProtocol_.Change(1, {State::Locked, CardKind::Sim, "restart-B", Lock::Pin});
+    simProtocol_.Recreate(); ObservePending(2); simProtocol_.Observe("new-real-SUT-before-enumeration");
     // Observe the first request before notifying the other slot. Both replies
     // remain pending until Complete, while the fixture fixes the request order.
-    protocol.Notify(1);
-    protocol.Settle();
-    ASSERT_EQ(protocol.Pending(), 1u);
-    protocol.Notify(0);
-    protocol.Complete(); protocol.Observe("reenumerated-device-facts");
-    auto actual = protocol.Observe();
-    ExpectCard(actual.cards.at(0), 0, State::Ready, CardKind::Usim);
-    ExpectCard(actual.cards.at(1), 1, State::Locked, CardKind::Sim);
+    simProtocol_.Notify(1);
+    simProtocol_.Settle();
+    ASSERT_EQ(simProtocol_.Pending(), 1u);
+    simProtocol_.Notify(0);
+    simProtocol_.Complete(); simProtocol_.Observe("reenumerated-device-facts");
+    auto actual = simProtocol_.Observe();
+    ExpectCard(actual.simCards_.at(0), 0, State::Ready, CardKind::Usim);
+    ExpectCard(actual.simCards_.at(1), 1, State::Locked, CardKind::Sim);
     RecordProperty("persistence_scope", "external card facts; no Provider/DB recovery claim");
 }
 TEST_F(SessionLifecycle, RECREATE_002_ReplacementWhileStopped)
 {
-    protocol.Start(1); protocol.Change(0, {State::Ready, CardKind::Usim, "old-card"}); protocol.Stop();
+    simProtocol_.Start(1); simProtocol_.Change(0, {State::Ready, CardKind::Usim, "old-card"}); simProtocol_.Stop();
     // Hardware changes while the host is down; no delivery to a dead receiver.
-    protocol.ChangeWhileStopped(0, {State::Locked, CardKind::Sim, "new-card", Lock::Puk});
-    protocol.Recreate(); ObservePending(1);
-    protocol.Notify(0); protocol.Complete(); protocol.Observe("new-card-after-real-recreation");
-    ExpectCard(protocol.Observe().cards.at(0), 0, State::Locked, CardKind::Sim);
+    simProtocol_.ChangeWhileStopped(0, {State::Locked, CardKind::Sim, "new-card", Lock::Puk});
+    simProtocol_.Recreate(); ObservePending(1);
+    simProtocol_.Notify(0); simProtocol_.Complete(); simProtocol_.Observe("new-card-after-real-recreation");
+    ExpectCard(simProtocol_.Observe().simCards_.at(0), 0, State::Locked, CardKind::Sim);
 }
 TEST_F(SessionLifecycle, DUAL_002_PinWhileOtherCardRemoved)
 {
-    protocol.Start(2);
-    protocol.Change(0, {State::Locked, CardKind::Usim, "async-A", Lock::Pin});
-    protocol.Change(1, {State::Ready, CardKind::Sim, "async-B"});
-    protocol.NextPin(PinFault::Hold);
-    auto unlocked = std::async(std::launch::async, [&] { return protocol.UnlockPin(0, "1234"); });
-    FinishHeldPin release{protocol}; ASSERT_TRUE(protocol.AwaitHeldPin());
-    protocol.Change(1, {}); protocol.ReleasePin(); EXPECT_EQ(unlocked.get().result, Unlock::Ok);
-    protocol.Notify(0); protocol.Complete(); protocol.Observe("unlock-and-other-removal-completed");
-    auto actual = protocol.Observe();
-    ExpectCard(actual.cards.at(0), 0, State::Ready, CardKind::Usim);
-    ExpectCard(actual.cards.at(1), 1, State::Absent, CardKind::Unknown);
+    simProtocol_.Start(2);
+    simProtocol_.Change(0, {State::Locked, CardKind::Usim, "async-A", Lock::Pin});
+    simProtocol_.Change(1, {State::Ready, CardKind::Sim, "async-B"});
+    simProtocol_.NextPin(PinFault::Hold);
+    auto unlocked = std::async(std::launch::async, [&] { return simProtocol_.UnlockPin(0, "1234"); });
+    FinishHeldPin release{simProtocol_}; ASSERT_TRUE(simProtocol_.AwaitHeldPin());
+    simProtocol_.Change(1, {}); simProtocol_.ReleasePin(); EXPECT_EQ(unlocked.get().simResult_, Unlock::Ok);
+    simProtocol_.Notify(0); simProtocol_.Complete(); simProtocol_.Observe("unlock-and-other-removal-completed");
+    auto actual = simProtocol_.Observe();
+    ExpectCard(actual.simCards_.at(0), 0, State::Ready, CardKind::Usim);
+    ExpectCard(actual.simCards_.at(1), 1, State::Absent, CardKind::Unknown);
 }
 TEST_F(SessionLifecycle, DEFECT_002_ReadyReplyFromReplacedCard)
 {
-    protocol.Start(1); protocol.Change(0, {State::Ready, CardKind::Usim, "old-card"});
-    protocol.Notify(0); protocol.Settle(); ASSERT_GT(protocol.Pending(), 0u);
-    protocol.DeviceChange(0, {}); protocol.Settle();
-    ASSERT_GT(protocol.RespondMatching([](int slot, const DeviceCard &c) { return slot == 0 && c.state == State::Absent; }), 0u);
-    protocol.Settle();
-    protocol.DeviceChange(0, {State::Locked, CardKind::Sim, "new-card", Lock::Pin}); protocol.Settle();
-    ASSERT_GT(protocol.RespondMatching([](int slot, const DeviceCard &c) { return slot == 0 && c.iccid == "new-card"; }), 0u);
-    protocol.Settle(); protocol.Observe("replacement-card-locked");
-    ExpectCard(protocol.Observe().cards.at(0), 0, State::Locked, CardKind::Sim);
-    ASSERT_GT(protocol.RespondAll(), 0u); protocol.Complete(); protocol.Observe("old-card-ready-response");
-    ExpectCard(protocol.Observe().cards.at(0), 0, State::Locked, CardKind::Sim);
+    simProtocol_.Start(1); simProtocol_.Change(0, {State::Ready, CardKind::Usim, "old-card"});
+    simProtocol_.Notify(0); simProtocol_.Settle(); ASSERT_GT(simProtocol_.Pending(), 0u);
+    simProtocol_.DeviceChange(0, {}); simProtocol_.Settle();
+    ASSERT_GT(simProtocol_.RespondMatching([](int slot, const DeviceCard &c) { return slot == 0 && c.simState_ == State::Absent; }), 0u);
+    simProtocol_.Settle();
+    simProtocol_.DeviceChange(0, {State::Locked, CardKind::Sim, "new-card", Lock::Pin}); simProtocol_.Settle();
+    ASSERT_GT(simProtocol_.RespondMatching([](int slot, const DeviceCard &c) { return slot == 0 && c.simIccid_ == "new-card"; }), 0u);
+    simProtocol_.Settle(); simProtocol_.Observe("replacement-card-locked");
+    ExpectCard(simProtocol_.Observe().simCards_.at(0), 0, State::Locked, CardKind::Sim);
+    ASSERT_GT(simProtocol_.RespondAll(), 0u); simProtocol_.Complete(); simProtocol_.Observe("old-card-ready-response");
+    ExpectCard(simProtocol_.Observe().simCards_.at(0), 0, State::Locked, CardKind::Sim);
 }
 TEST_F(SessionLifecycle, DEFECT_003_GenericRilErrorIsNotWrongPassword)
 {
-    protocol.Start(1); protocol.Change(0, {State::Locked, CardKind::Usim, "error-A", Lock::Pin});
-    protocol.NextPin(PinFault::GenericTransportError);
-    auto actual = protocol.UnlockPin(0, "1234");
-    RecordProperty("observed_error", actual.error);
-    RecordProperty("observed_unlock_result", static_cast<int>(actual.result));
-    EXPECT_NE(actual.error, 0); EXPECT_EQ(actual.result, Unlock::Failure);
-    protocol.Observe("generic-error-without-password-decision");
+    simProtocol_.Start(1); simProtocol_.Change(0, {State::Locked, CardKind::Usim, "error-A", Lock::Pin});
+    simProtocol_.NextPin(PinFault::GenericTransportError);
+    auto actual = simProtocol_.UnlockPin(0, "1234");
+    RecordProperty("observed_error", actual.simError_);
+    RecordProperty("observed_unlock_result", static_cast<int>(actual.simResult_));
+    EXPECT_NE(actual.simError_, 0); EXPECT_EQ(actual.simResult_, Unlock::Failure);
+    simProtocol_.Observe("generic-error-without-password-decision");
 }
 TEST_F(SessionLifecycle, DEFECT_004_PinReplyFromReplacedCard)
 {
-    protocol.Start(1); protocol.Change(0, {State::Locked, CardKind::Usim, "old-card", Lock::Pin});
-    protocol.NextPin(PinFault::Hold);
-    auto unlocked = std::async(std::launch::async, [&] { return protocol.UnlockPin(0, "1234"); });
-    FinishHeldPin release{protocol}; ASSERT_TRUE(protocol.AwaitHeldPin());
-    protocol.Change(0, {}); protocol.Change(0, {State::Locked, CardKind::Sim, "new-card", Lock::Pin});
-    protocol.ReleasePin(); auto oldResult = unlocked.get();
-    RecordProperty("old_request_result", static_cast<int>(oldResult.result));
-    protocol.Observe("old-pin-result-after-card-replacement");
-    ExpectCard(protocol.Observe().cards.at(0), 0, State::Locked, CardKind::Sim);
+    simProtocol_.Start(1); simProtocol_.Change(0, {State::Locked, CardKind::Usim, "old-card", Lock::Pin});
+    simProtocol_.NextPin(PinFault::Hold);
+    auto unlocked = std::async(std::launch::async, [&] { return simProtocol_.UnlockPin(0, "1234"); });
+    FinishHeldPin release{simProtocol_}; ASSERT_TRUE(simProtocol_.AwaitHeldPin());
+    simProtocol_.Change(0, {}); simProtocol_.Change(0, {State::Locked, CardKind::Sim, "new-card", Lock::Pin});
+    simProtocol_.ReleasePin(); auto oldResult = unlocked.get();
+    RecordProperty("old_request_result", static_cast<int>(oldResult.simResult_));
+    simProtocol_.Observe("old-pin-result-after-card-replacement");
+    ExpectCard(simProtocol_.Observe().simCards_.at(0), 0, State::Locked, CardKind::Sim);
 }
 TEST_F(SessionLifecycle, DEFECT_005_RefreshReturnContractConflict)
 {

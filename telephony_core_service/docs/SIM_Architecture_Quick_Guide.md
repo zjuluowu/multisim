@@ -68,14 +68,14 @@ flowchart LR
 
 ### 业务身份与内部实现身份
 
-`slotId`、`simId`、`cardId`、ICCID、`SubscriptionId` 和内部请求 ID
+`slotId`、`simId`、`cardId`、ICCID、`SimSubscriptionId` 和内部请求 ID
 不能随意互换：
 
 - 旧 API 仍可以使用 `slotId`；内部业务围绕 Account、Binding、Session 或
-  ResourceKey 表达目标。
+  SimResourceKey 表达目标。
 - **稀疏 `simId` 是合法输入**，不能用 `simId - 1` 假定稠密数组，也不能从
   行顺序重建身份。
-- `SubscriptionId` 表示业务账户；Card Session 表示一次当前卡应用访问；
+- `SimSubscriptionId` 表示业务账户；Card Session 表示一次当前卡应用访问；
   `epoch/request/step/attempt` 表示内部请求和代次。
 - `cardId` 只在其提供者语义明确时使用；ICCID 是可缺失的匹配/协议属性，
   不自动等于跨删除、跨设备永久身份。
@@ -102,7 +102,7 @@ Card；设备结束归 Device。不要把 Request 变成中央业务控制器。
 
 ### Session、Store 与晚到结果
 
-Session 管卡应用的有效代次，LoadSession 管 EF/Records 的加载轮次。换卡
+Session 管卡应用的有效代次，SimLoadSession 管 EF/Records 的加载轮次。换卡
 或受影响 Refresh 使对应旧关联失效；不受影响的成员可继续完成。Store
 结果必须按目标行、字段和原票接纳，Unknown 或部分效果不能因返回值相同而
 伪装为成功。
@@ -110,7 +110,7 @@ Session 管卡应用的有效代次，LoadSession 管 EF/Records 的加载轮次
 ### Radio、设备命令与资源
 
 调用返回、等待结束、业务效果、通道关闭和真实设备结束是五件不同的事。
-Device 的 `ResourceBarrier` 只约束接入同一模块实例的发令路径；未取得
+Device 的 `SimResourceBarrier` 只约束接入同一模块实例的发令路径；未取得
 设备结束证据时不得释放资源、安全重试或宣称硬件静止。Core 继续拥有共享
 RIL，SIM 不复制或停止宿主 RIL。
 
@@ -136,7 +136,7 @@ sequenceDiagram
     C->>A: Primary 请求 + 原 Binding
     A->>A: 固定写集、冲突准入、计划
     A->>D: 已授权 Radio 步骤
-    D->>D: ResourceBarrier + 设备票
+    D->>D: SimResourceBarrier + 设备票
     D-->>A: 设备结束/Unknown 证据
     A->>A: 按原效果和版本接纳
     A-->>C: 原回调、错误和通知

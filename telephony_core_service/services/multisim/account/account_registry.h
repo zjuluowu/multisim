@@ -27,124 +27,124 @@
 #include "account/account_types.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct AccountProjection {
-    std::u16string displayName;
-    std::u16string displayNumber;
-    std::optional<int32_t> legacyLabel;
-    std::optional<int32_t> imsPreference;
-    bool active {false};
-    AccountFieldRevisions revisions;
-    std::optional<SlotId> legacyPosition; // current/all的旧位置读源可暂不同；不代替已接受Binding。
+struct SimAccountProjection {
+    std::u16string simDisplayName_;
+    std::u16string simDisplayNumber_;
+    std::optional<int32_t> simLegacyLabel_;
+    std::optional<int32_t> simImsPreference_;
+    bool simActive_ {false};
+    SimAccountFieldRevisions simRevisions_;
+    std::optional<SimSlotId> simLegacyPosition_; // current/all的旧位置读源可暂不同；不代替已接受Binding。
 };
 // WU-01/02/05 同一 T Owner 的两个兼容投影，不是两个独立业务写者。
 // 原 QueryAllValidData/QueryAllData 分别加载、失败、重试；同字段也可能暂时不同。
-struct AccountRecord {
-    SubscriptionId subscription;
-    std::string iccid;
-    uint64_t identityRevision {0};
-    std::optional<AccountProjection> current;
-    std::optional<AccountProjection> historical;
+struct SimAccountRecord {
+    SimSubscriptionId simSubscription_;
+    std::string simIccid_;
+    uint64_t simIdentityRevision_ {0};
+    std::optional<SimAccountProjection> simCurrent_;
+    std::optional<SimAccountProjection> simHistorical_;
 };
-enum class AccountAcceptance { Accepted, MissingAccount, MissingProjection, ChangedInputs };
-struct AccountReloadAcceptance {
-    bool identityAccepted {false};
-    bool nameAccepted {false};
-    bool numberAccepted {false};
-    bool activeAccepted {false};
-    bool labelAccepted {false};
-    bool imsAccepted {false};
-    bool positionAccepted {false};
+enum class SimAccountAcceptance { Accepted, MissingAccount, MissingProjection, ChangedInputs };
+struct SimAccountReloadAcceptance {
+    bool simIdentityAccepted_ {false};
+    bool simNameAccepted_ {false};
+    bool simNumberAccepted_ {false};
+    bool simActiveAccepted_ {false};
+    bool simLabelAccepted_ {false};
+    bool simImsAccepted_ {false};
+    bool simPositionAccepted_ {false};
 };
-struct AccountReloadInput { uint64_t identityRevision; AccountFieldRevisions fields; };
-struct AccountReloadTicket {
-    AccountReadView view;
-    uint64_t attempt;
-    uint64_t membershipWatermark;
-    std::map<SubscriptionId, AccountReloadInput> expected;
+struct SimAccountReloadInput { uint64_t simIdentityRevision_; SimAccountFieldRevisions simFields_; };
+struct SimAccountReloadTicket {
+    SimAccountReadView simView_;
+    uint64_t simAttempt_;
+    uint64_t simMembershipWatermark_;
+    std::map<SimSubscriptionId, SimAccountReloadInput> simExpected_;
 };
-enum class AccountReloadMembership { Retained, Present, Added, Removed };
-struct AccountReloadRowResult {
-    AccountReloadMembership membership {AccountReloadMembership::Retained};
-    uint8_t accepted {0};
-    uint8_t invalid {0};
-    uint8_t unresolved {0};
-    uint8_t uncovered {0};
-    uint8_t changedInputs {0};
+enum class SimAccountReloadMembership { Retained, Present, Added, Removed };
+struct SimAccountReloadRowResult {
+    SimAccountReloadMembership simMembership_ {SimAccountReloadMembership::Retained};
+    uint8_t simAccepted_ {0};
+    uint8_t simInvalid_ {0};
+    uint8_t simUnresolved_ {0};
+    uint8_t simUncovered_ {0};
+    uint8_t simChangedInputs_ {0};
 };
-struct AccountReloadResult {
-    bool acceptedAttempt {false};
-    size_t acceptedFields {0};
-    size_t conflictedFields {0};
-    bool roleMembershipEligible {false};
-    std::map<SubscriptionId, AccountReloadRowResult> rows {};
+struct SimAccountReloadResult {
+    bool simAcceptedAttempt_ {false};
+    size_t simAcceptedFields_ {0};
+    size_t simConflictedFields_ {0};
+    bool simRoleMembershipEligible_ {false};
+    std::map<SimSubscriptionId, SimAccountReloadRowResult> simRows_ {};
 };
-enum class AccountRemovalEvidencePolicy { ALLOW_UNCERTIFIED, REQUIRE_CERTIFIED };
-struct AccountReloadPending { SubscriptionId subscription; uint8_t fields; };
-class AccountRegistry final {
+enum class SimAccountRemovalEvidencePolicy { ALLOW_UNCERTIFIED, REQUIRE_CERTIFIED };
+struct SimAccountReloadPending { SimSubscriptionId simSubscription_; uint8_t simFields_; };
+class SimAccountRegistry final {
 public:
-    std::optional<AccountRecord> Read(SubscriptionId subscription) const;
-    std::optional<SubscriptionId> FindByIccid(const std::string &iccid) const;
-    AccountReloadTicket BeginReload(AccountReadView view);
-    AccountReloadResult AcceptReload(const AccountReloadTicket &ticket, bool isCompleteSnapshot,
-        const std::vector<AccountRecord> &loaded, const std::vector<uint8_t> &validFields = {},
-        const std::optional<AccountLoadImage> &image = {}, const std::vector<AccountReloadPending> &pending = {},
+    std::optional<SimAccountRecord> Read(SimSubscriptionId subscription) const;
+    std::optional<SimSubscriptionId> FindByIccid(const std::string &iccid) const;
+    SimAccountReloadTicket BeginReload(SimAccountReadView view);
+    SimAccountReloadResult AcceptReload(const SimAccountReloadTicket &ticket, bool isCompleteSnapshot,
+        const std::vector<SimAccountRecord> &loaded, const std::vector<uint8_t> &validFields = {},
+        const std::optional<SimAccountLoadImage> &image = {}, const std::vector<SimAccountReloadPending> &pending = {},
         bool hasPendingDiscoveries = false,
-        AccountRemovalEvidencePolicy removalEvidencePolicy = AccountRemovalEvidencePolicy::ALLOW_UNCERTIFIED);
-    void ReserveReloadFieldProtection(SubscriptionId id);
-    void ProtectReloadFields(SubscriptionId id, AccountReadView view, uint8_t fields,
-        std::optional<StorePosition> position);
-    void ProtectDiscovery(SubscriptionId id, bool current, bool label, std::optional<StorePosition> position);
-    std::optional<AccountProjection> ReadProjection(SubscriptionId subscription, AccountReadView view) const;
-    AccountAcceptance AcceptNumberVisibility(SubscriptionId subscription, AccountReadView view,
+        SimAccountRemovalEvidencePolicy removalEvidencePolicy = SimAccountRemovalEvidencePolicy::ALLOW_UNCERTIFIED);
+    void ReserveReloadFieldProtection(SimSubscriptionId id);
+    void ProtectReloadFields(SimSubscriptionId id, SimAccountReadView view, uint8_t fields,
+        std::optional<SimStorePosition> position);
+    void ProtectDiscovery(SimSubscriptionId id, bool current, bool label, std::optional<SimStorePosition> position);
+    std::optional<SimAccountProjection> ReadProjection(SimSubscriptionId subscription, SimAccountReadView view) const;
+    SimAccountAcceptance AcceptNumberVisibility(SimSubscriptionId subscription, SimAccountReadView view,
         uint64_t expectedNumberRevision, const std::u16string &number);
-    AccountAcceptance AcceptActiveProjection(SubscriptionId subscription, AccountReadView view,
+    SimAccountAcceptance AcceptActiveProjection(SimSubscriptionId subscription, SimAccountReadView view,
         uint64_t expectedActiveRevision, bool active);
-    AccountAcceptance AcceptDisplayName(SubscriptionId subscription, AccountReadView view,
+    SimAccountAcceptance AcceptDisplayName(SimSubscriptionId subscription, SimAccountReadView view,
         uint64_t expectedNameRevision, const std::u16string &name);
-    AccountAcceptance AcceptLabel(SubscriptionId subscription, AccountReadView view,
+    SimAccountAcceptance AcceptLabel(SimSubscriptionId subscription, SimAccountReadView view,
         uint64_t expectedLabelRevision, int32_t legacyLabel);
-    AccountAcceptance ConfirmImsPreferenceWrite(SubscriptionId subscription, AccountReadView view,
+    SimAccountAcceptance ConfirmImsPreferenceWrite(SimSubscriptionId subscription, SimAccountReadView view,
         uint64_t expectedImsRevision);
-    AccountAcceptance AcceptImsPreference(SubscriptionId subscription, AccountReadView view,
+    SimAccountAcceptance AcceptImsPreference(SimSubscriptionId subscription, SimAccountReadView view,
         uint64_t expectedImsRevision, int32_t preference);
     // 仅首次导入已由旧provider分配的身份；已有账户通过字段接纳，不整行覆盖。
     // Publishes only prepared nodes; every potentially allocating operation precedes the first visible change.
-    AccountAcceptance PublishDiscovery(AccountRecord account, bool rewriteLabel,
-        std::optional<StorePosition> position);
-    AccountAcceptance AcceptDiscoveredAccount(const AccountRecord &account);
-    AccountReloadAcceptance AcceptReloadProjection(SubscriptionId subscription, AccountReadView view,
-        uint64_t expectedIdentityRevision, const AccountFieldRevisions &expected,
-        const AccountProjection &loaded, uint8_t allowedFields = ReloadAllFields);
+    SimAccountAcceptance PublishDiscovery(SimAccountRecord account, bool rewriteLabel,
+        std::optional<SimStorePosition> position);
+    SimAccountAcceptance AcceptDiscoveredAccount(const SimAccountRecord &account);
+    SimAccountReloadAcceptance AcceptReloadProjection(SimSubscriptionId subscription, SimAccountReadView view,
+        uint64_t expectedIdentityRevision, const SimAccountFieldRevisions &expected,
+        const SimAccountProjection &loaded, uint8_t allowedFields = ReloadAllFields);
 private:
-    std::optional<AccountProjection> &Projection(AccountRecord &record, AccountReadView view);
-    std::map<SubscriptionId, AccountRecord> accounts_;
-    std::map<AccountReadView, uint64_t> issuedLoads_;
-    std::map<AccountReadView, uint64_t> consumedLoads_;
-    std::map<AccountReadView, std::map<SubscriptionId, uint64_t>> membershipVersions_;
-    std::map<AccountReadView, std::map<SubscriptionId, AccountFieldRevisions>> retiredFieldRevisions_;
+    std::optional<SimAccountProjection> &Projection(SimAccountRecord &record, SimAccountReadView view);
+    std::map<SimSubscriptionId, SimAccountRecord> simAccounts_;
+    std::map<SimAccountReadView, uint64_t> simIssuedLoads_;
+    std::map<SimAccountReadView, uint64_t> simConsumedLoads_;
+    std::map<SimAccountReadView, std::map<SimSubscriptionId, uint64_t>> simMembershipVersions_;
+    std::map<SimAccountReadView, std::map<SimSubscriptionId, SimAccountFieldRevisions>> simRetiredFieldRevisions_;
     // 移除投影只撤销内容；重建时字段版本继续，防旧号码资格在同一绑定上ABA。
     struct Protection {
-        bool known {false};
-        std::optional<StorePosition> floor;
-        bool observed {false};
-        bool CoveredBy(const std::optional<StorePosition> &position) const
-        { return !known || (floor && position && position->Covers(*floor)); }
-        void Set(std::optional<StorePosition> position, bool fromRead = false)
+        bool simKnown_ {false};
+        std::optional<SimStorePosition> simFloor_;
+        bool simObserved_ {false};
+        bool CoveredBy(const std::optional<SimStorePosition> &position) const
+        { return !simKnown_ || (simFloor_ && position && position->Covers(*simFloor_)); }
+        void Set(std::optional<SimStorePosition> position, bool fromRead = false)
         {
-            if (known && floor && position && !position->Covers(*floor)) { position.reset(); }
-            known = true;
-            floor = position;
-            observed = fromRead;
+            if (simKnown_ && simFloor_ && position && !position->Covers(*simFloor_)) { position.reset(); }
+            simKnown_ = true;
+            simFloor_ = position;
+            simObserved_ = fromRead;
         }
     };
     struct Membership {
-        uint64_t continuousSince {0};
-        std::string iccid;
-        Protection protection;
-        std::array<Protection, 6> fields {};
+        uint64_t simContinuousSince_ {0};
+        std::string simIccid_;
+        Protection simProtection_;
+        std::array<Protection, 6> simFields_ {};
     };
-    std::map<AccountReadView, std::map<SubscriptionId, Membership>> reloadMembers_;
-    uint64_t membershipClock_ {0}; // 删除不归零；旧读取不得复活已移除的投影。
+    std::map<SimAccountReadView, std::map<SimSubscriptionId, Membership>> simReloadMembers_;
+    uint64_t simMembershipClock_ {0}; // 删除不归零；旧读取不得复活已移除的投影。
 };
 } // namespace OHOS::Telephony::MultiSim
 

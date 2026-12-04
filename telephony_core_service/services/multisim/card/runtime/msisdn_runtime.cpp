@@ -5,39 +5,40 @@
 #include "card/runtime/msisdn_runtime.h"
 
 namespace OHOS::Telephony::MultiSim {
-MsisdnRuntime::MsisdnRuntime(CardObservationRuntime &card, CardCommandTransport &transport,
-    MsisdnPlatformPort &platform) : card_(card), transport_(transport), platform_(platform) {}
+SimMsisdnRuntime::SimMsisdnRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport,
+    SimMsisdnPlatformPort &platform) : simCardObservationRuntime_(card), simCommandTransport_(transport), simPlatformPort_(platform) {}
 
-std::optional<CardNumberView> MsisdnRuntime::ReadMsisdnCache(const SessionRef &session) const
+std::optional<SimCardNumberView> SimMsisdnRuntime::ReadMsisdnCache(const SimSessionRef &session) const
 {
-    if (!card_.StillCurrent(session)) { return std::nullopt; }
-    const auto view = platform_.ReadCachedNumber(session);
-    return view && view->session == session && card_.StillCurrent(session) ? view : std::nullopt;
+    if (!simCardObservationRuntime_.StillCurrent(session)) { return std::nullopt; }
+    const auto view = simPlatformPort_.ReadCachedNumber(session);
+    return view && view->simSession_ == session && simCardObservationRuntime_.StillCurrent(session) ?
+        view : std::nullopt;
 }
 
-void MsisdnRuntime::WriteMsisdn(const MsisdnWriteRequest &request)
+void SimMsisdnRuntime::WriteMsisdn(const SimMsisdnWriteRequest &request)
 {
-    std::vector<ResourceKey> resources;
-    if (const auto key = platform_.ResourceFor(request.session.application.slot)) {
+    std::vector<SimResourceKey> resources;
+    if (const auto key = simPlatformPort_.ResourceFor(request.simSession_.simApplication_.simSlot_)) {
         resources.push_back(*key);
     }
-    transport_.Submit({request.step, request.session, std::move(resources), EffectRequirement::VerifyWriteEffect},
-        [&](const CardCommandTicket &ticket) {
-            return platform_.SubmitNumberWrite(ticket, request.alphaTag, request.number);
+    simCommandTransport_.Submit({request.simStep_, request.simSession_, std::move(resources), SimEffectRequirement::VerifyWriteEffect},
+        [&](const SimCardCommandTicket &ticket) {
+            return simPlatformPort_.SubmitNumberWrite(ticket, request.simAlphaTag_, request.simNumber_);
         }, {
-            [this, written = CardNumberView {request.session, request.number, request.alphaTag}] {
-                if (card_.StillCurrent(written.session)) { platform_.AcceptWrittenNumber(written); }
+            [this, written = SimCardNumberView {request.simSession_, request.simNumber_, request.simAlphaTag_}] {
+                if (simCardObservationRuntime_.StillCurrent(written.simSession_)) { simPlatformPort_.AcceptWrittenNumber(written); }
                 return true;
             },
-            [this](const CardCommandEvidence &evidence, const CardCommandDelivery &delivery) {
-                const auto &ticket = evidence.ticket;
-                const MsisdnWriteResult result {ticket.step, ticket.session, delivery.effect,
-                    delivery.isInitialResultDelivery && evidence.legacyWaitSucceeded &&
-                        delivery.effect == EffectKnowledge::ConfirmedApplied};
-                if (delivery.isInitialResultDelivery) {
-                    sink_->AcceptMsisdnResult(result);
+            [this](const SimCardCommandEvidence &evidence, const SimCardCommandDelivery &delivery) {
+                const auto &ticket = evidence.simTicket_;
+                const SimMsisdnWriteResult result {ticket.simStep_, ticket.simSession_, delivery.simEffect_,
+                    delivery.simIsInitialResultDelivery_ && evidence.simLegacyWaitSucceeded_ &&
+                        delivery.simEffect_ == SimEffectKnowledge::ConfirmedApplied};
+                if (delivery.simIsInitialResultDelivery_) {
+                    simResultSink_->AcceptMsisdnResult(result);
                 } else {
-                    sink_->AcceptLateEvidence(result);
+                    simResultSink_->AcceptLateEvidence(result);
                 }
                 return true;
             }

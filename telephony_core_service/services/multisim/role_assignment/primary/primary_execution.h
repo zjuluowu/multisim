@@ -20,18 +20,18 @@
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_PRIMARY_EXECUTION_H
 #include "infrastructure/assembly/slot_catalog.h"
 namespace OHOS::Telephony::MultiSim {
-enum class PrimarySwitchMode { ThreePhaseProtocol, WithoutModemRestart, AlreadyPrimary, VendorRouteMapping };
+enum class SimPrimarySwitchMode { ThreePhaseProtocol, WithoutModemRestart, AlreadyPrimary, VendorRouteMapping };
 inline constexpr uint64_t LEGACY_DEDICATED_PRIMARY_WAIT_MS = 45000;
 inline constexpr uint64_t LEGACY_PRIMARY_PROTOCOL_DEADLINE_MS = 45000;
 inline constexpr uint64_t LEGACY_ORDINARY_PRIMARY_WAIT_MS = 60000;
 inline constexpr uint64_t LEGACY_PRIMARY_PROTOCOL_RETRY_MS = 1000;
-enum class ParameterWritePosition { BeforeDevice, AfterDevice, WithoutDevice };
-struct PrimaryDecisionFacts {
-    SlotDescriptor target;
-    bool userSet;
-    bool dedicatedPrimaryRilSupported;
-    bool alreadyOnPrimaryModem;
-    bool vendorMappingRequired;
+enum class SimParameterWritePosition { BeforeDevice, AfterDevice, WithoutDevice };
+struct SimPrimaryDecisionFacts {
+    SimSlotDescriptor simTarget_;
+    bool simUserSet_;
+    bool simDedicatedPrimaryRilSupported_;
+    bool simAlreadyOnPrimaryModem_;
+    bool simVendorMappingRequired_;
 }; // R真实能力/观察由应用提供；未知不默认false或M0，不从目录数量推断。
 } // namespace OHOS::Telephony::MultiSim
 #endif

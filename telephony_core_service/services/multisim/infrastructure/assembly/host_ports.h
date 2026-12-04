@@ -28,10 +28,10 @@ namespace OHOS::Telephony::MultiSim {
 // H的Core侧实现保留在 services/core/，本文件仅是SIM私有工厂所需契约。
 // Core创建并注册一个共享RIL，原搜网/IMS等消费者继续使用同一实例。
 struct SimHostPorts {
-    std::shared_ptr<ITelRilManager> sharedRil;
-    LegacyIngressPort &legacyIngress;
-    CallbackHostPort &callbacks;
-    NumberQueryHostPort &numberQuery;
+    std::shared_ptr<ITelRilManager> simSharedRil_;
+    SimLegacyIngressPort &simLegacyIngress_;
+    SimCallbackHostPort &simCallbacks_;
+    SimNumberQueryHostPort &simNumberQuery_;
 };
 // 最终SIM创建工厂按原时点回交既有管理器；Core只发布接口，不取得Controller/store内部对象。
 class SimServicePublicationPort {

@@ -13,34 +13,34 @@
 
 namespace OHOS::Telephony::MultiSim {
 // Verified input comes from the card source. R translates its application generation to an instance session.
-class CardObservationRuntime final {
+class SimCardObservationRuntime final {
 public:
-    CardObservationRuntime(const SlotCatalog &catalog, SessionRegistry &sessions,
-        CardObservationSink &sink, RuntimeEpoch epoch);
-    std::optional<SessionRef> ObserveCardApplication(const CardApplicationTarget &application, uint64_t generation);
-    std::optional<SessionRef> ObserveVerifiedCard(const CardApplicationTarget &application, uint64_t generation,
+    SimCardObservationRuntime(const SimSlotCatalog &catalog, SimSessionRegistry &sessions,
+        SimCardObservationSink &sink, SimRuntimeEpoch epoch);
+    std::optional<SimSessionRef> ObserveCardApplication(const SimCardApplicationTarget &application, uint64_t generation);
+    std::optional<SimSessionRef> ObserveVerifiedCard(const SimCardApplicationTarget &application, uint64_t generation,
         const std::string &iccid);
-    bool StillCurrent(const SessionRef &session);
-    std::optional<SessionRef> ReadCurrentApplication(const CardApplicationTarget &application);
-    bool ObservePinLocked(const SessionRef &session);
-    std::optional<bool> AcceptPinUnlock(const SessionRef &session);
-    std::optional<CardLockState> ReadLockState(const SessionRef &session);
+    bool StillCurrent(const SimSessionRef &session);
+    std::optional<SimSessionRef> ReadCurrentApplication(const SimCardApplicationTarget &application);
+    bool ObservePinLocked(const SimSessionRef &session);
+    std::optional<bool> AcceptPinUnlock(const SimSessionRef &session);
+    std::optional<SimCardLockState> ReadLockState(const SimSessionRef &session);
     // Only register local responsibilities here. The callback cannot invoke the platform or deliver results.
-    bool WithCurrentApplication(const SessionRef &session, const std::function<bool()> &commit);
-    bool PublishRecordIdentity(const SessionRef &session, const std::string &full, const std::string &decimal,
+    bool WithCurrentApplication(const SimSessionRef &session, const std::function<bool()> &commit);
+    bool PublishRecordIdentity(const SimSessionRef &session, const std::string &full, const std::string &decimal,
         const std::function<bool(bool accepted, std::optional<uint64_t> sequence)> &commit);
-    bool RefreshRecordIdentity(const SessionRef &session,
+    bool RefreshRecordIdentity(const SimSessionRef &session,
         const std::function<bool(std::optional<uint64_t> &sequence)> &refresh);
-    bool HasVerifiedCard(SlotId slot);
-    bool InvalidateVerifiedCard(const SessionRef &session);
+    bool HasVerifiedCard(SimSlotId slot);
+    bool InvalidateVerifiedCard(const SimSessionRef &session);
 private:
-    bool AcceptApplication(const SessionRef &session);
-    const SlotCatalog &catalog_;
-    SessionRegistry &sessions_;
-    CardObservationSink &sink_;
-    const RuntimeEpoch epoch_;
-    std::mutex mutex_;
-    uint64_t sequence_ {1}; // Startup seed uses sequence 1.
+    bool AcceptApplication(const SimSessionRef &session);
+    const SimSlotCatalog &simSlotCatalog_;
+    SimSessionRegistry &simSessionRegistry_;
+    SimCardObservationSink &simResultSink_;
+    const SimRuntimeEpoch simRuntimeEpoch_;
+    std::mutex simStateMutex_;
+    uint64_t simSequence_ {1}; // Startup seed uses sequence 1.
 };
 } // namespace OHOS::Telephony::MultiSim
 #endif

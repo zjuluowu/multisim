@@ -23,16 +23,16 @@
 
 namespace OHOS::Telephony::MultiSim {
 // T应用声明、TopologyService实现，H绑定给R；不让R认识具体应用服务。
-class CardObservationSink {
+class SimCardObservationSink {
 public:
-    virtual ~CardObservationSink() = default;
+    virtual ~SimCardObservationSink() = default;
     // These registrations are short; the provider call runs after R leaves its observation domain.
-    virtual bool RegisterCardDiscoveryObservation(const CardDiscoveryObservation &observation) = 0;
-    virtual std::optional<bool> MatchesObservedIdentity(const SessionRef &session, const std::string &iccid) const = 0;
-    virtual bool RevokePendingIdentity(const SessionRef &session, uint64_t sequence) = 0;
-    virtual DiscoveryAcceptance DiscoverAccount(const CardDiscoveryObservation &observation) = 0;
-    virtual void AcceptCardDiscoveryObservation(const CardDiscoveryObservation &observation) = 0;
-    virtual void AcceptCardSessionInvalidation(const CardSessionInvalidation &invalidation) = 0;
+    virtual bool RegisterCardDiscoveryObservation(const SimCardDiscoveryObservation &observation) = 0;
+    virtual std::optional<bool> MatchesObservedIdentity(const SimSessionRef &session, const std::string &iccid) const = 0;
+    virtual bool RevokePendingIdentity(const SimSessionRef &session, uint64_t sequence) = 0;
+    virtual SimDiscoveryAcceptance DiscoverAccount(const SimCardDiscoveryObservation &observation) = 0;
+    virtual void AcceptCardDiscoveryObservation(const SimCardDiscoveryObservation &observation) = 0;
+    virtual void AcceptCardSessionInvalidation(const SimCardSessionInvalidation &invalidation) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim
 

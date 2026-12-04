@@ -1366,7 +1366,7 @@
         },
         {
           "line": 138,
-          "text": "当前`AssignmentService::StartPrimarySwitch`和`CardRuntime::SwitchPrimaryRadio`仅有声明/流程注释，根产品仍由旧SIM执行；G2a只读查询接入不代表主卡写业务完成。源位置和SHA见[target-readiness.json](../systemtest/configs/sim028_shared_primary_20261112/target-readiness.json)。只有完成真实分支、状态写入、外部端口与返回/重试闭包、提供真实Target装配与公开查询后，才注册Target Adapter。不能用计划函数、Fake或回调旧SIM获得Target PASS。"
+          "text": "当前`SimAssignmentService::StartPrimarySwitch`和`SimCardRuntime::SwitchPrimaryRadio`仅有声明/流程注释，根产品仍由旧SIM执行；G2a只读查询接入不代表主卡写业务完成。源位置和SHA见[target-readiness.json](../systemtest/configs/sim028_shared_primary_20261112/target-readiness.json)。只有完成真实分支、状态写入、外部端口与返回/重试闭包、提供真实Target装配与公开查询后，才注册Target Adapter。不能用计划函数、Fake或回调旧SIM获得Target PASS。"
         },
         {
           "line": 152,
@@ -2057,7 +2057,7 @@
       "gtest_cases": [
         [
           "Lifecycle",
-          "PublicCardState"
+          "SimPublicCardState"
         ],
         [
           "ContractDriver",
@@ -4186,38 +4186,38 @@
       "current_responsibility": "docs"
     },
     {
-      "old": "systemtest/configs/sim028_dual_prestate_20261112/selected-c1/result.json",
+      "old": "systemtest/configs/sim028_dual_prestate_20261112/selected-usesThreePhaseProtocol/result.json",
       "sha256": "c17cec4c4011e35df4e35d6892a49c1c6ef6dbcbfb7fff4d2cf3b60b369980e8",
       "bytes": 2173,
       "role": "historical_evidence",
-      "current_path": "docs/archive/systemtest/configs/sim028_dual_prestate_20261112/selected-c1/result.json",
+      "current_path": "docs/archive/systemtest/configs/sim028_dual_prestate_20261112/selected-usesThreePhaseProtocol/result.json",
       "activity": "historical_archive",
       "current_responsibility": "docs"
     },
     {
-      "old": "systemtest/configs/sim028_dual_prestate_20261112/selected-c1/selected-0.log",
+      "old": "systemtest/configs/sim028_dual_prestate_20261112/selected-usesThreePhaseProtocol/selected-0.log",
       "sha256": "d661edfdc71d4073a5e2653f4be270e09edab0e31b43cca2a6c0d4af6ebc4ed2",
       "bytes": 27300,
       "role": "historical_evidence",
-      "current_path": "docs/archive/systemtest/configs/sim028_dual_prestate_20261112/selected-c1/selected-0.log",
+      "current_path": "docs/archive/systemtest/configs/sim028_dual_prestate_20261112/selected-usesThreePhaseProtocol/selected-0.log",
       "activity": "historical_archive",
       "current_responsibility": "docs"
     },
     {
-      "old": "systemtest/configs/sim028_dual_prestate_20261112/selected-c1/selected-0.xml",
+      "old": "systemtest/configs/sim028_dual_prestate_20261112/selected-usesThreePhaseProtocol/selected-0.xml",
       "sha256": "472bc4700d081d7bf88f944be5eaf91d9b6971fb6e7ac1e820e81b55a30e80d5",
       "bytes": 2372,
       "role": "historical_evidence",
-      "current_path": "docs/archive/systemtest/configs/sim028_dual_prestate_20261112/selected-c1/selected-0.xml",
+      "current_path": "docs/archive/systemtest/configs/sim028_dual_prestate_20261112/selected-usesThreePhaseProtocol/selected-0.xml",
       "activity": "historical_archive",
       "current_responsibility": "docs"
     },
     {
-      "old": "systemtest/configs/sim028_dual_prestate_20261112/selected-c1-command.log",
+      "old": "systemtest/configs/sim028_dual_prestate_20261112/selected-usesThreePhaseProtocol-command.log",
       "sha256": "d78a28064655e181e8f1f4b090928c91f393703132a443f23d790711285d2674",
       "bytes": 28676,
       "role": "historical_evidence",
-      "current_path": "docs/archive/systemtest/configs/sim028_dual_prestate_20261112/selected-c1-command.log",
+      "current_path": "docs/archive/systemtest/configs/sim028_dual_prestate_20261112/selected-usesThreePhaseProtocol-command.log",
       "activity": "historical_archive",
       "current_responsibility": "docs"
     },
@@ -4402,20 +4402,20 @@
       "current_responsibility": "docs"
     },
     {
-      "old": "systemtest/configs/sim028_initialization_stability_20261112/controlled/c1.log",
+      "old": "systemtest/configs/sim028_initialization_stability_20261112/controlled/usesThreePhaseProtocol.log",
       "sha256": "29caf9d824dc630e8ee5ea93d218e0fca854b180bcf3873c1eabdef97b13881f",
       "bytes": 25581,
       "role": "historical_evidence",
-      "current_path": "docs/archive/systemtest/configs/sim028_initialization_stability_20261112/controlled/c1.log",
+      "current_path": "docs/archive/systemtest/configs/sim028_initialization_stability_20261112/controlled/usesThreePhaseProtocol.log",
       "activity": "historical_archive",
       "current_responsibility": "docs"
     },
     {
-      "old": "systemtest/configs/sim028_initialization_stability_20261112/controlled/c1.xml",
+      "old": "systemtest/configs/sim028_initialization_stability_20261112/controlled/usesThreePhaseProtocol.xml",
       "sha256": "a9a4c58193604e7233f9791815f2fc28dd0d9cfdcc556f1b0e9a075c92d33d04",
       "bytes": 2518,
       "role": "historical_evidence",
-      "current_path": "docs/archive/systemtest/configs/sim028_initialization_stability_20261112/controlled/c1.xml",
+      "current_path": "docs/archive/systemtest/configs/sim028_initialization_stability_20261112/controlled/usesThreePhaseProtocol.xml",
       "activity": "historical_archive",
       "current_responsibility": "docs"
     },
@@ -5350,11 +5350,11 @@
       "current_responsibility": "docs"
     },
     {
-      "old": "systemtest/configs/sim028_lifecycle_validation_20261111/baseline-c1-command.log",
+      "old": "systemtest/configs/sim028_lifecycle_validation_20261111/baseline-usesThreePhaseProtocol-command.log",
       "sha256": "b78ac27e8ee66e64d879cf8c57d1c4681de53595c6a82e0ceebb435102d77af0",
       "bytes": 4692,
       "role": "historical_evidence",
-      "current_path": "docs/archive/systemtest/configs/sim028_lifecycle_validation_20261111/baseline-c1-command.log",
+      "current_path": "docs/archive/systemtest/configs/sim028_lifecycle_validation_20261111/baseline-usesThreePhaseProtocol-command.log",
       "activity": "historical_archive",
       "current_responsibility": "docs"
     },
@@ -8842,38 +8842,38 @@
       "current_responsibility": "docs"
     },
     {
-      "old": "systemtest/configs/sim028_stop_implementation_20261112/c1-functions.json",
+      "old": "systemtest/configs/sim028_stop_implementation_20261112/usesThreePhaseProtocol-functions.json",
       "sha256": "303688c00eea4d367da9beb8910e9887192bd4bbcf31c166a293b16403c1ed6c",
       "bytes": 39386,
       "role": "historical_evidence",
-      "current_path": "docs/archive/systemtest/configs/sim028_stop_implementation_20261112/c1-functions.json",
+      "current_path": "docs/archive/systemtest/configs/sim028_stop_implementation_20261112/usesThreePhaseProtocol-functions.json",
       "activity": "historical_archive",
       "current_responsibility": "docs"
     },
     {
-      "old": "systemtest/configs/sim028_stop_implementation_20261112/c1.log",
+      "old": "systemtest/configs/sim028_stop_implementation_20261112/usesThreePhaseProtocol.log",
       "sha256": "1ee1fbcaf9643af2a64556c1d59406118077ca1f7973b09a5dad101217d42e20",
       "bytes": 8067,
       "role": "historical_evidence",
-      "current_path": "docs/archive/systemtest/configs/sim028_stop_implementation_20261112/c1.log",
+      "current_path": "docs/archive/systemtest/configs/sim028_stop_implementation_20261112/usesThreePhaseProtocol.log",
       "activity": "historical_archive",
       "current_responsibility": "docs"
     },
     {
-      "old": "systemtest/configs/sim028_stop_implementation_20261112/c1.profraw.gz",
+      "old": "systemtest/configs/sim028_stop_implementation_20261112/usesThreePhaseProtocol.profraw.gz",
       "sha256": "e7b5758a223df44b48b749d833ef93cd3b1b5c60bc32837f59ccd85f74340520",
       "bytes": 876180,
       "role": "historical_evidence",
-      "current_path": "docs/archive/systemtest/configs/sim028_stop_implementation_20261112/c1.profraw.gz",
+      "current_path": "docs/archive/systemtest/configs/sim028_stop_implementation_20261112/usesThreePhaseProtocol.profraw.gz",
       "activity": "historical_archive",
       "current_responsibility": "docs"
     },
     {
-      "old": "systemtest/configs/sim028_stop_implementation_20261112/c1.xml",
+      "old": "systemtest/configs/sim028_stop_implementation_20261112/usesThreePhaseProtocol.xml",
       "sha256": "4adbb35ae350f1637dd9f268b35220cb0a856ba5718c1b79fd6ff9420d2ba7cb",
       "bytes": 1073,
       "role": "historical_evidence",
-      "current_path": "docs/archive/systemtest/configs/sim028_stop_implementation_20261112/c1.xml",
+      "current_path": "docs/archive/systemtest/configs/sim028_stop_implementation_20261112/usesThreePhaseProtocol.xml",
       "activity": "historical_archive",
       "current_responsibility": "docs"
     },
@@ -8941,11 +8941,11 @@
       "current_responsibility": "docs"
     },
     {
-      "old": "systemtest/configs/sim028_stop_implementation_20261112/lldb-c1.log",
+      "old": "systemtest/configs/sim028_stop_implementation_20261112/lldb-usesThreePhaseProtocol.log",
       "sha256": "7f1d981701ed60ee65f15c7f5e70c8b322ed1bcd20cec8690777ec3c5120a327",
       "bytes": 13686,
       "role": "historical_evidence",
-      "current_path": "docs/archive/systemtest/configs/sim028_stop_implementation_20261112/lldb-c1.log",
+      "current_path": "docs/archive/systemtest/configs/sim028_stop_implementation_20261112/lldb-usesThreePhaseProtocol.log",
       "activity": "historical_archive",
       "current_responsibility": "docs"
     },
@@ -9093,11 +9093,11 @@
       "current_responsibility": "docs"
     },
     {
-      "old": "systemtest/configs/sim028_stop_implementation_20261112/single-c1-command.log",
+      "old": "systemtest/configs/sim028_stop_implementation_20261112/single-usesThreePhaseProtocol-command.log",
       "sha256": "e3cba32cd9a1d6ad95e28dea0f8c127a6a34802e9fab0605f3c596d85ffa583b",
       "bytes": 9510,
       "role": "historical_evidence",
-      "current_path": "docs/archive/systemtest/configs/sim028_stop_implementation_20261112/single-c1-command.log",
+      "current_path": "docs/archive/systemtest/configs/sim028_stop_implementation_20261112/single-usesThreePhaseProtocol-command.log",
       "activity": "historical_archive",
       "current_responsibility": "docs"
     },

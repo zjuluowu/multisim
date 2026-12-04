@@ -25,7 +25,7 @@
 #include "card/esim/legacy_profile_result.h"
 using namespace OHOS::Telephony::MultiSim;
 namespace {
-using Action = PrimaryAction;
+using Action = SimPrimaryAction;
 bool Has(const std::vector<Action> &actions, Action wanted)
 {
     return std::find(actions.begin(), actions.end(), wanted) != actions.end();
@@ -38,132 +38,132 @@ void Before(const std::vector<Action> &actions, Action first, Action second)
 }
 void PrimaryModes()
 {
-    SlotDescriptor slot {SlotId {1}, EndpointKind::Physical, 1, RadioDomainId {"shared"},
-        VisibilityClass::Ordinary, false};
-    PrimaryDecisionFacts facts {slot, false, false, false, false};
+    SimSlotDescriptor slot {SimSlotId {1}, SimEndpointKind::Physical, 1, SimRadioDomainId {"shared"},
+        SimVisibilityClass::Ordinary, false};
+    SimPrimaryDecisionFacts facts {slot, false, false, false, false};
     auto plan = PlanPrimarySwitch(facts).value();
-    assert(plan.mode == PrimarySwitchMode::ThreePhaseProtocol);
-    assert(plan.parameterWrite == ParameterWritePosition::BeforeDevice);
-    Before(plan.beforeDevice, Action::WritePrimaryParameters, Action::ExecuteThreePhase);
-    Before(plan.onDeviceSuccess, Action::PublishMainCard, Action::SaveDefaultData);
-    Before(plan.onDeviceSuccess, Action::SaveDefaultData, Action::FinishOrdinary);
-    Before(plan.onDeviceFailure, Action::RestoreValidOldParameters, Action::FinishOrdinary);
-    Before(plan.onDeviceFailure, Action::FinishOrdinary, Action::ScheduleLegacyRetry);
-    Before(plan.onDeviceFailure, Action::ScheduleLegacyRetry, Action::ReturnOriginalResult);
+    assert(plan.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol);
+    assert(plan.simParameterWrite_ == SimParameterWritePosition::BeforeDevice);
+    Before(plan.simBeforeDevice_, Action::WritePrimaryParameters, Action::ExecuteThreePhase);
+    Before(plan.simOnDeviceSuccess_, Action::PublishMainCard, Action::SaveDefaultData);
+    Before(plan.simOnDeviceSuccess_, Action::SaveDefaultData, Action::FinishOrdinary);
+    Before(plan.simOnDeviceFailure_, Action::RestoreValidOldParameters, Action::FinishOrdinary);
+    Before(plan.simOnDeviceFailure_, Action::FinishOrdinary, Action::ScheduleLegacyRetry);
+    Before(plan.simOnDeviceFailure_, Action::ScheduleLegacyRetry, Action::ReturnOriginalResult);
     // A missing old controller does not mean M0: the original ordinary path still prewrites then fails.
-    assert(Has(plan.beforeDevice, Action::ExecuteThreePhase));
-    facts.alreadyOnPrimaryModem = true;
+    assert(Has(plan.simBeforeDevice_, Action::ExecuteThreePhase));
+    facts.simAlreadyOnPrimaryModem_ = true;
     plan = PlanPrimarySwitch(facts).value();
-    assert(plan.mode == PrimarySwitchMode::AlreadyPrimary);
-    assert(plan.parameterWrite == ParameterWritePosition::WithoutDevice);
-    assert(!Has(plan.beforeDevice, Action::ExecuteThreePhase));
-    assert(!Has(plan.onDeviceSuccess, Action::FinishOrdinary));
-    Before(plan.onDeviceSuccess, Action::WritePrimaryParameters, Action::PublishMainCard);
-    Before(plan.onDeviceSuccess, Action::PublishMainCard, Action::SaveDefaultData);
-    facts.userSet = true;
-    facts.dedicatedPrimaryRilSupported = true;
+    assert(plan.simMode_ == SimPrimarySwitchMode::AlreadyPrimary);
+    assert(plan.simParameterWrite_ == SimParameterWritePosition::WithoutDevice);
+    assert(!Has(plan.simBeforeDevice_, Action::ExecuteThreePhase));
+    assert(!Has(plan.simOnDeviceSuccess_, Action::FinishOrdinary));
+    Before(plan.simOnDeviceSuccess_, Action::WritePrimaryParameters, Action::PublishMainCard);
+    Before(plan.simOnDeviceSuccess_, Action::PublishMainCard, Action::SaveDefaultData);
+    facts.simUserSet_ = true;
+    facts.simDedicatedPrimaryRilSupported_ = true;
     plan = PlanPrimarySwitch(facts).value();
-    assert(plan.mode == PrimarySwitchMode::WithoutModemRestart);
-    assert(plan.parameterWrite == ParameterWritePosition::AfterDevice);
-    assert(Has(plan.beforeDevice, Action::ExecuteDedicatedRil));
-    assert(!Has(plan.beforeDevice, Action::WritePrimaryParameters));
-    Before(plan.onDeviceSuccess, Action::WritePrimaryParameters, Action::SaveDefaultData);
-    Before(plan.onDeviceSuccess, Action::SaveDefaultData, Action::FinishDedicated);
-    assert(!Has(plan.onDeviceFailure, Action::WritePrimaryParameters));
-    assert(!Has(plan.onDeviceFailure, Action::RestoreValidOldParameters));
-    assert(!Has(plan.onDeviceFailure, Action::ScheduleLegacyRetry));
-    Before(plan.onDeviceFailure, Action::FinishDedicated, Action::ReturnOriginalResult);
-    facts.vendorMappingRequired = true;
+    assert(plan.simMode_ == SimPrimarySwitchMode::WithoutModemRestart);
+    assert(plan.simParameterWrite_ == SimParameterWritePosition::AfterDevice);
+    assert(Has(plan.simBeforeDevice_, Action::ExecuteDedicatedRil));
+    assert(!Has(plan.simBeforeDevice_, Action::WritePrimaryParameters));
+    Before(plan.simOnDeviceSuccess_, Action::WritePrimaryParameters, Action::SaveDefaultData);
+    Before(plan.simOnDeviceSuccess_, Action::SaveDefaultData, Action::FinishDedicated);
+    assert(!Has(plan.simOnDeviceFailure_, Action::WritePrimaryParameters));
+    assert(!Has(plan.simOnDeviceFailure_, Action::RestoreValidOldParameters));
+    assert(!Has(plan.simOnDeviceFailure_, Action::ScheduleLegacyRetry));
+    Before(plan.simOnDeviceFailure_, Action::FinishDedicated, Action::ReturnOriginalResult);
+    facts.simVendorMappingRequired_ = true;
     plan = PlanPrimarySwitch(facts).value();
-    assert(plan.mode == PrimarySwitchMode::VendorRouteMapping); // third-card branch has priority.
-    assert(plan.beforeDevice == std::vector<Action> {Action::RequestThirdCardRoute});
-    assert(plan.onDeviceSuccess == std::vector<Action> {Action::ReturnOriginalResult});
-    assert(plan.onDeviceFailure == std::vector<Action> {Action::ReturnOriginalResult});
-    facts.vendorMappingRequired = false;
-    facts.userSet = false;
-    facts.alreadyOnPrimaryModem = false;
-    assert(PlanPrimarySwitch(facts)->mode == PrimarySwitchMode::ThreePhaseProtocol);
-    facts.target.radioDomain.reset();
+    assert(plan.simMode_ == SimPrimarySwitchMode::VendorRouteMapping); // third-card branch has priority.
+    assert(plan.simBeforeDevice_ == std::vector<Action> {Action::RequestThirdCardRoute});
+    assert(plan.simOnDeviceSuccess_ == std::vector<Action> {Action::ReturnOriginalResult});
+    assert(plan.simOnDeviceFailure_ == std::vector<Action> {Action::ReturnOriginalResult});
+    facts.simVendorMappingRequired_ = false;
+    facts.simUserSet_ = false;
+    facts.simAlreadyOnPrimaryModem_ = false;
+    assert(PlanPrimarySwitch(facts)->simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol);
+    facts.simTarget_.simRadioDomain_.reset();
     assert(!PlanPrimarySwitch(facts));
 }
 void RequestAndConflictIdentity()
 {
-    RequestId a {1, RuntimeEpoch {3,4}, RequestOwner::Assignment};
-    RequestId b {1, RuntimeEpoch {3,4}, RequestOwner::Activation};
-    RequestId c {1, RuntimeEpoch {3,5}, RequestOwner::Assignment};
+    SimRequestId a {1, SimRuntimeEpoch {3,4}, SimRequestOwner::Assignment};
+    SimRequestId b {1, SimRuntimeEpoch {3,4}, SimRequestOwner::Activation};
+    SimRequestId c {1, SimRuntimeEpoch {3,5}, SimRequestOwner::Assignment};
     assert(!(a == b) && !(a == c));
-    assert(!(StepRef {a,2,1} == StepRef {a,2,2}));
-    assert(!(StepRef {a,2,1} == StepRef {b,2,1}));
-    assert((StepRef {a,2,1} == StepRef {a,2,1}));
-    SessionRef session {RuntimeEpoch {3,4}, CardApplicationTarget {SlotId {1}, "sim-app"}, 5};
-    ActivationConflictLease lease {StepRef {b,1,1}, session, RadioDomainId {"shared"}, 7};
+    assert(!(SimStepRef {a,2,1} == SimStepRef {a,2,2}));
+    assert(!(SimStepRef {a,2,1} == SimStepRef {b,2,1}));
+    assert((SimStepRef {a,2,1} == SimStepRef {a,2,1}));
+    SimSessionRef session {SimRuntimeEpoch {3,4}, SimCardApplicationTarget {SimSlotId {1}, "sim-app"}, 5};
+    SimActivationConflictLease lease {SimStepRef {b,1,1}, session, SimRadioDomainId {"shared"}, 7};
     auto wrong = lease;
-    wrong.token++; assert(!(lease == wrong));
-    wrong = lease; wrong.owner.request.owner = RequestOwner::Assignment; assert(!(lease == wrong));
-    wrong = lease; wrong.sentSession.sessionGeneration++; assert(!(lease == wrong));
-    wrong = lease; wrong.domain.key = "other"; assert(!(lease == wrong));
-    assert(!MayReleaseActivationConflict({EffectKnowledge::Unknown, true}));
-    assert(!MayReleaseActivationConflict({EffectKnowledge::ConfirmedApplied, false}));
-    assert(MayReleaseActivationConflict({EffectKnowledge::ConfirmedApplied, true}));
-    assert(MayReleaseActivationConflict({EffectKnowledge::NotSent, true}));
-    assert(!MayFinalizeInitialRoles({false, EffectKnowledge::ConfirmedApplied, true}));
-    assert(!MayFinalizeInitialRoles({true, EffectKnowledge::Unknown, true}));
-    assert(!MayFinalizeInitialRoles({true, EffectKnowledge::ConfirmedApplied, false}));
-    assert(MayFinalizeInitialRoles({true, EffectKnowledge::ConfirmedApplied, true}));
+    wrong.simToken_++; assert(!(lease == wrong));
+    wrong = lease; wrong.simOwner_.simRequest_.simOwner_ = SimRequestOwner::Assignment; assert(!(lease == wrong));
+    wrong = lease; wrong.simSentSession_.simSessionGeneration_++; assert(!(lease == wrong));
+    wrong = lease; wrong.simDomain_.simKey_ = "other"; assert(!(lease == wrong));
+    assert(!MayReleaseActivationConflict({SimEffectKnowledge::Unknown, true}));
+    assert(!MayReleaseActivationConflict({SimEffectKnowledge::ConfirmedApplied, false}));
+    assert(MayReleaseActivationConflict({SimEffectKnowledge::ConfirmedApplied, true}));
+    assert(MayReleaseActivationConflict({SimEffectKnowledge::NotSent, true}));
+    assert(!MayFinalizeInitialRoles({false, SimEffectKnowledge::ConfirmedApplied, true}));
+    assert(!MayFinalizeInitialRoles({true, SimEffectKnowledge::Unknown, true}));
+    assert(!MayFinalizeInitialRoles({true, SimEffectKnowledge::ConfirmedApplied, false}));
+    assert(MayFinalizeInitialRoles({true, SimEffectKnowledge::ConfirmedApplied, true}));
 }
 void CompletionBoundaries()
 {
-    CompletionCell early;
+    SimCompletionCell early;
     assert(!early.Result());
     assert(early.Deliver(-23)); // result can arrive before the old synchronous adapter starts waiting.
-    assert(early.Result() == -23 && early.State() == WaitState::Delivered);
-    assert(!early.Deliver(0) && !early.EndWait(WaitState::TimedOut));
+    assert(early.Result() == -23 && early.State() == SimWaitState::Delivered);
+    assert(!early.Deliver(0) && !early.EndWait(SimWaitState::TimedOut));
     assert(early.Result() == -23);
-    CompletionCell waiting;
-    assert(waiting.State() == WaitState::Waiting && waiting.Deliver(0));
+    SimCompletionCell waiting;
+    assert(waiting.State() == SimWaitState::Waiting && waiting.Deliver(0));
     assert(waiting.Result() == 0);
-    for (auto reason : {WaitState::TimedOut, WaitState::CallerDied, WaitState::CancelledWait}) {
-        CompletionCell ended;
+    for (auto reason : {SimWaitState::TimedOut, SimWaitState::CallerDied, SimWaitState::CancelledWait}) {
+        SimCompletionCell ended;
         assert(ended.EndWait(reason));
         assert(!ended.Deliver(0) && !ended.Result());
-        assert(!ended.EndWait(WaitState::TimedOut));
+        assert(!ended.EndWait(SimWaitState::TimedOut));
         assert(ended.State() == reason);
     }
-    CompletionCell invalid;
-    assert(!invalid.EndWait(WaitState::Delivered) && invalid.State() == WaitState::Waiting);
-    CompletionRoute route = SynchronousCompletionRoute {SynchronousWaitRef {4}};
-    assert(std::holds_alternative<SynchronousCompletionRoute>(route));
-    route = CallbackCompletionRoute {CompletionId {5}};
-    assert(std::holds_alternative<CallbackCompletionRoute>(route));
-    route = InternalCompletionRoute {InternalReplyRef {6}};
-    assert(std::holds_alternative<InternalCompletionRoute>(route));
+    SimCompletionCell invalid;
+    assert(!invalid.EndWait(SimWaitState::Delivered) && invalid.State() == SimWaitState::Waiting);
+    SimCompletionRoute route = SimSynchronousCompletionRoute {SimSynchronousWaitRef {4}};
+    assert(std::holds_alternative<SimSynchronousCompletionRoute>(route));
+    route = SimCallbackCompletionRoute {SimCompletionId {5}};
+    assert(std::holds_alternative<SimCallbackCompletionRoute>(route));
+    route = SimInternalCompletionRoute {SimInternalReplyRef {6}};
+    assert(std::holds_alternative<SimInternalCompletionRoute>(route));
 }
 void JointRowsAndIndependentRoles()
 {
-    AccountRoleProtocol roles;
-    const AccountRolePlanningInput singleNew {std::nullopt, {0}, true};
+    SimAccountRoleProtocol roles;
+    const SimAccountRolePlanningInput singleNew {std::nullopt, {0}, true};
     auto plan = roles.Prepare(singleNew).value();
-    assert(!plan.subscription && plan.includeInStorage && plan.voice && plan.sms &&
-        plan.mainCardColumn && plan.dataCardColumn);
+    assert(!plan.simSubscription_ && plan.simIncludeInStorage_ && plan.simVoice_ && plan.simSms_ &&
+        plan.simMainCardColumn_ && plan.simDataCardColumn_);
     assert(!roles.Prepare(singleNew)); // one role conflict reservation covers the store call.
     assert(roles.AcceptDiscovered(plan, {9}));
-    assert(!roles.Finalize(plan, {true, EffectKnowledge::Unknown, true}));
+    assert(!roles.Finalize(plan, {true, SimEffectKnowledge::Unknown, true}));
     assert(!roles.Prepare(singleNew));
-    assert(roles.Finalize(plan, {true, EffectKnowledge::ConfirmedApplied, true}));
-    assert(!roles.Finalize(plan, {true, EffectKnowledge::ConfirmedApplied, true}));
-    const AccountRolePlanningInput singleOld {SubscriptionId {9}, {0}, true};
+    assert(roles.Finalize(plan, {true, SimEffectKnowledge::ConfirmedApplied, true}));
+    assert(!roles.Finalize(plan, {true, SimEffectKnowledge::ConfirmedApplied, true}));
+    const SimAccountRolePlanningInput singleOld {SimSubscriptionId {9}, {0}, true};
     plan = roles.Prepare(singleOld).value();
-    assert(plan.includeInStorage && plan.voice && plan.sms && plan.mainCardColumn && plan.dataCardColumn);
+    assert(plan.simIncludeInStorage_ && plan.simVoice_ && plan.simSms_ && plan.simMainCardColumn_ && plan.simDataCardColumn_);
     assert(!roles.AcceptDiscovered(plan, {10}));
-    assert(roles.Finalize(plan, {true, EffectKnowledge::ConfirmedNotApplied, true}));
-    const AccountRolePlanningInput multiOld {SubscriptionId {9}, {1}, false};
+    assert(roles.Finalize(plan, {true, SimEffectKnowledge::ConfirmedNotApplied, true}));
+    const SimAccountRolePlanningInput multiOld {SimSubscriptionId {9}, {1}, false};
     plan = roles.Prepare(multiOld).value();
-    assert(!plan.includeInStorage); // original multi-slot rebind preserves role columns.
+    assert(!plan.simIncludeInStorage_); // original multi-slot rebind preserves role columns.
     assert(roles.StillOwns(plan));
     roles.NoteLocalRoleMutation();
     assert(!roles.StillOwns(plan) && !roles.AcceptDiscovered(plan, {9}));
-    assert(!roles.Finalize(plan, {true, EffectKnowledge::ConfirmedApplied, false}));
-    assert(roles.Finalize(plan, {true, EffectKnowledge::ConfirmedApplied, true})); // reconciled old storage effects.
+    assert(!roles.Finalize(plan, {true, SimEffectKnowledge::ConfirmedApplied, false}));
+    assert(roles.Finalize(plan, {true, SimEffectKnowledge::ConfirmedApplied, true})); // reconciled old storage effects.
     auto current = roles.Revision(false);
     auto all = roles.Revision(true);
     assert(roles.AcceptReloadSet({{{9}, true, false, true, false}}, 1, current, false));
@@ -181,41 +181,41 @@ void JointRowsAndIndependentRoles()
     roles.NoteLocalRoleMutation();
     assert(!roles.AcceptReloadSet({}, 3, current, false)); // load predating local role change is stale.
 }
-struct PrimitiveBoundary final : LocalCardPort {
+struct PrimitiveBoundary final : SimLocalCardPort {
     bool valid = true;
-    LocalProfileExecutionResult result {{0, 47}, true, EffectKnowledge::ConfirmedNotApplied, true};
-    std::optional<SwitchProfileRequest> received;
+    SimLocalProfileExecutionResult result {{0, 47}, true, SimEffectKnowledge::ConfirmedNotApplied, true};
+    std::optional<SimSwitchProfileRequest> received;
     std::vector<int> &trace;
     explicit PrimitiveBoundary(std::vector<int> &events) : trace(events) {}
-    void VerifyPin(const VerifyPinRequest &) override { assert(false); }
-    void ReadElementaryFile(const ReadEfRequest &) override { assert(false); }
-    std::optional<LocalProfileTransitionRef> RegisterExpectedProfileTransition(const SwitchProfileRequest &request) override
+    void VerifyPin(const SimVerifyPinRequest &) override { assert(false); }
+    void ReadElementaryFile(const SimReadEfRequest &) override { assert(false); }
+    std::optional<SimLocalProfileTransitionRef> RegisterExpectedProfileTransition(const SimSwitchProfileRequest &request) override
     {
         if (!valid) { return std::nullopt; }
-        assert(request.context.sentSession);
+        assert(request.simContext_.simSentSession_);
         trace.push_back(1);
-        return LocalProfileTransitionRef {request.context.step, *request.context.sentSession};
+        return SimLocalProfileTransitionRef {request.simContext_.simStep_, *request.simContext_.simSentSession_};
     }
-    LocalProfileExecutionResult SwitchLocalProfile(const SwitchProfileRequest &request) override
+    SimLocalProfileExecutionResult SwitchLocalProfile(const SimSwitchProfileRequest &request) override
     {
         received = request;
         trace.push_back(2);
-        if (!valid) { return {{-91, std::nullopt}, false, EffectKnowledge::NotSent, true}; }
+        if (!valid) { return {{-91, std::nullopt}, false, SimEffectKnowledge::NotSent, true}; }
         return result;
     }
-    void EndLocalProfileWait(const LocalProfileTransitionRef &transition, EffectKnowledge effect) override
+    void EndLocalProfileWait(const SimLocalProfileTransitionRef &transition, SimEffectKnowledge effect) override
     {
-        assert(received && transition.step == received->context.step);
-        assert(effect == result.effect);
+        assert(received && transition.simStep_ == received->simContext_.simStep_);
+        assert(effect == result.simEffect_);
         trace.push_back(4);
     }
 };
-struct PreferenceBoundary final : ProfilePreferencePort {
+struct PreferenceBoundary final : SimProfilePreferencePort {
     std::vector<int> &trace;
     explicit PreferenceBoundary(std::vector<int> &events) : trace(events) {}
-    void AcceptLocalProfilePreference(const StepRef &source, SlotId slot) override
+    void AcceptLocalProfilePreference(const SimStepRef &source, SimSlotId slot) override
     {
-        assert(source.request.owner == RequestOwner::LocalCard && slot.legacySlotId == 1);
+        assert(source.simRequest_.simOwner_ == SimRequestOwner::LocalCard && slot.simLegacySlotId_ == 1);
         trace.push_back(3);
     }
 };
@@ -224,31 +224,31 @@ void ProfileParametersAndResults()
     std::vector<int> events;
     PrimitiveBoundary primitive(events);
     PreferenceBoundary preference(events);
-    LocalCardRequests local(primitive, preference);
-    StepRef step {{7, {3,4}, RequestOwner::LocalCard}, 1, 1};
-    SessionRef session {{3,4}, {{1}, "euicc"}, 6};
-    RequestContext context {step, std::nullopt, SlotTarget {{1}}, session,
-        {InternalCompletionRoute {InternalReplyRef {8}}, false}};
-    SwitchProfileRequest request {context, {{1}, "euicc"}, "profile-id", -7, true,
-        VerifiedPortRoute {"physical-euicc", 4, 2}, 200};
+    SimLocalCardRequests local(primitive, preference);
+    SimStepRef step {{7, {3,4}, SimRequestOwner::LocalCard}, 1, 1};
+    SimSessionRef session {{3,4}, {{1}, "euicc"}, 6};
+    SimRequestContext context {step, std::nullopt, SimSlotTarget {{1}}, session,
+        {SimInternalCompletionRoute {SimInternalReplyRef {8}}, false}};
+    SimSwitchProfileRequest request {context, {{1}, "euicc"}, "profile-id", -7, true,
+        SimVerifiedPortRoute {"physical-euicc", 4, 2}, 200};
     int32_t enumOut = -999;
     auto result = local.SwitchLocalProfile(request);
     assert(AssignLocalProfileLegacyResult(result, enumOut) == 0 && enumOut == 47);
     assert((events == std::vector<int> {1,2,3,4})); // enum failure still reaches original preference node.
-    assert(primitive.received->legacyPortIndex == -7 && primitive.received->forceDisableProfile &&
-        primitive.received->iccid == request.iccid && primitive.received->verifiedRoute->portIndex == 4);
+    assert(primitive.received->simLegacyPortIndex_ == -7 && primitive.received->simForceDisableProfile_ &&
+        primitive.received->simIccid_ == request.simIccid_ && primitive.received->simVerifiedRoute_->simPortIndex_ == 4);
     primitive.valid = false;
     events.clear(); enumOut = 123;
     result = local.SwitchLocalProfile(request);
     assert(AssignLocalProfileLegacyResult(result, enumOut) == -91 && enumOut == 123);
     assert((events == std::vector<int> {2})); // invalid slot/File registers no expectation or preference.
     primitive.valid = true;
-    primitive.result = {{0, 58}, true, EffectKnowledge::Unknown, false};
+    primitive.result = {{0, 58}, true, SimEffectKnowledge::Unknown, false};
     events.clear();
     result = local.SwitchLocalProfile(request);
     assert(AssignLocalProfileLegacyResult(result, enumOut) == 0 && enumOut == 58);
     assert((events == std::vector<int> {1,2,3,4})); // timeout/unknown stays a distinct internal effect.
-    primitive.result = {{0, 0}, true, EffectKnowledge::ConfirmedApplied, false};
+    primitive.result = {{0, 0}, true, SimEffectKnowledge::ConfirmedApplied, false};
     events.clear();
     result = local.SwitchLocalProfile(request);
     assert(AssignLocalProfileLegacyResult(result, enumOut) == 0 && enumOut == 0);

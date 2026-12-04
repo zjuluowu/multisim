@@ -25,17 +25,17 @@
 
 namespace OHOS::Telephony::MultiSim {
 // 无需统一编排器：只读卡缓存 -> T账户 -> Core IMS IMPU；查询不等待异步回写。
-class ShowNumberQuery final {
+class SimShowNumberQuery final {
 public:
-    ShowNumberQuery(TopologyService &topology, ShowNumberRuntimePort &runtime, NumberQueryHostPort &host);
+    SimShowNumberQuery(SimTopologyService &topology, SimShowNumberRuntimePort &runtime, SimNumberQueryHostPort &host);
     // Returns the legacy-priority read result and may independently submit a stale number backwrite.
-    ShowNumberRead QueryWithConditionalBackwrite(SlotTarget origin, const NumberLegacyErrors &errors,
-        const std::function<void(NumberBackwrite)> &submitBackwrite);
-    void RunIndependentBackwrite(const NumberBackwrite &backwrite);
+    SimShowNumberRead QueryWithConditionalBackwrite(SimSlotTarget origin, const SimNumberLegacyErrors &errors,
+        const std::function<void(SimNumberBackwrite)> &submitBackwrite);
+    void RunIndependentBackwrite(const SimNumberBackwrite &backwrite);
 private:
-    TopologyService &topology_;
-    ShowNumberRuntimePort &runtime_;
-    NumberQueryHostPort &host_;
+    SimTopologyService &simTopologyService_;
+    SimShowNumberRuntimePort &simRuntimePort_;
+    SimNumberQueryHostPort &simHostPort_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

@@ -20,42 +20,42 @@
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
-LoadSession::LoadSession(SessionRef session, std::string scope, uint64_t generation)
-    : session_(std::move(session)), scope_(std::move(scope)), generation_(generation) {}
+SimLoadSession::SimLoadSession(SimSessionRef session, std::string scope, uint64_t generation)
+    : simSession_(std::move(session)), simScope_(std::move(scope)), simSessionGeneration_(generation) {}
 
-bool LoadSession::AddMember(const LoadMember &member)
+bool SimLoadSession::AddMember(const SimLoadMember &member)
 {
-    if (member.state != LoadMemberState::Pending ||
-        (member.parent && members_.find(*member.parent) == members_.end())) {
+    if (member.simState_ != SimLoadMemberState::Pending ||
+        (member.simParent_ && simMembers_.find(*member.simParent_) == simMembers_.end())) {
         return false;
     }
-    return members_.emplace(member.request, member).second;
+    return simMembers_.emplace(member.simRequest_, member).second;
 }
 
-bool LoadSession::TryConsumeRead(const LoadToken &token, bool decodedSuccessfully)
+bool SimLoadSession::TryConsumeRead(const SimLoadToken &token, bool decodedSuccessfully)
 {
     // 纯资格示例；未来调用方须在 R 同一 FFRT 短提交域内消费并接纳对应 Records。
-    if (token.session.epoch != session_.epoch ||
-        !(token.session.application.slot == session_.application.slot) ||
-        token.session.application.applicationKey != session_.application.applicationKey ||
-        token.session.sessionGeneration != session_.sessionGeneration ||
-        token.scope != scope_ || token.recordsGeneration != generation_) {
+    if (token.simSession_.simEpoch_ != simSession_.simEpoch_ ||
+        !(token.simSession_.simApplication_.simSlot_ == simSession_.simApplication_.simSlot_) ||
+        token.simSession_.simApplication_.simApplicationKey_ != simSession_.simApplication_.simApplicationKey_ ||
+        token.simSession_.simSessionGeneration_ != simSession_.simSessionGeneration_ ||
+        token.simScope_ != simScope_ || token.simRecordsGeneration_ != simSessionGeneration_) {
         return false;
     }
-    auto member = members_.find(token.member);
-    if (member == members_.end() || member->second.access != LoadAccess::Read ||
-        member->second.state != LoadMemberState::Pending) {
+    auto member = simMembers_.find(token.simMember_);
+    if (member == simMembers_.end() || member->second.simAccess_ != SimLoadAccess::Read ||
+        member->second.simState_ != SimLoadMemberState::Pending) {
         return false;
     }
-    member->second.state = decodedSuccessfully ? LoadMemberState::Completed : LoadMemberState::Failed;
+    member->second.simState_ = decodedSuccessfully ? SimLoadMemberState::Completed : SimLoadMemberState::Failed;
     return true;
 }
 
-void LoadSession::InvalidateAffectedReadMembers()
+void SimLoadSession::InvalidateAffectedReadMembers()
 {
-    for (auto &[id, member] : members_) {
-        if (member.access == LoadAccess::Read && member.state == LoadMemberState::Pending) {
-            member.state = LoadMemberState::Invalidated;
+    for (auto &[id, member] : simMembers_) {
+        if (member.simAccess_ == SimLoadAccess::Read && member.simState_ == SimLoadMemberState::Pending) {
+            member.simState_ = SimLoadMemberState::Invalidated;
         }
     }
 }

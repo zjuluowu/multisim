@@ -63,7 +63,7 @@ TEST_F(RealSimPrimary, MappingFlagAndCleanupExposePartialEffects)
         SCOPED_TRACE(providerFails ? "provider_failure" : "provider_success");
         Sim028Host::PrimaryEnvironment rig;
         ASSERT_TRUE(rig.StartLockedCard());
-        auto &manager = *rig.manager;
+        auto &manager = *rig.simManager_;
         IccAccountInfo original;
         ASSERT_EQ(manager.GetSimAccountInfo(1, false, original), TELEPHONY_ERR_SUCCESS);
         ASSERT_EQ(manager.GetSlotId(original.simId), 1);
@@ -82,23 +82,23 @@ TEST_F(RealSimPrimary, MappingFlagAndCleanupExposePartialEffects)
             ~RestoreProbe() { Sim028Host::SetInitializationAccountProbe({}); }
         } restoreProbe;
 
-        const auto rowSlotBefore = ProviderRow::Text(rig.row.cells.at(SimData::SLOT_INDEX));
-        const auto updateCallsBefore = rig.updates;
+        const auto rowSlotBefore = ProviderRow::Text(rig.simRow_.simCells_.at(SimData::SLOT_INDEX));
+        const auto updateCallsBefore = rig.simUpdates_;
         EXPECT_EQ(manager.NotifySimSlotsMapping(-1), TELEPHONY_ERR_NO_SIM_CARD);
         if (!neighborPresent) {
             EXPECT_EQ(manager.NotifySimSlotsMapping(0), TELEPHONY_ERR_NO_SIM_CARD);
         }
         ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
-        EXPECT_EQ(rig.updates, updateCallsBefore);
+        EXPECT_EQ(rig.simUpdates_, updateCallsBefore);
         EXPECT_EQ(attempts->load(), 0u);
-        EXPECT_EQ(ProviderRow::Text(rig.row.cells.at(SimData::SLOT_INDEX)), rowSlotBefore);
+        EXPECT_EQ(ProviderRow::Text(rig.simRow_.simCells_.at(SimData::SLOT_INDEX)), rowSlotBefore);
 
         unsigned mappingUpdates = 0;
-        EXPECT_CALL(*rig.provider, Update(_, _, _)).WillOnce([&](auto &uri, const auto &predicate, const auto &bucket) {
+        EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).WillOnce([&](auto &uri, const auto &predicate, const auto &bucket) {
             EXPECT_EQ(uri.ToString(), SIM_INFO_URI);
-            EXPECT_TRUE(rig.row.Matches(predicate));
-            if (rig.companionRow) {
-                EXPECT_FALSE(rig.companionRow->Matches(predicate));
+            EXPECT_TRUE(rig.simRow_.Matches(predicate));
+            if (rig.simCompanionRow_) {
+                EXPECT_FALSE(rig.simCompanionRow_->Matches(predicate));
             }
             EXPECT_EQ(bucket.valuesMap.count(SimData::SIM_LABEL_INDEX), 0u);
             EXPECT_EQ(ProviderRow::Text(bucket.valuesMap.at(SimData::SLOT_INDEX)), "-1");
@@ -108,17 +108,17 @@ TEST_F(RealSimPrimary, MappingFlagAndCleanupExposePartialEffects)
             EXPECT_EQ(stateAtStore, SimState::SIM_STATE_NOT_PRESENT);
             EXPECT_EQ(attempts->load(), 0u);
 
-            std::lock_guard<std::mutex> guard(rig.mutex);
+            std::lock_guard<std::mutex> guard(rig.simMutex_);
             ++mappingUpdates;
             if (!providerFails) {
                 for (const auto &[key, value] : bucket.valuesMap) {
-                    rig.row.cells[key] = value;
+                    rig.simRow_.simCells_[key] = value;
                 }
             }
             return providerFails ? -1 : 0;
         }).RetiresOnSaturation();
         if (providerFails) {
-            EXPECT_CALL(*rig.provider, Query(_, _, _, _)).Times(2)
+            EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).Times(2)
                 .WillRepeatedly([](auto &, const auto &, auto &, auto *) {
                     return std::shared_ptr<OHOS::DataShare::DataShareResultSet>();
                 }).RetiresOnSaturation();
@@ -134,7 +134,7 @@ TEST_F(RealSimPrimary, MappingFlagAndCleanupExposePartialEffects)
         EXPECT_EQ(manager.GetSimIccStatus(1, icc), TELEPHONY_ERR_SUCCESS);
         EXPECT_EQ(state, SimState::SIM_STATE_NOT_PRESENT);
         EXPECT_EQ(icc, IccSimStatus::ICC_CARD_ABSENT);
-        EXPECT_EQ(ProviderRow::Text(rig.row.cells.at(SimData::SLOT_INDEX)), providerFails ? rowSlotBefore : "-1");
+        EXPECT_EQ(ProviderRow::Text(rig.simRow_.simCells_.at(SimData::SLOT_INDEX)), providerFails ? rowSlotBefore : "-1");
 
         const auto slotFromCurrentCache = manager.GetSlotId(original.simId);
         if (providerFails) {
@@ -174,17 +174,17 @@ TEST_F(RealSimPrimary, MappingFlagAndCleanupExposePartialEffects)
 TEST_F(RealSimPrimary, ReopenedRecordsRejectPriorGid1Responses)
 {
     Sim028Host::PrimaryEnvironment rig;
-    auto state = std::make_shared<SimStateManager>(rig.ril);
+    auto state = std::make_shared<SimStateManager>(rig.simRil_);
     state->Init(0);
     ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
     const bool stateInitialized = state->IsModemInitDone() && SimHost::AwaitSchedulerReadyIdle(3s);
     testing::Test::RecordProperty("initialization_ready_idle", stateInitialized ? "PASS" : "FAIL");
     ASSERT_TRUE(stateInitialized);
     auto file = std::make_shared<SimFile>(state);
-    file->SetRilAndFileController(rig.ril, nullptr, nullptr);
+    file->SetRilAndFileController(rig.simRil_, nullptr, nullptr);
     std::weak_ptr<SimFile> retiringFile = file;
     std::weak_ptr<SimStateManager> retiringState = state;
-    EXPECT_CALL(*rig.ril, GetCurrentSerialId()).WillOnce(testing::Return(100));
+    EXPECT_CALL(*rig.simRil_, GetCurrentSerialId()).WillOnce(testing::Return(100));
     file->ClearData();
 
     auto deliver = [&](int32_t serial, const char *raw) {
@@ -203,10 +203,10 @@ TEST_F(RealSimPrimary, ReopenedRecordsRejectPriorGid1Responses)
 
     testing::Test::RecordProperty("business_assertions_before_cleanup",
         testing::Test::HasFailure() ? "FAIL" : "PASS");
-    EXPECT_CALL(*rig.ril, GetCurrentSerialId()).WillOnce(testing::Return(102));
+    EXPECT_CALL(*rig.simRil_, GetCurrentSerialId()).WillOnce(testing::Return(102));
     EXPECT_TRUE(file->Shutdown());
     EXPECT_TRUE(state->Shutdown());
-    const bool strictRil = testing::Mock::VerifyAndClearExpectations(rig.ril.get());
+    const bool strictRil = testing::Mock::VerifyAndClearExpectations(rig.simRil_.get());
     testing::Test::RecordProperty("strict_ril_expectations_verified", strictRil ? "PASS" : "FAIL");
     EXPECT_TRUE(strictRil);
     file.reset();
@@ -233,7 +233,7 @@ TEST_F(RealSimPrimary, ImsiRecordsValueContract)
         "RealSimPrimary.ImsiRecordsValueContract", "legacy_sim_records");
     testing::Test::RecordProperty("external_boundary_scope", "strict_get_imsi");
     testing::Test::RecordProperty("initialization_scope", "sim_state_manager");
-    auto ril = rig.ril;
+    auto ril = rig.simRil_;
     auto state = std::make_shared<SimStateManager>(ril);
     state->Init(0);
     ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
@@ -255,7 +255,7 @@ TEST_F(RealSimPrimary, ImsiRecordsValueContract)
         });
         file->ProcessEvent(OHOS::AppExecFwk::InnerEvent::Get(SimFile::RELOAD_IMSI_EVENT));
         ASSERT_EQ(responseEvent, MSG_SIM_OBTAIN_IMSI_DONE);
-        file->ProcessEvent(OHOS::AppExecFwk::InnerEvent::Get(*responseEvent, std::make_shared<std::string>(input.digits)));
+        file->ProcessEvent(OHOS::AppExecFwk::InnerEvent::Get(*responseEvent, std::make_shared<std::string>(input.simDigits_)));
     }, [&] { return file->ObtainIMSI(); });
     testing::Test::RecordProperty("business_assertions_before_cleanup",
         testing::Test::HasFailure() ? "FAIL" : "PASS");
@@ -308,21 +308,21 @@ TEST_F(RealSimPrimary, IndependentDefaultDataUsesOriginalManagerContract)
     ASSERT_TRUE(rig.StartLockedCard());
     auto &core = CoreManagerInner::GetInstance();
     int32_t primaryBefore = -1;
-    ASSERT_EQ(rig.manager->GetPrimarySlotId(primaryBefore), TELEPHONY_ERR_SUCCESS);
-    const auto originalParameters = rig.parametersDb;
+    ASSERT_EQ(rig.simManager_->GetPrimarySlotId(primaryBefore), TELEPHONY_ERR_SUCCESS);
+    const auto originalParameters = rig.simParametersDb_;
     rig.ClearObservations();
 
     EXPECT_EQ(core.SetDefaultCellularDataSlotId(-1), TELEPHONY_ERR_SLOTID_INVALID);
     EXPECT_EQ(core.SetDefaultCellularDataSlotId(100), TELEPHONY_ERR_SLOTID_INVALID);
-    EXPECT_TRUE(rig.writes.empty());
-    EXPECT_TRUE(rig.broadcasts.empty());
+    EXPECT_TRUE(rig.simWrites_.empty());
+    EXPECT_TRUE(rig.simBroadcasts_.empty());
 
-    rig.observation.Begin();
+    rig.simObservation_.Begin();
     std::vector<std::string> diagnostics;
     Sim028Host::ObserveCallingThreadDiagnostics([&](const std::string &name) {
         if (name == "SET_DEFAULT_CELLULAR_DATA" || name == "ACCOUNT_NOTIFY") {
             diagnostics.push_back(name);
-            rig.observation.Add("diagnostic", {{"name", name}});
+            rig.simObservation_.Add("diagnostic", {{"name", name}});
         }
     });
     int result = -1;
@@ -332,60 +332,60 @@ TEST_F(RealSimPrimary, IndependentDefaultDataUsesOriginalManagerContract)
         [&](int slot) { return core.SetDefaultCellularDataSlotId(slot); },
         [&] { return core.GetDefaultCellularDataSlotId(); },
         [&](int &sim) { return core.GetDefaultCellularDataSimId(sim); },
-        rig.manager->GetSimId(1), result, selectedSlot, selectedSim);
+        rig.simManager_->GetSimId(1), result, selectedSlot, selectedSim);
     Sim028Host::ObserveCallingThreadDiagnostics({});
     EXPECT_EQ(diagnostics, (std::vector<std::string> {"SET_DEFAULT_CELLULAR_DATA", "ACCOUNT_NOTIFY"}));
-    rig.observation.Add("api_return", {{"result", std::to_string(result)}});
-    testing::Test::RecordProperty("default_data_observation", rig.observation.Snapshot(rig.parametersDb,
+    rig.simObservation_.Add("api_return", {{"result", std::to_string(result)}});
+    testing::Test::RecordProperty("default_data_observation", rig.simObservation_.Snapshot(rig.simParametersDb_,
         {{"primary", std::to_string(primaryBefore)}, {"data", std::to_string(selectedSlot)},
             {"subscription", std::to_string(selectedSim)}}));
     EXPECT_EQ(core.SetDefaultCellularDataSlotId(1), TELEPHONY_ERR_SUCCESS);
     EXPECT_EQ(core.GetDefaultCellularDataSlotId(), 1);
     int32_t simId = -1;
     EXPECT_EQ(core.GetDefaultCellularDataSimId(simId), TELEPHONY_ERR_SUCCESS);
-    EXPECT_EQ(simId, rig.manager->GetSimId(1));
+    EXPECT_EQ(simId, rig.simManager_->GetSimId(1));
     ASSERT_GT(simId, 0);
 
     // The in-process Manager accepts an in-range slot even with no active account.
     // A completed parameter failure still advances its legacy memory projection.
-    EXPECT_CALL(rig.identity, WriteParameter(dataKey, "0")).WillOnce(testing::Return(-1));
+    EXPECT_CALL(rig.simIdentity_, WriteParameter(dataKey, "0")).WillOnce(testing::Return(-1));
     EXPECT_EQ(core.SetDefaultCellularDataSlotId(0), TELEPHONY_ERR_SUCCESS);
     EXPECT_EQ(core.GetDefaultCellularDataSlotId(), 0);
     simId = -1;
-    const auto slotZeroSimId = rig.manager->GetSimId(0);
+    const auto slotZeroSimId = rig.simManager_->GetSimId(0);
     EXPECT_EQ(core.GetDefaultCellularDataSimId(simId),
         slotZeroSimId > 0 ? TELEPHONY_ERR_SUCCESS : TELEPHONY_ERR_FAIL);
     EXPECT_EQ(simId, slotZeroSimId > 0 ? slotZeroSimId : -1);
 
     int32_t primaryAfter = -1;
-    EXPECT_EQ(rig.manager->GetPrimarySlotId(primaryAfter), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(rig.simManager_->GetPrimarySlotId(primaryAfter), TELEPHONY_ERR_SUCCESS);
     EXPECT_EQ(primaryAfter, primaryBefore);
     auto expectedParameters = originalParameters;
     expectedParameters[dataKey] = "1";
-    EXPECT_EQ(rig.parametersDb, expectedParameters);
-    EXPECT_EQ(rig.writes, (std::vector<std::pair<std::string, std::string>> {{dataKey, "1"}, {dataKey, "1"}}));
-    ASSERT_EQ(rig.broadcasts.size(), 3u);
-    for (size_t i = 0; i < rig.broadcasts.size(); ++i) {
-        const auto &want = rig.broadcasts[i];
+    EXPECT_EQ(rig.simParametersDb_, expectedParameters);
+    EXPECT_EQ(rig.simWrites_, (std::vector<std::pair<std::string, std::string>> {{dataKey, "1"}, {dataKey, "1"}}));
+    ASSERT_EQ(rig.simBroadcasts_.size(), 3u);
+    for (size_t i = 0; i < rig.simBroadcasts_.size(); ++i) {
+        const auto &want = rig.simBroadcasts_[i];
         EXPECT_EQ(want.GetAction(),
             OHOS::EventFwk::CommonEventSupport::COMMON_EVENT_SIM_CARD_DEFAULT_DATA_SUBSCRIPTION_CHANGED);
         EXPECT_EQ(want.GetIntParam("slotId", -99), -99);
-        if (i < 2) { EXPECT_EQ(want.GetIntParam("simId", -99), rig.manager->GetSimId(1)); }
+        if (i < 2) { EXPECT_EQ(want.GetIntParam("simId", -99), rig.simManager_->GetSimId(1)); }
     }
 }
 
 struct DefaultRoleContractTestObservation {
-    std::vector<int> writes;
-    std::vector<int> announcements;
-    int providerResult {0};
-    bool publish {true};
-    unsigned accountNotifications {0};
+    std::vector<int> simWrites_;
+    std::vector<int> simAnnouncements_;
+    int simProviderResult_ {0};
+    bool simPublish_ {true};
+    unsigned simAccountNotifications_ {0};
 };
 
 void ExpectDefaultRoleProviderUpdates(Sim028Host::PrimaryEnvironment &rig, bool voice,
     DefaultRoleContractTestObservation &observation)
 {
-    EXPECT_CALL(*rig.provider, Update(testing::Truly([](const auto &uri) {
+    EXPECT_CALL(*rig.simProvider_, Update(testing::Truly([](const auto &uri) {
         return uri.ToString() == "datashare:///com.ohos.simability/sim/sim_info/set_card";
     }), testing::_, testing::_)).WillRepeatedly(
         [voice, &observation](auto &, const auto &predicates, const auto &bucket) {
@@ -393,9 +393,9 @@ void ExpectDefaultRoleProviderUpdates(Sim028Host::PrimaryEnvironment &rig, bool 
             EXPECT_EQ(bucket.valuesMap.size(), 2u);
             EXPECT_EQ(Sim028Host::ProviderRow::Text(bucket.valuesMap.at(SimData::CARD_TYPE)),
                 voice ? "1" : "2");
-            observation.writes.push_back(std::stoi(
+            observation.simWrites_.push_back(std::stoi(
                 Sim028Host::ProviderRow::Text(bucket.valuesMap.at(SimData::SIM_ID))));
-            return observation.providerResult;
+            return observation.simProviderResult_;
         });
 }
 
@@ -405,14 +405,14 @@ void ExpectDefaultRoleNotifications(Sim028Host::PrimaryEnvironment &rig, bool vo
     const auto action = voice ?
         OHOS::EventFwk::CommonEventSupport::COMMON_EVENT_SIM_CARD_DEFAULT_VOICE_SUBSCRIPTION_CHANGED :
         OHOS::EventFwk::CommonEventSupport::COMMON_EVENT_SIM_CARD_DEFAULT_SMS_SUBSCRIPTION_CHANGED;
-    EXPECT_CALL(rig.services, Publish(testing::Truly([action](const auto &event) {
+    EXPECT_CALL(rig.simServices_, Publish(testing::Truly([action](const auto &event) {
         return event.GetWant().GetAction() == action;
     }), testing::_)).WillRepeatedly([voice, &observation](const auto &event, const auto &info) {
         EXPECT_EQ(event.GetCode(), 1);
         EXPECT_EQ(event.GetData(), voice ? "defaultVoiceSimIdChanged" : "defaultSmsSimIdChanged");
         EXPECT_FALSE(info.IsOrdered());
-        observation.announcements.push_back(event.GetWant().GetIntParam("simId", -1));
-        return observation.publish;
+        observation.simAnnouncements_.push_back(event.GetWant().GetIntParam("simId", -1));
+        return observation.simPublish_;
     });
 }
 
@@ -422,10 +422,10 @@ void RecordDefaultRoleObservation(const DefaultRoleContractTestObservation &obse
     using SimGuard::Primary::Json;
     testing::Test::RecordProperty("default_call_message_observation", Json({
         {"selected", std::to_string(selected)}, {"cleared", std::to_string(cleared)},
-        {"clearResult", std::to_string(clearResult)}, {"writes", std::to_string(observation.writes.size())},
-        {"announcements", std::to_string(observation.announcements.size())},
-        {"accountNotifications", std::to_string(observation.accountNotifications)},
-        {"identity", observation.writes == expectedWrites ? "true" : "false"}
+        {"clearResult", std::to_string(clearResult)}, {"writes", std::to_string(observation.simWrites_.size())},
+        {"announcements", std::to_string(observation.simAnnouncements_.size())},
+        {"accountNotifications", std::to_string(observation.simAccountNotifications_)},
+        {"identity", observation.simWrites_ == expectedWrites ? "true" : "false"}
     }));
 }
 
@@ -434,37 +434,37 @@ void VerifyDefaultRoleContract(bool voice)
     Sim028Host::PrimaryEnvironment rig(false);
     ASSERT_TRUE(rig.StartLockedCard());
     if (voice) {
-        EXPECT_CALL(rig.identity, TokenType(101))
+        EXPECT_CALL(rig.simIdentity_, TokenType(101))
             .WillRepeatedly(testing::Return(OHOS::Security::AccessToken::TOKEN_NATIVE));
-        EXPECT_CALL(rig.identity, Verify(101, OHOS::Telephony::Permission::SET_TELEPHONY_STATE))
+        EXPECT_CALL(rig.simIdentity_, Verify(101, OHOS::Telephony::Permission::SET_TELEPHONY_STATE))
             .WillRepeatedly(testing::Return(OHOS::Security::AccessToken::PERMISSION_GRANTED));
     }
     auto &inner = CoreManagerInner::GetInstance();
     const auto setRole = [&](int slot) {
-        return voice ? rig.core.SetDefaultVoiceSlotId(slot) : inner.SetDefaultSmsSlotId(slot);
+        return voice ? rig.simCore_.SetDefaultVoiceSlotId(slot) : inner.SetDefaultSmsSlotId(slot);
     };
     const auto getRole = [&] { return voice ? inner.GetDefaultVoiceSlotId() : inner.GetDefaultSmsSlotId(); };
-    const auto simId = rig.manager->GetSimId(1);
+    const auto simId = rig.simManager_->GetSimId(1);
     ASSERT_GT(simId, 0);
     rig.ClearObservations();
-    const auto parameters = rig.parametersDb;
+    const auto parameters = rig.simParametersDb_;
     DefaultRoleContractTestObservation observation;
     ExpectDefaultRoleProviderUpdates(rig, voice, observation);
     ExpectDefaultRoleNotifications(rig, voice, observation);
     Sim028Host::ObserveCallingThreadDiagnostics([&](const auto &name) {
-        if (name == "ACCOUNT_NOTIFY") { ++observation.accountNotifications; }
+        if (name == "ACCOUNT_NOTIFY") { ++observation.simAccountNotifications_; }
     });
     const auto [selected, cleared, clearResult] = SimGuard::ExerciseDefaultCallMessage(setRole, getRole,
-        [&](bool fail) { observation.providerResult = fail ? -1 : 0; },
-        [&] { observation.publish = false; },
-        voice ? -1 : (rig.manager->IsSimActive(0) ? 0 : 1));
+        [&](bool fail) { observation.simProviderResult_ = fail ? -1 : 0; },
+        [&] { observation.simPublish_ = false; },
+        voice ? -1 : (rig.simManager_->IsSimActive(0) ? 0 : 1));
     Sim028Host::ObserveCallingThreadDiagnostics({});
-    EXPECT_EQ(observation.accountNotifications, 3u);
+    EXPECT_EQ(observation.simAccountNotifications_, 3u);
     const auto expectedWrites = SimGuard::DefaultCallMessageWrites(simId);
-    EXPECT_EQ(observation.writes, expectedWrites);
-    EXPECT_EQ(observation.announcements, (std::vector<int> {simId, 0}));
-    EXPECT_TRUE(rig.writes.empty());
-    EXPECT_EQ(rig.parametersDb, parameters);
+    EXPECT_EQ(observation.simWrites_, expectedWrites);
+    EXPECT_EQ(observation.simAnnouncements_, (std::vector<int> {simId, 0}));
+    EXPECT_TRUE(rig.simWrites_.empty());
+    EXPECT_EQ(rig.simParametersDb_, parameters);
     RecordDefaultRoleObservation(observation, expectedWrites, selected, cleared, clearResult);
 }
 
@@ -483,7 +483,7 @@ TEST_F(RealSimPrimary, AccountMetadataUsesLegacyPredicatesAndFieldCaches)
     using namespace testing;
     Sim028Host::PrimaryEnvironment rig(false);
     ASSERT_TRUE(rig.StartLockedCard());
-    auto &manager = *rig.manager;
+    auto &manager = *rig.simManager_;
     auto &inner = CoreManagerInner::GetInstance();
     IccAccountInfo original;
     ASSERT_EQ(manager.GetSimAccountInfo(1, false, original), TELEPHONY_ERR_SUCCESS);
@@ -492,7 +492,7 @@ TEST_F(RealSimPrimary, AccountMetadataUsesLegacyPredicatesAndFieldCaches)
     unsigned calls = 0;
     int providerResult = 0;
     std::vector<std::string> fieldTrace;
-    EXPECT_CALL(*rig.provider, Update(_, _, _)).WillRepeatedly([&](auto &uri, const auto &predicates,
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).WillRepeatedly([&](auto &uri, const auto &predicates,
         const auto &bucket) {
         EXPECT_EQ(uri.ToString(), "datashare:///com.ohos.simability/sim/sim_info");
         EXPECT_EQ(bucket.valuesMap.size(), 1u);
@@ -543,10 +543,10 @@ TEST_F(RealSimPrimary, UnknownIccidLabelCanSucceedWithoutChangingAccount)
     Sim028Host::PrimaryEnvironment rig(false);
     ASSERT_TRUE(rig.StartLockedCard());
     IccAccountInfo before;
-    ASSERT_EQ(rig.manager->GetSimAccountInfo(1, false, before), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(rig.simManager_->GetSimAccountInfo(1, false, before), TELEPHONY_ERR_SUCCESS);
     const std::string missingIccid = "8900000000000099999";
     constexpr int32_t label = 7;
-    EXPECT_CALL(*rig.provider, Update(_, _, _)).WillOnce([&](auto &uri, const auto &predicates, const auto &bucket) {
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).WillOnce([&](auto &uri, const auto &predicates, const auto &bucket) {
         EXPECT_EQ(uri.ToString(), "datashare:///com.ohos.simability/sim/sim_info");
         EXPECT_EQ(bucket.valuesMap.size(), 1u);
         EXPECT_EQ(Sim028Host::ProviderRow::Text(bucket.valuesMap.at(SimData::SIM_LABEL_INDEX)), "7");
@@ -555,14 +555,14 @@ TEST_F(RealSimPrimary, UnknownIccidLabelCanSucceedWithoutChangingAccount)
         EXPECT_EQ(predicate.field, SimData::ICC_ID);
         EXPECT_EQ(predicate.kind, "EqualTo");
         EXPECT_EQ(Sim028Host::ProviderRow::Text(predicate.value.value), missingIccid);
-        EXPECT_FALSE(rig.row.Matches(predicates));
-        if (rig.companionRow) { EXPECT_FALSE(rig.companionRow->Matches(predicates)); }
+        EXPECT_FALSE(rig.simRow_.Matches(predicates));
+        if (rig.simCompanionRow_) { EXPECT_FALSE(rig.simCompanionRow_->Matches(predicates)); }
         return 0;
     });
 
     EXPECT_EQ(CoreManagerInner::GetInstance().SetSimLabelIndex(missingIccid, label), TELEPHONY_ERR_SUCCESS);
     IccAccountInfo after;
-    ASSERT_EQ(rig.manager->GetSimAccountInfo(1, false, after), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(rig.simManager_->GetSimAccountInfo(1, false, after), TELEPHONY_ERR_SUCCESS);
     EXPECT_EQ(after.simId, before.simId);
     EXPECT_EQ(after.simLabelIndex, before.simLabelIndex);
 }
@@ -574,7 +574,7 @@ TEST_F(RealSimPrimary, ImsPreferencePreservesProviderReturnAndReadSource)
     ASSERT_TRUE(rig.StartLockedCard());
     auto &inner = CoreManagerInner::GetInstance();
     IccAccountInfo account;
-    ASSERT_EQ(rig.manager->GetSimAccountInfo(1, false, account), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(rig.simManager_->GetSimAccountInfo(1, false, account), TELEPHONY_ERR_SUCCESS);
     const auto iccid = OHOS::Str16ToStr8(account.iccId);
     ASSERT_FALSE(iccid.empty());
     std::string predicate = iccid;
@@ -592,16 +592,16 @@ TEST_F(RealSimPrimary, ImsPreferencePreservesProviderReturnAndReadSource)
     using ReadMode = SimGuard::ImsReadMode;
     ReadMode readMode = ReadMode::Row;
     std::vector<int32_t> written;
-    EXPECT_CALL(*rig.provider, Update(_, _, _)).WillRepeatedly([&](auto &uri, const auto &where, const auto &values) {
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).WillRepeatedly([&](auto &uri, const auto &where, const auto &values) {
         checkPredicate(uri, where);
         EXPECT_EQ(values.valuesMap.size(), 1u);
         const auto &value = values.valuesMap.at(SimData::IMS_SWITCH);
         written.push_back(static_cast<int32_t>(std::get<int64_t>(value)));
         ++writes;
-        if (rawWrite >= 0 && predicate == iccid) { rig.row.cells[SimData::IMS_SWITCH] = value; }
+        if (rawWrite >= 0 && predicate == iccid) { rig.simRow_.simCells_[SimData::IMS_SWITCH] = value; }
         return rawWrite;
     });
-    EXPECT_CALL(*rig.provider, Query(_, _, _, _)).WillRepeatedly(
+    EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).WillRepeatedly(
         [&](auto &uri, const auto &where, const auto &columns, auto *) -> std::shared_ptr<OHOS::DataShare::DataShareResultSet> {
             checkPredicate(uri, where);
             EXPECT_TRUE(columns.empty());
@@ -609,7 +609,7 @@ TEST_F(RealSimPrimary, ImsPreferencePreservesProviderReturnAndReadSource)
             if (readMode == ReadMode::Failure) { return nullptr; }
             if (readMode == ReadMode::NoRow) { return std::make_shared<OHOS::DataShare::DataShareResultSet>(
                 std::vector<std::string> {}, std::vector<OHOS::DataShare::DataShareResultSet::Row> {}); }
-            return rig.row.Query(where);
+            return rig.simRow_.Query(where);
         });
     Sim028Host::ObserveCallingThreadDiagnostics([&](const auto &name) {
         if (name == "ACCOUNT_NOTIFY") { ++notifications; }
@@ -619,7 +619,7 @@ TEST_F(RealSimPrimary, ImsPreferencePreservesProviderReturnAndReadSource)
             [&](int slot, int value) { return inner.SaveImsSwitch(slot, value); },
             [&](int slot, int &value) { return inner.QueryImsSwitch(slot, value); },
             [&](int result) { rawWrite = result; },
-            [&](int value) { rig.row.cells[SimData::IMS_SWITCH] = int64_t(value); },
+            [&](int value) { rig.simRow_.simCells_[SimData::IMS_SWITCH] = int64_t(value); },
             [&](ReadMode mode) { readMode = mode; });
     int32_t value = queriedValue;
     const auto commonReads = reads;
@@ -628,7 +628,7 @@ TEST_F(RealSimPrimary, ImsPreferencePreservesProviderReturnAndReadSource)
     EXPECT_EQ(commonReads, 6u);
     EXPECT_EQ(commonWrites, 4u);
 
-    if (!rig.companionRow) {
+    if (!rig.simCompanionRow_) {
         // In the one-active model slot 0 has a cache position with an empty ICCID.
         predicate.clear();
         readMode = ReadMode::NoRow;
@@ -661,38 +661,38 @@ void CheckAccountReload(bool sparse)
     bool includeHistorical = true;
     const int currentId = sparse ? kSparseCurrentAccount : kCurrentAccount;
     const int historicalId = sparse ? kSparseHistoricalAccount : kHistoricalAccount;
-    rig.row.cells[SimData::SIM_ID] = int64_t(currentId);
-    rig.row.cells[SimData::SLOT_INDEX] = int64_t(1);
-    rig.row.cells[SimData::ICC_ID] = std::string(kCurrentReloadIccid);
-    previous.cells[SimData::SIM_ID] = int64_t(historicalId);
-    previous.cells[SimData::SLOT_INDEX] = int64_t(-1);
-    previous.cells[SimData::IS_ACTIVE] = int64_t(0);
-    previous.cells[SimData::ICC_ID] = std::string(kHistoricalReloadIccid);
+    rig.simRow_.simCells_[SimData::SIM_ID] = int64_t(currentId);
+    rig.simRow_.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+    rig.simRow_.simCells_[SimData::ICC_ID] = std::string(kCurrentReloadIccid);
+    previous.simCells_[SimData::SIM_ID] = int64_t(historicalId);
+    previous.simCells_[SimData::SLOT_INDEX] = int64_t(-1);
+    previous.simCells_[SimData::IS_ACTIVE] = int64_t(0);
+    previous.simCells_[SimData::ICC_ID] = std::string(kHistoricalReloadIccid);
     unsigned providerQueries = 0;
-    EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.provider.get()));
-    EXPECT_CALL(*rig.provider, Release()).WillRepeatedly(testing::Return(true));
-    EXPECT_CALL(*rig.provider,
+    EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+    EXPECT_CALL(*rig.simProvider_, Release()).WillRepeatedly(testing::Return(true));
+    EXPECT_CALL(*rig.simProvider_,
         Query(testing::Truly([](const auto &uri) { return uri.ToString() == SIM_INFO_URI; }),
             testing::_, testing::_, testing::_))
         .Times(testing::AtLeast(1))
         .WillRepeatedly(
         [&](auto &, const auto &predicate, auto &, auto *) {
             ++providerQueries;
-            return reverse ? previous.Query(predicate, &rig.row) :
-                rig.row.Query(predicate, includeHistorical ? &previous : nullptr);
+            return reverse ? previous.Query(predicate, &rig.simRow_) :
+                rig.simRow_.Query(predicate, includeHistorical ? &previous : nullptr);
         });
 
-    auto controller = std::make_shared<MultiSimController>(rig.ril,
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
         std::vector<std::shared_ptr<SimStateManager>>{}, std::vector<std::shared_ptr<SimFileManager>>{});
     std::weak_ptr<MultiSimController> retiringController = controller;
     controller->Init();
-    ExpectNoRilCallsDuringReload(rig.ril);
+    ExpectNoRilCallsDuringReload(rig.simRil_);
     testing::Test::RecordProperty("initialization_scope", "multi_sim_controller_database");
     testing::Test::RecordProperty("external_boundary_scope", "provider_queries_no_ril");
     bool initializationRecorded = false;
     const auto setStorage = [&](const char16_t *current, const char16_t *historical) {
-        rig.row.cells[SimData::SHOW_NAME] = OHOS::Str16ToStr8(current);
-        previous.cells[SimData::SHOW_NAME] = OHOS::Str16ToStr8(historical);
+        rig.simRow_.simCells_[SimData::SHOW_NAME] = OHOS::Str16ToStr8(current);
+        previous.simCells_[SimData::SHOW_NAME] = OHOS::Str16ToStr8(historical);
     };
     const auto reload = [&](ReloadView view) {
         const bool result = view == ReloadView::Current ?
@@ -731,16 +731,16 @@ void CheckAccountReload(bool sparse)
     }
     testing::Test::RecordProperty("business_assertions_before_cleanup",
         testing::Test::HasFailure() ? "FAIL" : "PASS");
-    const bool noRilCalls = VerifyNoRilCallsDuringReload(rig.ril);
-    ExpectRilReloadTeardown(rig.ril);
+    const bool noRilCalls = VerifyNoRilCallsDuringReload(rig.simRil_);
+    ExpectRilReloadTeardown(rig.simRil_);
     EXPECT_TRUE(controller->Shutdown());
-    const bool providerVerified = testing::Mock::VerifyAndClearExpectations(rig.provider.get());
+    const bool providerVerified = testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get());
     EXPECT_TRUE(providerVerified) << "STRICT_PROVIDER_EXPECTATIONS";
     testing::Test::RecordProperty("provider_expectations_verified", providerVerified ? "PASS" : "FAIL");
     testing::Test::RecordProperty("provider_query_count", providerQueries);
     testing::Test::RecordProperty("provider_query_uri", SIM_INFO_URI);
     testing::Test::RecordProperty("provider_query_uri_verified", providerVerified ? "PASS" : "FAIL");
-    const bool teardownVerified = testing::Mock::VerifyAndClearExpectations(rig.ril.get());
+    const bool teardownVerified = testing::Mock::VerifyAndClearExpectations(rig.simRil_.get());
     EXPECT_TRUE(teardownVerified) << "RIL_RELOAD_TEARDOWN_EXPECTATIONS";
     testing::Test::RecordProperty("strict_ril_expectations_verified",
         noRilCalls && teardownVerified ? "PASS" : "FAIL");
@@ -775,18 +775,18 @@ TEST_F(RealSimPrimary, SparseAccountsKeepTheirIdentityAfterProviderSlotRebind)
     const auto setPlacement = [&](const std::array<SparseCardPlacement, 2> &placement) {
         for (size_t index = 0; index < placement.size(); ++index) {
             const auto &card = placement[index];
-            auto &cells = rows[index].cells;
+            auto &cells = rows[index].simCells_;
             cells[SimData::SIM_ID] = int64_t(card.simId);
-            cells[SimData::SLOT_INDEX] = int64_t(card.slot);
-            cells[SimData::ICC_ID] = std::string(card.iccid);
-            cells[SimData::SHOW_NAME] = OHOS::Str16ToStr8(card.name);
+            cells[SimData::SLOT_INDEX] = int64_t(card.simSlot_);
+            cells[SimData::ICC_ID] = std::string(card.simIccid_);
+            cells[SimData::SHOW_NAME] = OHOS::Str16ToStr8(card.simName_);
         }
         return true;
     };
     unsigned providerQueries = 0;
-    EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.provider.get()));
-    EXPECT_CALL(*rig.provider, Release()).WillRepeatedly(testing::Return(true));
-    EXPECT_CALL(*rig.provider,
+    EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+    EXPECT_CALL(*rig.simProvider_, Release()).WillRepeatedly(testing::Return(true));
+    EXPECT_CALL(*rig.simProvider_,
         Query(testing::Truly([](const auto &uri) { return uri.ToString() == SIM_INFO_URI; }),
             testing::_, testing::_, testing::_))
         .Times(testing::AtLeast(1))
@@ -795,11 +795,11 @@ TEST_F(RealSimPrimary, SparseAccountsKeepTheirIdentityAfterProviderSlotRebind)
             ++providerQueries;
             return rows.front().Query(predicate, &rows.back());
         });
-    auto controller = std::make_shared<MultiSimController>(rig.ril,
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
         std::vector<std::shared_ptr<SimStateManager>>{}, std::vector<std::shared_ptr<SimFileManager>>{});
     std::weak_ptr<MultiSimController> retiringController = controller;
     controller->Init();
-    ExpectNoRilCallsDuringReload(rig.ril);
+    ExpectNoRilCallsDuringReload(rig.simRil_);
     testing::Test::RecordProperty("initialization_scope", "multi_sim_controller_database");
     testing::Test::RecordProperty("external_boundary_scope", "provider_queries_no_ril");
     bool initializationRecorded = false;
@@ -827,16 +827,16 @@ TEST_F(RealSimPrimary, SparseAccountsKeepTheirIdentityAfterProviderSlotRebind)
         [&](int id) { return controller->GetSlotId(id); }, readName, false);
     testing::Test::RecordProperty("business_assertions_before_cleanup",
         testing::Test::HasFailure() ? "FAIL" : "PASS");
-    const bool noRilCalls = VerifyNoRilCallsDuringReload(rig.ril);
-    ExpectRilReloadTeardown(rig.ril);
+    const bool noRilCalls = VerifyNoRilCallsDuringReload(rig.simRil_);
+    ExpectRilReloadTeardown(rig.simRil_);
     EXPECT_TRUE(controller->Shutdown());
-    const bool providerVerified = testing::Mock::VerifyAndClearExpectations(rig.provider.get());
+    const bool providerVerified = testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get());
     EXPECT_TRUE(providerVerified) << "STRICT_PROVIDER_EXPECTATIONS";
     testing::Test::RecordProperty("provider_expectations_verified", providerVerified ? "PASS" : "FAIL");
     testing::Test::RecordProperty("provider_query_count", providerQueries);
     testing::Test::RecordProperty("provider_query_uri", SIM_INFO_URI);
     testing::Test::RecordProperty("provider_query_uri_verified", providerVerified ? "PASS" : "FAIL");
-    const bool teardownVerified = testing::Mock::VerifyAndClearExpectations(rig.ril.get());
+    const bool teardownVerified = testing::Mock::VerifyAndClearExpectations(rig.simRil_.get());
     EXPECT_TRUE(teardownVerified) << "RIL_RELOAD_TEARDOWN_EXPECTATIONS";
     testing::Test::RecordProperty("strict_ril_expectations_verified",
         noRilCalls && teardownVerified ? "PASS" : "FAIL");
@@ -850,10 +850,10 @@ TEST_F(RealSimPrimary, ShowNumberReadsAccountAfterMsisdnFailure)
 {
     using namespace testing;
     Sim028Host::PrimaryEnvironment rig(false);
-    rig.row.cells[SimData::PHONE_NUMBER] = std::string(SimGuard::kStoredPhoneNumber);
+    rig.simRow_.simCells_[SimData::PHONE_NUMBER] = std::string(SimGuard::kStoredPhoneNumber);
     ASSERT_TRUE(rig.StartLockedCard());
     unsigned cardCommands = 0;
-    EXPECT_CALL(*rig.ril, GetSimIO(1, Field(&SimIoRequestInfo::fileId, ELEMENTARY_FILE_MSISDN), _))
+    EXPECT_CALL(*rig.simRil_, GetSimIO(1, Field(&SimIoRequestInfo::fileId, ELEMENTARY_FILE_MSISDN), _))
         .WillOnce([&](int slot, const auto &info, const auto &event) {
             ++cardCommands;
             EXPECT_EQ(info.command, 0xc0);
@@ -868,15 +868,15 @@ TEST_F(RealSimPrimary, ShowNumberReadsAccountAfterMsisdnFailure)
             EXPECT_EQ(slot, 1);
             return 0;
         });
-    EXPECT_CALL(*rig.provider, Update(_, _, _)).Times(0);
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(0);
     SimGuard::FailedShowNumberResult observed {};
     ASSERT_NO_FATAL_FAILURE(SimGuard::ExerciseFailedShowNumber(
-        [&](int slot, const auto &number, int &result) { result = rig.manager->SetShowNumber(slot, number); },
-        [&](int slot, auto &number, int &result) { result = rig.manager->GetShowNumber(slot, number); },
+        [&](int slot, const auto &number, int &result) { result = rig.simManager_->SetShowNumber(slot, number); },
+        [&](int slot, auto &number, int &result) { result = rig.simManager_->GetShowNumber(slot, number); },
         [&] { return cardCommands; }, observed));
     RecordProperty("show_number_observation", SimGuard::Primary::Json({
-        {"cachedNumber", OHOS::Str16ToStr8(observed.number)}, {"readResult", std::to_string(observed.readResult)},
-        {"failed", observed.writeResult == TELEPHONY_ERR_FAIL ? "true" : "false"}, {"commands", std::to_string(observed.commands)}
+        {"cachedNumber", OHOS::Str16ToStr8(observed.simNumber_)}, {"readResult", std::to_string(observed.simReadResult_)},
+        {"failed", observed.simWriteResult_ == TELEPHONY_ERR_FAIL ? "true" : "false"}, {"commands", std::to_string(observed.simCommands_)}
     }));
 }
 }

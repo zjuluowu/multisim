@@ -23,21 +23,21 @@
 #include "infrastructure/request/request_context.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct VerifyPinRequest { RequestContext context; CardApplicationTarget target; std::string pin; };
-enum class PinReplyStatus { Unlocked, Incorrect, Failed, TimedOut, Unavailable, NoCard };
-enum class PinCredentialKind { PinEnable, PinAlter };
-struct PinReply {
-    PinReplyStatus status;
-    int32_t remaining;
-    bool operator==(const PinReply &other) const { return status == other.status && remaining == other.remaining; }
+struct SimVerifyPinRequest { SimRequestContext simContext_; SimCardApplicationTarget simTarget_; std::string simPin_; };
+enum class SimPinReplyStatus { Unlocked, Incorrect, Failed, TimedOut, Unavailable, NoCard };
+enum class SimPinCredentialKind { PinEnable, PinAlter };
+struct SimPinReply {
+    SimPinReplyStatus simStatus_;
+    int32_t simRemaining_;
+    bool operator==(const SimPinReply &other) const { return simStatus_ == other.simStatus_ && simRemaining_ == other.simRemaining_; }
 };
-class PinCompletionPort {
+class SimPinCompletionPort {
 public:
-    virtual ~PinCompletionPort() = default;
-    virtual void CompletePin(CompletionId callback, const PinReply &result) = 0;
-    virtual void PublishPinStateChange(const SessionRef &session) = 0;
+    virtual ~SimPinCompletionPort() = default;
+    virtual void CompletePin(SimCompletionId callback, const SimPinReply &result) = 0;
+    virtual void PublishPinStateChange(const SimSessionRef &session) = 0;
     virtual void PublishSuccessfulPinCredential(
-        const SessionRef &session, PinCredentialKind kind, const std::u16string &credential) = 0;
+        const SimSessionRef &session, SimPinCredentialKind kind, const std::u16string &credential) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim
 

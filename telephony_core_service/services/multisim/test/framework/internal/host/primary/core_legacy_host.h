@@ -14,27 +14,27 @@ public:
     enum class Result { Drained, CoreCallbacksInFlight, ManagerStopFailed, AlreadyStopping };
     CoreLegacyHostStop(OHOS::Telephony::CoreServiceSim &core,
         const std::shared_ptr<OHOS::Telephony::SimManager> &manager)
-        : core_(core), manager_(manager) {}
+        : simCore_(core), simManager_(manager) {}
 
     bool WaitUntilStopping(std::chrono::milliseconds timeout = std::chrono::seconds(3))
     {
-        std::unique_lock<std::mutex> lock(mutex_);
-        return changed_.wait_for(lock, timeout, [this] { return stopping_ || drained_; });
+        std::unique_lock<std::mutex> lock(simStateMutex_);
+        return simChanged_.wait_for(lock, timeout, [this] { return simIsStopping_ || simDrained_; });
     }
 
     Result StopAndDrain(std::chrono::milliseconds timeout = std::chrono::seconds(3))
     {
         std::shared_ptr<OHOS::Telephony::SimManager> manager;
         {
-            std::lock_guard<std::mutex> lock(mutex_);
-            if (drained_) { return Result::Drained; }
-            if (stopping_) { return Result::AlreadyStopping; }
-            stopping_ = true;
-            changed_.notify_all();
-            manager = manager_;
+            std::lock_guard<std::mutex> lock(simStateMutex_);
+            if (simDrained_) { return Result::Drained; }
+            if (simIsStopping_) { return Result::AlreadyStopping; }
+            simIsStopping_ = true;
+            simChanged_.notify_all();
+            manager = simManager_;
         }
-        core_.StopAccepting();
-        if (!core_.WaitForAcceptedCallsDrained(timeout)) {
+        simCore_.StopAccepting();
+        if (!simCore_.WaitForAcceptedCallsDrained(timeout)) {
             FinishAttempt(false);
             return Result::CoreCallbacksInFlight;
         }
@@ -48,15 +48,15 @@ public:
 private:
     void FinishAttempt(bool drained)
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        drained_ = drained;
-        stopping_ = false;
+        std::lock_guard<std::mutex> lock(simStateMutex_);
+        simDrained_ = drained;
+        simIsStopping_ = false;
     }
-    OHOS::Telephony::CoreServiceSim &core_;
-    std::shared_ptr<OHOS::Telephony::SimManager> manager_;
-    std::mutex mutex_;
-    std::condition_variable changed_;
-    bool stopping_ {false};
-    bool drained_ {false};
+    OHOS::Telephony::CoreServiceSim &simCore_;
+    std::shared_ptr<OHOS::Telephony::SimManager> simManager_;
+    std::mutex simStateMutex_;
+    std::condition_variable simChanged_;
+    bool simIsStopping_ {false};
+    bool simDrained_ {false};
 };
 } // namespace Sim028Host

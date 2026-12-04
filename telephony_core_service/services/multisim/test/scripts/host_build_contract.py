@@ -15,7 +15,7 @@ TARGET_TEST = '//:sim_test_target_host'
 # These translation units still have logical GN ownership.
 TARGET_LOGICAL_ONLY = {
     'account/activation/activate_sim_use_case.cpp': 'Full activation use case awaits the production activation path',
-    'account/number/show_number_plan.cpp': 'Logical number planning; the Host path runs SetShowNumberUseCase',
+    'account/number/show_number_plan.cpp': 'Logical number planning; the Host path runs SimSetShowNumberUseCase',
     'card/esim/local_card_requests.cpp': 'Local card/profile scaffold awaits the R adapter',
     'card/runtime/card_runtime.cpp': 'Logical production bridge scaffold; Host uses narrow observation and MSISDN runtimes',
     'infrastructure/compatibility/api/legacy_sim_facade.cpp': 'Logical future compatibility facade; Host uses named H/C entries',

@@ -3,9 +3,9 @@
 
 namespace {
 struct Tracked {
-    explicit Tracked(int &destroyed) : destroyed_(destroyed) {}
-    virtual ~Tracked() { ++destroyed_; }
-    int &destroyed_;
+    explicit Tracked(int &destroyed) : simDestroyed_(destroyed) {}
+    virtual ~Tracked() { ++simDestroyed_; }
+    int &simDestroyed_;
 };
 struct LocalInterface { virtual ~LocalInterface() = default; };
 struct LocalObject : Tracked, LocalInterface { using Tracked::Tracked; };

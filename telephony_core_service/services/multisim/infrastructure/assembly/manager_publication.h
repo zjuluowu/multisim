@@ -20,52 +20,52 @@
 
 namespace OHOS::Telephony { class ISimManager; class IEsimManager; }
 namespace OHOS::Telephony::MultiSim {
-struct EsimManagerInitialization { std::shared_ptr<IEsimManager> manager; bool legacyOnInitResult; };
-struct SimManagerInitialization { std::shared_ptr<ISimManager> manager; bool legacyOnInitResult; };
-enum class PublicationStage { BeforeEsim, EsimInitialized, EsimPublished, SimInitialized, SimPublished };
+struct SimEsimManagerInitialization { std::shared_ptr<IEsimManager> simManager_; bool simLegacyOnInitResult_; };
+struct SimManagerInitialization { std::shared_ptr<ISimManager> simManager_; bool simLegacyOnInitResult_; };
+enum class SimPublicationStage { BeforeEsim, EsimInitialized, EsimPublished, SimInitialized, SimPublished };
 
 // 最终SIM侧工厂的私有成员。先原eSIM初始化/宿主发布，再原SIM初始化/宿主发布。
 // bool只记录原OnInit返回；原Core不检查它，结构迁移不能据此新增强制失败。
-class ManagerPublicationSequence final {
+class SimManagerPublicationSequence final {
 public:
-    explicit ManagerPublicationSequence(bool hasEsim)
-        : stage_(hasEsim ? PublicationStage::BeforeEsim : PublicationStage::EsimPublished) {}
-    bool RecordEsimInitialization(const EsimManagerInitialization &observation)
+    explicit SimManagerPublicationSequence(bool hasEsim)
+        : simStage_(hasEsim ? SimPublicationStage::BeforeEsim : SimPublicationStage::EsimPublished) {}
+    bool RecordEsimInitialization(const SimEsimManagerInitialization &observation)
     {
-        if (stage_ != PublicationStage::BeforeEsim || !observation.manager) {
+        if (simStage_ != SimPublicationStage::BeforeEsim || !observation.simManager_) {
             return false;
         }
-        esim_ = observation;
-        stage_ = PublicationStage::EsimInitialized;
+        simEsim_ = observation;
+        simStage_ = SimPublicationStage::EsimInitialized;
         return true;
     }
     bool ConfirmEsimPublished(const std::shared_ptr<IEsimManager> &published)
     {
-        if (stage_ != PublicationStage::EsimInitialized || !SameControlBlock(esim_.manager, published)) {
+        if (simStage_ != SimPublicationStage::EsimInitialized || !SameControlBlock(simEsim_.simManager_, published)) {
             return false;
         }
-        stage_ = PublicationStage::EsimPublished;
+        simStage_ = SimPublicationStage::EsimPublished;
         return true;
     }
     bool RecordSimInitialization(const SimManagerInitialization &observation)
     {
-        if (stage_ != PublicationStage::EsimPublished || !observation.manager) {
+        if (simStage_ != SimPublicationStage::EsimPublished || !observation.simManager_) {
             return false;
         }
         sim_ = observation;
-        stage_ = PublicationStage::SimInitialized;
+        simStage_ = SimPublicationStage::SimInitialized;
         return true;
     }
     bool ConfirmSimPublished(const std::shared_ptr<ISimManager> &published)
     {
-        if (stage_ != PublicationStage::SimInitialized || !SameControlBlock(sim_.manager, published)) {
+        if (simStage_ != SimPublicationStage::SimInitialized || !SameControlBlock(sim_.simManager_, published)) {
             return false;
         }
-        stage_ = PublicationStage::SimPublished;
+        simStage_ = SimPublicationStage::SimPublished;
         return true;
     }
-    PublicationStage Stage() const { return stage_; }
-    const EsimManagerInitialization &Esim() const { return esim_; }
+    SimPublicationStage Stage() const { return simStage_; }
+    const SimEsimManagerInitialization &Esim() const { return simEsim_; }
     const SimManagerInitialization &Sim() const { return sim_; }
 private:
     template<class Manager>
@@ -74,8 +74,8 @@ private:
         return original && original.get() == published.get() &&
             !original.owner_before(published) && !published.owner_before(original);
     }
-    PublicationStage stage_;
-    EsimManagerInitialization esim_ {};
+    SimPublicationStage simStage_;
+    SimEsimManagerInitialization simEsim_ {};
     SimManagerInitialization sim_ {};
 };
 } // namespace OHOS::Telephony::MultiSim

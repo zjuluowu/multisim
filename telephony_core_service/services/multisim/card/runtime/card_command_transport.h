@@ -16,101 +16,101 @@
 #include "infrastructure/request/runtime_operation_store.h"
 
 namespace OHOS::Telephony::MultiSim {
-enum class CardCommandKind {
+enum class SimCardCommandKind {
     WriteMsisdn, ReadIccid, UnlockPin, ReadGid1, UnlockPuk, ReadImsi
 };
 
-struct CardCommandTicket {
-    StepRef step;
-    SessionRef session;
-    uint64_t fence;
-    CardCommandKind kind {CardCommandKind::WriteMsisdn};
-    bool operator==(const CardCommandTicket &other) const
-    { return step == other.step && session == other.session && fence == other.fence && kind == other.kind; }
+struct SimCardCommandTicket {
+    SimStepRef simStep_;
+    SimSessionRef simSession_;
+    uint64_t simFence_;
+    SimCardCommandKind simKind_ {SimCardCommandKind::WriteMsisdn};
+    bool operator==(const SimCardCommandTicket &other) const
+    { return simStep_ == other.simStep_ && simSession_ == other.simSession_ && simFence_ == other.simFence_ && simKind_ == other.simKind_; }
 };
 
-struct CardCommandEvidence {
-    CardCommandTicket ticket;
-    EffectKnowledge effect;
-    bool commandEnded;
-    bool resourceReusable;
-    bool legacyWaitSucceeded;
-    bool currentStateVerified {false};
-    std::variant<std::monostate, std::string, PinReply> response {};
+struct SimCardCommandEvidence {
+    SimCardCommandTicket simTicket_;
+    SimEffectKnowledge simEffect_;
+    bool simCommandEnded_;
+    bool simResourceReusable_;
+    bool simLegacyWaitSucceeded_;
+    bool simCurrentStateVerified_ {false};
+    std::variant<std::monostate, std::string, SimPinReply> simResponse_ {};
 };
 
-struct CardCommandExecution {
-    StepRef step;
-    SessionRef session;
-    std::vector<ResourceKey> resources;
-    EffectRequirement effectRequirement;
-    std::function<bool()> scopeCurrent {};
-    CardCommandKind kind {CardCommandKind::WriteMsisdn};
+struct SimCardCommandExecution {
+    SimStepRef simStep_;
+    SimSessionRef simSession_;
+    std::vector<SimResourceKey> simResources_;
+    SimEffectRequirement simEffectRequirement_;
+    std::function<bool()> simScopeCurrent_ {};
+    SimCardCommandKind simKind_ {SimCardCommandKind::WriteMsisdn};
 };
 
-struct CardCommandDelivery {
-    EffectKnowledge effect;
-    bool isInitialResultDelivery;
-    bool isTransportSettled;
+struct SimCardCommandDelivery {
+    SimEffectKnowledge simEffect_;
+    bool simIsInitialResultDelivery_;
+    bool simIsTransportSettled_;
 };
 
-struct CardCommandHandlers {
-    std::function<bool()> projectApplied;
-    std::function<bool(const CardCommandEvidence &, const CardCommandDelivery &)> deliver;
+struct SimCardCommandHandlers {
+    std::function<bool()> simProjectApplied_;
+    std::function<bool(const SimCardCommandEvidence &, const SimCardCommandDelivery &)> simDeliver_;
 };
-enum class CardCommandHandoffDisposition { ConfirmedNotSent, HandoffAccepted, HandoffUnknown };
-struct CardCommandHandoffResult {
-    CardCommandHandoffDisposition disposition;
-    CardCommandHandoffResult(bool accepted)
-        : disposition(accepted ? CardCommandHandoffDisposition::HandoffAccepted :
-            CardCommandHandoffDisposition::ConfirmedNotSent) {}
-    explicit CardCommandHandoffResult(CardCommandHandoffDisposition value) : disposition(value) {}
+enum class SimCardCommandHandoffDisposition { ConfirmedNotSent, HandoffAccepted, HandoffUnknown };
+struct SimCardCommandHandoffResult {
+    SimCardCommandHandoffDisposition simDisposition_;
+    SimCardCommandHandoffResult(bool accepted)
+        : simDisposition_(accepted ? SimCardCommandHandoffDisposition::HandoffAccepted :
+            SimCardCommandHandoffDisposition::ConfirmedNotSent) {}
+    explicit SimCardCommandHandoffResult(SimCardCommandHandoffDisposition value) : simDisposition_(value) {}
 };
 
 // One card transport owns association and resource responsibility. Each capability
 // supplies its own business projection and completion for the original command.
-class CardCommandTransport final {
+class SimCardCommandTransport final {
 public:
-    CardCommandTransport(CardObservationRuntime &card, ResourceBarrier &resources, RuntimeEpoch epoch);
-    std::optional<StepRef> BeginLocalRequest(const SessionRef &session,
-        CompletionPlan completion = {InternalCompletionRoute {{0}}, false});
-    std::optional<StepRef> AdvanceLocalRequest(const StepRef &original);
-    void CloseLocalRequest(const StepRef &original, EffectKnowledge evidence, bool transportEnded);
+    SimCardCommandTransport(SimCardObservationRuntime &card, SimResourceBarrier &resources, SimRuntimeEpoch epoch);
+    std::optional<SimStepRef> BeginLocalRequest(const SimSessionRef &session,
+        SimCompletionPlan completion = {SimInternalCompletionRoute {{0}}, false});
+    std::optional<SimStepRef> AdvanceLocalRequest(const SimStepRef &original);
+    void CloseLocalRequest(const SimStepRef &original, SimEffectKnowledge evidence, bool transportEnded);
     void SealLocalCommands();
-    using Handoff = std::function<CardCommandHandoffResult(const CardCommandTicket &)>;
-    void Submit(const CardCommandExecution &execution, const Handoff &handoff, CardCommandHandlers handlers);
-    bool AcceptEvidence(const CardCommandEvidence &evidence);
+    using Handoff = std::function<SimCardCommandHandoffResult(const SimCardCommandTicket &)>;
+    void Submit(const SimCardCommandExecution &execution, const Handoff &handoff, SimCardCommandHandlers handlers);
+    bool AcceptEvidence(const SimCardCommandEvidence &evidence);
     bool HasPending() const;
     struct CloseEffect {
-        CardCommandTicket original;
-        std::vector<ResourceKey> resources;
-        EffectKnowledge effect;
-        bool submitting;
-        bool delivering;
-        bool businessResultOffered;
-        bool quarantined;
+        SimCardCommandTicket simOriginal_;
+        std::vector<SimResourceKey> simResources_;
+        SimEffectKnowledge simEffect_;
+        bool simSubmitting_;
+        bool simDelivering_;
+        bool simBusinessResultOffered_;
+        bool simQuarantined_;
     };
     std::vector<CloseEffect> ReadCloseEffects() const;
 private:
     struct Pending {
-        CardCommandTicket ticket;
-        ResourceLease lease;
-        std::shared_ptr<const CardCommandHandlers> handlers;
-        bool submitting {true};
-        bool delivering {false};
-        bool delivered {false};
-        bool quarantined {false};
-        EffectKnowledge effect {EffectKnowledge::Unknown};
-        std::vector<CardCommandEvidence> evidence;
-        bool contradictoryEvidence {false};
+        SimCardCommandTicket simTicket_;
+        SimResourceLease simLease_;
+        std::shared_ptr<const SimCardCommandHandlers> simHandlers_;
+        bool simSubmitting_ {true};
+        bool simDelivering_ {false};
+        bool simDelivered_ {false};
+        bool simQuarantined_ {false};
+        SimEffectKnowledge simEffect_ {SimEffectKnowledge::Unknown};
+        std::vector<SimCardCommandEvidence> simEvidence_;
+        bool simContradictoryEvidence_ {false};
     };
-    void DrainEvidence(RequestId request);
-    CardObservationRuntime &card_;
-    ResourceBarrier &resources_;
-    mutable std::mutex mutex_;
-    std::map<RequestId, Pending> pending_;
-    RuntimeOperationStore localRequests_;
-    bool acceptingLocal_ {true};
+    void DrainEvidence(SimRequestId request);
+    SimCardObservationRuntime &simCardObservationRuntime_;
+    SimResourceBarrier &simResourceBarrier_;
+    mutable std::mutex simStateMutex_;
+    std::map<SimRequestId, Pending> simPending_;
+    SimRuntimeOperationStore simLocalCommandOperationStore_;
+    bool simIsAcceptingLocalCommands_ {true};
 };
 } // namespace OHOS::Telephony::MultiSim
 #endif

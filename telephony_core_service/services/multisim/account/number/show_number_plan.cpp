@@ -19,9 +19,9 @@
 #include "account/number/show_number_plan.h"
 
 namespace OHOS::Telephony::MultiSim {
-ShowNumberPlan PlanShowNumberUpdate()
+SimShowNumberPlan PlanShowNumberUpdate()
 {
-    return {{NumberUpdateNode::CardMsisdn, NumberUpdateNode::AccountStore,
-        NumberUpdateNode::CurrentAccountCache, NumberUpdateNode::HistoricalAccountCache}, false};
+    return {{SimNumberUpdateNode::CardMsisdn, SimNumberUpdateNode::SimAccountStore,
+        SimNumberUpdateNode::CurrentAccountCache, SimNumberUpdateNode::HistoricalAccountCache}, false};
 }
 } // namespace OHOS::Telephony::MultiSim

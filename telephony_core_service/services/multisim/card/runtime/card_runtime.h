@@ -44,17 +44,25 @@ class EsimManager;
 class ITelRilManager;
 }
 namespace OHOS::Telephony::MultiSim {
-struct ProductionSlotBindings {
-    SlotId slot;
-    SimStateManager &state;
-    SimFileManager &files;
-    SimSmsManager *smsStorage;
-    IccDiallingNumbersManager *phonebook;
-    StkManager *stk;
-    SimAccountManager *carrierConfig; // 原类是运营商配置/APN/能力，不整类迁 T账户。
+struct SimProductionSlotBindings {
+    SimSlotId simSlot_;
+    SimStateManager &simState_;
+    SimFileManager &simFiles_;
+    SimSmsManager *simSmsStorage_;
+    IccDiallingNumbersManager *simPhonebook_;
+    StkManager *simStk_;
+    SimAccountManager *simCarrierConfig_; // 原类是运营商配置/APN/能力，不整类迁 T账户。
 };
-struct PhonebookReadRequest { RequestContext context; CardApplicationTarget target; int32_t fileType; };
-struct StkTerminalResponse { RequestContext context; SlotTarget target; std::string response; };
+struct SimPhonebookReadRequest {
+    SimRequestContext simContext_;
+    SimCardApplicationTarget simTarget_;
+    int32_t simFileType_;
+};
+struct SimStkTerminalResponse {
+    SimRequestContext simContext_;
+    SimSlotTarget simTarget_;
+    std::string simResponse_;
+};
 
 // R 是完整生产卡运行支撑，不是几层透传的薄 Adapter：
 // - StateManager/Handle/Tracker 维护卡/锁态；FileManager + IccFile/各卡型File/Controller
@@ -64,47 +72,47 @@ struct StkTerminalResponse { RequestContext context; SlotTarget target; std::str
 // - EsimManager/File/Controller 保留通道/APDU/本地Profile/BPP/通知及原双结果；
 // - RadioProtocolController保留三阶段协议/session；专用Primary RIL沿共享ITelRilManager；
 //   激活旧串行由activeSimMutex_形成，ctx_在cv.wait期间释放，不能误称全程持有ctx_；
-// 新 SessionRegistry/LoadSession/ResourceBarrier 是其作用域治理位置，不另造成熟类空壳。
+// 新 SimSessionRegistry/SimLoadSession/SimResourceBarrier 是其作用域治理位置，不另造成熟类空壳。
 // 本批构造仅表达借用关系，工厂未实现，绝不在旧Owner旁创建第二套活动对象/缓存/发令路径。
-class CardRuntime final : public ShowNumberRuntimePort, public ActivationRuntimePort,
-    public RadioExecutionPort, public LocalCardPort {
+class SimCardRuntime final : public SimShowNumberRuntimePort, public SimActivationRuntimePort,
+    public SimRadioExecutionPort, public SimLocalCardPort {
 public:
-    CardRuntime(const SlotCatalog &catalog, RuntimeEpoch epoch, std::vector<ProductionSlotBindings> slots,
+    SimCardRuntime(const SimSlotCatalog &catalog, SimRuntimeEpoch epoch, std::vector<SimProductionSlotBindings> slots,
         RadioProtocolController &radio, ITelRilManager &sharedRil, EsimManager *euicc);
-    std::optional<CardNumberView> ReadMsisdnCache(const SessionRef &session) const override;
-    void WriteMsisdn(const MsisdnWriteRequest &request) override;
-    void AcceptMsisdnWriteCompletion(const MsisdnWriteResult &result); // 原事件桥结果接纳点。
-    void SetOrdinarySimActive(const ActivationDeviceRequest &request) override;
-    PrimaryRadioObservation ReadPrimaryRadioObservation(SlotId target) const override;
-    RadioSubmitDisposition SwitchPrimaryRadio(const RadioSwitchRequest &request,
-        const RadioSendQualification &qualify) override;
-    void EndLegacySenseSwitch(const StepRef &origin, const RadioDomainId &domain) override;
-    void VerifyPin(const VerifyPinRequest &request) override;
-    void ReadElementaryFile(const ReadEfRequest &request) override;
-    std::optional<LocalProfileTransitionRef> RegisterExpectedProfileTransition(
-        const SwitchProfileRequest &request) override;
-    LocalProfileExecutionResult SwitchLocalProfile(const SwitchProfileRequest &request) override;
-    void EndLocalProfileWait(const LocalProfileTransitionRef &transition, EffectKnowledge effect) override;
-    void ReadPhonebook(const PhonebookReadRequest &request);
-    void SendStkTerminalResponse(const StkTerminalResponse &response);
-    void BeginRecordsLoad(CardApplicationTarget target, const std::vector<int32_t> &fileDependencyClosure);
-    void OnScopedRefresh(const SessionRef &session, const std::string &scope, const std::vector<int32_t> &files);
-    void PublishAcceptedCardDiscovery(const SessionRef &session, const std::string &iccid);
-    void InvalidateVerifiedCardSession(const SessionRef &oldSession);
+    std::optional<SimCardNumberView> ReadMsisdnCache(const SimSessionRef &session) const override;
+    void WriteMsisdn(const SimMsisdnWriteRequest &request) override;
+    void AcceptMsisdnWriteCompletion(const SimMsisdnWriteResult &result); // 原事件桥结果接纳点。
+    void SetOrdinarySimActive(const SimActivationDeviceRequest &request) override;
+    SimPrimaryRadioObservation ReadPrimaryRadioObservation(SimSlotId target) const override;
+    SimRadioSubmitDisposition SwitchPrimaryRadio(const SimRadioSwitchRequest &request,
+        const SimRadioSendQualification &qualify) override;
+    void EndLegacySenseSwitch(const SimStepRef &origin, const SimRadioDomainId &domain) override;
+    void VerifyPin(const SimVerifyPinRequest &request) override;
+    void ReadElementaryFile(const SimReadEfRequest &request) override;
+    std::optional<SimLocalProfileTransitionRef> RegisterExpectedProfileTransition(
+        const SimSwitchProfileRequest &request) override;
+    SimLocalProfileExecutionResult SwitchLocalProfile(const SimSwitchProfileRequest &request) override;
+    void EndLocalProfileWait(const SimLocalProfileTransitionRef &transition, SimEffectKnowledge effect) override;
+    void ReadPhonebook(const SimPhonebookReadRequest &request);
+    void SendStkTerminalResponse(const SimStkTerminalResponse &response);
+    void BeginRecordsLoad(SimCardApplicationTarget target, const std::vector<int32_t> &fileDependencyClosure);
+    void OnScopedRefresh(const SimSessionRef &session, const std::string &scope, const std::vector<int32_t> &files);
+    void PublishAcceptedCardDiscovery(const SimSessionRef &session, const std::string &iccid);
+    void InvalidateVerifiedCardSession(const SimSessionRef &oldSession);
     // 由原生产事件桥在发送时关联，不重新发请求；有意义的结果回到对应应用Owner。
-    void BindResultSinks(MsisdnResultSink &numbers, ActivationResultSink &activation, RadioResultSink &assignment,
-        CardObservationSink &observations);
+    void BindResultSinks(SimMsisdnResultSink &numbers, SimActivationResultSink &activation, SimRadioResultSink &assignment,
+        SimCardObservationSink &observations);
 private:
-    const SlotCatalog &catalog_;
-    std::vector<ProductionSlotBindings> slots_;
-    RadioProtocolController &radio_;
-    ITelRilManager &sharedRil_; // 同一Core宿主实例；SIM不Init/Stop该共享资源。
-    EsimManager *euicc_; // 原单一Manager内部已拥有普通/低优先级两套EsimFile，不重复创建Manager。
-    SessionRegistry sessions_;
-    std::map<std::string, LoadSession> loads_; // 仅在完整R写权切换后接管，不与旧加载计数并行写。
-    std::map<uint64_t, MsisdnWriteRequest> msisdnAssociations_; // 原请求输入元数据，非另一份RIL requestMap。
-    std::map<std::pair<int32_t, std::string>, uint64_t> observationSequences_; // 每应用发现/失效共序。
-    std::optional<RuntimeResultSinks> resultSinks_; // H绑定窄出口，真实桥仍需epoch/weak owner/排空。
+    const SimSlotCatalog &simSlotCatalog_;
+    std::vector<SimProductionSlotBindings> simSlots_;
+    RadioProtocolController &simRadioPort_;
+    ITelRilManager &simSharedRil_; // 同一Core宿主实例；SIM不Init/Stop该共享资源。
+    EsimManager *simEuicc_; // 原单一Manager内部已拥有普通/低优先级两套EsimFile，不重复创建Manager。
+    SimSessionRegistry simSessionRegistry_;
+    std::map<std::string, SimLoadSession> simLoads_; // 仅在完整R写权切换后接管，不与旧加载计数并行写。
+    std::map<uint64_t, SimMsisdnWriteRequest> simMsisdnAssociations_; // 原请求输入元数据，非另一份RIL requestMap。
+    std::map<std::pair<int32_t, std::string>, uint64_t> simObservationSequences_; // 每应用发现/失效共序。
+    std::optional<SimRuntimeResultSinks> simResultSinks_; // H绑定窄出口，真实桥仍需epoch/weak owner/排空。
 };
 } // namespace OHOS::Telephony::MultiSim
 

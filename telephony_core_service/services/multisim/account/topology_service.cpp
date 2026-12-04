@@ -20,156 +20,156 @@
 #include <set>
 
 namespace OHOS::Telephony::MultiSim {
-TopologyService::TopologyService(const SlotCatalog &catalog, AccountStore &store, RuntimeEpoch epoch)
-    : bindings_(catalog), observations_(epoch), store_(store),
-      useLegacySingleSlotRoles_(catalog.Capacities().configured == 1), discoveryEpoch_(epoch),
-      supportsMetadata_(store.SupportsMetadata()), metadataFieldsIndependent_(store.HasIndependentMetadataFields()),
-      metadataOperations_(epoch, RequestOwner::AccountMetadata), activationProgress_(epoch) {}
+SimTopologyService::SimTopologyService(const SimSlotCatalog &catalog, SimAccountStore &store, SimRuntimeEpoch epoch)
+    : simBindingIndex_(catalog), simDiscoveryObservationLedger_(epoch), simStorePort_(store),
+      simUseLegacySingleSlotRoles_(catalog.Capacities().simConfigured_ == 1), simDiscoveryEpoch_(epoch),
+      simSupportsMetadata_(store.SupportsMetadata()), simHasIndependentMetadataFields_(store.HasIndependentMetadataFields()),
+      simMetadataOperations_(epoch, SimRequestOwner::AccountMetadata), simActivationProgress_(epoch) {}
 
-void TopologyService::BindRolePlanner(AccountRolePlanningPort &roles)
+void SimTopologyService::BindRolePlanner(SimAccountRolePlanningPort &roles)
 {
-    roles_ = &roles; // H仅在发布前绑定一次；它和TopologyService不互相拥有生命周期。
+    simAccountRolePlanningPort_ = &roles; // H仅在发布前绑定一次；它和TopologyService不互相拥有生命周期。
 }
-bool TopologyService::AcceptSlotAssembly(SlotId slot, bool assembled)
-{ std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    return bindings_.AcceptAssemblyState(slot, assembled); }
+bool SimTopologyService::AcceptSlotAssembly(SimSlotId slot, bool assembled)
+{ std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    return simBindingIndex_.AcceptAssemblyState(slot, assembled); }
 
-std::optional<ActivationTransition> TopologyService::PrepareActivationProgress(const ActivationTransition &transition)
-{ return activationProgress_.Prepare(transition); }
-bool TopologyService::BeginActivationProgress(const ActivationTransition &transition)
-{ return activationProgress_.Begin(transition); }
-bool TopologyService::AcceptActivationProgress(const StepRef &owner, const SessionRef &session, bool inProgress)
-{ return activationProgress_.Accept(owner, session, inProgress); }
-bool TopologyService::ReadLegacyActivationProgress(SlotId slot) const
-{ return activationProgress_.ReadLegacy(slot); }
+std::optional<SimActivationTransition> SimTopologyService::PrepareActivationProgress(const SimActivationTransition &transition)
+{ return simActivationProgress_.Prepare(transition); }
+bool SimTopologyService::BeginActivationProgress(const SimActivationTransition &transition)
+{ return simActivationProgress_.Begin(transition); }
+bool SimTopologyService::AcceptActivationProgress(const SimStepRef &owner, const SimSessionRef &session, bool inProgress)
+{ return simActivationProgress_.Accept(owner, session, inProgress); }
+bool SimTopologyService::ReadLegacyActivationProgress(SimSlotId slot) const
+{ return simActivationProgress_.ReadLegacy(slot); }
 
-std::optional<RequestId> TopologyService::BeginRouteMapping(const StepRef &, SlotTarget)
+std::optional<SimRequestId> SimTopologyService::BeginRouteMapping(const SimStepRef &, SimSlotTarget)
 { return std::nullopt; }
 
-std::optional<PrimaryTargetFacts> TopologyService::ReadPrimaryTarget(SlotId slot) const
+std::optional<SimPrimaryTargetFacts> SimTopologyService::ReadPrimaryTarget(SimSlotId slot) const
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    const auto binding = bindings_.Find(slot);
-    if (!binding || !bindings_.StillMatches(*binding)) { return std::nullopt; }
-    const auto account = accounts_.Read(binding->subscription);
-    if (!account || !(account->subscription == binding->subscription) || account->iccid.empty() ||
-        !account->current) {
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    const auto binding = simBindingIndex_.Find(slot);
+    if (!binding || !simBindingIndex_.StillMatches(*binding)) { return std::nullopt; }
+    const auto account = simAccounts_.Read(binding->simSubscription_);
+    if (!account || !(account->simSubscription_ == binding->simSubscription_) || account->simIccid_.empty() ||
+        !account->simCurrent_) {
         return std::nullopt;
     }
-    return PrimaryTargetFacts {*binding, account->iccid, account->current->active};
+    return SimPrimaryTargetFacts {*binding, account->simIccid_, account->simCurrent_->simActive_};
 }
 
-bool TopologyService::WithCurrentPrimaryTarget(const PrimaryTargetFacts &expected,
+bool SimTopologyService::WithCurrentPrimaryTarget(const SimPrimaryTargetFacts &expected,
     const std::function<void()> &admit) const
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    const auto actual = ReadPrimaryTarget(expected.binding.slot);
-    if (!actual || !actual->active || actual->binding.bindingRevision != expected.binding.bindingRevision ||
-        !(actual->binding.subscription == expected.binding.subscription) || actual->iccid != expected.iccid) {
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    const auto actual = ReadPrimaryTarget(expected.simBinding_.simSlot_);
+    if (!actual || !actual->simActive_ || actual->simBinding_.simBindingRevision_ != expected.simBinding_.simBindingRevision_ ||
+        !(actual->simBinding_.simSubscription_ == expected.simBinding_.simSubscription_) || actual->simIccid_ != expected.simIccid_) {
         return false;
     }
     admit(); // A's short effect registration only. No I/O or delivery under T's source domain.
     return true;
 }
 
-void TopologyService::AcceptCardDiscoveryObservation(const CardDiscoveryObservation &observation)
+void SimTopologyService::AcceptCardDiscoveryObservation(const SimCardDiscoveryObservation &observation)
 {
     (void)DiscoverAccount(observation);
 }
 
-bool TopologyService::RegisterCardDiscoveryObservation(const CardDiscoveryObservation &observation)
+bool SimTopologyService::RegisterCardDiscoveryObservation(const SimCardDiscoveryObservation &observation)
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    return acceptingDiscovery_ && bindings_.CanObserve(observation.session.application) &&
-        observations_.AcceptDiscovery(observation);
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    return simIsAcceptingDiscovery_ && simBindingIndex_.CanObserve(observation.simSession_.simApplication_) &&
+        simDiscoveryObservationLedger_.AcceptDiscovery(observation);
 }
 
-std::optional<bool> TopologyService::MatchesObservedIdentity(const SessionRef &session, const std::string &iccid) const
+std::optional<bool> SimTopologyService::MatchesObservedIdentity(const SimSessionRef &session, const std::string &iccid) const
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    return observations_.MatchesIdentity(session, iccid);
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    return simDiscoveryObservationLedger_.MatchesIdentity(session, iccid);
 }
 
-bool TopologyService::RevokePendingIdentity(const SessionRef &session, uint64_t sequence)
+bool SimTopologyService::RevokePendingIdentity(const SimSessionRef &session, uint64_t sequence)
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    const auto source = bindings_.Source(session.application.slot);
-    return (!source || !(*source == session)) && observations_.RevokeIdentity(session, sequence);
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    const auto source = simBindingIndex_.Source(session.simApplication_.simSlot_);
+    return (!source || !(*source == session)) && simDiscoveryObservationLedger_.RevokeIdentity(session, sequence);
 }
 
-DiscoveryAcceptance TopologyService::DiscoverAccount(const CardDiscoveryObservation &observation)
+SimDiscoveryAcceptance SimTopologyService::DiscoverAccount(const SimCardDiscoveryObservation &observation)
 {
-    DiscoveryAcceptance rejected {};
-    std::optional<DiscoveryStoreTicket> ticket;
+    SimDiscoveryAcceptance rejected {};
+    std::optional<SimDiscoveryStoreTicket> ticket;
     {
-        std::lock_guard<std::recursive_mutex> guard(commitLock_);
-        if (!acceptingDiscovery_ || !roles_ || !bindings_.CanObserve(observation.session.application) ||
-            MetadataConflictsWithDiscovery(observation.iccid) ||
-            (!observations_.StillCurrent(observation) && !observations_.AcceptDiscovery(observation))) {
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        if (!simIsAcceptingDiscovery_ || !simAccountRolePlanningPort_ || !simBindingIndex_.CanObserve(observation.simSession_.simApplication_) ||
+            MetadataConflictsWithDiscovery(observation.simIccid_) ||
+            (!simDiscoveryObservationLedger_.StillCurrent(observation) && !simDiscoveryObservationLedger_.AcceptDiscovery(observation))) {
             return rejected;
         }
-        ticket = observations_.BeginStore(observation, bindings_);
+        ticket = simDiscoveryObservationLedger_.BeginStore(observation, simBindingIndex_);
         if (!ticket) { return rejected; }
-        rejected.observationAdmitted = true;
-        pendingDiscoveries_.emplace(ticket->admission, PendingDiscovery {*ticket});
+        rejected.simObservationAdmitted_ = true;
+        simPendingDiscoveries_.emplace(ticket->simAdmission_, PendingDiscovery {*ticket});
     }
-    const DiscoveryCallRef call {discoveryEpoch_, ticket->admission};
+    const SimDiscoveryCallRef call {simDiscoveryEpoch_, ticket->simAdmission_};
 
-    auto matched = store_.MatchDiscoveryAccount(call, observation.iccid);
-    rejected.storage = {matched.legacyResult, false, matched.callFinished};
-    if (!matched.callFinished) {
-        std::lock_guard<std::recursive_mutex> guard(commitLock_);
-        auto &pending = pendingDiscoveries_.at(call.admission);
-        pending.phase = DiscoveryPhase::WaitingMatch;
-        pending.executing = false;
+    auto matched = simStorePort_.MatchDiscoveryAccount(call, observation.simIccid_);
+    rejected.simStorage_ = {matched.simLegacyResult_, false, matched.simCallFinished_};
+    if (!matched.simCallFinished_) {
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        auto &pending = simPendingDiscoveries_.at(call.simAdmission_);
+        pending.simPhase_ = DiscoveryPhase::WaitingMatch;
+        pending.simExecuting_ = false;
         return rejected;
     }
 
     {
-        std::lock_guard<std::recursive_mutex> guard(commitLock_);
-        pendingDiscoveries_.at(call.admission).phase = DiscoveryPhase::Planning;
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        simPendingDiscoveries_.at(call.simAdmission_).simPhase_ = DiscoveryPhase::Planning;
     }
-    const auto identity = matched.existing ? std::make_optional(matched.existing->subscription) : std::nullopt;
+    const auto identity = matched.simExisting_ ? std::make_optional(matched.simExisting_->simSubscription_) : std::nullopt;
     {
-        std::lock_guard<std::recursive_mutex> guard(commitLock_);
-        const auto known = accounts_.FindByIccid(observation.iccid);
-        if (matched.legacyResult != 0 ||
-            (matched.existing && (matched.existing->iccid != observation.iccid ||
-                matched.existing->subscription.legacySimId < 0)) ||
-            (known && !(identity == known)) || !acceptingDiscovery_ ||
-            !observations_.CanPublish(*ticket, bindings_) ||
-            (identity && !bindings_.PrepareBinding(observation.session.application.slot, *identity,
-                ticket->bindingRevision))) {
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        const auto known = simAccounts_.FindByIccid(observation.simIccid_);
+        if (matched.simLegacyResult_ != 0 ||
+            (matched.simExisting_ && (matched.simExisting_->simIccid_ != observation.simIccid_ ||
+                matched.simExisting_->simSubscription_.simLegacySimId_ < 0)) ||
+            (known && !(identity == known)) || !simIsAcceptingDiscovery_ ||
+            !simDiscoveryObservationLedger_.CanPublish(*ticket, simBindingIndex_) ||
+            (identity && !simBindingIndex_.PrepareBinding(observation.simSession_.simApplication_.simSlot_, *identity,
+                ticket->simBindingRevision_))) {
             FinishWithoutWrite(call);
             return rejected;
         }
     }
 
-    const auto role = roles_->PrepareAccountRoleFragment(
-        {identity, observation.session.application.slot, useLegacySingleSlotRoles_, call});
+    const auto role = simAccountRolePlanningPort_->PrepareAccountRoleFragment(
+        {identity, observation.simSession_.simApplication_.simSlot_, simUseLegacySingleSlotRoles_, call});
     if (!role) {
         FinishWithoutWrite(call);
         return rejected;
     }
     {
-        std::lock_guard<std::recursive_mutex> guard(commitLock_);
-        pendingDiscoveries_.at(call.admission).rolePlan = role;
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        simPendingDiscoveries_.at(call.simAdmission_).simRolePlan_ = role;
     }
-    const AccountDiscoveryWritePlan plan {observation, ticket->bindingRevision, identity,
-        {observation.session.application.slot, observation.iccid,
-         observation.legacyLabel ? observation.legacyLabel :
-             (matched.existing ? matched.existing->legacyLabel : std::nullopt),
-         observation.active, observation.isEsim}, *role, call};
-    const bool roleOwned = roles_->StillOwnsInitialRoleReservation(*role);
+    const SimAccountDiscoveryWritePlan plan {observation, ticket->simBindingRevision_, identity,
+        {observation.simSession_.simApplication_.simSlot_, observation.simIccid_,
+         observation.simLegacyLabel_ ? observation.simLegacyLabel_ :
+             (matched.simExisting_ ? matched.simExisting_->simLegacyLabel_ : std::nullopt),
+         observation.simActive_, observation.simIsEsim_}, *role, call};
+    const bool roleOwned = simAccountRolePlanningPort_->StillOwnsInitialRoleReservation(*role);
     bool send = false;
     {
-        std::lock_guard<std::recursive_mutex> guard(commitLock_);
-        auto &pending = pendingDiscoveries_.at(call.admission);
-        if (acceptingDiscovery_ && roleOwned && observations_.CanPublish(*ticket, bindings_) &&
-            bindings_.CanObserve(observation.session.application)) {
-            pending.matched = std::move(matched.existing);
-            pending.plan = plan;
-            pending.phase = DiscoveryPhase::Writing;
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        auto &pending = simPendingDiscoveries_.at(call.simAdmission_);
+        if (simIsAcceptingDiscovery_ && roleOwned && simDiscoveryObservationLedger_.CanPublish(*ticket, simBindingIndex_) &&
+            simBindingIndex_.CanObserve(observation.simSession_.simApplication_)) {
+            pending.simMatched_ = std::move(matched.simExisting_);
+            pending.simPlan_ = plan;
+            pending.simPhase_ = DiscoveryPhase::Writing;
             send = true; // Seal and the one original send grant share this domain.
         }
     }
@@ -177,181 +177,182 @@ DiscoveryAcceptance TopologyService::DiscoverAccount(const CardDiscoveryObservat
         FinishWithoutWrite(call);
         return rejected;
     }
-    auto accepted = ContinueDiscovery(call, store_.WriteDiscoveredAccount(plan));
-    accepted.observationAdmitted = true;
+    auto accepted = ContinueDiscovery(call, simStorePort_.WriteDiscoveredAccount(plan));
+    accepted.simObservationAdmitted_ = true;
     return accepted;
 }
 
-void TopologyService::MarkDiscoveryReturned(DiscoveryCallRef call)
+void SimTopologyService::MarkDiscoveryReturned(SimDiscoveryCallRef call)
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    const auto found = pendingDiscoveries_.find(call.admission);
-    if (found == pendingDiscoveries_.end()) { return; }
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    const auto found = simPendingDiscoveries_.find(call.simAdmission_);
+    if (found == simPendingDiscoveries_.end()) { return; }
     auto &pending = found->second;
-    if (pending.phase == DiscoveryPhase::Matching) { pending.phase = DiscoveryPhase::WaitingMatch; }
-    if (pending.phase == DiscoveryPhase::Writing) { pending.phase = DiscoveryPhase::WaitingEvidence; }
-    pending.executing = false;
+    if (pending.simPhase_ == DiscoveryPhase::Matching) { pending.simPhase_ = DiscoveryPhase::WaitingMatch; }
+    if (pending.simPhase_ == DiscoveryPhase::Writing) { pending.simPhase_ = DiscoveryPhase::WaitingEvidence; }
+    pending.simExecuting_ = false;
 }
 
-void TopologyService::FinishWithoutWrite(DiscoveryCallRef call)
+void SimTopologyService::FinishWithoutWrite(SimDiscoveryCallRef call)
 {
     {
-        std::lock_guard<std::recursive_mutex> guard(commitLock_);
-        auto &pending = pendingDiscoveries_.at(call.admission);
-        if (pending.rolePlan) {
-            pending.finalization = InitialRoleFinalizationEvidence {true, EffectKnowledge::NotSent, true, call};
-            pending.phase = DiscoveryPhase::Finalizing;
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        auto &pending = simPendingDiscoveries_.at(call.simAdmission_);
+        if (pending.simRolePlan_) {
+            pending.simFinalization_ = SimInitialRoleFinalizationEvidence {true, SimEffectKnowledge::NotSent, true, call};
+            pending.simPhase_ = DiscoveryPhase::Finalizing;
         } else {
-            observations_.ReleaseStore(pending.ticket);
-            pendingDiscoveries_.erase(call.admission);
+            simDiscoveryObservationLedger_.ReleaseStore(pending.simTicket_);
+            simPendingDiscoveries_.erase(call.simAdmission_);
             return;
         }
     }
     (void)FinalizeDiscovery(call);
 }
 
-DiscoveryAcceptance TopologyService::ContinueDiscovery(DiscoveryCallRef call,
-    const std::optional<AccountDiscoveryStoreResult> &result)
+SimDiscoveryAcceptance SimTopologyService::ContinueDiscovery(SimDiscoveryCallRef call,
+    const std::optional<SimAccountDiscoveryStoreResult> &result)
 {
-    DiscoveryAcceptance acceptance {};
-    std::optional<AccountRoleFragment> role;
-    std::optional<SubscriptionId> identity;
+    SimDiscoveryAcceptance acceptance {};
+    std::optional<SimAccountRoleFragment> role;
+    std::optional<SimSubscriptionId> identity;
     {
-        std::lock_guard<std::recursive_mutex> guard(commitLock_);
-        auto &pending = pendingDiscoveries_.at(call.admission);
-        const auto &plan = *pending.plan;
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        auto &pending = simPendingDiscoveries_.at(call.simAdmission_);
+        const auto &plan = *pending.simPlan_;
         const auto columns = plan.Columns();
-        if (result && pending.phase == DiscoveryPhase::Writing) {
-            pending.originalLegacyResult = result->legacyResult;
+        if (result && pending.simPhase_ == DiscoveryPhase::Writing) {
+            pending.simOriginalLegacyResult_ = result->simLegacyResult_;
         }
-        acceptance.legacyResult = pending.originalLegacyResult;
+        acceptance.simLegacyResult_ = pending.simOriginalLegacyResult_;
         if (result) {
-            acceptance.storedSubscription = result->assignedSubscription;
-            acceptance.storage = {pending.originalLegacyResult, result->writeConfirmed, result->callFinished};
+            acceptance.simStoredSubscription_ = result->simAssignedSubscription_;
+            acceptance.simStorage_ = {pending.simOriginalLegacyResult_, result->simWriteConfirmed_, result->simCallFinished_};
         }
-        pending.phase = DiscoveryPhase::WaitingEvidence;
-        if (result && result->evidence && result->evidence->call == call) {
-            const auto &evidence = *result->evidence;
-            if (((evidence.applied | evidence.notApplied) & ~columns) != 0 ||
-                ((evidence.applied | pending.applied) & (evidence.notApplied | pending.notApplied)) != 0 ||
-                (pending.assigned && result->assignedSubscription && !(pending.assigned == result->assignedSubscription)) ||
-                (plan.existingSubscription && result->assignedSubscription &&
-                    !(plan.existingSubscription == result->assignedSubscription))) {
-                pending.ambiguous = true;
+        pending.simPhase_ = DiscoveryPhase::WaitingEvidence;
+        if (result && result->simEvidence_ && result->simEvidence_->simCall_ == call) {
+            const auto &evidence = *result->simEvidence_;
+            if (((evidence.simApplied_ | evidence.simNotApplied_) & ~columns) != 0 ||
+                ((evidence.simApplied_ | pending.simApplied_) & (evidence.simNotApplied_ | pending.simNotApplied_)) != 0 ||
+                (pending.simAssigned_ && result->simAssignedSubscription_ &&
+                    !(pending.simAssigned_ == result->simAssignedSubscription_)) ||
+                (plan.simExistingSubscription_ && result->simAssignedSubscription_ &&
+                    !(plan.simExistingSubscription_ == result->simAssignedSubscription_))) {
+                pending.simAmbiguous_ = true;
             } else {
-                if (evidence.applied == columns && pending.applied != columns) { pending.position = result->position; }
-                pending.applied |= evidence.applied;
-                pending.notApplied |= evidence.notApplied;
-                if (result->assignedSubscription) { pending.assigned = result->assignedSubscription; }
-                pending.callFinished = pending.callFinished || result->callFinished;
+                if (evidence.simApplied_ == columns && pending.simApplied_ != columns) { pending.simPosition_ = result->simPosition_; }
+                pending.simApplied_ |= evidence.simApplied_;
+                pending.simNotApplied_ |= evidence.simNotApplied_;
+                if (result->simAssignedSubscription_) { pending.simAssigned_ = result->simAssignedSubscription_; }
+                pending.simCallFinished_ = pending.simCallFinished_ || result->simCallFinished_;
             }
         }
-        if (!pending.ambiguous && pending.callFinished && pending.notApplied == columns) {
-            pending.finalization = InitialRoleFinalizationEvidence {true, EffectKnowledge::ConfirmedNotApplied,
+        if (!pending.simAmbiguous_ && pending.simCallFinished_ && pending.simNotApplied_ == columns) {
+            pending.simFinalization_ = SimInitialRoleFinalizationEvidence {true, SimEffectKnowledge::ConfirmedNotApplied,
                 true, call};
-            pending.phase = DiscoveryPhase::Finalizing;
-        } else if (!pending.ambiguous && pending.callFinished && pending.applied == columns && pending.assigned &&
-            pending.assigned->legacySimId >= 0) {
-            role = pending.rolePlan;
-            identity = pending.assigned;
+            pending.simPhase_ = DiscoveryPhase::Finalizing;
+        } else if (!pending.simAmbiguous_ && pending.simCallFinished_ && pending.simApplied_ == columns && pending.simAssigned_ &&
+            pending.simAssigned_->simLegacySimId_ >= 0) {
+            role = pending.simRolePlan_;
+            identity = pending.simAssigned_;
         } else {
-            pending.executing = false;
+            pending.simExecuting_ = false;
             return acceptance;
         }
     }
     if (role) {
-        if (!roles_->AcceptDiscoveredRoleProjection(*role, *identity)) {
+        if (!simAccountRolePlanningPort_->AcceptDiscoveredRoleProjection(*role, *identity)) {
             MarkDiscoveryReturned(call);
             return acceptance;
         }
-        std::lock_guard<std::recursive_mutex> guard(commitLock_);
-        auto &pending = pendingDiscoveries_.at(call.admission);
-        const auto &plan = *pending.plan;
-        const auto &source = pending.ticket.observation.session;
-        const bool current = observations_.CanPublish(pending.ticket, bindings_) &&
-            bindings_.CanObserve(source.application);
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        auto &pending = simPendingDiscoveries_.at(call.simAdmission_);
+        const auto &plan = *pending.simPlan_;
+        const auto &source = pending.simTicket_.simObservation_.simSession_;
+        const bool current = simDiscoveryObservationLedger_.CanPublish(pending.simTicket_, simBindingIndex_) &&
+            simBindingIndex_.CanObserve(source.simApplication_);
         const auto prepared = current ?
-            bindings_.PrepareBinding(source.application.slot, *identity, pending.ticket.bindingRevision) : std::nullopt;
+            simBindingIndex_.PrepareBinding(source.simApplication_.simSlot_, *identity, pending.simTicket_.simBindingRevision_) : std::nullopt;
         if (current && !prepared) {
-            pending.executing = false;
+            pending.simExecuting_ = false;
             return acceptance;
         }
-        std::optional<SessionRef> preparedSource = prepared ? std::make_optional(source) : std::nullopt;
-        AccountProjection projection {{}, {}, plan.accountFields.legacyLabel, std::nullopt,
-            plan.accountFields.active, {}, plan.accountFields.legacyPosition};
-        if (pending.matched) {
-            projection.displayName = pending.matched->name;
-            projection.displayNumber = pending.matched->number;
-            projection.imsPreference = pending.matched->imsPreference;
+        std::optional<SimSessionRef> preparedSource = prepared ? std::make_optional(source) : std::nullopt;
+        SimAccountProjection projection {{}, {}, plan.simAccountFields_.simLegacyLabel_, std::nullopt,
+            plan.simAccountFields_.simActive_, {}, plan.simAccountFields_.simLegacyPosition_};
+        if (pending.simMatched_) {
+            projection.simDisplayName_ = pending.simMatched_->simName_;
+            projection.simDisplayNumber_ = pending.simMatched_->simNumber_;
+            projection.simImsPreference_ = pending.simMatched_->simImsPreference_;
         }
-        const AccountRecord account {*identity, plan.accountFields.iccid, 1,
+        const SimAccountRecord account {*identity, plan.simAccountFields_.simIccid_, 1,
             current ? std::make_optional(projection) : std::nullopt, projection};
-        if (accounts_.PublishDiscovery(account, plan.accountFields.legacyLabel.has_value(), pending.position) !=
-            AccountAcceptance::Accepted) {
-            pending.executing = false;
+        if (simAccounts_.PublishDiscovery(account, plan.simAccountFields_.simLegacyLabel_.has_value(), pending.simPosition_) !=
+            SimAccountAcceptance::Accepted) {
+            pending.simExecuting_ = false;
             return acceptance;
         }
         RevokeReloadRoles();
         // The binding and the original witness become visible in the same T domain.
-        if (prepared) { bindings_.PublishBinding(*prepared, std::move(preparedSource)); }
-        pending.published = prepared;
-        pending.finalization = InitialRoleFinalizationEvidence {true, EffectKnowledge::ConfirmedApplied,
-            true, call, identity, !current, pending.position};
-        pending.phase = DiscoveryPhase::Finalizing;
-        acceptance.bindingAccepted = prepared.has_value();
-        acceptance.storedSubscription = identity;
+        if (prepared) { simBindingIndex_.PublishBinding(*prepared, std::move(preparedSource)); }
+        pending.simPublished_ = prepared;
+        pending.simFinalization_ = SimInitialRoleFinalizationEvidence {true, SimEffectKnowledge::ConfirmedApplied,
+            true, call, identity, !current, pending.simPosition_};
+        pending.simPhase_ = DiscoveryPhase::Finalizing;
+        acceptance.simBindingAccepted_ = prepared.has_value();
+        acceptance.simStoredSubscription_ = identity;
     }
     (void)FinalizeDiscovery(call);
     return acceptance;
 }
 
-bool TopologyService::FinalizeDiscovery(DiscoveryCallRef call)
+bool SimTopologyService::FinalizeDiscovery(SimDiscoveryCallRef call)
 {
-    std::optional<AccountRoleFragment> role;
-    std::optional<InitialRoleFinalizationEvidence> disposition;
+    std::optional<SimAccountRoleFragment> role;
+    std::optional<SimInitialRoleFinalizationEvidence> disposition;
     {
-        std::lock_guard<std::recursive_mutex> guard(commitLock_);
-        const auto &pending = pendingDiscoveries_.at(call.admission);
-        role = pending.rolePlan;
-        disposition = pending.finalization;
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        const auto &pending = simPendingDiscoveries_.at(call.simAdmission_);
+        role = pending.simRolePlan_;
+        disposition = pending.simFinalization_;
     }
     // A retains the exact result until T acknowledges the returned disposition.
-    if (!roles_->FinalizeInitialRoleReservation(*role, *disposition)) {
+    if (!simAccountRolePlanningPort_->FinalizeInitialRoleReservation(*role, *disposition)) {
         MarkDiscoveryReturned(call);
         return false;
     }
-    roles_->ConfirmInitialRoleReceipt(*role, *disposition);
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    const auto found = pendingDiscoveries_.find(call.admission);
-    observations_.ReleaseStore(found->second.ticket);
-    pendingDiscoveries_.erase(found);
+    simAccountRolePlanningPort_->ConfirmInitialRoleReceipt(*role, *disposition);
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    const auto found = simPendingDiscoveries_.find(call.simAdmission_);
+    simDiscoveryObservationLedger_.ReleaseStore(found->second.simTicket_);
+    simPendingDiscoveries_.erase(found);
     return true;
 }
 
-bool TopologyService::ReconcileDiscovery(DiscoveryCallRef call)
+bool SimTopologyService::ReconcileDiscovery(SimDiscoveryCallRef call)
 {
     DiscoveryPhase phase;
     bool alreadyProven = false;
     {
-        std::lock_guard<std::recursive_mutex> guard(commitLock_);
-        const auto found = pendingDiscoveries_.find(call.admission);
-        if (call.epoch != discoveryEpoch_ || found == pendingDiscoveries_.end() || found->second.executing ||
-            found->second.ambiguous) { return false; }
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        const auto found = simPendingDiscoveries_.find(call.simAdmission_);
+        if (call.simEpoch_ != simDiscoveryEpoch_ || found == simPendingDiscoveries_.end() || found->second.simExecuting_ ||
+            found->second.simAmbiguous_) { return false; }
         auto &pending = found->second;
-        pending.executing = true;
-        phase = pending.phase;
-        alreadyProven = pending.plan && pending.callFinished &&
-            (pending.notApplied == pending.plan->Columns() ||
-                (pending.applied == pending.plan->Columns() && pending.assigned &&
-                    pending.assigned->legacySimId >= 0));
+        pending.simExecuting_ = true;
+        phase = pending.simPhase_;
+        alreadyProven = pending.simPlan_ && pending.simCallFinished_ &&
+            (pending.simNotApplied_ == pending.simPlan_->Columns() ||
+                (pending.simApplied_ == pending.simPlan_->Columns() && pending.simAssigned_ &&
+                    pending.simAssigned_->simLegacySimId_ >= 0));
     }
     if (phase == DiscoveryPhase::Finalizing) { return FinalizeDiscovery(call); }
-    if (phase == DiscoveryPhase::WaitingMatch && store_.DiscoveryMatchReturned(call)) {
+    if (phase == DiscoveryPhase::WaitingMatch && simStorePort_.DiscoveryMatchReturned(call)) {
         FinishWithoutWrite(call);
         return !ReadDiscoveryReceipt(call);
     }
     if (phase == DiscoveryPhase::WaitingEvidence) {
-        const auto evidence = alreadyProven ? std::nullopt : store_.ReadDiscoveryEvidence(call);
+        const auto evidence = alreadyProven ? std::nullopt : simStorePort_.ReadDiscoveryEvidence(call);
         if (alreadyProven || evidence) {
             (void)ContinueDiscovery(call, evidence);
             return !ReadDiscoveryReceipt(call);
@@ -361,19 +362,19 @@ bool TopologyService::ReconcileDiscovery(DiscoveryCallRef call)
     return false;
 }
 
-bool TopologyService::ReconcileDiscovery(const CardDiscoveryObservation &observation)
+bool SimTopologyService::ReconcileDiscovery(const SimCardDiscoveryObservation &observation)
 {
-    std::optional<DiscoveryCallRef> call;
+    std::optional<SimDiscoveryCallRef> call;
     {
-        std::lock_guard<std::recursive_mutex> guard(commitLock_);
-        for (const auto &[id, pending] : pendingDiscoveries_) {
-            const auto &original = pending.ticket.observation;
-            if (original.session.epoch == observation.session.epoch &&
-                original.session.application.slot == observation.session.application.slot &&
-                original.session.application.applicationKey == observation.session.application.applicationKey &&
-                original.session.sessionGeneration == observation.session.sessionGeneration &&
-                original.observationSequence == observation.observationSequence && original.iccid == observation.iccid) {
-                call = DiscoveryCallRef {discoveryEpoch_, id};
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        for (const auto &[id, pending] : simPendingDiscoveries_) {
+            const auto &original = pending.simTicket_.simObservation_;
+            if (original.simSession_.simEpoch_ == observation.simSession_.simEpoch_ &&
+                original.simSession_.simApplication_.simSlot_ == observation.simSession_.simApplication_.simSlot_ &&
+                original.simSession_.simApplication_.simApplicationKey_ == observation.simSession_.simApplication_.simApplicationKey_ &&
+                original.simSession_.simSessionGeneration_ == observation.simSession_.simSessionGeneration_ &&
+                original.simObservationSequence_ == observation.simObservationSequence_ && original.simIccid_ == observation.simIccid_) {
+                call = SimDiscoveryCallRef {simDiscoveryEpoch_, id};
                 break;
             }
         }
@@ -381,230 +382,230 @@ bool TopologyService::ReconcileDiscovery(const CardDiscoveryObservation &observa
     return call && ReconcileDiscovery(*call);
 }
 
-void TopologyService::SealDiscovery()
+void SimTopologyService::SealDiscovery()
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    acceptingDiscovery_ = false;
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    simIsAcceptingDiscovery_ = false;
 }
 
-size_t TopologyService::PendingDiscoveryCount() const
+size_t SimTopologyService::PendingDiscoveryCount() const
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    return pendingDiscoveries_.size();
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    return simPendingDiscoveries_.size();
 }
 
-std::optional<TopologyService::DiscoveryReceipt> TopologyService::ReadDiscoveryReceipt(DiscoveryCallRef call) const
+std::optional<SimTopologyService::DiscoveryReceipt> SimTopologyService::ReadDiscoveryReceipt(SimDiscoveryCallRef call) const
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    const auto found = pendingDiscoveries_.find(call.admission);
-    if (call.epoch != discoveryEpoch_ || found == pendingDiscoveries_.end()) { return std::nullopt; }
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    const auto found = simPendingDiscoveries_.find(call.simAdmission_);
+    if (call.simEpoch_ != simDiscoveryEpoch_ || found == simPendingDiscoveries_.end()) { return std::nullopt; }
     return MakeDiscoveryReceipt(call, found->second);
 }
 
-TopologyService::DiscoveryReceipt TopologyService::MakeDiscoveryReceipt(DiscoveryCallRef call,
+SimTopologyService::DiscoveryReceipt SimTopologyService::MakeDiscoveryReceipt(SimDiscoveryCallRef call,
     const PendingDiscovery &pending)
 {
-    return DiscoveryReceipt {call, pending.phase, pending.executing, pending.applied, pending.notApplied,
-        pending.rolePlan ? std::make_optional(pending.rolePlan->reservation.token) : std::nullopt, pending.published};
+    return DiscoveryReceipt {call, pending.simPhase_, pending.simExecuting_, pending.simApplied_, pending.simNotApplied_,
+        pending.simRolePlan_ ? std::make_optional(pending.simRolePlan_->simReservation_.simToken_) : std::nullopt, pending.simPublished_};
 }
 
-std::vector<TopologyService::DiscoveryReceipt> TopologyService::ReadPendingDiscoveries() const
+std::vector<SimTopologyService::DiscoveryReceipt> SimTopologyService::ReadPendingDiscoveries() const
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     std::vector<DiscoveryReceipt> receipts;
-    receipts.reserve(pendingDiscoveries_.size());
-    for (const auto &[admission, pending] : pendingDiscoveries_) {
-        receipts.push_back(MakeDiscoveryReceipt({discoveryEpoch_, admission}, pending));
+    receipts.reserve(simPendingDiscoveries_.size());
+    for (const auto &[admission, pending] : simPendingDiscoveries_) {
+        receipts.push_back(MakeDiscoveryReceipt({simDiscoveryEpoch_, admission}, pending));
     }
     return receipts;
 }
 
-void TopologyService::AcceptCardSessionInvalidation(const CardSessionInvalidation &invalidation)
+void SimTopologyService::AcceptCardSessionInvalidation(const SimCardSessionInvalidation &invalidation)
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    if (observations_.AcceptInvalidation(invalidation)) {
-        bindings_.InvalidateSource(invalidation.invalidatedSession);
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    if (simDiscoveryObservationLedger_.AcceptInvalidation(invalidation)) {
+        simBindingIndex_.InvalidateSource(invalidation.simInvalidatedSession_);
     }
 }
-void TopologyService::AcceptCardRemoval(const BindingRef &expected)
+void SimTopologyService::AcceptCardRemoval(const SimBindingRef &expected)
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    bindings_.RemoveBinding(expected);
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    simBindingIndex_.RemoveBinding(expected);
 }
 
-std::optional<BindingRef> TopologyService::FindBinding(SlotId slot) const
+std::optional<SimBindingRef> SimTopologyService::FindBinding(SimSlotId slot) const
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    return bindings_.Find(slot);
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    return simBindingIndex_.Find(slot);
 }
-std::optional<AccountView> TopologyService::ReadAccount(SubscriptionId subscription, AccountReadView view) const
+std::optional<SimAccountView> SimTopologyService::ReadAccount(SimSubscriptionId subscription, SimAccountReadView view) const
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    const auto record = accounts_.Read(subscription);
-    const auto projection = accounts_.ReadProjection(subscription, view);
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    const auto record = simAccounts_.Read(subscription);
+    const auto projection = simAccounts_.ReadProjection(subscription, view);
     if (!record || !projection) { return std::nullopt; }
-    return AccountView {subscription, view, projection->displayName, projection->displayNumber,
-        projection->active, record->identityRevision, projection->revisions, projection->legacyLabel};
+    return SimAccountView {subscription, view, projection->simDisplayName_, projection->simDisplayNumber_,
+        projection->simActive_, record->simIdentityRevision_, projection->simRevisions_, projection->simLegacyLabel_};
 }
 
-AccountAcceptance TopologyService::AcceptActivationProjection(SubscriptionId subscription,
-    AccountReadView view, uint64_t expectedActiveRevision, bool active)
+SimAccountAcceptance SimTopologyService::AcceptActivationProjection(SimSubscriptionId subscription,
+    SimAccountReadView view, uint64_t expectedActiveRevision, bool active)
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    accounts_.ReserveReloadFieldProtection(subscription);
-    const auto accepted = accounts_.AcceptActiveProjection(subscription, view, expectedActiveRevision, active);
-    if (accepted == AccountAcceptance::Accepted) {
-        accounts_.ProtectReloadFields(subscription, view, ReloadActive, {});
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    simAccounts_.ReserveReloadFieldProtection(subscription);
+    const auto accepted = simAccounts_.AcceptActiveProjection(subscription, view, expectedActiveRevision, active);
+    if (accepted == SimAccountAcceptance::Accepted) {
+        simAccounts_.ProtectReloadFields(subscription, view, ReloadActive, {});
     }
     return accepted;
 }
 
-void TopologyService::RevokeReloadRoles()
+void SimTopologyService::RevokeReloadRoles()
 {
-    for (auto &permit : reloadDeliveries_) {
+    for (auto &permit : simReloadDeliveries_) {
         if (const auto delivery = permit.lock()) { delivery->Revoke(); }
     }
 }
 
-void TopologyService::SealReload()
+void SimTopologyService::SealReload()
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    reloadOpen_ = false;
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    simIsReloadOpen_ = false;
     RevokeReloadRoles();
 }
 
-ReloadRequest TopologyService::PrepareAccountReload(AccountReadView view)
+SimReloadRequest SimTopologyService::PrepareAccountReload(SimAccountReadView view)
 {
-    const bool historical = view == AccountReadView::Historical;
-    const auto expectedRoleRevision = roles_ ? roles_->ReadRoleProjectionRevision(historical) : 0;
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    if (!reloadOpen_) { return {{view, 0, discoveryEpoch_}, {view, 0, 0, {}}, 0, {}}; }
-    if (const auto delivery = reloadDeliveries_[historical].lock()) { delivery->Revoke(); }
-    auto ticket = accounts_.BeginReload(view);
-    std::vector<ReloadAccountInput> affected;
-    for (const auto &[subscription, expected] : ticket.expected) {
-        affected.push_back({subscription, expected.identityRevision, expected.fields});
+    const bool historical = view == SimAccountReadView::Historical;
+    const auto expectedRoleRevision = simAccountRolePlanningPort_ ? simAccountRolePlanningPort_->ReadRoleProjectionRevision(historical) : 0;
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    if (!simIsReloadOpen_) { return {{view, 0, simDiscoveryEpoch_}, {view, 0, 0, {}}, 0, {}}; }
+    if (const auto delivery = simReloadDeliveries_[historical].lock()) { delivery->Revoke(); }
+    auto ticket = simAccounts_.BeginReload(view);
+    std::vector<SimReloadAccountInput> affected;
+    for (const auto &[subscription, expected] : ticket.simExpected_) {
+        affected.push_back({subscription, expected.simIdentityRevision_, expected.simFields_});
     }
-    const auto attempt = ticket.attempt;
-    return {{view, attempt, discoveryEpoch_}, std::move(ticket), expectedRoleRevision, std::move(affected)};
+    const auto attempt = ticket.simAttempt_;
+    return {{view, attempt, simDiscoveryEpoch_}, std::move(ticket), expectedRoleRevision, std::move(affected)};
 }
 
-ReloadResult TopologyService::ReloadAccounts(AccountReadView view)
+SimReloadResult SimTopologyService::ReloadAccounts(SimAccountReadView view)
 {
     const auto request = PrepareAccountReload(view);
-    if (!request.storeRequest.loadAttempt) {
+    if (!request.simStoreRequest_.simLoadAttempt_) {
         return {};
     }
-    const auto loaded = store_.LoadAccounts(request.storeRequest);
+    const auto loaded = simStorePort_.LoadAccounts(request.simStoreRequest_);
     return AcceptAccountReload(request, loaded);
 }
 
-ReloadResult TopologyService::AcceptAccountReload(const ReloadRequest &request, const AccountLoadResult &loaded)
+SimReloadResult SimTopologyService::AcceptAccountReload(const SimReloadRequest &request, const SimAccountLoadResult &loaded)
 {
-    ReloadResult result {true, loaded.legacyResult, loaded.legacyReturn};
-    const auto view = request.storeRequest.view;
-    const bool historical = view == AccountReadView::Historical;
-    const auto sameRead = loaded.request == request.storeRequest &&
-        request.storeRequest.epoch == discoveryEpoch_ && request.acceptance.view == view &&
-        request.acceptance.attempt == request.storeRequest.loadAttempt;
-    const bool imageValid = !loaded.image ||
-        (loaded.image->sample == loaded.request && loaded.image->position.Valid());
-    bool complete = sameRead && imageValid && loaded.complete && loaded.legacyResult == 0;
-    std::vector<AccountRecord> records;
+    SimReloadResult result {true, loaded.simLegacyResult_, loaded.simLegacyReturn_};
+    const auto view = request.simStoreRequest_.simView_;
+    const bool historical = view == SimAccountReadView::Historical;
+    const auto sameRead = loaded.simRequest_ == request.simStoreRequest_ &&
+        request.simStoreRequest_.simEpoch_ == simDiscoveryEpoch_ && request.simAcceptance_.simView_ == view &&
+        request.simAcceptance_.simAttempt_ == request.simStoreRequest_.simLoadAttempt_;
+    const bool imageValid = !loaded.simImage_ ||
+        (loaded.simImage_->simSample_ == loaded.simRequest_ && loaded.simImage_->simPosition_.Valid());
+    bool complete = sameRead && imageValid && loaded.simComplete_ && loaded.simLegacyResult_ == 0;
+    std::vector<SimAccountRecord> records;
     std::vector<uint8_t> columns;
-    std::set<SubscriptionId> identities;
-    std::set<SubscriptionId> roleIdentities;
+    std::set<SimSubscriptionId> identities;
+    std::set<SimSubscriptionId> roleIdentities;
     if (complete) {
-        records.reserve(loaded.rows.size());
-        columns.reserve(loaded.rows.size());
-        for (const auto &row : loaded.rows) {
-            complete &= identities.insert(row.subscription).second;
-            if (!historical && (!(row.validReloadFields & ReloadPosition) ||
-                !row.legacyPosition || row.legacyPosition->legacySlotId < 0)) { complete = false; }
-            const AccountProjection projection {row.name, row.number, row.legacyLabel, row.imsPreference,
-                row.active, {}, row.legacyPosition};
-            records.push_back({row.subscription, row.iccid, 1,
+        records.reserve(loaded.simRows_.size());
+        columns.reserve(loaded.simRows_.size());
+        for (const auto &row : loaded.simRows_) {
+            complete &= identities.insert(row.simSubscription_).second;
+            if (!historical && (!(row.simValidReloadFields_ & ReloadPosition) ||
+                !row.simLegacyPosition_ || row.simLegacyPosition_->simLegacySlotId_ < 0)) { complete = false; }
+            const SimAccountProjection projection {row.simName_, row.simNumber_, row.simLegacyLabel_, row.simImsPreference_,
+                row.simActive_, {}, row.simLegacyPosition_};
+            records.push_back({row.simSubscription_, row.simIccid_, 1,
                 historical ? std::nullopt : std::make_optional(projection),
                 historical ? std::make_optional(projection) : std::nullopt});
-            columns.push_back(row.validReloadFields);
+            columns.push_back(row.simValidReloadFields_);
         }
     }
-    bool roleRowsComplete = loaded.roleColumnsValid;
+    bool roleRowsComplete = loaded.simRoleColumnsValid_;
     if (complete && roleRowsComplete) {
-        for (const auto &row : loaded.storedRoles) {
-            roleRowsComplete &= roleIdentities.insert(row.subscription).second;
+        for (const auto &row : loaded.simStoredRoles_) {
+            roleRowsComplete &= roleIdentities.insert(row.simSubscription_).second;
         }
         roleRowsComplete &= roleIdentities == identities;
     }
-    std::shared_ptr<RoleReloadDelivery> delivery;
-    if (complete && roleRowsComplete && roles_) {
-        delivery = std::make_shared<RoleReloadDelivery>();
-        delivery->epoch = discoveryEpoch_;
-        delivery->attempt = request.storeRequest.loadAttempt;
-        delivery->expectedRevision = request.expectedRoleProjectionRevision;
-        delivery->historical = historical;
-        if (loaded.image && loaded.image->coversRoles) { delivery->position = loaded.image->position; }
-        delivery->rows = loaded.storedRoles;
+    std::shared_ptr<SimRoleReloadDelivery> delivery;
+    if (complete && roleRowsComplete && simAccountRolePlanningPort_) {
+        delivery = std::make_shared<SimRoleReloadDelivery>();
+        delivery->simEpoch_ = simDiscoveryEpoch_;
+        delivery->simAttempt_ = request.simStoreRequest_.simLoadAttempt_;
+        delivery->simExpectedRevision_ = request.simExpectedRoleProjectionRevision_;
+        delivery->simHistorical_ = historical;
+        if (loaded.simImage_ && loaded.simImage_->simCoversRoles_) { delivery->simPosition_ = loaded.simImage_->simPosition_; }
+        delivery->simRows_ = loaded.simStoredRoles_;
     }
     {
-        std::lock_guard<std::recursive_mutex> guard(commitLock_);
-        if (!reloadOpen_) { result.roles = RoleReloadDisposition::Revoked; return result; }
-        std::vector<AccountReloadPending> pending;
-        pending.reserve(pendingMetadata_.size() + pendingDiscoveries_.size());
-        for (const auto &[id, entry] : pendingMetadata_) {
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        if (!simIsReloadOpen_) { result.simRoles_ = SimRoleReloadDisposition::Revoked; return result; }
+        std::vector<SimAccountReloadPending> pending;
+        pending.reserve(simPendingMetadata_.size() + simPendingDiscoveries_.size());
+        for (const auto &[id, entry] : simPendingMetadata_) {
             (void)id;
-            const auto &operation = entry.evidence.operation;
-            pending.push_back({operation.subscription, ReloadField(operation.field)});
+            const auto &operation = entry.simEvidence_.simOperation_;
+            pending.push_back({operation.simSubscription_, ReloadField(operation.simField_)});
         }
-        for (const auto &[id, entry] : pendingDiscoveries_) {
+        for (const auto &[id, entry] : simPendingDiscoveries_) {
             (void)id;
-            const auto subscription = accounts_.FindByIccid(entry.ticket.observation.iccid);
+            const auto subscription = simAccounts_.FindByIccid(entry.simTicket_.simObservation_.simIccid_);
             if (subscription) {
                 const auto fields = ReloadPosition | ReloadActive |
-                    (entry.plan && entry.plan->accountFields.legacyLabel ? ReloadLabel : 0);
+                    (entry.simPlan_ && entry.simPlan_->simAccountFields_.simLegacyLabel_ ? ReloadLabel : 0);
                 pending.push_back({*subscription, static_cast<uint8_t>(fields)});
             }
         }
-        result.accounts = accounts_.AcceptReload(request.acceptance, complete, records, columns,
-            loaded.image, pending, !pendingDiscoveries_.empty(),
-            AccountRemovalEvidencePolicy::REQUIRE_CERTIFIED);
-        if (delivery && result.accounts.roleMembershipEligible) { reloadDeliveries_[historical] = delivery; }
+        result.simAccounts_ = simAccounts_.AcceptReload(request.simAcceptance_, complete, records, columns,
+            loaded.simImage_, pending, !simPendingDiscoveries_.empty(),
+            SimAccountRemovalEvidencePolicy::REQUIRE_CERTIFIED);
+        if (delivery && result.simAccounts_.simRoleMembershipEligible_) { simReloadDeliveries_[historical] = delivery; }
         else { delivery.reset(); }
     }
     if (delivery) {
-        roles_->AcceptReloadedRoleProjectionSet(*delivery);
-        result.roles = delivery->receipt.load();
+        simAccountRolePlanningPort_->AcceptReloadedRoleProjectionSet(*delivery);
+        result.simRoles_ = delivery->simReceipt_.load();
     }
     return result;
 }
 
-std::optional<BindingRef> TopologyService::AcceptStoredDiscovery(const CardDiscoveryObservation &observation,
-    const AccountRecord &account, const AccountDiscoveryStoreResult &stored)
+std::optional<SimBindingRef> SimTopologyService::AcceptStoredDiscovery(const SimCardDiscoveryObservation &observation,
+    const SimAccountRecord &account, const SimAccountDiscoveryStoreResult &stored)
 {
-    std::lock_guard<std::recursive_mutex> guard(commitLock_);
-    const auto existingIdentity = accounts_.FindByIccid(observation.iccid);
-    if ((existingIdentity && !(*existingIdentity == account.subscription)) ||
-        !stored.callFinished || !stored.writeConfirmed || stored.effect != EffectKnowledge::ConfirmedApplied ||
-        !stored.assignedSubscription || !(*stored.assignedSubscription == account.subscription) ||
-        account.iccid != observation.iccid || account.identityRevision == 0) {
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    const auto existingIdentity = simAccounts_.FindByIccid(observation.simIccid_);
+    if ((existingIdentity && !(*existingIdentity == account.simSubscription_)) ||
+        !stored.simCallFinished_ || !stored.simWriteConfirmed_ || stored.simEffect_ != SimEffectKnowledge::ConfirmedApplied ||
+        !stored.simAssignedSubscription_ || !(*stored.simAssignedSubscription_ == account.simSubscription_) ||
+        account.simIccid_ != observation.simIccid_ || account.simIdentityRevision_ == 0) {
         return std::nullopt;
     }
-    (void)observations_.AcceptDiscovery(observation);
-    const auto ticket = observations_.BeginStore(observation, bindings_);
+    (void)simDiscoveryObservationLedger_.AcceptDiscovery(observation);
+    const auto ticket = simDiscoveryObservationLedger_.BeginStore(observation, simBindingIndex_);
     if (!ticket) { return std::nullopt; }
-    const auto existing = accounts_.Read(account.subscription);
+    const auto existing = simAccounts_.Read(account.simSubscription_);
     if (!existing) {
-        if (accounts_.AcceptDiscoveredAccount(account) != AccountAcceptance::Accepted) { return std::nullopt; }
-    } else if (existing->iccid != account.iccid || existing->identityRevision != account.identityRevision) {
+        if (simAccounts_.AcceptDiscoveredAccount(account) != SimAccountAcceptance::Accepted) { return std::nullopt; }
+    } else if (existing->simIccid_ != account.simIccid_ || existing->simIdentityRevision_ != account.simIdentityRevision_) {
         return std::nullopt;
     }
-    const auto accepted = observations_.CompleteStored(*ticket, stored.effect, stored.assignedSubscription,
-        stored.callFinished, bindings_);
-    if (!accepted.bindingAccepted) { return std::nullopt; }
-    const auto binding = bindings_.Find(observation.session.application.slot);
-    accounts_.ProtectDiscovery(account.subscription, account.current.has_value(), false, stored.position);
+    const auto accepted = simDiscoveryObservationLedger_.CompleteStored(*ticket, stored.simEffect_, stored.simAssignedSubscription_,
+        stored.simCallFinished_, simBindingIndex_);
+    if (!accepted.simBindingAccepted_) { return std::nullopt; }
+    const auto binding = simBindingIndex_.Find(observation.simSession_.simApplication_.simSlot_);
+    simAccounts_.ProtectDiscovery(account.simSubscription_, account.simCurrent_.has_value(), false, stored.simPosition_);
     RevokeReloadRoles();
-    bindings_.PublishBinding(*binding, observation.session);
+    simBindingIndex_.PublishBinding(*binding, observation.simSession_);
     return binding;
 }
 
@@ -618,8 +619,8 @@ std::optional<BindingRef> TopologyService::AcceptStoredDiscovery(const CardDisco
  * 3. 调用已结束且结果已接纳后才释放；已写但目标失效进入核对，不盲重发写卡/写库。
  *
  * AcceptCardDiscoveryObservation：
- * 1. 与AcceptCardSessionInvalidation同一T接纳序列，observations_.AcceptDiscovery。
- *    observations_.BeginStore固定独立admission/绑定revision；序列/epoch失效停止尚未发出的步骤。
+ * 1. 与AcceptCardSessionInvalidation同一T接纳序列，simDiscoveryObservationLedger_.AcceptDiscovery。
+ *    simDiscoveryObservationLedger_.BeginStore固定独立admission/绑定revision；序列/epoch失效停止尚未发出的步骤。
  *    匹配读取或纯规划失败走EndPreparationFailure；已结束确认未生效时原用例按旧预算
  *    RetryAfterKnownNoEffect在同一有效观察上取得新admission，不要求新R事件、不因重复观察重发。
  * 2. 锁外MatchAccountByIccid；返回后复核观察及绑定键。向roles_请求角色片段，输入

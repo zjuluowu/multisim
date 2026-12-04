@@ -5,23 +5,23 @@
 #include <map>
 #include <mutex>
 namespace Sim028Host {
-struct TelLifetimeSample { uintptr_t address; std::string type; std::weak_ptr<void> object; };
+struct TelLifetimeSample { uintptr_t simAddress_; std::string simType_; std::weak_ptr<void> simObject_; };
 class TelLifetimeEvidence {
-    struct Registry { std::mutex mutex; std::map<uintptr_t, TelLifetimeSample> records; };
+    struct Registry { std::mutex simMutex_; std::map<uintptr_t, TelLifetimeSample> simRecords_; };
     static Registry &Data() { static Registry registry; return registry; }
 public:
     static void Remember(const char *type, const std::shared_ptr<void> &object)
     {
-        auto &r = Data(); std::lock_guard<std::mutex> lock(r.mutex);
+        auto &r = Data(); std::lock_guard<std::mutex> lock(r.simMutex_);
         const auto address = reinterpret_cast<uintptr_t>(object.get());
-        r.records[address] = {address, type, object};
+        r.simRecords_[address] = {address, type, object};
     }
     static std::vector<TelLifetimeSample> Live()
     {
-        auto &r = Data(); std::lock_guard<std::mutex> lock(r.mutex);
+        auto &r = Data(); std::lock_guard<std::mutex> lock(r.simMutex_);
         std::vector<TelLifetimeSample> result;
-        for (const auto &entry : r.records)
-            if (!entry.second.object.expired()) result.push_back(entry.second);
+        for (const auto &entry : r.simRecords_)
+            if (!entry.second.simObject_.expired()) result.push_back(entry.second);
         return result;
     }
 };

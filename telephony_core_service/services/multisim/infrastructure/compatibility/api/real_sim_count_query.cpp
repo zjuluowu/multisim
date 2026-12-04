@@ -16,12 +16,12 @@
 #include "real_sim_count_query.h"
 
 namespace OHOS::Telephony::MultiSim {
-int32_t RealSimCountQuery::Read()
+int32_t SimRealCountQuery::Read()
 {
-    return host_.ReadLegacyRealSimCount();
+    return simHostPort_.ReadLegacyRealSimCount();
 }
 
-int32_t RealSimCountQuery::ReadForCaller(bool mayAccessThirdSlot)
+int32_t SimRealCountQuery::ReadForCaller(bool mayAccessThirdSlot)
 {
     constexpr int32_t THREE_SLOT_COUNT = 3;
     const auto count = Read();

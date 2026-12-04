@@ -24,10 +24,10 @@
 #include "role_assignment/assignment_types.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct RoleSelection {
-    DefaultRole role;
-    std::optional<SubscriptionId> preference;
-    std::optional<SubscriptionId> effective;
+struct SimRoleSelection {
+    SimDefaultRole simRole_;
+    std::optional<SimSubscriptionId> simPreference_;
+    std::optional<SimSubscriptionId> simEffective_;
 };
 // A的角色约束域中的纯值；AssignmentAggregate唯一接纳，api命令复用角色枚举。
 // Voice无命中为INVALID、SMS有首个active回退等旧投影规则不在此统一。

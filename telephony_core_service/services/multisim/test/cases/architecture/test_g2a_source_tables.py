@@ -39,6 +39,6 @@ class SourceBoundary(unittest.TestCase):
         self.files[name] = self.files[name].replace('source_set("readonly_query") {\n  testonly = true', 'source_set("readonly_query") {\n  testonly = false')
         with self.assertRaises(RuntimeError): verify_source_tables(self.files.__getitem__)
     def test_method_matching(self):
-        self.assertTrue(is_method({"name": "_ZN4OHOS9Telephony17RealSimCountQuery4ReadEv"}, "RealSimCountQuery", "Read"))
+        self.assertTrue(is_method({"name": "_ZN4OHOS9Telephony17SimRealCountQuery4ReadEv"}, "SimRealCountQuery", "Read"))
         self.assertFalse(is_method({"name": "_ZN4OHOS9Telephony21LegacySimQueryBinding22ReadLegacyRealSimCountEv"}, "LegacySimQueryBinding", "Read"))
 if __name__ == "__main__": unittest.main()

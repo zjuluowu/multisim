@@ -483,13 +483,13 @@ TEST(TargetPrimary, C0AssignmentServiceAlreadyPrimary)
     SimGuard::ExerciseC0Selection(
         [&](int target) {
             auto command = C0Command();
-            command.target.slot = SlotId {target};
+            command.target.slot = SimSlotId {target};
 
             const auto request =
                 f.service.StartPrimarySwitch(command);
 
-            EXPECT_EQ(request.epoch, RuntimeEpoch({8, 3}));
-            EXPECT_EQ(request.owner, RequestOwner::Assignment);
+            EXPECT_EQ(request.epoch, SimRuntimeEpoch({8, 3}));
+            EXPECT_EQ(request.owner, SimRequestOwner::Assignment);
             EXPECT_EQ(f.completion.results.size(), 1u);
 
             return f.completion.results.empty()
@@ -532,8 +532,8 @@ TEST(TargetPrimary, C0AssignmentServiceAlreadyPrimary)
 这里需要理解：
 
 - `PrimaryAssignmentTestFixture` 提供受控的外部事实和效果记录。
-- `AssignmentService` 执行真实 Target 业务逻辑。
-- `AssignmentAggregate` 管理角色状态。
+- `SimAssignmentService` 执行真实 Target 业务逻辑。
+- `SimAssignmentAggregate` 管理角色状态。
 - `PlanPrimarySwitch` 负责 C0 路径决策。
 - Recording Store、Output、Radio 等不负责业务决策，只记录实际调用及效果。
 
@@ -575,11 +575,11 @@ TEST(AF2Primary, LiveDualSimSetPrimaryThroughLegacyEntry)
 
     EXPECT_EQ(
         f.live.module->ReadAssignment().lastPrimary,
-        SlotId {1});
+        SimSlotId {1});
 
     EXPECT_EQ(
         f.live.module->ReadAssignment().lastData,
-        SlotId {1});
+        SimSlotId {1});
 
     EXPECT_EQ(f.live.input.radio->commands, 0u);
 
@@ -600,11 +600,11 @@ AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry
                        |
              SimModule::SetPrimarySlotId
                        |
-             LegacySimFacade
+             SimLegacyFacade
                        |
            StartLegacyPrimarySwitch
                        |
-       AssignmentService::StartPrimarySwitch
+       SimAssignmentService::StartPrimarySwitch
                        |
              Account / Binding
                        |
@@ -614,13 +614,13 @@ AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry
                        |
        RunTrackedPrimaryParameters
                        |
-        AssignmentStoreAdapter
+        SimAssignmentStoreAdapter
                        |
-          AssignmentAggregate
+          SimAssignmentAggregate
                        |
-           AssignmentOutputPort
+           SimAssignmentOutputPort
                        |
-          LegacyCompletion
+          SimLegacyCompletion
                        |
                返回结果
 ```
@@ -645,21 +645,21 @@ C0 不需要发起 Radio 切换，但仍需要读取可信的 Radio 观察事实
 | 顺序 | 断点 |
 |---|---|
 | 1 | `SimModule::SetPrimarySlotId` |
-| 2 | `LegacySimFacade::SetPrimarySlotId` |
-| 3 | `AssignmentService::StartPrimarySwitch` |
-| 4 | `AssignmentService::RunTrackedPrimaryParameters` |
-| 5 | `AssignmentStoreAdapter::WriteC0Parameter` |
-| 6 | `LegacyCompletion::CompleteLegacyInt` |
+| 2 | `SimLegacyFacade::SetPrimarySlotId` |
+| 3 | `SimAssignmentService::StartPrimarySwitch` |
+| 4 | `SimAssignmentService::RunTrackedPrimaryParameters` |
+| 5 | `SimAssignmentStoreAdapter::WriteTrackedParameter` |
+| 6 | `SimLegacyCompletion::CompleteLegacyInt` |
 
 重点观察：
 
-- `BindingRef`：目标卡与账户之间的当前绑定。
-- `SubscriptionId`：目标账户身份。
-- `PrimaryTargetFacts`：主卡操作所需要的账户事实。
-- `RequestId`：当前业务请求身份。
-- `StepRef`：当前请求执行步骤。
-- `AssignmentView`：Primary/Data 最终角色投影。
-- `C0Receipt`：参数写入的原始操作及效果证据。
+- `SimBindingRef`：目标卡与账户之间的当前绑定。
+- `SimSubscriptionId`：目标账户身份。
+- `SimPrimaryTargetFacts`：主卡操作所需要的账户事实。
+- `SimRequestId`：当前业务请求身份。
+- `SimStepRef`：当前请求执行步骤。
+- `SimAssignmentView`：Primary/Data 最终角色投影。
+- `SimPrimaryProjectionReceipt`：参数写入的原始操作及效果证据。
 
 这些对象不是要求 Legacy 也拥有相同的数据结构，而是帮助开发人员理解新架构如何管理原来由 Controller 集中处理的业务事实。
 
@@ -827,12 +827,12 @@ Legacy 和 Target 分别传入自己的执行接口和检查接口。
 
 按[命名规范](../services/multisim/test/docs/Test_Naming_Convention.md)编写新 Target
 代码。比如 `TopologyDiscoveryTestFixture` 负责装配，`FakeDiscoveryAccountStore` 用
-内存行和可控回执实现 `AccountStore`，`RecordingAssignmentOutputPort` 记录发布请求。
-同一个测试里，`TopologyService`、`BindingIndex` 和 `AssignmentService` 都是生产类型。
+内存行和可控回执实现 `SimAccountStore`，`RecordingAssignmentOutputPort` 记录发布请求。
+同一个测试里，`SimTopologyService`、`SimBindingIndex` 和 `SimAssignmentService` 都是生产类型。
 保留现有 GoogleTest ID，因为脚本、Oracle 和历史证据以这些 ID 选择用例。
 
 依据要检查的效果选择入口。对于回执处置，直接执行
-`TopologyService::DiscoverAccount` 并检查写次数、接纳状态及 Binding。
+`SimTopologyService::DiscoverAccount` 并检查写次数、接纳状态及 Binding。
 需要检查卡会话如何触发账户发现时，使用 `CreateCoreSimModule` 装配后调用
 `SimModule::ObserveVerifiedCard`，验证两种 Account 视图、Binding 和角色回执。
 从[同一追溯索引](../services/multisim/test/docs/Test_Flow_Traceability.md)
@@ -1218,7 +1218,7 @@ Legacy 主卡测试使用原有生产调用链。
 ```cpp
 int32_t SimModule::SetPrimarySlotId(
     int32_t slot,
-    LegacyCallerRef caller)
+    SimLegacyCallerRef caller)
 ```
 
 源文件：
@@ -1228,15 +1228,15 @@ int32_t SimModule::SetPrimarySlotId(
 然后依次进入：
 
 ```text
-LegacySimFacade::SetPrimarySlotId
+SimLegacyFacade::SetPrimarySlotId
 
-AssignmentService::StartPrimarySwitch
+SimAssignmentService::StartPrimarySwitch
 
-AssignmentService::RunTrackedPrimaryParameters
+SimAssignmentService::RunTrackedPrimaryParameters
 
-AssignmentStoreAdapter::WriteC0Parameter
+SimAssignmentStoreAdapter::WriteTrackedParameter
 
-LegacyCompletion::CompleteLegacyInt
+SimLegacyCompletion::CompleteLegacyInt
 ```
 
 重点观察：
@@ -1244,14 +1244,14 @@ LegacyCompletion::CompleteLegacyInt
 | 观察对象 | 关注内容 |
 |---|---|
 | SimModule | 原始入口参数、调用准入 |
-| BindingRef | 当前账户与槽位绑定 |
-| PrimaryTargetFacts | 当前账户和卡资格 |
-| RequestId | 请求归属 |
-| StepRef | 请求执行步骤 |
-| PrimarySwitchPlan | C0 决策结果 |
-| AssignmentAggregate | Primary/Data 业务状态 |
-| C0Receipt | 参数操作及证据 |
-| LegacyCompletion | 原同步结果交付 |
+| SimBindingRef | 当前账户与槽位绑定 |
+| SimPrimaryTargetFacts | 当前账户和卡资格 |
+| SimRequestId | 请求归属 |
+| SimStepRef | 请求执行步骤 |
+| SimPrimarySwitchPlan | C0 决策结果 |
+| SimAssignmentAggregate | Primary/Data 业务状态 |
+| SimPrimaryProjectionReceipt | 参数操作及证据 |
+| SimLegacyCompletion | 原同步结果交付 |
 
 ## 7.6 LLDB 命令行断点调试
 
@@ -1282,8 +1282,8 @@ Target 调试自动选择独立 Developer ELF，并按 ID 解析生产断点。�
 `continue`，用例运行结束后用 `quit` 写出报告。
 
 使用 VS Code 的 **Run and Debug → SIM Target (step-through)** 后输入同一个 ID。
-首停后打开调用堆栈，继续到 AssignmentService，使用 F10 或 F11 观察参数、绑定和请求步。
-完整命令、诊断状态和 GUI 实测见[调试操作](../services/multisim/test/docs/Host_Usage.md#target-按-googletest-id-调试)。
+首停后打开调用堆栈，继续到 SimAssignmentService，使用 F10 或 F11 观察参数、绑定和请求步。
+完整命令、诊断状态和 GUI 实测见[调试操作](../services/multisim/test/docs/Host_Usage.md#target-按-google-test-id-调试)。
 
 ---
 

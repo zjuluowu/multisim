@@ -6,10 +6,10 @@ namespace SimGuard {
 State NormalizeState(int state);
 CardKind NormalizeKind(int kind);
 struct PlatformSpy {
-    std::mutex mutex;
-    std::vector<StateNotification> notifications;
-    unsigned commonEvents = 0;
-    bool failNextRegistryUpdate = false;
+    std::mutex simMutex_;
+    std::vector<StateNotification> simNotifications_;
+    unsigned simCommonEvents_ = 0;
+    bool simFailNextRegistryUpdate_ = false;
 };
 void BindPlatformSpy(PlatformSpy *spy);
 class ScopedPlatformSpy {

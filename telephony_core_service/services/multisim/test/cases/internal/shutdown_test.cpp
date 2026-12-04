@@ -44,23 +44,23 @@ public:
 class BlockingRawCallback final : public OHOS::Telephony::IRawParcelCallback {
 public:
     explicit BlockingRawCallback(bool requestStopFromCallback=false)
-        : requestStopFromCallback_(requestStopFromCallback) {}
-    CoreServiceSim *core {nullptr};
+        : simRequestStopFromCallback_(requestStopFromCallback) {}
+    CoreServiceSim *simCore_ {nullptr};
     void Transfer(std::function<void(MessageParcel &)> writer, MessageParcel &data) override
     {
-        entered.set_value();
-        ++transfers;
-        try { writer(data); } catch (...) { ++transferErrors; }
-        if (requestStopFromCallback_ && core) { core->StopAccepting(); }
-        release.wait();
+        simEntered_.set_value();
+        ++simTransfers_;
+        try { writer(data); } catch (...) { ++simTransferErrors_; }
+        if (simRequestStopFromCallback_ && simCore_) { simCore_->StopAccepting(); }
+        simRelease_.wait();
     }
-    std::atomic<unsigned> transfers {0};
-    std::atomic<unsigned> transferErrors {0};
-    std::promise<void> entered;
-    std::promise<void> go;
-    std::shared_future<void> release=go.get_future().share();
+    std::atomic<unsigned> simTransfers_ {0};
+    std::atomic<unsigned> simTransferErrors_ {0};
+    std::promise<void> simEntered_;
+    std::promise<void> simGo_;
+    std::shared_future<void> simRelease_=simGo_.get_future().share();
 private:
-    bool requestStopFromCallback_;
+    bool simRequestStopFromCallback_;
 };
 
 TEST(AccountProviderHost, AdapterMatchDistinguishesFailureFromConfirmedNoRow)
@@ -68,28 +68,28 @@ TEST(AccountProviderHost, AdapterMatchDistinguishesFailureFromConfirmedNoRow)
     using namespace testing;
     ControlledSimRdb failureRdb;
     EXPECT_CALL(failureRdb,QueryDataByIccId("failure",_)).WillOnce(Return(-1));
-    AccountStoreAdapter failureAdapter(failureRdb);
+    SimAccountStoreAdapter failureAdapter(failureRdb);
     const auto failed=failureAdapter.MatchAccountByIccid("failure");
-    EXPECT_FALSE(failed.callFinished);
-    EXPECT_EQ(failed.legacyResult,-1);
+    EXPECT_FALSE(failed.simCallFinished_);
+    EXPECT_EQ(failed.simLegacyResult_,-1);
 
     ControlledSimRdb emptyRdb;
     EXPECT_CALL(emptyRdb,QueryDataByIccId("empty",_)).WillOnce(Return(TELEPHONY_ERR_SUCCESS));
-    AccountStoreAdapter emptyAdapter(emptyRdb);
+    SimAccountStoreAdapter emptyAdapter(emptyRdb);
     const auto empty=emptyAdapter.MatchAccountByIccid("empty");
-    EXPECT_TRUE(empty.callFinished);
-    EXPECT_FALSE(empty.existing.has_value());
+    EXPECT_TRUE(empty.simCallFinished_);
+    EXPECT_FALSE(empty.simExisting_.has_value());
 
     ControlledSimRdb knownRdb;
     EXPECT_CALL(knownRdb,QueryDataByIccId("known",_)).WillOnce(Invoke(
         [](const std::string &, SimRdbInfo &row) {
             row.simId=7;row.iccId="known";row.slotIndex=1;row.isActive=1;return TELEPHONY_ERR_SUCCESS;
         }));
-    AccountStoreAdapter knownAdapter(knownRdb);
+    SimAccountStoreAdapter knownAdapter(knownRdb);
     const auto known=knownAdapter.MatchAccountByIccid("known");
-    EXPECT_TRUE(known.callFinished);
-    ASSERT_TRUE(known.existing.has_value());
-    EXPECT_EQ(known.existing->subscription.legacySimId,7);
+    EXPECT_TRUE(known.simCallFinished_);
+    ASSERT_TRUE(known.simExisting_.has_value());
+    EXPECT_EQ(known.simExisting_->simSubscription_.simLegacySimId_,7);
 }
 
 TEST(AccountProviderHost, LoadAccountsMapsCurrentAndHistoricalSourceSeparately)
@@ -103,14 +103,14 @@ TEST(AccountProviderHost, LoadAccountsMapsCurrentAndHistoricalSourceSeparately)
     EXPECT_CALL(rdb,QueryAllData(_)).WillOnce(Invoke([&](std::vector<SimRdbInfo> &rows) {
         rows.push_back(row); return TELEPHONY_ERR_SUCCESS;
     }));
-    AccountStoreAdapter adapter(rdb);
-    const auto current=adapter.LoadAccounts({AccountReadView::Current,3});
-    const auto historical=adapter.LoadAccounts({AccountReadView::Historical,4});
-    ASSERT_TRUE(current.complete); ASSERT_EQ(current.rows.size(),1u);
-    ASSERT_EQ(current.storedRoles.size(),1u);
-    EXPECT_TRUE(current.storedRoles.front().voice);
-    EXPECT_EQ(current.request.loadAttempt,3u);
-    ASSERT_TRUE(historical.complete); EXPECT_EQ(historical.request.loadAttempt,4u);
+    SimAccountStoreAdapter adapter(rdb);
+    const auto current=adapter.LoadAccounts({SimAccountReadView::Current,3});
+    const auto historical=adapter.LoadAccounts({SimAccountReadView::Historical,4});
+    ASSERT_TRUE(current.simComplete_); ASSERT_EQ(current.simRows_.size(),1u);
+    ASSERT_EQ(current.simStoredRoles_.size(),1u);
+    EXPECT_TRUE(current.simStoredRoles_.front().simVoice_);
+    EXPECT_EQ(current.simRequest_.simLoadAttempt_,3u);
+    ASSERT_TRUE(historical.simComplete_); EXPECT_EQ(historical.simRequest_.simLoadAttempt_,4u);
 }
 
 TEST(AccountProviderHost, LoadAccountsFailureIsNotReplaceableEmptySuccess)
@@ -121,11 +121,11 @@ TEST(AccountProviderHost, LoadAccountsFailureIsNotReplaceableEmptySuccess)
     EXPECT_CALL(rdb,QueryAllData(_)).WillOnce(Invoke([](std::vector<SimRdbInfo> &) {
         return TELEPHONY_ERR_SUCCESS;
     }));
-    AccountStoreAdapter adapter(rdb);
-    const auto failed=adapter.LoadAccounts({AccountReadView::Current,1});
-    const auto empty=adapter.LoadAccounts({AccountReadView::Historical,1});
-    EXPECT_FALSE(failed.complete); EXPECT_FALSE(failed.legacyReturn);
-    EXPECT_TRUE(empty.complete); EXPECT_TRUE(empty.rows.empty());
+    SimAccountStoreAdapter adapter(rdb);
+    const auto failed=adapter.LoadAccounts({SimAccountReadView::Current,1});
+    const auto empty=adapter.LoadAccounts({SimAccountReadView::Historical,1});
+    EXPECT_FALSE(failed.simComplete_); EXPECT_FALSE(failed.simLegacyReturn_);
+    EXPECT_TRUE(empty.simComplete_); EXPECT_TRUE(empty.simRows_.empty());
 }
 
 TEST(AccountProviderHost, AdapterUsesOneInsertThenReadBackIdentity)
@@ -136,22 +136,22 @@ TEST(AccountProviderHost, AdapterUsesOneInsertThenReadBackIdentity)
         bool valid=false; auto iccid=values.Get(SimData::ICC_ID,valid); return valid &&
             std::get<std::string>(iccid.value)=="new-iccid";
     }))).WillOnce([](int64_t &id, const auto &) { id=41; return 41; });
-    AccountStoreAdapter adapter(rdb);
-    const AccountDiscoveryWritePlan plan {
-        {{RuntimeEpoch{5,9},{SlotId{1},"USIM"},4},1,"new-iccid"}, 0,
+    SimAccountStoreAdapter adapter(rdb);
+    const SimAccountDiscoveryWritePlan plan {
+        {{SimRuntimeEpoch{5,9},{SimSlotId{1},"USIM"},4},1,"new-iccid"}, 0,
         std::nullopt, {{1},"new-iccid",std::nullopt,true,false},
         {std::nullopt, {1,0}, false,false,false,false,true}};
-    AccountDiscoveryStoreResult result;
+    SimAccountDiscoveryStoreResult result;
     EXPECT_CALL(rdb,QueryDataByIccId("new-iccid",_)).WillOnce(Invoke(
         [&](const std::string &, SimRdbInfo &row) {
             row.simId=41;row.iccId="new-iccid";row.slotIndex=1;row.isActive=1;row.isEsim=0;
             return TELEPHONY_ERR_SUCCESS;
         }));
     result=adapter.WriteDiscoveredAccount(plan);
-    EXPECT_TRUE(result.writeConfirmed);
-    EXPECT_EQ(result.effect,EffectKnowledge::ConfirmedApplied);
-    ASSERT_TRUE(result.assignedSubscription.has_value());
-    EXPECT_EQ(result.assignedSubscription->legacySimId,41);
+    EXPECT_TRUE(result.simWriteConfirmed_);
+    EXPECT_EQ(result.simEffect_,SimEffectKnowledge::ConfirmedApplied);
+    ASSERT_TRUE(result.simAssignedSubscription_.has_value());
+    EXPECT_EQ(result.simAssignedSubscription_->simLegacySimId_,41);
 }
 
 TEST(AccountProviderHost, AdapterFailedWriteWithMatchingReadBackStaysUnknown)
@@ -164,16 +164,16 @@ TEST(AccountProviderHost, AdapterFailedWriteWithMatchingReadBackStaysUnknown)
             row.simId=7;row.iccId="known-iccid";row.slotIndex=1;row.isActive=1;row.isEsim=0;
             return TELEPHONY_ERR_SUCCESS;
         }));
-    AccountStoreAdapter adapter(rdb);
-    const AccountDiscoveryWritePlan plan {
-        {{RuntimeEpoch{5,9},{SlotId{1},"USIM"},4},1,"known-iccid"}, 0,
-        SubscriptionId{7}, {{1},"known-iccid",std::nullopt,true,false},
-        {SubscriptionId{7}, {1,0}, false,false,false,false,false}};
+    SimAccountStoreAdapter adapter(rdb);
+    const SimAccountDiscoveryWritePlan plan {
+        {{SimRuntimeEpoch{5,9},{SimSlotId{1},"USIM"},4},1,"known-iccid"}, 0,
+        SimSubscriptionId{7}, {{1},"known-iccid",std::nullopt,true,false},
+        {SimSubscriptionId{7}, {1,0}, false,false,false,false,false}};
     const auto result=adapter.WriteDiscoveredAccount(plan);
-    EXPECT_EQ(result.legacyResult,0);
-    EXPECT_TRUE(result.assignedSubscription.has_value());
-    EXPECT_FALSE(result.writeConfirmed);
-    EXPECT_EQ(result.effect,EffectKnowledge::Unknown);
+    EXPECT_EQ(result.simLegacyResult_,0);
+    EXPECT_TRUE(result.simAssignedSubscription_.has_value());
+    EXPECT_FALSE(result.simWriteConfirmed_);
+    EXPECT_EQ(result.simEffect_,SimEffectKnowledge::Unknown);
 }
 
 TEST(AccountProviderHost, AdapterDoesNotTurnUnknownReadBackIntoSuccess)
@@ -182,16 +182,16 @@ TEST(AccountProviderHost, AdapterDoesNotTurnUnknownReadBackIntoSuccess)
     ControlledSimRdb rdb;
     EXPECT_CALL(rdb,UpdateDataByIccId("known-iccid",_)).WillOnce(Return(TELEPHONY_ERR_SUCCESS));
     EXPECT_CALL(rdb,QueryDataByIccId("known-iccid",_)).WillOnce(Return(-1));
-    AccountStoreAdapter adapter(rdb);
-    const AccountDiscoveryWritePlan plan {
-        {{RuntimeEpoch{5,9},{SlotId{1},"USIM"},4},1,"known-iccid"}, 0,
-        SubscriptionId{7}, {{1},"known-iccid",std::nullopt,true,false},
-        {SubscriptionId{7}, {1,0}, false,false,false,false,false}};
+    SimAccountStoreAdapter adapter(rdb);
+    const SimAccountDiscoveryWritePlan plan {
+        {{SimRuntimeEpoch{5,9},{SimSlotId{1},"USIM"},4},1,"known-iccid"}, 0,
+        SimSubscriptionId{7}, {{1},"known-iccid",std::nullopt,true,false},
+        {SimSubscriptionId{7}, {1,0}, false,false,false,false,false}};
     const auto result=adapter.WriteDiscoveredAccount(plan);
-    EXPECT_TRUE(result.callFinished);
-    EXPECT_FALSE(result.writeConfirmed);
-    EXPECT_FALSE(result.assignedSubscription.has_value());
-    EXPECT_EQ(result.effect,EffectKnowledge::Unknown);
+    EXPECT_TRUE(result.simCallFinished_);
+    EXPECT_FALSE(result.simWriteConfirmed_);
+    EXPECT_FALSE(result.simAssignedSubscription_.has_value());
+    EXPECT_EQ(result.simEffect_,SimEffectKnowledge::Unknown);
 }
 
 TEST(PairingReview, AllThreeSlotsPublicDetach)
@@ -201,21 +201,21 @@ TEST(PairingReview, AllThreeSlotsPublicDetach)
     std::vector<std::unique_ptr<OwnedCardGraph>> graphs;
     std::vector<std::weak_ptr<SimStateManager>> states;
     for (int slot = 0; slot < 3; ++slot) {
-        graphs.push_back(std::make_unique<OwnedCardGraph>(environment.ril, slot));
-        states.push_back(graphs.back()->state);
+        graphs.push_back(std::make_unique<OwnedCardGraph>(environment.simRil_, slot));
+        states.push_back(graphs.back()->simState_);
     }
     for (auto &g : graphs) { g->Stop(); g->Stop(); }
     for (const auto &s : states) EXPECT_TRUE(s.expired());
     baseline.ExpectNoOwnedWork();
-    EXPECT_EQ(environment.ril.use_count(), 1);
-    std::lock_guard<std::mutex> lock(environment.mutex);
-    EXPECT_TRUE(environment.notifications.empty());
+    EXPECT_EQ(environment.simRil_.use_count(), 1);
+    std::lock_guard<std::mutex> lock(environment.simMutex_);
+    EXPECT_TRUE(environment.simNotifications_.empty());
 }
 TEST(PairingReview, IccidObserverUnregisterReleasesSubscriber)
 {
     PrimaryEnvironment environment;
     QueueBaseline baseline;
-    auto state = std::make_shared<SimStateManager>(environment.ril);
+    auto state = std::make_shared<SimStateManager>(environment.simRil_);
     state->Init(0);
     auto observer = std::make_shared<AccountObserver>([] {});
     std::weak_ptr<AccountObserver> retiring = observer;
@@ -226,14 +226,14 @@ TEST(PairingReview, IccidObserverUnregisterReleasesSubscriber)
     EXPECT_TRUE(retiring.expired());
     state.reset();
     baseline.ExpectNoOwnedWork();
-    EXPECT_EQ(environment.ril.use_count(), 1);
+    EXPECT_EQ(environment.simRil_.use_count(), 1);
 }
 
 TEST(PairingReview, PartialInitializationAndRepeatedUnregister)
 {
     PrimaryEnvironment environment;
     QueueBaseline baseline;
-    auto state = std::make_shared<SimStateManager>(environment.ril); state->Init(0);
+    auto state = std::make_shared<SimStateManager>(environment.simRil_); state->Init(0);
     auto missing = SimFileManager::CreateInstance({}, state);
     EXPECT_EQ(missing, nullptr); // real factory rejects absent RIL before File allocation
     auto observer = std::make_shared<AccountObserver>([] {});
@@ -244,18 +244,18 @@ TEST(PairingReview, PartialInitializationAndRepeatedUnregister)
     observer.reset(); EXPECT_TRUE(retiring.expired());
     std::weak_ptr<SimStateManager> weak = state; state.reset(); EXPECT_TRUE(weak.expired());
     baseline.ExpectNoOwnedWork();
-    EXPECT_EQ(environment.ril.use_count(), 1);
+    EXPECT_EQ(environment.simRil_.use_count(), 1);
 }
 TEST(PairingReview, DestroyThenReinitializeCardGraph)
 {
     PrimaryEnvironment environment;
     QueueBaseline baseline;
     for (int generation = 0; generation < 2; ++generation) {
-        OwnedCardGraph g(environment.ril);
-        std::weak_ptr<SimStateManager> state = g.state;
-        std::weak_ptr<IccFile> records = g.records;
+        OwnedCardGraph g(environment.simRil_);
+        std::weak_ptr<SimStateManager> state = g.simState_;
+        std::weak_ptr<IccFile> records = g.simRecords_;
         g.Stop(); EXPECT_TRUE(state.expired()); EXPECT_TRUE(records.expired());
-        baseline.ExpectNoOwnedWork(); EXPECT_EQ(environment.ril.use_count(), 1);
+        baseline.ExpectNoOwnedWork(); EXPECT_EQ(environment.simRil_.use_count(), 1);
     }
 }
 TEST(PairingReview, UnrelatedRuntimeWorkerIsBaseline)
@@ -264,7 +264,7 @@ TEST(PairingReview, UnrelatedRuntimeWorkerIsBaseline)
     auto unrelated = std::make_unique<ffrt::queue>("unrelated-runtime-worker");
     QueueBaseline baseline;
     EXPECT_GT(SimHost::GetSchedulerEvidence().workers, 0u);
-    auto state = std::make_shared<SimStateManager>(environment.ril); state->Init(0);
+    auto state = std::make_shared<SimStateManager>(environment.simRil_); state->Init(0);
     state.reset(); baseline.ExpectNoOwnedWork();
     EXPECT_GT(SimHost::GetSchedulerEvidence().workers, 0u); // independent worker is allowed
     unrelated.reset(); // preserve the existing fixture's isolated-process cleanup assertions
@@ -281,11 +281,11 @@ template<class M = SimManager, class F> void WithRealGraph(F body, bool locked =
         QueueBaseline baseline;
         if (locked) ASSERT_TRUE(s.StartLockedCard());
         else {
-            s.manager = std::make_shared<M>(nullptr);
-            ASSERT_TRUE(s.manager->OnInit(3));
-            s.lifetimeSamples=TelLifetimeEvidence::Live();
+            s.simManager_ = std::make_shared<M>(nullptr);
+            ASSERT_TRUE(s.simManager_->OnInit(3));
+            s.simLifetimeSamples_=TelLifetimeEvidence::Live();
         }
-        auto manager = std::static_pointer_cast<M>(s.manager);
+        auto manager = std::static_pointer_cast<M>(s.simManager_);
         body(s, manager, baseline);
     } else {
         ShutdownContract([](auto) {});
@@ -295,7 +295,7 @@ TEST(ShutdownContract, ANormalPrimaryThenStop)
 {
     WithRealGraph([](auto &s, auto &manager, const auto &baseline) {
         s.ClearObservations(); s.Permit();
-        EXPECT_CALL(*s.ril, SetPrimarySlot(1, testing::_)).WillOnce([](int slot, const auto &event) {
+        EXPECT_CALL(*s.simRil_, SetPrimarySlot(1, testing::_)).WillOnce([](int slot, const auto &event) {
             auto reply = std::make_shared<RadioResponseInfo>(); reply->error = ErrType::NONE;
             PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId()}, reply); return 0;
         });
@@ -309,10 +309,10 @@ TEST(ShutdownContract, BThreeSlotsThenStop)
     WithRealGraph([](auto &s, auto &manager, const auto &baseline) {
         EXPECT_EQ(manager->GetMaxSimCount(), 2); // physical capacity; assembly has three logical objects
         {
-            std::lock_guard<std::mutex> lock(s.mutex);
+            std::lock_guard<std::mutex> lock(s.simMutex_);
             std::set<int> slots;
-            for (const auto &r : s.registrationLedger)
-                if (r.active && r.event == RadioEvent::RADIO_SIM_STATE_CHANGE) slots.insert(r.slot);
+            for (const auto &r : s.simRegistrationLedger_)
+                if (r.simActive_ && r.simEvent_ == RadioEvent::RADIO_SIM_STATE_CHANGE) slots.insert(r.simSlot_);
             EXPECT_EQ(slots, (std::set<int>{0, 1, 2}));
         }
         testing::Test::RecordProperty("business", "PASS");
@@ -342,14 +342,14 @@ TEST(PukManagerContract, CharacterizesUnobservedRemovedAndUnavailableDevice)
         bool present = false;
         ASSERT_EQ(manager->HasSimCard(1, present), TELEPHONY_ERR_SUCCESS);
         ASSERT_TRUE(present);
-        EXPECT_CALL(*s.ril, UnlockPuk(1, "12345678", "2468", _))
+        EXPECT_CALL(*s.simRil_, UnlockPuk(1, "12345678", "2468", _))
             .WillOnce(testing::Return(TELEPHONY_ERR_LOCAL_PTR_NULL));
         LockStatusResponse response {};
         const auto unavailable = manager->UnlockPuk(1, "2468", "12345678", response);
         EXPECT_EQ(unavailable, CORE_ERR_SIM_CARD_UPDATE_FAILED);
         RecordProperty("device_unavailable", unavailable);
 
-        EXPECT_CALL(*s.ril, GetSimStatus(1, _)).WillRepeatedly([](int slot, const auto &event) {
+        EXPECT_CALL(*s.simRil_, GetSimStatus(1, _)).WillRepeatedly([](int slot, const auto &event) {
             auto absent = PrimaryEnvironment::CardStatus(slot);
             absent->simState = ICC_CARD_ABSENT;
             absent->iccid.clear();
@@ -379,15 +379,15 @@ template<class S, class M> void StopWithReply(S &s, M &manager, const QueueBasel
 {
     std::optional<PrimaryEnvironment::Pending> request;
     s.ClearObservations(); s.Permit();
-    EXPECT_CALL(*s.ril, SetPrimarySlot(1, testing::_)).WillOnce([&](int slot, const auto &event) {
-        std::lock_guard<std::mutex> lock(s.mutex);
+    EXPECT_CALL(*s.simRil_, SetPrimarySlot(1, testing::_)).WillOnce([&](int slot, const auto &event) {
+        std::lock_guard<std::mutex> lock(s.simMutex_);
         request = PrimaryEnvironment::Pending{slot, event->GetOwner(), event->GetInnerEventId()};
-        s.changed.notify_all(); return 0;
+        s.simChanged_.notify_all(); return 0;
     });
     auto caller = std::async(std::launch::async, [&] { return s.SetPrimarySlotId(1); });
     {
-        std::unique_lock<std::mutex> lock(s.mutex);
-        EXPECT_TRUE(s.changed.wait_for(lock, 3s, [&] { return request.has_value(); }));
+        std::unique_lock<std::mutex> lock(s.simMutex_);
+        EXPECT_TRUE(s.simChanged_.wait_for(lock, 3s, [&] { return request.has_value(); }));
     }
     auto stop = std::async(std::launch::async, [&] { return manager->Stop(); });
     auto deadline = std::chrono::steady_clock::now() + 3s;
@@ -416,9 +416,9 @@ TEST(ShutdownContract, GDelayedDispatchAfterStop)
         EXPECT_EQ(delayed.size(),3u);
         EXPECT_TRUE(manager->Stop()); VerifyStopped(s, manager, baseline);
         unsigned writes;
-        { std::lock_guard<std::mutex> lock(s.mutex); writes = s.writes.size(); }
+        { std::lock_guard<std::mutex> lock(s.simMutex_); writes = s.simWrites_.size(); }
         for (auto &action : delayed) action(); // committed-before-cancel late-dispatch race
-        { std::lock_guard<std::mutex> lock(s.mutex); EXPECT_EQ(s.writes.size(), writes); }
+        { std::lock_guard<std::mutex> lock(s.simMutex_); EXPECT_EQ(s.simWrites_.size(), writes); }
         baseline.ExpectNoOwnedWork();
         testing::Test::RecordProperty("business", "NOT_RUN");
     });
@@ -428,16 +428,16 @@ TEST(ShutdownContract, HDestroyAndCreateNewGraph)
     WithRealGraph([](auto &s, auto &manager, const auto &baseline) {
         EXPECT_TRUE(manager->Stop()); VerifyStopped(s, manager, baseline);
         std::weak_ptr<SimManager> old = manager;
-        s.core.SetSimManager(nullptr); CoreManagerInner::GetInstance().OnInit(nullptr, nullptr, nullptr);
-        s.manager.reset(); manager.reset(); EXPECT_TRUE(old.expired());
+        s.simCore_.SetSimManager(nullptr); CoreManagerInner::GetInstance().OnInit(nullptr, nullptr, nullptr);
+        s.simManager_.reset(); manager.reset(); EXPECT_TRUE(old.expired());
         // A new instance is supported; re-OnInit of a stopped instance is a separate contract.
         {
-            std::lock_guard<std::mutex> lock(s.mutex);
-            s.accountLoaded = false; s.autoStatus = false; s.statusRequests.clear(); s.updates = 0;
+            std::lock_guard<std::mutex> lock(s.simMutex_);
+            s.simAccountLoaded_ = false; s.simAutoStatus_ = false; s.simStatusRequests_.clear(); s.simUpdates_ = 0;
         }
-        s.accountObserver.reset();
+        s.simAccountObserver_.reset();
         ASSERT_TRUE(s.StartLockedCard());
-        auto replacement = std::static_pointer_cast<typename std::decay_t<decltype(manager)>::element_type>(s.manager);
+        auto replacement = std::static_pointer_cast<typename std::decay_t<decltype(manager)>::element_type>(s.simManager_);
         EXPECT_TRUE(replacement->Stop()); VerifyStopped(s, replacement, baseline);
         testing::Test::RecordProperty("business", "NOT_RUN");
     });
@@ -446,11 +446,11 @@ TEST(ShutdownContract, HDestroyAndCreateNewGraph)
 TEST(ShutdownExtra, CoreLegacyHostCoordinatesRealManagerStop)
 {
     WithRealGraph([](auto &s, auto &manager, const auto &baseline) {
-        auto unrelatedRilConsumer=s.ril;
-        CoreLegacyHostStop host(s.core,manager);
+        auto unrelatedRilConsumer=s.simRil_;
+        CoreLegacyHostStop host(s.simCore_,manager);
         EXPECT_EQ(host.StopAndDrain(),CoreLegacyHostStop::Result::Drained);
         EXPECT_EQ(host.StopAndDrain(),CoreLegacyHostStop::Result::Drained);
-        EXPECT_EQ(unrelatedRilConsumer.get(),s.ril.get());
+        EXPECT_EQ(unrelatedRilConsumer.get(),s.simRil_.get());
         EXPECT_TRUE(unrelatedRilConsumer);
         unrelatedRilConsumer.reset();
         VerifyStopped(s,manager,baseline);
@@ -462,33 +462,33 @@ TEST(ShutdownExtra, CoreLegacyHostRetainsManagerAfterStopFailureAndRetries)
     WatchBoundaryScope watchers;
     PrimaryEnvironment s(true);ffrt::submit([]{});ffrt::wait();QueueBaseline baseline;
     ASSERT_TRUE(s.StartLockedCard());
-    CoreLegacyHostStop host(s.core,std::static_pointer_cast<SimManager>(s.manager));
+    CoreLegacyHostStop host(s.simCore_,std::static_pointer_cast<SimManager>(s.simManager_));
     FailWatcherRemoval(true);
     EXPECT_EQ(host.StopAndDrain(),CoreLegacyHostStop::Result::ManagerStopFailed);
-    EXPECT_TRUE(std::static_pointer_cast<SimManager>(s.manager)->IsStopping());
-    EXPECT_EQ(s.core.AcceptedCallsDrained(),true);
+    EXPECT_TRUE(std::static_pointer_cast<SimManager>(s.simManager_)->IsStopping());
+    EXPECT_EQ(s.simCore_.AcceptedCallsDrained(),true);
     FailWatcherRemoval(false);
     EXPECT_EQ(host.StopAndDrain(),CoreLegacyHostStop::Result::Drained);
-    VerifyStopped(s,s.manager,baseline);
+    VerifyStopped(s,s.simManager_,baseline);
 }
 
 TEST(ShutdownExtra, CoreEntrySealDrainsAcceptedIpcBeforeLegacyStop)
 {
     WithRealGraph([](auto &s, auto &manager, const auto &baseline) {
         auto callback=sptr<BlockingRawCallback>(new BlockingRawCallback());
-        EXPECT_EQ(s.core.HasSimCard(0,callback),TELEPHONY_ERR_SUCCESS);
-        ASSERT_EQ(callback->entered.get_future().wait_for(3s),std::future_status::ready);
-        CoreLegacyHostStop host(s.core,manager);
-        s.core.StopAccepting();
+        EXPECT_EQ(s.simCore_.HasSimCard(0,callback),TELEPHONY_ERR_SUCCESS);
+        ASSERT_EQ(callback->simEntered_.get_future().wait_for(3s),std::future_status::ready);
+        CoreLegacyHostStop host(s.simCore_,manager);
+        s.simCore_.StopAccepting();
         auto drain=std::async(std::launch::async,[&] { return host.StopAndDrain(); });
         ASSERT_TRUE(host.WaitUntilStopping());
         EXPECT_EQ(host.StopAndDrain(),CoreLegacyHostStop::Result::AlreadyStopping);
-        EXPECT_FALSE(s.core.AcceptedCallsDrained());
-        EXPECT_EQ(s.core.SetPrimarySlotId(1),TELEPHONY_ERR_LOCAL_PTR_NULL);
-        callback->go.set_value();
+        EXPECT_FALSE(s.simCore_.AcceptedCallsDrained());
+        EXPECT_EQ(s.simCore_.SetPrimarySlotId(1),TELEPHONY_ERR_LOCAL_PTR_NULL);
+        callback->simGo_.set_value();
         EXPECT_EQ(drain.get(),CoreLegacyHostStop::Result::Drained);
-        EXPECT_EQ(callback->transfers.load(),1u);
-        EXPECT_EQ(callback->transferErrors.load(),1u);
+        EXPECT_EQ(callback->simTransfers_.load(),1u);
+        EXPECT_EQ(callback->simTransferErrors_.load(),1u);
         EXPECT_TRUE(StopExternalRunner());
         VerifyStopped(s,manager,baseline);
     });
@@ -498,14 +498,14 @@ TEST(ShutdownExtra, CoreCallbackMayRequestSealWithoutWaitingForSelf)
 {
     WithRealGraph([](auto &s, auto &manager, const auto &baseline) {
         auto callback=sptr<BlockingRawCallback>(new BlockingRawCallback(true));
-        callback->core=&s.core;
-        EXPECT_EQ(s.core.HasSimCard(0,callback),TELEPHONY_ERR_SUCCESS);
-        ASSERT_EQ(callback->entered.get_future().wait_for(3s),std::future_status::ready);
-        EXPECT_FALSE(s.core.AcceptedCallsDrained());
-        callback->go.set_value();
-        EXPECT_TRUE(s.core.WaitForAcceptedCallsDrained(3s));
+        callback->simCore_=&s.simCore_;
+        EXPECT_EQ(s.simCore_.HasSimCard(0,callback),TELEPHONY_ERR_SUCCESS);
+        ASSERT_EQ(callback->simEntered_.get_future().wait_for(3s),std::future_status::ready);
+        EXPECT_FALSE(s.simCore_.AcceptedCallsDrained());
+        callback->simGo_.set_value();
+        EXPECT_TRUE(s.simCore_.WaitForAcceptedCallsDrained(3s));
         EXPECT_TRUE(manager->Stop());
-        EXPECT_EQ(callback->transferErrors.load(),1u);
+        EXPECT_EQ(callback->simTransferErrors_.load(),1u);
         EXPECT_TRUE(StopExternalRunner());
         VerifyStopped(s,manager,baseline);
     });
@@ -516,9 +516,9 @@ TEST(ShutdownExtra, CorePostTaskFailureReturnsNoCompletionOwnership)
     WithRealGraph([](auto &s, auto &manager, const auto &baseline) {
         EXPECT_TRUE(StopExternalRunner());
         auto callback=sptr<BlockingRawCallback>(new BlockingRawCallback());
-        EXPECT_EQ(s.core.HasSimCard(0,callback),TELEPHONY_ERR_LOCAL_PTR_NULL);
-        EXPECT_EQ(callback->transfers.load(),0u);
-        EXPECT_TRUE(s.core.AcceptedCallsDrained());
+        EXPECT_EQ(s.simCore_.HasSimCard(0,callback),TELEPHONY_ERR_LOCAL_PTR_NULL);
+        EXPECT_EQ(callback->simTransfers_.load(),0u);
+        EXPECT_TRUE(s.simCore_.AcceptedCallsDrained());
         EXPECT_TRUE(StartExternalRunner());
         EXPECT_TRUE(manager->Stop());
         VerifyStopped(s,manager,baseline);
@@ -545,8 +545,8 @@ TEST(RealStateQueries, RawUnknownWithPhysicalCard)
         };
         // READY starts real Records loading. Keep the device boundary strict and
         // explicitly return unavailable for the unrelated IMSI and EF reads.
-        EXPECT_CALL(*environment.ril, GetImsi(1, _)).WillRepeatedly(testing::Return(TELEPHONY_ERR_RIL_CMD_FAIL));
-        EXPECT_CALL(*environment.ril, GetSimIO(1, _, _)).WillRepeatedly([](int slot, const auto &info, const auto &event) {
+        EXPECT_CALL(*environment.simRil_, GetImsi(1, _)).WillRepeatedly(testing::Return(TELEPHONY_ERR_RIL_CMD_FAIL));
+        EXPECT_CALL(*environment.simRil_, GetSimIO(1, _, _)).WillRepeatedly([](int slot, const auto &info, const auto &event) {
             EXPECT_THAT(info.fileId, testing::AnyOf(ELEMENTARY_FILE_ICCID, ELEMENTARY_FILE_LI, ELEMENTARY_FILE_PBR,
                 ELEMENTARY_FILE_AD, ELEMENTARY_FILE_SST, ELEMENTARY_FILE_GID1, ELEMENTARY_FILE_GID2,
                 ELEMENTARY_FILE_CFIS, ELEMENTARY_FILE_CFF_CPHS, ELEMENTARY_FILE_VOICE_MAIL_INDICATOR_CPHS));
@@ -561,7 +561,7 @@ TEST(RealStateQueries, RawUnknownWithPhysicalCard)
             return TELEPHONY_ERR_SUCCESS;
         });
         std::atomic<int32_t> rawStatus {ICC_CONTENT_READY};
-        EXPECT_CALL(*environment.ril, GetSimStatus(1, _))
+        EXPECT_CALL(*environment.simRil_, GetSimStatus(1, _))
             .WillRepeatedly(testing::Invoke([&](int slot, const auto &event) {
                 auto response = PrimaryEnvironment::CardStatus(slot);
                 response->simState = rawStatus.load();
@@ -615,39 +615,40 @@ TEST(ShutdownExtra, WatcherLateCallbackAfterOwnerDestruction)
         WatchBoundaryScope watchers;
         PrimaryEnvironment s(true); ffrt::submit([]{});ffrt::wait();QueueBaseline baseline;
         ASSERT_TRUE(s.StartLockedCard());callbacks=WatchCallbacks();ASSERT_EQ(callbacks.size(),5u);
-        for(auto &callback:callbacks)callback.invoke(); // real registered callback while Running
-        EXPECT_TRUE(s.manager->Stop());VerifyStopped(s,s.manager,baseline);
+        for(auto &callback:callbacks)callback.simInvoke_(); // real registered callback while Running
+        EXPECT_TRUE(s.simManager_->Stop());VerifyStopped(s,s.simManager_,baseline);
         EXPECT_EQ(ActiveWatchers(),0u);
-        for(auto &callback:callbacks)callback.invoke(); // closed context while root still alive
+        for(auto &callback:callbacks)callback.simInvoke_(); // closed context while root still alive
     }
-    for(auto &callback:callbacks)callback.invoke(); // stale service copy after all actors destroyed
+    for(auto &callback:callbacks)callback.simInvoke_(); // stale service copy after all actors destroyed
 }
 TEST(ShutdownExtra, PartialWatcherRegistration)
 {
     WatchBoundaryScope watchers;FailWatcherRegistration(1);
     PrimaryEnvironment s(true);ffrt::submit([]{});ffrt::wait();QueueBaseline baseline;
     ASSERT_TRUE(s.StartLockedCard());ASSERT_EQ(ActiveWatchers(),4u);
-    EXPECT_TRUE(s.manager->Stop());VerifyStopped(s,s.manager,baseline);
+    EXPECT_TRUE(s.simManager_->Stop());VerifyStopped(s,s.simManager_,baseline);
 }
 TEST(ShutdownExtra, FailedWatcherRemovalKeepsStoppingAndRetries)
 {
     WatchBoundaryScope watchers;
     PrimaryEnvironment s(true);ffrt::submit([]{});ffrt::wait();QueueBaseline baseline;
     ASSERT_TRUE(s.StartLockedCard());auto callbacks=WatchCallbacks();ASSERT_EQ(callbacks.size(),5u);
-    FailWatcherRemoval(true);EXPECT_FALSE(s.manager->Stop());
-    EXPECT_TRUE(s.manager->IsStopping());EXPECT_FALSE(s.manager->IsStopped());EXPECT_EQ(ActiveWatchers(),5u);
-    unsigned writes;{std::lock_guard<std::mutex> lock(s.mutex);writes=s.writes.size();}
-    for(auto &callback:callbacks)callback.invoke(); // service still registered, actor access is fenced
-    {std::lock_guard<std::mutex> lock(s.mutex);EXPECT_EQ(s.writes.size(),writes);}
-    FailWatcherRemoval(false);EXPECT_TRUE(s.manager->Stop());VerifyStopped(s,s.manager,baseline);
+    FailWatcherRemoval(true);EXPECT_FALSE(s.simManager_->Stop());
+    EXPECT_TRUE(s.simManager_->IsStopping());EXPECT_FALSE(s.simManager_->IsStopped());EXPECT_EQ(ActiveWatchers(),5u);
+    unsigned writes;{std::lock_guard<std::mutex> lock(s.simMutex_);writes=s.simWrites_.size();}
+    for(auto &callback:callbacks)callback.simInvoke_(); // service still registered, actor access is fenced
+    {std::lock_guard<std::mutex> lock(s.simMutex_);EXPECT_EQ(s.simWrites_.size(),writes);}
+    FailWatcherRemoval(false);EXPECT_TRUE(s.simManager_->Stop());VerifyStopped(s,s.simManager_,baseline);
 }
 TEST(ShutdownExtra, ObserverReleaseOutsideLockAllowsReentrantDestruction)
 {
     ObserverHandler observers;
     struct Reentrant final:TelEventHandler {
-        ObserverHandler &owner;bool &destroyed;
-        Reentrant(ObserverHandler &o,bool &d):TelEventHandler("reentrant-subscriber"),owner(o),destroyed(d){}
-        ~Reentrant(){owner.RemoveAll();destroyed=true;}
+        ObserverHandler &simOwner_;bool &simDestroyed_;
+        Reentrant(ObserverHandler &o,bool &d)
+            : TelEventHandler("reentrant-subscriber"), simOwner_(o), simDestroyed_(d) {}
+        ~Reentrant(){simOwner_.RemoveAll();simDestroyed_=true;}
     };
     bool destroyed=false;auto subscriber=std::make_shared<Reentrant>(observers,destroyed);
     observers.RegObserver(17,subscriber);std::weak_ptr<Reentrant> weak=subscriber;
@@ -658,57 +659,57 @@ void StopC1AtPhase(unsigned stopStage)
     WatchBoundaryScope watchers;PrimaryEnvironment s;
     ffrt::submit([]{});ffrt::wait();QueueBaseline baseline;
     ASSERT_TRUE(s.StartLockedCard());s.ClearObservations();s.Permit();
-    EXPECT_CALL(*s.ril,SetPrimarySlot(testing::_,testing::_)).Times(0);
-    EXPECT_CALL(*s.ril,GetRadioProtocol(testing::_,testing::_)).Times(2).WillRepeatedly([](int slot,const auto &event){
+    EXPECT_CALL(*s.simRil_,SetPrimarySlot(testing::_,testing::_)).Times(0);
+    EXPECT_CALL(*s.simRil_,GetRadioProtocol(testing::_,testing::_)).Times(2).WillRepeatedly([](int slot,const auto &event){
         auto value=std::make_shared<RadioProtocol>();value->slotId=slot;value->modemId=slot;value->technology=slot?0x22:0x11;
         PrimaryEnvironment::Reply({slot,event->GetOwner(),event->GetInnerEventId()},value);return 0;
     });
-    s.manager->GetRadioProtocol(0);s.manager->GetRadioProtocol(1);
+    s.simManager_->GetRadioProtocol(0);s.simManager_->GetRadioProtocol(1);
     auto deadline=std::chrono::steady_clock::now()+3s;
-    while(s.manager->GetRadioProtocolSlotIdByModemId(1)!=1 && std::chrono::steady_clock::now()<deadline)std::this_thread::yield();
-    ASSERT_EQ(s.manager->GetRadioProtocolSlotIdByModemId(1),1);
-    struct Request {PrimaryEnvironment::Pending transport;RadioProtocol value;};std::vector<Request> requests;
-    EXPECT_CALL(*s.ril,SetRadioProtocol(testing::_,testing::_,testing::_)).Times(6).WillRepeatedly([&](int slot,RadioProtocol value,const auto &event){
+    while(s.simManager_->GetRadioProtocolSlotIdByModemId(1)!=1 && std::chrono::steady_clock::now()<deadline)std::this_thread::yield();
+    ASSERT_EQ(s.simManager_->GetRadioProtocolSlotIdByModemId(1),1);
+    struct Request {PrimaryEnvironment::Pending simTransport_;RadioProtocol simValue_;};std::vector<Request> requests;
+    EXPECT_CALL(*s.simRil_,SetRadioProtocol(testing::_,testing::_,testing::_)).Times(6).WillRepeatedly([&](int slot,RadioProtocol value,const auto &event){
         EXPECT_EQ(value.slotId,slot);EXPECT_TRUE(std::dynamic_pointer_cast<RadioProtocolController>(event->GetOwner()));
-        std::lock_guard<std::mutex> lock(s.mutex);requests.push_back({{slot,event->GetOwner(),event->GetInnerEventId()},value});s.changed.notify_all();return 0;
+        std::lock_guard<std::mutex> lock(s.simMutex_);requests.push_back({{slot,event->GetOwner(),event->GetInnerEventId()},value});s.simChanged_.notify_all();return 0;
     });
-    auto caller=std::async(std::launch::async,[&]{return s.core.SetPrimarySlotId(1);});std::future<bool> stopper;int session=-1;
+    auto caller=std::async(std::launch::async,[&]{return s.simCore_.SetPrimarySlotId(1);});std::future<bool> stopper;int session=-1;
     for(unsigned stage=0;stage<3;++stage){
         std::vector<Request> pair;
-        {std::unique_lock<std::mutex> lock(s.mutex);
-         ASSERT_TRUE(s.changed.wait_for(lock,3s,[&]{return requests.size()>=(stage+1)*2;}));
+        {std::unique_lock<std::mutex> lock(s.simMutex_);
+         ASSERT_TRUE(s.simChanged_.wait_for(lock,3s,[&]{return requests.size()>=(stage+1)*2;}));
          pair.assign(requests.begin()+stage*2,requests.begin()+stage*2+2);
          EXPECT_EQ(caller.wait_for(0s),std::future_status::timeout);
          // C1 saves tentative parameters before CHECK and restores them on failure.
          // A successful MAIN/DATA broadcast must still wait for COMPLETE.
-         for(const auto &want:s.broadcasts)
+         for(const auto &want:s.simBroadcasts_)
              EXPECT_NE(want.GetAction(),EventFwk::CommonEventSupport::COMMON_EVENT_SIM_CARD_DEFAULT_MAIN_SUBSCRIPTION_CHANGED);}
         if(stage==stopStage){
-            stopper=std::async(std::launch::async,[&]{return s.manager->Stop();});auto limit=std::chrono::steady_clock::now()+3s;
-            while(!s.manager->IsStopping()&&!s.manager->IsStopped()&&std::chrono::steady_clock::now()<limit)std::this_thread::yield();
-            ASSERT_TRUE(s.manager->IsStopping());EXPECT_EQ(stopper.wait_for(0s),std::future_status::timeout);
-            EXPECT_EQ(s.manager->SetPrimarySlotId(0,true),TELEPHONY_ERR_LOCAL_PTR_NULL)<<"NEW_REQUEST_REJECTED_WHILE_STOPPING";
+            stopper=std::async(std::launch::async,[&]{return s.simManager_->Stop();});auto limit=std::chrono::steady_clock::now()+3s;
+            while(!s.simManager_->IsStopping()&&!s.simManager_->IsStopped()&&std::chrono::steady_clock::now()<limit)std::this_thread::yield();
+            ASSERT_TRUE(s.simManager_->IsStopping());EXPECT_EQ(stopper.wait_for(0s),std::future_status::timeout);
+            EXPECT_EQ(s.simManager_->SetPrimarySlotId(0,true),TELEPHONY_ERR_LOCAL_PTR_NULL)<<"NEW_REQUEST_REJECTED_WHILE_STOPPING";
         }
         for(auto &request:pair){
-            auto reply=std::make_shared<RadioProtocol>(request.value);
+            auto reply=std::make_shared<RadioProtocol>(request.simValue_);
             if(session<0)session=reply->sessionId;EXPECT_EQ(reply->sessionId,session);
             EXPECT_EQ(static_cast<int>(reply->phase),stage==0?1:stage==1?2:4);
-            EXPECT_EQ(reply->modemId,stage==0?request.transport.slot:1-request.transport.slot);
-            std::cout<<"STOP_C1 stage="<<stage<<" session="<<session<<" slot="<<request.transport.slot<<"\n";
-            PrimaryEnvironment::Reply(request.transport,reply);
+            EXPECT_EQ(reply->modemId,stage==0?request.simTransport_.simSlot_:1-request.simTransport_.simSlot_);
+            std::cout<<"STOP_C1 stage="<<stage<<" session="<<session<<" slot="<<request.simTransport_.simSlot_<<"\n";
+            PrimaryEnvironment::Reply(request.simTransport_,reply);
             if(stage==1){
                 reply=std::make_shared<RadioProtocol>(*reply);reply->phase=RadioProtocolPhase::RADIO_PROTOCOL_PHASE_NOTIFY;
                 reply->status=RadioProtocolStatus::RADIO_PROTOCOL_STATUS_SUCCESS;
                 std::weak_ptr<AppExecFwk::EventHandler> owner;
-                {std::lock_guard<std::mutex> lock(s.mutex);owner=s.notifications.at({request.transport.slot,RADIO_SIM_RADIO_PROTOCOL_NOTIFY});}
-                PrimaryEnvironment::Reply({request.transport.slot,owner,RADIO_SIM_RADIO_PROTOCOL_NOTIFY},reply);
+                {std::lock_guard<std::mutex> lock(s.simMutex_);owner=s.simNotifications_.at({request.simTransport_.simSlot_,RADIO_SIM_RADIO_PROTOCOL_NOTIFY});}
+                PrimaryEnvironment::Reply({request.simTransport_.simSlot_,owner,RADIO_SIM_RADIO_PROTOCOL_NOTIFY},reply);
             }
         }
     }
     ASSERT_EQ(caller.wait_for(3s),std::future_status::ready);EXPECT_EQ(caller.get(),TELEPHONY_ERR_SUCCESS);
     ASSERT_EQ(stopper.wait_for(3s),std::future_status::ready);EXPECT_TRUE(stopper.get());
-    {std::lock_guard<std::mutex> lock(s.mutex);EXPECT_EQ(s.parametersDb["persist.telephony.MainSlotId"],"1");s.ExpectNotifications(true,1,false);}
-    testing::Test::RecordProperty("business","PASS");VerifyStopped(s,s.manager,baseline);
+    {std::lock_guard<std::mutex> lock(s.simMutex_);EXPECT_EQ(s.simParametersDb_["persist.telephony.MainSlotId"],"1");s.ExpectNotifications(true,1,false);}
+    testing::Test::RecordProperty("business","PASS");VerifyStopped(s,s.simManager_,baseline);
 }
 TEST(ShutdownExtra,C1StopAtCheck){StopC1AtPhase(0);}
 TEST(ShutdownExtra,C1StopAtUpdate){StopC1AtPhase(1);}
@@ -720,21 +721,23 @@ TEST(ShutdownExtra, WatcherInFlightIsDrainedAndSelfStopIsRejected)
     std::promise<void> entered,release;auto released=release.get_future().share();std::atomic<bool> intercept{false};
     // Configure all mock behavior before any production threads start. Only an
     // atomic latch changes during execution; no concurrent EXPECT_CALL mutation.
-    s.beforeParameterRead=[&](const char *key){
+    s.simBeforeParameterRead_=[&](const char *key){
         if(std::string(key)!="persist.ril.reboot_detect_sim0" || !intercept.exchange(false))return;
-        EXPECT_FALSE(s.manager->Stop())<<"CALLBACK_MUST_NOT_WAIT_FOR_ITSELF";
-        EXPECT_FALSE(s.manager->IsStopping());entered.set_value();released.wait();
+        EXPECT_FALSE(s.simManager_->Stop())<<"CALLBACK_MUST_NOT_WAIT_FOR_ITSELF";
+        EXPECT_FALSE(s.simManager_->IsStopping());entered.set_value();released.wait();
     };
     ASSERT_TRUE(s.StartLockedCard());auto callbacks=WatchCallbacks();
-    auto it=std::find_if(callbacks.begin(),callbacks.end(),[](const auto &c){return c.key=="persist.ril.reboot_detect_sim0";});ASSERT_NE(it,callbacks.end());
+    auto it=std::find_if(callbacks.begin(),callbacks.end(),
+        [](const auto &c){return c.simKey_=="persist.ril.reboot_detect_sim0";});
+    ASSERT_NE(it,callbacks.end());
     intercept=true;
-    auto callback=std::async(std::launch::async,[&]{it->invoke();});
+    auto callback=std::async(std::launch::async,[&]{it->simInvoke_();});
     ASSERT_EQ(entered.get_future().wait_for(3s),std::future_status::ready);
-    auto stopper=std::async(std::launch::async,[&]{return s.manager->Stop();});auto deadline=std::chrono::steady_clock::now()+3s;
-    while(!s.manager->IsStopping() && std::chrono::steady_clock::now()<deadline)std::this_thread::yield();
-    EXPECT_TRUE(s.manager->IsStopping());EXPECT_EQ(stopper.wait_for(0s),std::future_status::timeout);
-    release.set_value();callback.get();EXPECT_TRUE(stopper.get());VerifyStopped(s,s.manager,baseline);
-    s.beforeParameterRead={};
+    auto stopper=std::async(std::launch::async,[&]{return s.simManager_->Stop();});auto deadline=std::chrono::steady_clock::now()+3s;
+    while(!s.simManager_->IsStopping() && std::chrono::steady_clock::now()<deadline)std::this_thread::yield();
+    EXPECT_TRUE(s.simManager_->IsStopping());EXPECT_EQ(stopper.wait_for(0s),std::future_status::timeout);
+    release.set_value();callback.get();EXPECT_TRUE(stopper.get());VerifyStopped(s,s.simManager_,baseline);
+    s.simBeforeParameterRead_={};
 }
 
 TEST(ShutdownExtra, OwnedTaskClosureDestructionIsPartOfStopBarrier)
@@ -743,9 +746,10 @@ TEST(ShutdownExtra, OwnedTaskClosureDestructionIsPartOfStopBarrier)
         auto group=std::make_shared<TelLifecycle>();
         std::promise<void> entered,release,start;auto released=release.get_future().share();auto started=start.get_future().share();
         struct ExitLatch {
-            std::promise<void> &entered;std::shared_future<void> released;
-            ExitLatch(std::promise<void> &e,std::shared_future<void> r):entered(e),released(std::move(r)){}
-            ~ExitLatch(){entered.set_value();released.wait();}
+            std::promise<void> &simEntered_;std::shared_future<void> simReleased_;
+            ExitLatch(std::promise<void> &e,std::shared_future<void> r)
+                : simEntered_(e), simReleased_(std::move(r)) {}
+            ~ExitLatch(){simEntered_.set_value();simReleased_.wait();}
         };
         auto latch=std::make_shared<ExitLatch>(entered,released);std::weak_ptr<ExitLatch> weak=latch;
         auto resource=std::make_shared<int>(17);std::weak_ptr<int> resourceWeak=resource;

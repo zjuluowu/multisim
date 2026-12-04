@@ -34,19 +34,19 @@ class Completion {
 public:
     void Signal()
     {
-        std::lock_guard<ffrt::mutex> guard(lock_);
-        done_ = true;
-        changed_.notify_all();
+        std::lock_guard<ffrt::mutex> guard(simRuntimeMutex_);
+        simDone_ = true;
+        simChanged_.notify_all();
     }
     bool Await()
     {
-        std::unique_lock<ffrt::mutex> guard(lock_);
-        return changed_.wait_for(guard, 2s, [&] { return done_; });
+        std::unique_lock<ffrt::mutex> guard(simRuntimeMutex_);
+        return simChanged_.wait_for(guard, 2s, [&] { return simDone_; });
     }
 private:
-    ffrt::mutex lock_;
-    ffrt::condition_variable changed_;
-    bool done_ = false;
+    ffrt::mutex simRuntimeMutex_;
+    ffrt::condition_variable simChanged_;
+    bool simDone_ = false;
 };
 class SchedulerRetirement {
 public:
@@ -66,16 +66,16 @@ public:
 class RecordingHandler : public TelEventHandler {
 public:
     RecordingHandler(EventObserver &observer, Completion &completed)
-        : TelEventHandler("synthetic-protocol"), observer_(observer), completed_(completed) {}
+        : TelEventHandler("synthetic-protocol"), simObserver_(observer), simCompleted_(completed) {}
     void ProcessEvent(const InnerEvent::Pointer &event) override
     {
         auto payload = event->GetSharedObject<int>();
-        observer_.Receive(event->GetInnerEventId(), payload && *payload == 17);
-        completed_.Signal();
+        simObserver_.Receive(event->GetInnerEventId(), payload && *payload == 17);
+        simCompleted_.Signal();
     }
 private:
-    EventObserver &observer_;
-    Completion &completed_;
+    EventObserver &simObserver_;
+    Completion &simCompleted_;
 };
 }
 

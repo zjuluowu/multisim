@@ -72,7 +72,7 @@ Legacy ASan 仍受既有 Host FFRT/产品符号限制，保持 BLOCKED。
 - Binding、Owner、Session、epoch/request/step/attempt 和 route 按原请求保存；
   晚到结果只能结清原责任。
 - CD-01～CD-04 兼容行为只在对应 Host/外部契约范围生效。
-- Radio/卡命令先取得 `ResourceBarrier`；等待返回、设备返回、通道关闭和
+- Radio/卡命令先取得 `SimResourceBarrier`；等待返回、设备返回、通道关闭和
   资源静止分别证明。
 - Stop/Drain 必须覆盖已接纳业务、Owner/Store/请求、设备责任和共享宿主生命周期。
 - eSIM Profile 协议/库存归 Card，已接纳绑定归 Account，偏好归 Role

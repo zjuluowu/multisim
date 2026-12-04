@@ -26,121 +26,121 @@
 #include "role_assignment/assignment_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct AccountNumberPatch { SubscriptionId subscription; std::u16string number; };
-struct AccountActivePatch { SubscriptionId subscription; bool active; };
-struct AccountNamePatch { SubscriptionId subscription; std::u16string name; };
-struct AccountLabelPatch { SubscriptionId subscription; int32_t legacyLabel; std::string iccid {}; };
-struct AccountImsPreferencePatch { SubscriptionId subscription; int32_t preference; std::string iccid; };
-struct AccountStorageRow {
-    SubscriptionId subscription;
-    std::string iccid;
-    std::optional<SlotId> legacyPosition;
-    std::u16string name;
-    std::u16string number;
-    bool active;
-    std::optional<int32_t> legacyLabel;
-    std::optional<int32_t> imsPreference;
-    uint8_t validReloadFields {ReloadAllFields};
+struct SimAccountNumberPatch { SimSubscriptionId simSubscription_; std::u16string simNumber_; };
+struct SimAccountActivePatch { SimSubscriptionId simSubscription_; bool simActive_; };
+struct SimAccountNamePatch { SimSubscriptionId simSubscription_; std::u16string simName_; };
+struct SimAccountLabelPatch { SimSubscriptionId simSubscription_; int32_t simLegacyLabel_; std::string simIccid_ {}; };
+struct SimAccountImsPreferencePatch { SimSubscriptionId simSubscription_; int32_t simPreference_; std::string simIccid_; };
+struct SimAccountStorageRow {
+    SimSubscriptionId simSubscription_;
+    std::string simIccid_;
+    std::optional<SimSlotId> simLegacyPosition_;
+    std::u16string simName_;
+    std::u16string simNumber_;
+    bool simActive_;
+    std::optional<int32_t> simLegacyLabel_;
+    std::optional<int32_t> simImsPreference_;
+    uint8_t simValidReloadFields_ {ReloadAllFields};
 };
-struct AccountLoadResult {
-    AccountLoadRequest request;
-    int32_t legacyResult;
-    bool complete; // 原Query成功且结果可用于替换；不等于旧bool返回。
-    bool legacyReturn; // 原GetList/GetAllList均为result != INVALID_VALUE。
-    std::vector<AccountStorageRow> rows;
-    std::vector<StoredAccountRoleFragment> storedRoles; // 同次旧读取所得，交A接纳，不能用A当前值补造。
-    std::optional<AccountLoadImage> image {};
-    bool roleColumnsValid {true};
+struct SimAccountLoadResult {
+    SimAccountLoadRequest simRequest_;
+    int32_t simLegacyResult_;
+    bool simComplete_; // 原Query成功且结果可用于替换；不等于旧bool返回。
+    bool simLegacyReturn_; // 原GetList/GetAllList均为result != INVALID_VALUE。
+    std::vector<SimAccountStorageRow> simRows_;
+    std::vector<SimStoredAccountRoleFragment> simStoredRoles_; // 同次旧读取所得，交A接纳，不能用A当前值补造。
+    std::optional<SimAccountLoadImage> simImage_ {};
+    bool simRoleColumnsValid_ {true};
 };
-struct AccountIdentityMatch {
-    int32_t legacyResult;
-    bool callFinished;
-    std::optional<AccountStorageRow> existing;
+struct SimAccountIdentityMatch {
+    int32_t simLegacyResult_;
+    bool simCallFinished_;
+    std::optional<SimAccountStorageRow> simExisting_;
 };
-struct AccountDiscoveryFields {
-    SlotId legacyPosition;
-    std::string iccid;
-    std::optional<int32_t> legacyLabel;
-    bool active;
-    bool isEsim;
+struct SimAccountDiscoveryFields {
+    SimSlotId simLegacyPosition_;
+    std::string simIccid_;
+    std::optional<int32_t> simLegacyLabel_;
+    bool simActive_;
+    bool simIsEsim_;
 };
-enum DiscoveryColumn : uint16_t {
+enum SimDiscoveryColumn : uint16_t {
     DiscoveryIccid = 1 << 0, DiscoveryPosition = 1 << 1, DiscoveryActive = 1 << 2, DiscoveryType = 1 << 3,
     DiscoveryLabel = 1 << 4, DiscoveryVoice = 1 << 5, DiscoverySms = 1 << 6, DiscoveryMain = 1 << 7,
     DiscoveryData = 1 << 8, DiscoveryCardId = 1 << 9
 };
-struct AccountDiscoveryWritePlan {
-    CardDiscoveryObservation observation;
-    uint64_t expectedBindingRevision;
-    std::optional<SubscriptionId> existingSubscription;
-    AccountDiscoveryFields accountFields;
-    AccountRoleFragment roleFields; // A规划并预留；T专属Adapter执行一次原Insert/Update，不另定角色。
-    DiscoveryCallRef call {};
+struct SimAccountDiscoveryWritePlan {
+    SimCardDiscoveryObservation simObservation_;
+    uint64_t simExpectedBindingRevision_;
+    std::optional<SimSubscriptionId> simExistingSubscription_;
+    SimAccountDiscoveryFields simAccountFields_;
+    SimAccountRoleFragment simRoleFields_; // A规划并预留；T专属Adapter执行一次原Insert/Update，不另定角色。
+    SimDiscoveryCallRef simCall_ {};
     uint16_t Columns() const
     {
         return DiscoveryPosition | DiscoveryActive | DiscoveryType |
-            (existingSubscription ? 0 : DiscoveryIccid | DiscoveryCardId) |
-            (accountFields.legacyLabel ? DiscoveryLabel : 0) |
-            (roleFields.includeInStorage ? DiscoveryVoice | DiscoverySms | DiscoveryMain | DiscoveryData : 0);
+            (simExistingSubscription_ ? 0 : DiscoveryIccid | DiscoveryCardId) |
+            (simAccountFields_.simLegacyLabel_ ? DiscoveryLabel : 0) |
+            (simRoleFields_.simIncludeInStorage_ ? DiscoveryVoice | DiscoverySms | DiscoveryMain | DiscoveryData : 0);
     }
 };
-struct DiscoveryWriteEvidence {
-    DiscoveryCallRef call;
-    uint16_t applied;
-    uint16_t notApplied;
+struct SimDiscoveryWriteEvidence {
+    SimDiscoveryCallRef simCall_;
+    uint16_t simApplied_;
+    uint16_t simNotApplied_;
 };
-struct AccountDiscoveryStoreResult {
-    int32_t legacyResult; // 原 Insert/Update 返回；不由 read-back 改写。
-    std::optional<SubscriptionId> assignedSubscription; // 原provider的返回身份，不从slot推导。
-    bool writeConfirmed;
-    bool callFinished;
-    EffectKnowledge effect; // 错误返回不补造ConfirmedNotApplied。
-    std::optional<DiscoveryWriteEvidence> evidence {};
-    std::optional<StorePosition> position {};
+struct SimAccountDiscoveryStoreResult {
+    int32_t simLegacyResult_; // 原 Insert/Update 返回；不由 read-back 改写。
+    std::optional<SimSubscriptionId> simAssignedSubscription_; // 原provider的返回身份，不从slot推导。
+    bool simWriteConfirmed_;
+    bool simCallFinished_;
+    SimEffectKnowledge simEffect_; // 错误返回不补造ConfirmedNotApplied。
+    std::optional<SimDiscoveryWriteEvidence> simEvidence_ {};
+    std::optional<SimStorePosition> simPosition_ {};
 };
-struct AccountRemovalPatch {
-    SubscriptionId subscription;
-    std::optional<int32_t> legacyLabel;
-    std::optional<bool> active;
+struct SimAccountRemovalPatch {
+    SimSubscriptionId simSubscription_;
+    std::optional<int32_t> simLegacyLabel_;
+    std::optional<bool> simActive_;
 }; // 同一原Update将位置置-1，并按旧条件写标签/active，不夹带角色。
 // T消费、T专属Adapter实现。每种view保留原查询/失败/重试，不声称provider CAS/跨行事务。
-class AccountStore {
+class SimAccountStore {
 public:
-    virtual ~AccountStore() = default;
-    virtual AccountStoreWriteResult WriteDisplayNumber(const AccountNumberPatch &patch) = 0;
-    virtual AccountMetadataOutcome WriteDisplayNumber(const AccountMetadataOperation &, const AccountNumberPatch &)
-    { return {-1, true, EffectKnowledge::NotSent}; }
-    virtual AccountStoreWriteResult WriteActiveProjection(const AccountActivePatch &patch) = 0;
-    virtual AccountStoreWriteResult WriteDisplayName(const AccountNamePatch &patch) = 0;
-    virtual AccountStoreWriteResult WriteLabel(const AccountLabelPatch &patch) = 0;
+    virtual ~SimAccountStore() = default;
+    virtual SimAccountStoreWriteResult WriteDisplayNumber(const SimAccountNumberPatch &patch) = 0;
+    virtual SimAccountMetadataOutcome WriteDisplayNumber(const SimAccountMetadataOperation &, const SimAccountNumberPatch &)
+    { return {-1, true, SimEffectKnowledge::NotSent}; }
+    virtual SimAccountStoreWriteResult WriteActiveProjection(const SimAccountActivePatch &patch) = 0;
+    virtual SimAccountStoreWriteResult WriteDisplayName(const SimAccountNamePatch &patch) = 0;
+    virtual SimAccountStoreWriteResult WriteLabel(const SimAccountLabelPatch &patch) = 0;
     virtual bool SupportsMetadata() const { return false; }
     virtual bool HasIndependentMetadataFields() const { return false; }
-    virtual AccountMetadataOutcome WriteDisplayName(const AccountMetadataOperation &, const AccountNamePatch &)
-    { return {-1, true, EffectKnowledge::NotSent}; }
-    virtual AccountMetadataOutcome WriteLabel(const AccountMetadataOperation &, const AccountLabelPatch &)
-    { return {-1, true, EffectKnowledge::NotSent}; }
-    virtual std::optional<AccountMetadataEvidence> ReadMetadataEvidence(const AccountMetadataOperation &)
+    virtual SimAccountMetadataOutcome WriteDisplayName(const SimAccountMetadataOperation &, const SimAccountNamePatch &)
+    { return {-1, true, SimEffectKnowledge::NotSent}; }
+    virtual SimAccountMetadataOutcome WriteLabel(const SimAccountMetadataOperation &, const SimAccountLabelPatch &)
+    { return {-1, true, SimEffectKnowledge::NotSent}; }
+    virtual std::optional<SimAccountMetadataEvidence> ReadMetadataEvidence(const SimAccountMetadataOperation &)
     { return std::nullopt; }
-    virtual AccountMetadataOutcome WriteImsPreference(const AccountMetadataOperation &, const AccountImsPreferencePatch &)
-    { return {-1, true, EffectKnowledge::NotSent}; }
-    virtual AccountLoadResult LoadAccounts(const AccountLoadRequest &request) = 0;
-    virtual AccountIdentityMatch MatchAccountByIccid(const std::string &iccid) = 0;
-    virtual AccountIdentityMatch MatchDiscoveryAccount(DiscoveryCallRef, const std::string &iccid)
+    virtual SimAccountMetadataOutcome WriteImsPreference(const SimAccountMetadataOperation &, const SimAccountImsPreferencePatch &)
+    { return {-1, true, SimEffectKnowledge::NotSent}; }
+    virtual SimAccountLoadResult LoadAccounts(const SimAccountLoadRequest &request) = 0;
+    virtual SimAccountIdentityMatch MatchAccountByIccid(const std::string &iccid) = 0;
+    virtual SimAccountIdentityMatch MatchDiscoveryAccount(SimDiscoveryCallRef, const std::string &iccid)
     { return MatchAccountByIccid(iccid); }
     // These ports can report the original execution, independently of a fresh query or a matching row.
-    virtual bool DiscoveryMatchReturned(DiscoveryCallRef) { return false; }
-    virtual std::optional<AccountDiscoveryStoreResult> ReadDiscoveryEvidence(DiscoveryCallRef)
+    virtual bool DiscoveryMatchReturned(SimDiscoveryCallRef) { return false; }
+    virtual std::optional<SimAccountDiscoveryStoreResult> ReadDiscoveryEvidence(SimDiscoveryCallRef)
     { return std::nullopt; }
-    virtual AccountDiscoveryStoreResult WriteDiscoveredAccount(const AccountDiscoveryWritePlan &plan) = 0;
-    virtual AccountStoreWriteResult WriteRemoval(const AccountRemovalPatch &patch) = 0;
-    virtual ImsPreferenceRead QueryImsPreferenceByIccid(const std::string &) { return {}; }
+    virtual SimAccountDiscoveryStoreResult WriteDiscoveredAccount(const SimAccountDiscoveryWritePlan &plan) = 0;
+    virtual SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &patch) = 0;
+    virtual SimImsPreferenceRead QueryImsPreferenceByIccid(const std::string &) { return {}; }
 protected:
-    AccountStore() = default;
+    SimAccountStore() = default;
 private:
-    AccountStore(const AccountStore &) = delete;
-    AccountStore &operator=(const AccountStore &) = delete;
-    AccountStore(AccountStore &&) = delete;
-    AccountStore &operator=(AccountStore &&) = delete;
+    SimAccountStore(const SimAccountStore &) = delete;
+    SimAccountStore &operator=(const SimAccountStore &) = delete;
+    SimAccountStore(SimAccountStore &&) = delete;
+    SimAccountStore &operator=(SimAccountStore &&) = delete;
 };
 } // namespace OHOS::Telephony::MultiSim
 

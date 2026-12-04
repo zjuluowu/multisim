@@ -34,4 +34,4 @@ TEST_P(UpstreamRealSimCount, OriginalCoreAndManager)
 }
 
 INSTANTIATE_TEST_SUITE_P(Configurations, UpstreamRealSimCount, testing::ValuesIn(QUERY_INPUTS),
-    [](const auto &info) { return info.param.name; });
+    [](const auto &info) { return info.param.simName_; });

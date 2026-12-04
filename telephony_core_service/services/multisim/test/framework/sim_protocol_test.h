@@ -11,12 +11,12 @@ namespace SimGuard
 // Protocol facts, not production objects or transport-owner pointers.
 struct PrimaryRequest
 {
-    size_t token;
-    int slot;
-    int session;
-    int phase;
-    int modem;
-    int technology;
+    size_t simToken_;
+    int simSlot_;
+    int simSession_;
+    int simPhase_;
+    int simModem_;
+    int simTechnology_;
 };
 enum class PrimaryReply
 {
@@ -33,7 +33,7 @@ enum class PrimaryPath
 class PrimaryProtocol
 {
   public:
-    explicit PrimaryProtocol(SimTest &test) : test_(test) {}
+    explicit PrimaryProtocol(SimTest &test) : simTest_(test) {}
     void AutoReply(std::function<PrimaryReply(const PrimaryRequest &)> policy);
     void Configure(PrimaryPath path, unsigned expectedRequests = 6);
     void ExpectPreviousPrimary(int previous, const std::string &identity = "");
@@ -50,25 +50,25 @@ class PrimaryProtocol
     void ExpectRoute(const Card &card);
 
   private:
-    SimTest &test_;
+    SimTest &simTest_;
 };
 
 // Exact card-wire control. No Fake, Host type or scheduler escapes this API.
 enum class ObservedIccState { Unknown = -1, Absent = 0, Ready = 1, Pin = 2, Puk = 3 };
 
 struct StateCheckpoint {
-    CardObservation card;
-    int acceptedIccStatus;
-    bool modemReady;
-    std::vector<StateNotification> registry;
-    unsigned stateObserverCalls;
-    unsigned cardTypeObserverCalls;
-    unsigned commonEvents;
-    int64_t lastStatusRequest;
+    CardObservation simCard_;
+    int simAcceptedIccStatus_;
+    bool simModemReady_;
+    std::vector<StateNotification> simRegistry_;
+    unsigned simStateObserverCalls_;
+    unsigned simCardTypeObserverCalls_;
+    unsigned simCommonEvents_;
+    int64_t simLastStatusRequest_;
 };
 class StateProtocol {
 public:
-    explicit StateProtocol(SimTest &test):test_(test) {}
+    explicit StateProtocol(SimTest &test):simTest_(test) {}
     void Start(int slots);
     void StartWithRil(int slots,bool available);
     void Stop();
@@ -103,8 +103,8 @@ public:
     void FailNextRegistryUpdate();
     void RadioUnavailable(int slot);
 private:
-    SimTest &test_;
-    std::string trace_;
+    SimTest &simTest_;
+    std::string simTrace_;
 };
 } // namespace SimGuard
 

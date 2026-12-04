@@ -14,6 +14,53 @@ from pathlib import Path
 import subprocess
 
 
+def canonical_current_tokens(tokens):
+    result = []
+    for token in tokens:
+        if token in NAMING_REVERSE:
+            result.append(NAMING_REVERSE[token])
+        elif token.startswith("sim") and token.endswith("_") and len(token) > 4:
+            value = token[3:-1]
+            result.append(value[0].lower() + value[1:])
+        else:
+            result.append(token)
+    return result
+
+
+def current_token_matches(original, current):
+    if current == original or NAMING_REVERSE.get(current) == original:
+        return True
+    if current.startswith("sim") and current.endswith("_") and len(current) > 4:
+        value = current[3:-1]
+        return value[0].lower() + value[1:] == original
+    return NAMING_MAP.get(original) == current
+
+
+def current_token_sequence_matches(original, current):
+    return len(original) == len(current) and all(
+        current_token_matches(before, after) for before, after in zip(original, current))
+
+NAMING_MANIFEST = json.loads(
+    (_TEST / "cases/architecture/multisim_naming_governance_20261204_source_evolution.json").read_text())
+NAMING_SOURCE_FILES = set(NAMING_MANIFEST["files"])
+NAMING_MAP = json.loads(
+    (_TEST / "cases/architecture/multisim_naming_governance_20261204_map.json").read_text())
+NAMING_REVERSE = {new: old for old, new in NAMING_MAP.items()}
+NAMING_REVERSE.update({
+    "simPrimarySwitchContext": "context",
+    "simPrimaryPreferenceStep": "step",
+    "simPrimaryCommitGuard": "guard",
+    "simPrimaryPreferenceResult": "preference",
+    "simPrimaryPreferenceWriteEvidence": "preference",
+    "simTrackedPreferenceWriteReturned": "returned",
+    "simModuleAdmissionGuard": "guard",
+    "simPrimaryCallAdmission": "admission",
+    "simModuleCallAdmission": "admission",
+    "simModuleCallFrameId": "callFrameId",
+    "simIsParameterReconciliation": "isReconciliation",
+})
+
+
 def committed_inputs(repo, baseline, prefix, names):
     specs = [baseline + ':' + prefix + '/' + name for name in names]
     raw = subprocess.check_output(['git', 'cat-file', '--batch'],
@@ -47,6 +94,8 @@ def check_directory_migration(source, token_sequence, *, repo=None):
     moved_docs = documentation_moves(source)
     from source_evolution import matches_prior_layout_delta, migration_inputs, source_additions
     inputs_before_m1 = migration_inputs(source, repo)
+    before_naming_governance = committed_inputs(
+        repo, NAMING_MANIFEST["baseline"], prefix, sorted(NAMING_SOURCE_FILES))
     from check_structure import module_files
     actual = {p.relative_to(source).as_posix() for p in module_files(source)} - {
         'card/runtime/card_observation_runtime.cpp',
@@ -116,25 +165,47 @@ def check_directory_migration(source, token_sequence, *, repo=None):
                 'card_selection/primary/radio_execution_port.h',
                 'support/request/runtime_operation_store.h',
             }
+            if target in NAMING_SOURCE_FILES:
+                predecessor = before_naming_governance[target]
+                raw_current = (source / target).read_bytes()
+                if target == 'infrastructure/compatibility/api/real_sim_count_query.h':
+                    raw_current = raw_current.replace(
+                        b'#ifdef SIM_G2A_REFERENCE_COMPAT\n'
+                        b'// Frozen Host reference source is immutable; the alias is not part of Target production.\n'
+                        b'using RealSimCountHostPort = SimRealCountHostPort;\n'
+                        b'using RealSimCountQuery = SimRealCountQuery;\n'
+                        b'#endif\n', b'')
+                if not current_token_sequence_matches(
+                        token_sequence(predecessor.decode()), token_sequence(raw_current.decode())):
+                    raise ValueError('Naming governance changed code tokens: ' + target)
+                continue
             if matches_prior_layout_delta(target, current):
                 continue
-            if expected != current and name not in authorized_c0_targets:
+            if (expected != current and name not in authorized_c0_targets and
+                    target not in NAMING_SOURCE_FILES):
                 raise ValueError('Directory changed bytes beyond mapped paths: ' + name)
-            if Path(name).suffix in {'.h', '.cpp'} and token_sequence(original.decode()) != token_sequence(current.decode()):
-                if name not in authorized_c0_targets:
+            if Path(name).suffix in {'.h', '.cpp'}:
+                token_preserved = current_token_sequence_matches(
+                    token_sequence(original.decode()), token_sequence(current.decode()))
+                if not token_preserved and target in NAMING_SOURCE_FILES:
+                    raise ValueError('Naming governance changed code tokens: ' + name)
+                if not token_preserved and name not in authorized_c0_targets:
                     raise ValueError('Directory changed C++ behavior/type layout: ' + name)
-                original_tokens, current_tokens = token_sequence(original.decode()), token_sequence(current.decode())
-                cursor = 0
-                if name not in {'card_selection/assignment_store_adapter.h',
-                                'integration/lifecycle/sim_module_factory.cpp',
-                                'infrastructure/account_store_adapter.cpp',
-                                'account/topology_service.cpp',
-                                'account/discovery/discovery_observation_ledger.cpp',
-                                'account/account_registry.cpp'}:
-                    for token in original_tokens:
-                        try:
-                            cursor = current_tokens.index(token, cursor) + 1
-                        except ValueError:
-                            raise ValueError('Authorized C0 change lost original token order: ' + name)
+                if not token_preserved:
+                    original_tokens = token_sequence(original.decode())
+                    current_tokens = token_sequence(current.decode())
+                    cursor = 0
+                    if name not in {'card_selection/assignment_store_adapter.h',
+                                    'integration/lifecycle/sim_module_factory.cpp',
+                                    'infrastructure/account_store_adapter.cpp',
+                                    'account/topology_service.cpp',
+                                    'account/discovery/discovery_observation_ledger.cpp',
+                                    'account/account_registry.cpp'}:
+                        for token in original_tokens:
+                            try:
+                                cursor = next(index for index in range(cursor, len(current_tokens))
+                                              if current_token_matches(token, current_tokens[index])) + 1
+                            except StopIteration:
+                                raise ValueError('Authorized C0 change lost original token order: ' + name)
     print(f'directory migration: PASS ({len(rows)} inputs; {len(actual)} module destinations; '
           f'{len(moved_docs)} canonical document; non-C0 mapped C++/GN bytes exact; authorized C0 additions only)', flush=True)

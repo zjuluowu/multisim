@@ -30,4 +30,4 @@ class TestFlowMetadata(unittest.TestCase):
     def test_rejects_a_test_path_as_production_source(self):
         with self.assertRaisesRegex(ValueError, 'invalid production source'):
             source_symbol('test/cases/target/account/discovery/topology_service_test.cpp',
-                          'TopologyService::DiscoverAccount')
+                          'SimTopologyService::DiscoverAccount')

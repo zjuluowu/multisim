@@ -15,24 +15,24 @@ using namespace OHOS::Telephony::MultiSim;
 // production_source: role_assignment/primary/primary_switch_plan.cpp
 // call_chain: PlanPrimarySwitch
 // test_doubles: 无
-// assertions: EXPECT_EQ(plan->onDeviceSuccess.back(), PrimaryAction::ReturnOriginalResult) | EXPECT_EQ(std::count(plan->onDeviceSuccess.begin(), plan->onDeviceSuccess.end(), PrimaryAction::ExecuteThreePhase), 0)
+// assertions: EXPECT_EQ(plan->onDeviceSuccess.back(), SimPrimaryAction::ReturnOriginalResult) | EXPECT_EQ(std::count(plan->onDeviceSuccess.begin(), plan->onDeviceSuccess.end(), SimPrimaryAction::ExecuteThreePhase), 0)
 // breakpoints: role_assignment/primary/primary_switch_plan.cpp#PlanPrimarySwitch
 // coverage_boundary: 计划纯函数，不运行 Assignment 或设备
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(TargetArchitecture, C0PrimaryPlanUsesNoDeviceSwitch)
 {
-    const SlotDescriptor target {SlotId {1}, EndpointKind::Physical, 0,
-        RadioDomainId {"modem-0"}, VisibilityClass::Ordinary, false};
+    const SimSlotDescriptor target {SimSlotId {1}, SimEndpointKind::Physical, 0,
+        SimRadioDomainId {"modem-0"}, SimVisibilityClass::Ordinary, false};
     const auto plan = PlanPrimarySwitch({target, true, false, true, false});
     ASSERT_TRUE(plan.has_value());
-    EXPECT_EQ(plan->mode, PrimarySwitchMode::AlreadyPrimary);
-    EXPECT_EQ(plan->parameterWrite, ParameterWritePosition::WithoutDevice);
-    EXPECT_TRUE(plan->followWithDefaultData);
-    EXPECT_EQ(plan->beforeDevice,
-        (std::vector<PrimaryAction> {PrimaryAction::ValidateOrdinaryGuards}));
-    EXPECT_EQ(plan->onDeviceSuccess.front(), PrimaryAction::WritePrimaryParameters);
-    EXPECT_EQ(plan->onDeviceSuccess.back(), PrimaryAction::ReturnOriginalResult);
-    EXPECT_EQ(std::count(plan->onDeviceSuccess.begin(), plan->onDeviceSuccess.end(),
-        PrimaryAction::ExecuteThreePhase), 0);
+    EXPECT_EQ(plan->simMode_, SimPrimarySwitchMode::AlreadyPrimary);
+    EXPECT_EQ(plan->simParameterWrite_, SimParameterWritePosition::WithoutDevice);
+    EXPECT_TRUE(plan->simFollowWithDefaultData_);
+    EXPECT_EQ(plan->simBeforeDevice_,
+        (std::vector<SimPrimaryAction> {SimPrimaryAction::ValidateOrdinaryGuards}));
+    EXPECT_EQ(plan->simOnDeviceSuccess_.front(), SimPrimaryAction::WritePrimaryParameters);
+    EXPECT_EQ(plan->simOnDeviceSuccess_.back(), SimPrimaryAction::ReturnOriginalResult);
+    EXPECT_EQ(std::count(plan->simOnDeviceSuccess_.begin(), plan->simOnDeviceSuccess_.end(),
+        SimPrimaryAction::ExecuteThreePhase), 0);
 }

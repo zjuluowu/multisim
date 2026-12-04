@@ -19,7 +19,7 @@ DEBUG_SYMBOL_SOURCES = {
         518,
     ),
     'sim_test_target_host': (
-        'OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId(int, OHOS::Telephony::MultiSim::LegacyCallerRef)',
+        'OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId(int, OHOS::Telephony::MultiSim::SimLegacyCallerRef)',
         'telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp',
         481,
     ),

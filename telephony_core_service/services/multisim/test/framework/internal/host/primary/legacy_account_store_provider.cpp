@@ -9,53 +9,53 @@
 namespace OHOS::Telephony::MultiSim {
 namespace {
 constexpr int32_t kInvalid = -1;
-AccountStorageRow FromLegacy(const SimRdbInfo &row)
+SimAccountStorageRow FromLegacy(const SimRdbInfo &row)
 {
     return {{row.simId}, row.iccId,
-        row.slotIndex >= 0 ? std::make_optional<SlotId>({row.slotIndex}) : std::nullopt,
+        row.slotIndex >= 0 ? std::make_optional<SimSlotId>({row.slotIndex}) : std::nullopt,
         std::u16string(row.showName.begin(), row.showName.end()),
         std::u16string(row.phoneNumber.begin(), row.phoneNumber.end()), row.isActive != 0,
         row.simLabelIndex >= 0 ? std::make_optional(row.simLabelIndex) : std::nullopt,
         std::make_optional(row.imsSwitch)};
 }
-bool Confirmed(const SimRdbInfo &row, const AccountDiscoveryWritePlan &plan,
-    const std::optional<SubscriptionId> &identity)
+bool Confirmed(const SimRdbInfo &row, const SimAccountDiscoveryWritePlan &plan,
+    const std::optional<SimSubscriptionId> &identity)
 {
-    if (!identity || row.simId != identity->legacySimId || row.iccId != plan.accountFields.iccid ||
-        row.slotIndex != plan.accountFields.legacyPosition.legacySlotId ||
-        static_cast<bool>(row.isActive) != plan.accountFields.active ||
-        static_cast<bool>(row.isEsim) != plan.accountFields.isEsim) {
+    if (!identity || row.simId != identity->simLegacySimId_ || row.iccId != plan.simAccountFields_.simIccid_ ||
+        row.slotIndex != plan.simAccountFields_.simLegacyPosition_.simLegacySlotId_ ||
+        static_cast<bool>(row.isActive) != plan.simAccountFields_.simActive_ ||
+        static_cast<bool>(row.isEsim) != plan.simAccountFields_.simIsEsim_) {
         return false;
     }
-    if (plan.accountFields.legacyLabel && row.simLabelIndex != *plan.accountFields.legacyLabel) {
+    if (plan.simAccountFields_.simLegacyLabel_ && row.simLabelIndex != *plan.simAccountFields_.simLegacyLabel_) {
         return false;
     }
-    return !plan.roleFields.includeInStorage ||
-        (static_cast<bool>(row.isVoiceCard) == plan.roleFields.voice &&
-         static_cast<bool>(row.isMessageCard) == plan.roleFields.sms &&
-         static_cast<bool>(row.isMainCard) == plan.roleFields.mainCardColumn &&
-         static_cast<bool>(row.isCellularDataCard) == plan.roleFields.dataCardColumn);
+    return !plan.simRoleFields_.simIncludeInStorage_ ||
+        (static_cast<bool>(row.isVoiceCard) == plan.simRoleFields_.simVoice_ &&
+         static_cast<bool>(row.isMessageCard) == plan.simRoleFields_.simSms_ &&
+         static_cast<bool>(row.isMainCard) == plan.simRoleFields_.simMainCardColumn_ &&
+         static_cast<bool>(row.isCellularDataCard) == plan.simRoleFields_.simDataCardColumn_);
 }
 } // namespace
 
-AccountLoadResult LoadLegacyAccounts(SimRdbHelper &store, const AccountLoadRequest &request)
+SimAccountLoadResult LoadLegacyAccounts(SimRdbHelper &store, const SimAccountLoadRequest &request)
 {
     std::vector<SimRdbInfo> legacyRows;
-    const int32_t result = request.view == AccountReadView::Current ?
+    const int32_t result = request.simView_ == SimAccountReadView::Current ?
         store.QueryAllValidData(legacyRows) : store.QueryAllData(legacyRows);
-    AccountLoadResult loaded {request, result, result == TELEPHONY_ERR_SUCCESS,
+    SimAccountLoadResult loaded {request, result, result == TELEPHONY_ERR_SUCCESS,
         result != kInvalid, {}, {}};
-    if (!loaded.complete) { return loaded; }
+    if (!loaded.simComplete_) { return loaded; }
     for (const auto &row : legacyRows) {
-        loaded.rows.push_back(FromLegacy(row));
-        loaded.storedRoles.push_back({{row.simId}, static_cast<bool>(row.isVoiceCard),
+        loaded.simRows_.push_back(FromLegacy(row));
+        loaded.simStoredRoles_.push_back({{row.simId}, static_cast<bool>(row.isVoiceCard),
             static_cast<bool>(row.isMessageCard), static_cast<bool>(row.isMainCard),
             static_cast<bool>(row.isCellularDataCard)});
     }
     return loaded;
 }
 
-AccountIdentityMatch MatchLegacyAccountByIccid(SimRdbHelper &store, const std::string &iccid)
+SimAccountIdentityMatch MatchLegacyAccountByIccid(SimRdbHelper &store, const std::string &iccid)
 {
     SimRdbInfo row {};
     const int32_t result = store.QueryDataByIccId(iccid, row);
@@ -63,37 +63,37 @@ AccountIdentityMatch MatchLegacyAccountByIccid(SimRdbHelper &store, const std::s
     return {result, true, row.iccId.empty() ? std::nullopt : std::make_optional(FromLegacy(row))};
 }
 
-AccountDiscoveryStoreResult WriteLegacyDiscoveredAccount(SimRdbHelper &store,
-    const AccountDiscoveryWritePlan &plan)
+SimAccountDiscoveryStoreResult WriteLegacyDiscoveredAccount(SimRdbHelper &store,
+    const SimAccountDiscoveryWritePlan &plan)
 {
     DataShare::DataShareValuesBucket values;
-    values.Put(SimData::SLOT_INDEX, DataShare::DataShareValueObject(plan.accountFields.legacyPosition.legacySlotId));
-    values.Put(SimData::IS_ACTIVE, DataShare::DataShareValueObject(plan.accountFields.active ? 1 : 0));
-    values.Put(SimData::IS_ESIM, DataShare::DataShareValueObject(plan.accountFields.isEsim));
-    if (plan.accountFields.legacyLabel) {
-        values.Put(SimData::SIM_LABEL_INDEX, DataShare::DataShareValueObject(*plan.accountFields.legacyLabel));
+    values.Put(SimData::SLOT_INDEX, DataShare::DataShareValueObject(plan.simAccountFields_.simLegacyPosition_.simLegacySlotId_));
+    values.Put(SimData::IS_ACTIVE, DataShare::DataShareValueObject(plan.simAccountFields_.simActive_ ? 1 : 0));
+    values.Put(SimData::IS_ESIM, DataShare::DataShareValueObject(plan.simAccountFields_.simIsEsim_));
+    if (plan.simAccountFields_.simLegacyLabel_) {
+        values.Put(SimData::SIM_LABEL_INDEX, DataShare::DataShareValueObject(*plan.simAccountFields_.simLegacyLabel_));
     }
-    if (plan.roleFields.includeInStorage) {
-        values.Put(SimData::IS_MAIN_CARD, DataShare::DataShareValueObject(plan.roleFields.mainCardColumn ? 1 : 0));
-        values.Put(SimData::IS_VOICE_CARD, DataShare::DataShareValueObject(plan.roleFields.voice ? 1 : 0));
-        values.Put(SimData::IS_MESSAGE_CARD, DataShare::DataShareValueObject(plan.roleFields.sms ? 1 : 0));
-        values.Put(SimData::IS_CELLULAR_DATA_CARD, DataShare::DataShareValueObject(plan.roleFields.dataCardColumn ? 1 : 0));
+    if (plan.simRoleFields_.simIncludeInStorage_) {
+        values.Put(SimData::IS_MAIN_CARD, DataShare::DataShareValueObject(plan.simRoleFields_.simMainCardColumn_ ? 1 : 0));
+        values.Put(SimData::IS_VOICE_CARD, DataShare::DataShareValueObject(plan.simRoleFields_.simVoice_ ? 1 : 0));
+        values.Put(SimData::IS_MESSAGE_CARD, DataShare::DataShareValueObject(plan.simRoleFields_.simSms_ ? 1 : 0));
+        values.Put(SimData::IS_CELLULAR_DATA_CARD, DataShare::DataShareValueObject(plan.simRoleFields_.simDataCardColumn_ ? 1 : 0));
     }
     int32_t result = kInvalid;
-    if (plan.existingSubscription) {
-        result = store.UpdateDataByIccId(plan.accountFields.iccid, values);
+    if (plan.simExistingSubscription_) {
+        result = store.UpdateDataByIccId(plan.simAccountFields_.simIccid_, values);
     } else {
-        values.Put(SimData::ICC_ID, DataShare::DataShareValueObject(plan.accountFields.iccid));
-        values.Put(SimData::CARD_ID, DataShare::DataShareValueObject(plan.accountFields.iccid));
+        values.Put(SimData::ICC_ID, DataShare::DataShareValueObject(plan.simAccountFields_.simIccid_));
+        values.Put(SimData::CARD_ID, DataShare::DataShareValueObject(plan.simAccountFields_.simIccid_));
         int64_t rowId = 0;
         result = store.InsertData(rowId, values);
     }
 
     SimRdbInfo row {};
-    const int32_t readBack = store.QueryDataByIccId(plan.accountFields.iccid, row);
-    std::optional<SubscriptionId> assigned;
+    const int32_t readBack = store.QueryDataByIccId(plan.simAccountFields_.simIccid_, row);
+    std::optional<SimSubscriptionId> assigned;
     if (readBack == TELEPHONY_ERR_SUCCESS && !row.iccId.empty()) { assigned = {{row.simId}}; }
-    if (plan.existingSubscription && assigned && !(*assigned == *plan.existingSubscription)) {
+    if (plan.simExistingSubscription_ && assigned && !(*assigned == *plan.simExistingSubscription_)) {
         assigned.reset();
     }
     const bool stateMatches = Confirmed(row, plan, assigned);
@@ -101,6 +101,6 @@ AccountDiscoveryStoreResult WriteLegacyDiscoveredAccount(SimRdbHelper &store,
     // A matching row alone may have come from another writer. Keep it as reconciliation evidence,
     // never as causal confirmation for a failed original Insert/Update.
     return {result, assigned, confirmed, true,
-        confirmed ? EffectKnowledge::ConfirmedApplied : EffectKnowledge::Unknown};
+        confirmed ? SimEffectKnowledge::ConfirmedApplied : SimEffectKnowledge::Unknown};
 }
 } // namespace OHOS::Telephony::MultiSim

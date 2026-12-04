@@ -22,24 +22,24 @@
 
 namespace OHOS::Telephony::MultiSim {
 namespace {
-std::optional<RuntimeEpoch> AllocateEpoch()
+std::optional<SimRuntimeEpoch> AllocateEpoch()
 {
     // A process-local generation; cross-process recovery must establish its own initial evidence.
     static std::atomic<uint64_t> next {1};
     auto current = next.load(std::memory_order_relaxed);
     while (current != std::numeric_limits<uint64_t>::max()) {
         if (next.compare_exchange_weak(current, current + 1, std::memory_order_relaxed)) {
-            return RuntimeEpoch {0, current};
+            return SimRuntimeEpoch {0, current};
         }
     }
     return std::nullopt;
 }
 
-bool ValidCatalog(const SlotCatalog &catalog)
+bool ValidCatalog(const SimSlotCatalog &catalog)
 {
-    std::set<SlotId> slots;
+    std::set<SimSlotId> slots;
     for (const auto &slot : catalog.Slots()) {
-        if (slot.slot.legacySlotId < 0 || !slots.insert(slot.slot).second) {
+        if (slot.simSlot_.simLegacySlotId_ < 0 || !slots.insert(slot.simSlot_).second) {
             return false;
         }
     }
@@ -47,102 +47,102 @@ bool ValidCatalog(const SlotCatalog &catalog)
 }
 } // namespace
 
-SimModule::SimModule(CoreSimModulePorts ports, std::shared_ptr<const SlotCatalog> catalog, RuntimeEpoch epoch)
-    : ports_(std::move(ports)), catalog_(std::move(catalog)), epoch_(epoch), resources_(epoch_),
-      radio_(resources_, *ports_.radio, {primaryResource_},
-          ports_.primaryWait ? ResourceRadioRuntime::Mode::Execute : ResourceRadioRuntime::Mode::ObserveOnly),
-      sessions_(epoch_),
-      topology_(*catalog_, *ports_.accountStore, epoch_), card_(*catalog_, sessions_, topology_, epoch_),
-      cardTransport_(card_, resources_, epoch_),
-      completion_(*ports_.completion, ports_.primaryHost.get(), ports_.numberHost.get(), ports_.pinHost.get(),
-          ports_.primaryWait.get()),
-      assignment_(std::make_shared<AssignmentService>(*catalog_, *ports_.assignmentStore, radio_,
-          *ports_.output, topology_, completion_, epoch_, ports_.primaryWait ?
-              AssignmentService::PrimaryScope::TrackedHost : AssignmentService::PrimaryScope::C0Only)),
-      lifecycle_(assignment_, radio_, *ports_.scheduler, ports_.ownerDispatch)
+SimModule::SimModule(SimCoreModulePorts ports, std::shared_ptr<const SimSlotCatalog> catalog, SimRuntimeEpoch epoch)
+    : simModulePorts_(std::move(ports)), simSlotCatalog_(std::move(catalog)), simRuntimeEpoch_(epoch), simResourceBarrier_(simRuntimeEpoch_),
+      simRadioPort_(simResourceBarrier_, *simModulePorts_.simRadio_, {simPrimaryResourceKey_},
+          simModulePorts_.simPrimaryWait_ ? SimResourceRadioRuntime::Mode::Execute : SimResourceRadioRuntime::Mode::ObserveOnly),
+      simSessionRegistry_(simRuntimeEpoch_),
+      simTopologyService_(*simSlotCatalog_, *simModulePorts_.simAccountStore_, simRuntimeEpoch_), simCardObservationRuntime_(*simSlotCatalog_, simSessionRegistry_, simTopologyService_, simRuntimeEpoch_),
+      simCardCommandTransport_(simCardObservationRuntime_, simResourceBarrier_, simRuntimeEpoch_),
+      simCompletionPort_(*simModulePorts_.simCompletion_, simModulePorts_.simPrimaryHost_.get(), simModulePorts_.simNumberHost_.get(), simModulePorts_.simPinHost_.get(),
+          simModulePorts_.simPrimaryWait_.get()),
+      simAssignmentService_(std::make_shared<SimAssignmentService>(*simSlotCatalog_, *simModulePorts_.simAssignmentStore_, simRadioPort_,
+          *simModulePorts_.simOutput_, simTopologyService_, simCompletionPort_, simRuntimeEpoch_, simModulePorts_.simPrimaryWait_ ?
+              SimAssignmentService::SimPrimarySwitchScope::TrackedHost : SimAssignmentService::SimPrimarySwitchScope::DirectPrimaryUpdateOnly)),
+      simPrimaryHostLifecycle_(simAssignmentService_, simRadioPort_, *simModulePorts_.simScheduler_, simModulePorts_.simOwnerDispatch_)
 {
-    for (const auto &slot : catalog_->Slots()) {
-        (void)topology_.AcceptSlotAssembly(slot.slot, true);
+    for (const auto &slot : simSlotCatalog_->Slots()) {
+        (void)simTopologyService_.AcceptSlotAssembly(slot.simSlot_, true);
     }
-    topology_.BindRolePlanner(*assignment_);
-    if (ports_.efIo) { efRecords_.emplace(card_, cardTransport_, *ports_.efIo); }
-    if (ports_.pinIo && ports_.pinHost && ports_.primaryHost) {
-        pinUnlock_.emplace(card_, cardTransport_, *ports_.pinIo, completion_);
+    simTopologyService_.BindRolePlanner(*simAssignmentService_);
+    if (simModulePorts_.simEfIo_) { simEfRecordsRuntime_.emplace(simCardObservationRuntime_, simCardCommandTransport_, *simModulePorts_.simEfIo_); }
+    if (simModulePorts_.simPinIo_ && simModulePorts_.simPinHost_ && simModulePorts_.simPrimaryHost_) {
+        simPinUnlockRuntime_.emplace(simCardObservationRuntime_, simCardCommandTransport_, *simModulePorts_.simPinIo_, simCompletionPort_);
     }
-    assignment_->BindRetryScheduler(ports_.scheduler);
-    radio_.BindOwnerDispatch(ports_.ownerDispatch);
-    if (ports_.numberHost && ports_.msisdn && ports_.primaryHost) {
-        msisdn_.emplace(card_, cardTransport_, *ports_.msisdn);
-        numbers_.emplace(topology_, *msisdn_, completion_, epoch_);
-        numberQuery_.emplace(topology_, *msisdn_, *ports_.numberHost);
-        msisdn_->BindNumberSink(*numbers_);
+    simAssignmentService_->BindRetryScheduler(simModulePorts_.simScheduler_);
+    simRadioPort_.BindOwnerDispatch(simModulePorts_.simOwnerDispatch_);
+    if (simModulePorts_.simNumberHost_ && simModulePorts_.simMsisdn_ && simModulePorts_.simPrimaryHost_) {
+        simMsisdnRuntime_.emplace(simCardObservationRuntime_, simCardCommandTransport_, *simModulePorts_.simMsisdn_);
+        simSetShowNumberUseCase_.emplace(simTopologyService_, *simMsisdnRuntime_, simCompletionPort_, simRuntimeEpoch_);
+        simShowNumberQuery_.emplace(simTopologyService_, *simMsisdnRuntime_, *simModulePorts_.simNumberHost_);
+        simMsisdnRuntime_->BindNumberSink(*simSetShowNumberUseCase_);
     }
 }
 
 bool SimModule::InitializeResources()
 {
-    std::set<ResourceKey> keys {primaryResource_};
-    if (msisdn_) {
-        for (const auto &slot : catalog_->Slots()) {
-            if (const auto key = ports_.msisdn->ResourceFor(slot.slot)) { keys.insert(*key); }
+    std::set<SimResourceKey> keys {simPrimaryResourceKey_};
+    if (simMsisdnRuntime_) {
+        for (const auto &slot : simSlotCatalog_->Slots()) {
+            if (const auto key = simModulePorts_.simMsisdn_->ResourceFor(slot.simSlot_)) { keys.insert(*key); }
         }
     }
-    if (ports_.efIo) {
-        const auto cardKeys = ports_.efIo->InitialResources();
+    if (simModulePorts_.simEfIo_) {
+        const auto cardKeys = simModulePorts_.simEfIo_->InitialResources();
         keys.insert(cardKeys.begin(), cardKeys.end());
     }
-    if (pinUnlock_) {
-        const auto pinKeys = ports_.pinIo->InitialResources();
+    if (simPinUnlockRuntime_) {
+        const auto pinKeys = simModulePorts_.simPinIo_->InitialResources();
         keys.insert(pinKeys.begin(), pinKeys.end());
     }
-    auto provider = std::move(ports_.initialEvidence);
+    auto provider = std::move(simModulePorts_.simInitialEvidence_);
     for (const auto &key : keys) {
-        if (!resources_.RegisterForInitialCheck(key)) { return false; }
-        const auto evidence = provider(key, epoch_);
-        if (!evidence || !resources_.AcceptInitialRecoveryEvidence(key, *evidence)) { return false; }
+        if (!simResourceBarrier_.RegisterForInitialCheck(key)) { return false; }
+        const auto evidence = provider(key, simRuntimeEpoch_);
+        if (!evidence || !simResourceBarrier_.AcceptInitialRecoveryEvidence(key, *evidence)) { return false; }
     }
     return true;
 }
 
-bool SimModule::SeedAccount(const ConfirmedSlotAccount &confirmed)
+bool SimModule::SeedAccount(const SimConfirmedSlotAccount &confirmed)
 {
-    const auto slot = confirmed.application.slot;
-    if (!catalog_->Find(slot) || topology_.FindBinding(slot) || confirmed.application.applicationKey.empty()) {
+    const auto slot = confirmed.simApplication_.simSlot_;
+    if (!simSlotCatalog_->Find(slot) || simTopologyService_.FindBinding(slot) || confirmed.simApplication_.simApplicationKey_.empty()) {
         return false;
     }
-    const SessionRef session {epoch_, confirmed.application, confirmed.generation};
-    return sessions_.PublishVerifiedSession(session) && topology_.AcceptSlotAssembly(slot, true) &&
-        topology_.AcceptStoredDiscovery({session, 1, confirmed.account.iccid}, confirmed.account, confirmed.stored);
+    const SimSessionRef session {simRuntimeEpoch_, confirmed.simApplication_, confirmed.simGeneration_};
+    return simSessionRegistry_.PublishVerifiedSession(session) && simTopologyService_.AcceptSlotAssembly(slot, true) &&
+        simTopologyService_.AcceptStoredDiscovery({session, 1, confirmed.simAccount_.simIccid_}, confirmed.simAccount_, confirmed.simStored_);
 }
 
-ReloadResult SimModule::ReloadAccounts(AccountReadView view)
+SimReloadResult SimModule::ReloadAccounts(SimAccountReadView view)
 {
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return {}; }
-    return topology_.ReloadAccounts(view);
+    return simTopologyService_.ReloadAccounts(view);
 }
 
-std::optional<StoredAccountRoleFragment> SimModule::ReadStoredAccountRoles(SubscriptionId id,
-    AccountReadView view) const
+std::optional<SimStoredAccountRoleFragment> SimModule::ReadStoredAccountRoles(SimSubscriptionId id,
+    SimAccountReadView view) const
 {
-    return assignment_->ReadStoredAccountRoles(id, view == AccountReadView::Historical);
+    return simAssignmentService_->ReadStoredAccountRoles(id, view == SimAccountReadView::Historical);
 }
 
-std::optional<BindingRef> SimModule::FindBinding(SlotId slot) const
+std::optional<SimBindingRef> SimModule::FindBinding(SimSlotId slot) const
 {
-    return topology_.FindBinding(slot);
+    return simTopologyService_.FindBinding(slot);
 }
 
-std::optional<AccountView> SimModule::ReadAccount(SubscriptionId subscription, AccountReadView view) const
+std::optional<SimAccountView> SimModule::ReadAccount(SimSubscriptionId subscription, SimAccountReadView view) const
 {
-    return topology_.ReadAccount(subscription, view);
+    return simTopologyService_.ReadAccount(subscription, view);
 }
 
 bool SimModule::QueueModuleTask(const std::function<bool(std::function<void()>)> &post, std::function<void()> task)
 {
-    auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return false; }
-    const auto lifetime = std::make_shared<ModuleCall>(std::move(*call));
+    const auto lifetime = std::make_shared<SimModuleCallLease>(std::move(*call));
     return post([lifetime, task = std::move(task)]() mutable {
         const auto executing = std::move(lifetime);
         if (!executing) { return; }
@@ -151,561 +151,567 @@ bool SimModule::QueueModuleTask(const std::function<bool(std::function<void()>)>
     });
 }
 
-int32_t SimModule::SetShowNumber(int32_t slot, const std::u16string &number, LegacyCallerRef caller,
-    LegacyCallbackRef callback)
+int32_t SimModule::SetShowNumber(int32_t slot, const std::u16string &number, SimLegacyCallerRef caller,
+    SimLegacyCallbackRef callback)
 {
     return QueueNumberEntry({slot}, caller, callback, number);
 }
 
-int32_t SimModule::GetShowNumber(int32_t slot, LegacyCallerRef caller, LegacyCallbackRef callback)
+int32_t SimModule::GetShowNumber(int32_t slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback)
 {
     return QueueNumberEntry({slot}, caller, callback, std::nullopt);
 }
 
-int32_t SimModule::QueueNumberEntry(SlotId slot, LegacyCallerRef caller, LegacyCallbackRef callback,
+int32_t SimModule::QueueNumberEntry(SimSlotId slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback,
     const std::optional<std::u16string> &number)
 {
-    if (!ports_.primaryHost) { return -1; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
-    if (!call) { return ports_.primaryHost->PrimaryError(LegacyPrimaryError::Unavailable); }
-    const auto checked = LegacySimFacade::CheckNumberEntry(slot, caller, callback, number.has_value(),
-        numberQuery_.has_value(), *ports_.primaryHost);
+    if (!simModulePorts_.simPrimaryHost_) { return -1; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    if (!call) { return simModulePorts_.simPrimaryHost_->PrimaryError(SimLegacyPrimaryError::Unavailable); }
+    const auto checked = SimLegacyFacade::CheckNumberEntry(slot, caller, callback, number.has_value(),
+        simShowNumberQuery_.has_value(), *simModulePorts_.simPrimaryHost_);
     if (checked != 0) { return checked; }
-    const auto errors = LegacySimFacade::NumberErrors(*ports_.primaryHost);
-    const auto receiver = ports_.numberHost->RetainNumberCallback(callback);
-    if (!receiver) { return errors.unavailable; }
-    const auto post = [this](auto task) { return ports_.numberHost->PostNumberTask(std::move(task)); };
+    const auto errors = SimLegacyFacade::NumberErrors(*simModulePorts_.simPrimaryHost_);
+    const auto receiver = simModulePorts_.simNumberHost_->RetainNumberCallback(callback);
+    if (!receiver) { return errors.simUnavailable_; }
+    const auto post = [this](auto task) { return simModulePorts_.simNumberHost_->PostNumberTask(std::move(task)); };
     if (!QueueModuleTask(post, [this, post, slot, receiver = *receiver, number, errors] {
         if (number) {
-            const CompletionPlan plan {CallbackCompletionRoute {receiver}, true};
-            if (!catalog_->Find(slot)) {
-                completion_.CompleteShowNumber({plan, errors.unavailable, EffectKnowledge::NotSent, {}});
+            const SimCompletionPlan plan {SimCallbackCompletionRoute {receiver}, true};
+            if (!simSlotCatalog_->Find(slot)) {
+                simCompletionPort_.CompleteShowNumber({plan, errors.simUnavailable_, SimEffectKnowledge::NotSent, {}});
             } else {
-                numbers_->StartAtExecutionPoint({{slot}, *number, plan}, errors);
+                simSetShowNumberUseCase_->StartAtExecutionPoint({{slot}, *number, plan}, errors);
             }
             return;
         }
-        ShowNumberRead result {{}, NumberSource::Empty, errors.unavailable};
-        if (catalog_->Find(slot)) {
-            result = numberQuery_->QueryWithConditionalBackwrite(
-                {slot}, errors, [this, post](NumberBackwrite backwrite) {
+        SimShowNumberRead result {{}, SimNumberSource::Empty, errors.simUnavailable_};
+        if (simSlotCatalog_->Find(slot)) {
+            result = simShowNumberQuery_->QueryWithConditionalBackwrite(
+                {slot}, errors, [this, post](SimNumberBackwrite backwrite) {
                     QueueModuleTask(post, [this, backwrite = std::move(backwrite)] {
-                        numberQuery_->RunIndependentBackwrite(backwrite);
+                        simShowNumberQuery_->RunIndependentBackwrite(backwrite);
                     });
                 });
         }
-        ports_.numberHost->TransferOriginalNumberRead(receiver, result);
+        simModulePorts_.simNumberHost_->TransferOriginalNumberRead(receiver, result);
     })) {
-        ports_.numberHost->ReleaseNumberCallback(*receiver);
-        return errors.unavailable;
+        simModulePorts_.simNumberHost_->ReleaseNumberCallback(*receiver);
+        return errors.simUnavailable_;
     }
     return 0;
 }
 
-bool SimModule::AcceptMsisdnEvidence(const MsisdnTransportEvidence &evidence)
+bool SimModule::AcceptMsisdnEvidence(const SimMsisdnTransportEvidence &evidence)
 {
-    if (!msisdn_ || evidence.ticket.step.request.owner != RequestOwner::ShowNumber ||
-        evidence.ticket.kind != CardCommandKind::WriteMsisdn) { return false; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    if (!simMsisdnRuntime_ || evidence.simTicket_.simStep_.simRequest_.simOwner_ != SimRequestOwner::ShowNumber ||
+        evidence.simTicket_.simKind_ != SimCardCommandKind::WriteMsisdn) { return false; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return false; }
-    return cardTransport_.AcceptEvidence(evidence);
+    return simCardCommandTransport_.AcceptEvidence(evidence);
 }
 
-std::optional<RequestId> SimModule::LoadIccid(const SessionRef &session)
+std::optional<SimRequestId> SimModule::LoadIccid(const SimSessionRef &session)
 {
-    if (!efRecords_) { return std::nullopt; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    if (!simEfRecordsRuntime_) { return std::nullopt; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return std::nullopt; }
-    return efRecords_->Load(session, EfField::Iccid);
+    return simEfRecordsRuntime_->Load(session, SimEfField::Iccid);
 }
 
-bool SimModule::RefreshIccid(const SessionRef &session)
+bool SimModule::RefreshIccid(const SimSessionRef &session)
 {
-    if (!efRecords_) { return false; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    if (!simEfRecordsRuntime_) { return false; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return false; }
-    return efRecords_->Refresh(session, EfField::Iccid);
+    return simEfRecordsRuntime_->Refresh(session, SimEfField::Iccid);
 }
 
-std::optional<IccidRecords> SimModule::ReadIccidRecords(const SessionRef &session)
+std::optional<SimIccidRecords> SimModule::ReadIccidRecords(const SimSessionRef &session)
 {
-    if (!efRecords_) { return std::nullopt; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    if (!simEfRecordsRuntime_) { return std::nullopt; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return std::nullopt; }
-    return efRecords_->ReadIccid(session);
+    return simEfRecordsRuntime_->ReadIccid(session);
 }
 
-bool SimModule::AcceptIccidIoEvidence(const CardCommandEvidence &evidence)
+bool SimModule::AcceptIccidIoEvidence(const SimCardCommandEvidence &evidence)
 {
-    return AcceptEfIoEvidence(evidence, CardCommandKind::ReadIccid);
+    return AcceptEfIoEvidence(evidence, SimCardCommandKind::ReadIccid);
 }
 
-std::optional<RequestId> SimModule::LoadGid1(const SessionRef &session)
+std::optional<SimRequestId> SimModule::LoadGid1(const SimSessionRef &session)
 {
-    if (!efRecords_) { return std::nullopt; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    if (!simEfRecordsRuntime_) { return std::nullopt; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return std::nullopt; }
-    return efRecords_->Load(session, EfField::Gid1);
+    return simEfRecordsRuntime_->Load(session, SimEfField::Gid1);
 }
 
-bool SimModule::RefreshGid1(const SessionRef &session)
+bool SimModule::RefreshGid1(const SimSessionRef &session)
 {
-    if (!efRecords_) { return false; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    if (!simEfRecordsRuntime_) { return false; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return false; }
-    return efRecords_->Refresh(session, EfField::Gid1);
+    return simEfRecordsRuntime_->Refresh(session, SimEfField::Gid1);
 }
 
-std::optional<std::string> SimModule::ReadGid1Records(const SessionRef &session)
+std::optional<std::string> SimModule::ReadGid1Records(const SimSessionRef &session)
 {
-    if (!efRecords_) { return std::nullopt; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    if (!simEfRecordsRuntime_) { return std::nullopt; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return std::nullopt; }
-    return efRecords_->ReadGid1(session);
+    return simEfRecordsRuntime_->ReadGid1(session);
 }
 
-bool SimModule::AcceptGid1IoEvidence(const CardCommandEvidence &evidence)
+bool SimModule::AcceptGid1IoEvidence(const SimCardCommandEvidence &evidence)
 {
-    return AcceptEfIoEvidence(evidence, CardCommandKind::ReadGid1);
+    return AcceptEfIoEvidence(evidence, SimCardCommandKind::ReadGid1);
 }
 
-std::optional<RequestId> SimModule::LoadImsi(const SessionRef &session)
+std::optional<SimRequestId> SimModule::LoadImsi(const SimSessionRef &session)
 {
-    if (!efRecords_) { return std::nullopt; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    if (!simEfRecordsRuntime_) { return std::nullopt; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return std::nullopt; }
-    return efRecords_->Load(session, EfField::Imsi);
+    return simEfRecordsRuntime_->Load(session, SimEfField::Imsi);
 }
 
-bool SimModule::RefreshImsi(const SessionRef &session)
+bool SimModule::RefreshImsi(const SimSessionRef &session)
 {
-    if (!efRecords_) { return false; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    if (!simEfRecordsRuntime_) { return false; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return false; }
-    return efRecords_->Refresh(session, EfField::Imsi);
+    return simEfRecordsRuntime_->Refresh(session, SimEfField::Imsi);
 }
 
-std::optional<std::string> SimModule::ReadImsiRecords(const SessionRef &session)
+std::optional<std::string> SimModule::ReadImsiRecords(const SimSessionRef &session)
 {
-    if (!efRecords_) { return std::nullopt; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    if (!simEfRecordsRuntime_) { return std::nullopt; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return std::nullopt; }
-    return efRecords_->ReadImsi(session);
+    return simEfRecordsRuntime_->ReadImsi(session);
 }
 
-std::optional<std::string> SimModule::ReadImsiMcc(const SessionRef &session)
+std::optional<std::string> SimModule::ReadImsiMcc(const SimSessionRef &session)
 {
-    if (!efRecords_) { return std::nullopt; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    if (!simEfRecordsRuntime_) { return std::nullopt; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return std::nullopt; }
-    return efRecords_->ReadImsiMcc(session);
+    return simEfRecordsRuntime_->ReadImsiMcc(session);
 }
 
-std::optional<std::string> SimModule::ReadImsiMnc(const SessionRef &session)
+std::optional<std::string> SimModule::ReadImsiMnc(const SimSessionRef &session)
 {
-    if (!efRecords_) { return std::nullopt; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    if (!simEfRecordsRuntime_) { return std::nullopt; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return std::nullopt; }
-    return efRecords_->ReadImsiMnc(session);
+    return simEfRecordsRuntime_->ReadImsiMnc(session);
 }
 
-bool SimModule::AcceptImsiIoEvidence(const CardCommandEvidence &evidence)
+bool SimModule::AcceptImsiIoEvidence(const SimCardCommandEvidence &evidence)
 {
-    const bool accepted = AcceptEfIoEvidence(evidence, CardCommandKind::ReadImsi);
-    if (accepted && efRecords_ &&
-        efRecords_->ReadImsi(evidence.ticket.session)) {
-        completion_.NotifyImsiLoaded(evidence.ticket.session);
+    const bool accepted = AcceptEfIoEvidence(evidence, SimCardCommandKind::ReadImsi);
+    if (accepted && simEfRecordsRuntime_ &&
+        simEfRecordsRuntime_->ReadImsi(evidence.simTicket_.simSession_)) {
+        simCompletionPort_.NotifyImsiLoaded(evidence.simTicket_.simSession_);
     }
     return accepted;
 }
 
-bool SimModule::AcceptEfIoEvidence(const CardCommandEvidence &evidence, CardCommandKind kind)
+bool SimModule::AcceptEfIoEvidence(const SimCardCommandEvidence &evidence, SimCardCommandKind kind)
 {
-    if (!efRecords_ || evidence.ticket.step.request.owner != RequestOwner::LocalCard ||
-        evidence.ticket.kind != kind) { return false; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    if (!simEfRecordsRuntime_ || evidence.simTicket_.simStep_.simRequest_.simOwner_ != SimRequestOwner::LocalCard ||
+        evidence.simTicket_.simKind_ != kind) { return false; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return false; }
-    return cardTransport_.AcceptEvidence(evidence);
+    return simCardCommandTransport_.AcceptEvidence(evidence);
 }
 
-int32_t SimModule::UnlockPin(int32_t slot, const std::u16string &pin, LegacyCallerRef caller,
-    LegacyCallbackRef callback)
+int32_t SimModule::UnlockPin(int32_t slot, const std::u16string &pin, SimLegacyCallerRef caller,
+    SimLegacyCallbackRef callback)
 {
     return QueuePinEntry({slot}, pin, nullptr, caller, callback);
 }
 
 int32_t SimModule::UnlockPuk(int32_t slot, const std::u16string &newPin, const std::u16string &puk,
-    LegacyCallerRef caller, LegacyCallbackRef callback)
+    SimLegacyCallerRef caller, SimLegacyCallbackRef callback)
 {
     return QueuePinEntry({slot}, newPin, &puk, caller, callback);
 }
 
-int32_t SimModule::QueuePinEntry(SlotId slot, const std::u16string &pin, const std::u16string *puk,
-    LegacyCallerRef caller, LegacyCallbackRef callback)
+int32_t SimModule::QueuePinEntry(SimSlotId slot, const std::u16string &pin, const std::u16string *puk,
+    SimLegacyCallerRef caller, SimLegacyCallbackRef callback)
 {
-    if (!ports_.primaryHost) { return -1; }
-    auto &host = *ports_.primaryHost;
-    const auto unavailable = host.PrimaryError(LegacyPrimaryError::Unavailable);
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    if (!simModulePorts_.simPrimaryHost_) { return -1; }
+    auto &host = *simModulePorts_.simPrimaryHost_;
+    const auto unavailable = host.PrimaryError(SimLegacyPrimaryError::Unavailable);
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return unavailable; }
-    if (!host.IsSystemCaller(caller)) { return host.PrimaryError(LegacyPrimaryError::NonSystemCaller); }
-    if (!host.CanSetTelephonyState(caller)) { return host.PrimaryError(LegacyPrimaryError::PermissionDenied); }
-    if (!pinUnlock_ || callback.token == 0) { return unavailable; }
-    if (!catalog_->Find(slot) || !host.SupportsPrimarySlot(slot)) {
-        return host.PrimaryError(LegacyPrimaryError::InvalidSlot);
+    if (!host.IsSystemCaller(caller)) { return host.PrimaryError(SimLegacyPrimaryError::NonSystemCaller); }
+    if (!host.CanSetTelephonyState(caller)) { return host.PrimaryError(SimLegacyPrimaryError::PermissionDenied); }
+    if (!simPinUnlockRuntime_ || callback.simToken_ == 0) { return unavailable; }
+    if (!simSlotCatalog_->Find(slot) || !host.SupportsPrimarySlot(slot)) {
+        return host.PrimaryError(SimLegacyPrimaryError::InvalidSlot);
     }
-    const auto receiver = ports_.pinHost->RetainPinCallback(callback);
+    const auto receiver = simModulePorts_.simPinHost_->RetainPinCallback(callback);
     if (!receiver) { return unavailable; }
-    if (!QueueModuleTask([this](auto task) { return ports_.pinHost->PostPinTask(std::move(task)); },
+    if (!QueueModuleTask([this](auto task) { return simModulePorts_.simPinHost_->PostPinTask(std::move(task)); },
         [this, slot, pin, puk = puk ? std::make_optional(*puk) : std::nullopt, receiver = *receiver] {
             if (puk) {
-                pinUnlock_->UnlockPuk(slot, pin, *puk, receiver);
+                simPinUnlockRuntime_->UnlockPuk(slot, pin, *puk, receiver);
             } else {
-                pinUnlock_->Unlock(slot, pin, receiver);
+                simPinUnlockRuntime_->Unlock(slot, pin, receiver);
             }
         })) {
-        ports_.pinHost->ReleasePinCallback(*receiver);
+        simModulePorts_.simPinHost_->ReleasePinCallback(*receiver);
         return unavailable;
     }
     return 0;
 }
 
-bool SimModule::ObservePinLocked(const SessionRef &session)
+bool SimModule::ObservePinLocked(const SimSessionRef &session)
 {
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return false; }
-    return card_.ObservePinLocked(session);
+    return simCardObservationRuntime_.ObservePinLocked(session);
 }
 
-std::optional<CardLockState> SimModule::ReadLockState(const SessionRef &session)
+std::optional<SimCardLockState> SimModule::ReadLockState(const SimSessionRef &session)
 {
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return std::nullopt; }
-    return card_.ReadLockState(session);
+    return simCardObservationRuntime_.ReadLockState(session);
 }
 
-bool SimModule::AcceptPinIoEvidence(const CardCommandEvidence &evidence)
+bool SimModule::AcceptPinIoEvidence(const SimCardCommandEvidence &evidence)
 {
-    if (!pinUnlock_ || evidence.ticket.step.request.owner != RequestOwner::LocalCard ||
-        (evidence.ticket.kind != CardCommandKind::UnlockPin &&
-            evidence.ticket.kind != CardCommandKind::UnlockPuk)) { return false; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    if (!simPinUnlockRuntime_ || evidence.simTicket_.simStep_.simRequest_.simOwner_ != SimRequestOwner::LocalCard ||
+        (evidence.simTicket_.simKind_ != SimCardCommandKind::UnlockPin &&
+            evidence.simTicket_.simKind_ != SimCardCommandKind::UnlockPuk)) { return false; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return false; }
-    return cardTransport_.AcceptEvidence(evidence);
+    return simCardCommandTransport_.AcceptEvidence(evidence);
 }
 
 int32_t SimModule::SaveImsSwitch(int32_t slot, int32_t preference)
 {
-    if (!ports_.primaryHost) { return -1; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
-    if (!call) { return ports_.primaryHost->PrimaryError(LegacyPrimaryError::Unavailable); }
-    return LegacySimFacade::SaveImsSwitch({slot}, *catalog_, *ports_.primaryHost, completion_,
-        [&](const CompletionPlan &plan) { return topology_.SaveImsPreference({{slot}}, preference, plan); });
+    if (!simModulePorts_.simPrimaryHost_) { return -1; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    if (!call) { return simModulePorts_.simPrimaryHost_->PrimaryError(SimLegacyPrimaryError::Unavailable); }
+    return SimLegacyFacade::SaveImsSwitch({slot}, *simSlotCatalog_, *simModulePorts_.simPrimaryHost_, simCompletionPort_,
+        [&](const SimCompletionPlan &plan) { return simTopologyService_.SaveImsPreference({{slot}}, preference, plan); });
 }
 
 int32_t SimModule::QueryImsSwitch(int32_t slot, int32_t &preference)
 {
-    if (!ports_.primaryHost) { return -1; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
-    if (!call) { return ports_.primaryHost->PrimaryError(LegacyPrimaryError::Unavailable); }
-    return LegacySimFacade::QueryImsSwitch({slot}, *catalog_, *ports_.primaryHost,
-        [&] { return topology_.QueryImsPreference({{slot}}, preference); });
+    if (!simModulePorts_.simPrimaryHost_) { return -1; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    if (!call) { return simModulePorts_.simPrimaryHost_->PrimaryError(SimLegacyPrimaryError::Unavailable); }
+    return SimLegacyFacade::QueryImsSwitch({slot}, *simSlotCatalog_, *simModulePorts_.simPrimaryHost_,
+        [&] { return simTopologyService_.QueryImsPreference({{slot}}, preference); });
 }
 
-int32_t SimModule::SetShowName(int32_t slot, const std::u16string &name, LegacyCallerRef caller)
+int32_t SimModule::SetShowName(int32_t slot, const std::u16string &name, SimLegacyCallerRef caller)
 {
-    if (!ports_.primaryHost) { return -1; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
-    if (!call) { return ports_.primaryHost->PrimaryError(LegacyPrimaryError::Unavailable); }
-    return LegacySimFacade::SetShowName({slot}, caller, *catalog_, *ports_.primaryHost, completion_,
-        [this](SlotId target) { return card_.HasVerifiedCard(target); },
-        [&](const CompletionPlan &plan) { return topology_.SetDisplayName({{slot}}, name, plan); });
+    if (!simModulePorts_.simPrimaryHost_) { return -1; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    if (!call) { return simModulePorts_.simPrimaryHost_->PrimaryError(SimLegacyPrimaryError::Unavailable); }
+    return SimLegacyFacade::SetShowName({slot}, caller, *simSlotCatalog_, *simModulePorts_.simPrimaryHost_, simCompletionPort_,
+        [this](SimSlotId target) { return simCardObservationRuntime_.HasVerifiedCard(target); },
+        [&](const SimCompletionPlan &plan) { return simTopologyService_.SetDisplayName({{slot}}, name, plan); });
 }
 
-int32_t SimModule::GetShowName(int32_t slot, std::u16string &name, LegacyCallerRef caller)
+int32_t SimModule::GetShowName(int32_t slot, std::u16string &name, SimLegacyCallerRef caller)
 {
-    if (!ports_.primaryHost) { return -1; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
-    if (!call) { return ports_.primaryHost->PrimaryError(LegacyPrimaryError::Unavailable); }
-    return LegacySimFacade::GetShowName({slot}, caller, *catalog_, *ports_.primaryHost, name,
-        [this](SlotId target) { return card_.HasVerifiedCard(target); },
-        [&] { return topology_.ReadAccountAtSlot({{slot}}); });
+    if (!simModulePorts_.simPrimaryHost_) { return -1; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    if (!call) { return simModulePorts_.simPrimaryHost_->PrimaryError(SimLegacyPrimaryError::Unavailable); }
+    return SimLegacyFacade::GetShowName({slot}, caller, *simSlotCatalog_, *simModulePorts_.simPrimaryHost_, name,
+        [this](SimSlotId target) { return simCardObservationRuntime_.HasVerifiedCard(target); },
+        [&] { return simTopologyService_.ReadAccountAtSlot({{slot}}); });
 }
 
 int32_t SimModule::SetSimLabelIndexByIccId(const std::string &iccid, int32_t label)
 {
-    if (!ports_.primaryHost) { return -1; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
-    if (!call) { return ports_.primaryHost->PrimaryError(LegacyPrimaryError::Unavailable); }
-    return LegacySimFacade::SetSimLabelIndexByIccId(*ports_.primaryHost, completion_,
-        [&](const CompletionPlan &plan) { return topology_.SetSimLabel(iccid, label, plan); });
+    if (!simModulePorts_.simPrimaryHost_) { return -1; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    if (!call) { return simModulePorts_.simPrimaryHost_->PrimaryError(SimLegacyPrimaryError::Unavailable); }
+    return SimLegacyFacade::SetSimLabelIndexByIccId(*simModulePorts_.simPrimaryHost_, simCompletionPort_,
+        [&](const SimCompletionPlan &plan) { return simTopologyService_.SetSimLabel(iccid, label, plan); });
 }
 
-bool SimModule::ReconcileAccountMetadata(const AccountMetadataOperation &operation)
+bool SimModule::ReconcileAccountMetadata(const SimAccountMetadataOperation &operation)
 {
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return false; }
-    return topology_.ReconcileMetadata(operation);
+    return simTopologyService_.ReconcileMetadata(operation);
 }
 
-AssignmentView SimModule::ReadAssignment() const
+SimAssignmentView SimModule::ReadAssignment() const
 {
-    return assignment_->ReadLegacyAssignment();
+    return simAssignmentService_->ReadLegacyAssignment();
 }
 
-std::optional<AssignmentService::C0Receipt> SimModule::ReadC0Receipt() const
+std::optional<SimAssignmentService::SimPrimaryProjectionReceipt> SimModule::ReadPrimaryProjectionReceipt() const
 {
-    return assignment_->ReadC0Receipt();
+    return simAssignmentService_->ReadPrimaryProjectionReceipt();
 }
 
-std::optional<ResourceState> SimModule::ReadPrimaryResourceState() const
+std::optional<SimResourceState> SimModule::ReadPrimaryResourceState() const
 {
-    return resources_.ReadState(primaryResource_);
+    return simResourceBarrier_.ReadState(simPrimaryResourceKey_);
 }
 
-std::optional<SimModule::ModuleCall> SimModule::AdmitPrimaryCall(PrimaryCallAdmission admission)
+std::optional<SimModule::SimModuleCallLease> SimModule::AdmitPrimaryCall(
+    SimPrimaryCallAdmission simPrimaryCallAdmission)
 {
-    std::lock_guard<std::mutex> guard(admissionMutex_);
-    if (drainCompleted_ || activePrimaryCallFrameId_ || nextCallFrameId_ == std::numeric_limits<uint64_t>::max()) {
+    std::lock_guard<std::mutex> simModuleAdmissionGuard(simModuleAdmissionMutex_);
+    if (simModuleDrainCompleted_ || simActivePrimaryCallFrameId_ || simNextModuleCallFrameId_ == std::numeric_limits<uint64_t>::max()) {
         return std::nullopt;
     }
-    const bool hasOutstandingC0Receipt = assignment_->ReadC0Receipt().has_value();
-    const bool isReconciliation = admission == PrimaryCallAdmission::C0_PARAMETER_RECONCILIATION;
-    if (isReconciliation ? !hasOutstandingC0Receipt : (!acceptingNewCalls_ || hasOutstandingC0Receipt)) {
+    const bool hasOutstandingPrimaryProjectionReceipt = simAssignmentService_->ReadPrimaryProjectionReceipt().has_value();
+    const bool simIsParameterReconciliation =
+        simPrimaryCallAdmission == SimPrimaryCallAdmission::TRACKED_PARAMETER_RECONCILIATION;
+    if (simIsParameterReconciliation ? !hasOutstandingPrimaryProjectionReceipt :
+        (!simAcceptingNewModuleCalls_ || hasOutstandingPrimaryProjectionReceipt)) {
         return std::nullopt;
     }
-    activePrimaryCallFrameId_ = nextCallFrameId_++;
-    if (drainVerificationInProgress_) {
-        callAdmittedDuringDrainVerification_ = true;
+    simActivePrimaryCallFrameId_ = simNextModuleCallFrameId_++;
+    if (simModuleDrainVerificationInProgress_) {
+        simModuleCallAdmittedDuringDrainVerification_ = true;
     }
-    return ModuleCall {shared_from_this(), *activePrimaryCallFrameId_, true};
+    return SimModuleCallLease {shared_from_this(), *simActivePrimaryCallFrameId_, true};
 }
 
-int32_t SimModule::SetPrimarySlotId(int32_t slot, LegacyCallerRef caller)
+int32_t SimModule::SetPrimarySlotId(int32_t slot, SimLegacyCallerRef caller)
 {
-    if (!ports_.primaryHost) { return -1; }
-    const auto call = AdmitPrimaryCall(PrimaryCallAdmission::NEW_REQUEST);
-    if (!call) { return ports_.primaryHost->PrimaryError(LegacyPrimaryError::Unavailable); }
-    std::function<bool(RequestId, uint64_t)> timeout;
-    if (ports_.primaryWait) {
-        timeout = [this](RequestId request, uint64_t elapsed) {
+    if (!simModulePorts_.simPrimaryHost_) { return -1; }
+    const auto call = AdmitPrimaryCall(SimPrimaryCallAdmission::NEW_REQUEST);
+    if (!call) { return simModulePorts_.simPrimaryHost_->PrimaryError(SimLegacyPrimaryError::Unavailable); }
+    std::function<bool(SimRequestId, uint64_t)> timeout;
+    if (simModulePorts_.simPrimaryWait_) {
+        timeout = [this](SimRequestId request, uint64_t elapsed) {
             return AcceptPrimarySwitchTimeout(request, elapsed);
         };
     }
-    return LegacySimFacade::SetPrimarySlotId({slot}, caller, *catalog_, *ports_.primaryHost, topology_, completion_,
-        [this](SlotId target) { return card_.HasVerifiedCard(target); },
-        [this](const SwitchPrimaryCommand &command) {
-            const auto request = StartLegacyPrimarySwitch(*assignment_, command);
-            return LegacySimFacade::PrimaryStart {request, assignment_->ReadLegacyPrimaryWaitBudget(request)};
+    return SimLegacyFacade::SetPrimarySlotId({slot}, caller, *simSlotCatalog_, *simModulePorts_.simPrimaryHost_, simTopologyService_, simCompletionPort_,
+        [this](SimSlotId target) { return simCardObservationRuntime_.HasVerifiedCard(target); },
+        [this](const SimSwitchPrimaryCommand &command) {
+            const auto request = StartLegacyPrimarySwitch(*simAssignmentService_, command);
+            return SimLegacyFacade::PrimaryStart {request, simAssignmentService_->ReadLegacyPrimaryWaitBudget(request)};
         }, timeout);
 }
 
-int32_t SimModule::SetDefaultCellularDataSlotId(int32_t slot, LegacyCallerRef caller)
+int32_t SimModule::SetDefaultCellularDataSlotId(int32_t slot, SimLegacyCallerRef caller)
 {
-    if (!ports_.primaryHost) { return -1; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
-    if (!call) { return ports_.primaryHost->PrimaryError(LegacyPrimaryError::Unavailable); }
-    return LegacySimFacade::SetDefaultCellularDataSlotId({slot}, caller, *catalog_, *ports_.primaryHost, topology_,
-        completion_, *assignment_, [this](SlotId target) { return card_.HasVerifiedCard(target); });
+    if (!simModulePorts_.simPrimaryHost_) { return -1; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    if (!call) { return simModulePorts_.simPrimaryHost_->PrimaryError(SimLegacyPrimaryError::Unavailable); }
+    return SimLegacyFacade::SetDefaultCellularDataSlotId({slot}, caller, *simSlotCatalog_, *simModulePorts_.simPrimaryHost_, simTopologyService_,
+        simCompletionPort_, *simAssignmentService_, [this](SimSlotId target) { return simCardObservationRuntime_.HasVerifiedCard(target); });
 }
 
-int32_t SimModule::SetDefaultVoiceSlotId(int32_t slot, LegacyCallerRef caller)
+int32_t SimModule::SetDefaultVoiceSlotId(int32_t slot, SimLegacyCallerRef caller)
 {
-    return SetDefaultCallMessageRole(DefaultRole::Voice, slot, caller);
+    return SetDefaultCallMessageRole(SimDefaultRole::Voice, slot, caller);
 }
 
-int32_t SimModule::SetDefaultSmsSlotId(int32_t slot, LegacyCallerRef caller)
+int32_t SimModule::SetDefaultSmsSlotId(int32_t slot, SimLegacyCallerRef caller)
 {
-    return SetDefaultCallMessageRole(DefaultRole::Sms, slot, caller);
+    return SetDefaultCallMessageRole(SimDefaultRole::Sms, slot, caller);
 }
 
-int32_t SimModule::SetDefaultCallMessageRole(DefaultRole role, int32_t slot, LegacyCallerRef caller)
+int32_t SimModule::SetDefaultCallMessageRole(SimDefaultRole role, int32_t slot, SimLegacyCallerRef caller)
 {
-    if (!ports_.primaryHost) { return -1; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
-    if (!call) { return ports_.primaryHost->PrimaryError(LegacyPrimaryError::Unavailable); }
-    return LegacySimFacade::SetDefaultCallMessageRole(role, {slot}, caller, *catalog_, *ports_.primaryHost,
-        topology_, completion_, *assignment_, [this](SlotId target) { return card_.HasVerifiedCard(target); });
+    if (!simModulePorts_.simPrimaryHost_) { return -1; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    if (!call) { return simModulePorts_.simPrimaryHost_->PrimaryError(SimLegacyPrimaryError::Unavailable); }
+    return SimLegacyFacade::SetDefaultCallMessageRole(role, {slot}, caller, *simSlotCatalog_, *simModulePorts_.simPrimaryHost_,
+        simTopologyService_, simCompletionPort_, *simAssignmentService_, [this](SimSlotId target) { return simCardObservationRuntime_.HasVerifiedCard(target); });
 }
 
-std::optional<RoleProviderEvidence> SimModule::ReadRoleProviderReceipt(DefaultRole role) const
+std::optional<SimRoleProviderEvidence> SimModule::ReadRoleProviderReceipt(SimDefaultRole role) const
 {
-    return assignment_->ReadRoleProviderReceipt(role);
+    return simAssignmentService_->ReadRoleProviderReceipt(role);
 }
 
-bool SimModule::ReconcileRoleProvider(const RoleProviderOperation &operation)
+bool SimModule::ReconcileRoleProvider(const SimRoleProviderOperation &operation)
 {
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return false; }
-    return assignment_->ReconcileRoleProvider(operation);
+    return simAssignmentService_->ReconcileRoleProvider(operation);
 }
 
-std::optional<C0ParameterEvidence> SimModule::ReadDataParameterReceipt() const
+std::optional<SimTrackedParameterEvidence> SimModule::ReadDataParameterReceipt() const
 {
-    return assignment_->ReadDataParameterReceipt();
+    return simAssignmentService_->ReadDataParameterReceipt();
 }
 
-bool SimModule::ReconcileDataParameter(const C0ParameterOperation &operation)
+bool SimModule::ReconcileDataParameter(const SimTrackedParameterOperation &operation)
 {
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return false; }
-    const auto receipt = assignment_->ReadDataParameterReceipt();
-    return receipt && receipt->operation == operation && assignment_->ReconcileC0Parameter(operation);
+    const auto receipt = simAssignmentService_->ReadDataParameterReceipt();
+    return receipt && receipt->simOperation_ == operation &&
+        simAssignmentService_->ReconcileTrackedParameter(operation);
 }
 
-std::optional<RequestId> SimModule::StartPrimarySwitch(const SwitchPrimaryCommand &command)
+std::optional<SimRequestId> SimModule::StartPrimarySwitch(const SimSwitchPrimaryCommand &command)
 {
-    const auto call = AdmitPrimaryCall(PrimaryCallAdmission::NEW_REQUEST);
+    const auto call = AdmitPrimaryCall(SimPrimaryCallAdmission::NEW_REQUEST);
     if (!call) { return std::nullopt; }
-    return assignment_->StartPrimarySwitch(command);
+    return simAssignmentService_->StartPrimarySwitch(command);
 }
 
-bool SimModule::AcceptRadioDeviceResult(const RadioDeviceResult &result)
+bool SimModule::AcceptRadioDeviceResult(const SimRadioDeviceResult &result)
 {
-    if (!ports_.primaryWait) { return false; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    if (!simModulePorts_.simPrimaryWait_) { return false; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return false; }
-    return radio_.AcceptDeviceResult(result);
+    return simRadioPort_.AcceptDeviceResult(result);
 }
 
-bool SimModule::AcceptRadioC1RoundRecovery(const RadioC1RoundRecovery &evidence)
+bool SimModule::AcceptRadioProtocolRoundRecovery(const SimRadioProtocolRoundRecovery &evidence)
 {
-    if (!ports_.primaryWait) { return false; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    if (!simModulePorts_.simPrimaryWait_) { return false; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return false; }
-    return radio_.RecoverC1Round(evidence);
+    return simRadioPort_.RecoverProtocolRound(evidence);
 }
 
-bool SimModule::AcceptPrimarySwitchTimeout(RequestId request, uint64_t elapsedMilliseconds)
+bool SimModule::AcceptPrimarySwitchTimeout(SimRequestId request, uint64_t elapsedMilliseconds)
 {
-    if (!ports_.primaryWait) { return false; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    if (!simModulePorts_.simPrimaryWait_) { return false; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return false; }
-    return assignment_->AcceptPrimarySwitchTimeout(request, elapsedMilliseconds);
+    return simAssignmentService_->AcceptPrimarySwitchTimeout(request, elapsedMilliseconds);
 }
 
 bool SimModule::FlushRadioOwnerDeliveries()
 {
-    if (!ports_.primaryWait) { return false; }
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    if (!simModulePorts_.simPrimaryWait_) { return false; }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return false; }
-    return radio_.FlushOwnerDeliveries();
+    return simRadioPort_.FlushOwnerDeliveries();
 }
 
-void SimModule::AcceptRadioStep(const RadioSwitchResult &result)
+void SimModule::AcceptRadioStep(const SimRadioSwitchResult &result)
 {
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return; }
-    assignment_->AcceptRadioStep(result);
+    simAssignmentService_->AcceptRadioStep(result);
 }
 
-void SimModule::AcceptLateRadioEvidence(const RadioSwitchResult &result)
+void SimModule::AcceptLateRadioEvidence(const SimRadioSwitchResult &result)
 {
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return; }
-    assignment_->AcceptLateRadioEvidence(result);
+    simAssignmentService_->AcceptLateRadioEvidence(result);
 }
 
-void SimModule::AcceptC1RoundRecovery(const RadioC1RoundRecovery &evidence)
+void SimModule::ForwardRadioProtocolRoundRecovery(const SimRadioProtocolRoundRecovery &evidence)
 {
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return; }
-    assignment_->AcceptC1RoundRecovery(evidence);
+    simAssignmentService_->ForwardRadioProtocolRoundRecovery(evidence);
 }
 
-bool SimModule::ReconcilePrimaryParameter(const C0ParameterOperation &operation)
+bool SimModule::ReconcilePrimaryParameter(const SimTrackedParameterOperation &operation)
 {
-    const auto call = AdmitPrimaryCall(PrimaryCallAdmission::C0_PARAMETER_RECONCILIATION);
+    const auto call = AdmitPrimaryCall(SimPrimaryCallAdmission::TRACKED_PARAMETER_RECONCILIATION);
     if (!call) { return false; }
-    return assignment_->ReconcileC0Parameter(operation);
+    return simAssignmentService_->ReconcileTrackedParameter(operation);
 }
 
 SimModule::DrainResult SimModule::StopAcceptingAndDrain()
 {
     const auto self = shared_from_this();
     {
-        std::lock_guard<std::mutex> guard(admissionMutex_);
-        if (drainCompleted_) {
+        std::lock_guard<std::mutex> guard(simModuleAdmissionMutex_);
+        if (simModuleDrainCompleted_) {
             return DrainResult::Drained;
         }
-        if (acceptingNewCalls_) {
-            acceptingNewCalls_ = false;
-            moduleKeepAlive_ = self;
-            if (ports_.primaryWait) { assignment_->RequestStopAccepting(); }
-            cardTransport_.SealLocalCommands();
-            topology_.SealDiscovery();
-            topology_.SealReload();
+        if (simAcceptingNewModuleCalls_) {
+            simAcceptingNewModuleCalls_ = false;
+            simModuleKeepAlive_ = self;
+            if (simModulePorts_.simPrimaryWait_) { simAssignmentService_->RequestStopAccepting(); }
+            simCardCommandTransport_.SealLocalCommands();
+            simTopologyService_.SealDiscovery();
+            simTopologyService_.SealReload();
         }
-        if (activePrimaryCallFrameId_ || !activeOrdinaryCallFrameIds_.empty() || drainVerificationInProgress_) {
+        if (simActivePrimaryCallFrameId_ || !simActiveOrdinaryModuleCallFrameIds_.empty() || simModuleDrainVerificationInProgress_) {
             return DrainResult::CallbacksStillInFlight;
         }
-        drainVerificationInProgress_ = true;
-        callAdmittedDuringDrainVerification_ = false;
+        simModuleDrainVerificationInProgress_ = true;
+        simModuleCallAdmittedDuringDrainVerification_ = false;
     }
 
-    const auto first = lifecycle_.ObserveClose();
+    const auto first = simPrimaryHostLifecycle_.ObserveClose();
     {
-        std::lock_guard<std::mutex> guard(admissionMutex_);
-        const auto status = ReadCloseStatus(first.result);
+        std::lock_guard<std::mutex> guard(simModuleAdmissionMutex_);
+        const auto status = ReadCloseStatus(first.simResult_);
         if (status != DrainResult::Drained) {
-            drainVerificationInProgress_ = false;
+            simModuleDrainVerificationInProgress_ = false;
             return status;
         }
     }
-    const auto second = lifecycle_.ObserveClose();
-    std::lock_guard<std::mutex> guard(admissionMutex_);
-    drainVerificationInProgress_ = false;
-    const auto status = ReadCloseStatus(second.result);
+    const auto second = simPrimaryHostLifecycle_.ObserveClose();
+    std::lock_guard<std::mutex> guard(simModuleAdmissionMutex_);
+    simModuleDrainVerificationInProgress_ = false;
+    const auto status = ReadCloseStatus(second.simResult_);
     if (status != DrainResult::Drained) { return status; }
     if (!first.SameActivity(second)) { return DrainResult::CallbacksStillInFlight; }
-    drainCompleted_ = true;
-    moduleKeepAlive_.reset();
+    simModuleDrainCompleted_ = true;
+    simModuleKeepAlive_.reset();
     return DrainResult::Drained;
 }
 
-SimModule::DrainResult SimModule::ReadCloseStatus(PrimaryHostLifecycle::DrainResult primaryDrainResult) const
+SimModule::DrainResult SimModule::ReadCloseStatus(SimPrimaryHostLifecycle::DrainResult primaryDrainResult) const
 {
     // Called with the admission lock. An original frame can both enter and
     // return between observations, leaving the in-flight counters at zero.
-    if (callAdmittedDuringDrainVerification_ || activePrimaryCallFrameId_ || !activeOrdinaryCallFrameIds_.empty() ||
-        primaryDrainResult == PrimaryHostLifecycle::DrainResult::CallbacksStillInFlight) {
+    if (simModuleCallAdmittedDuringDrainVerification_ || simActivePrimaryCallFrameId_ || !simActiveOrdinaryModuleCallFrameIds_.empty() ||
+        primaryDrainResult == SimPrimaryHostLifecycle::DrainResult::CallbacksStillInFlight) {
         return DrainResult::CallbacksStillInFlight;
     }
-    if (primaryDrainResult == PrimaryHostLifecycle::DrainResult::DeviceEffectsUnresolved) {
+    if (primaryDrainResult == SimPrimaryHostLifecycle::DrainResult::DeviceEffectsUnresolved) {
         return DrainResult::DeviceEffectsUnresolved;
     }
-    if (cardTransport_.HasPending()) { return DrainResult::DeviceEffectsUnresolved; }
-    if (primaryDrainResult == PrimaryHostLifecycle::DrainResult::BusinessEffectsUnresolved ||
+    if (simCardCommandTransport_.HasPending()) { return DrainResult::DeviceEffectsUnresolved; }
+    if (primaryDrainResult == SimPrimaryHostLifecycle::DrainResult::BusinessEffectsUnresolved ||
         HasPendingBusinessEffects()) {
         return DrainResult::BusinessEffectsUnresolved;
     }
     return DrainResult::Drained;
 }
 
-std::optional<SimModule::ModuleCall> SimModule::AdmitModuleCall(ModuleCallAdmission admission)
+std::optional<SimModule::SimModuleCallLease> SimModule::AdmitModuleCall(
+    SimModuleCallAdmission simModuleCallAdmission)
 {
-    std::lock_guard<std::mutex> guard(admissionMutex_);
-    if (drainCompleted_ || (admission == ModuleCallAdmission::NEW_REQUEST && !acceptingNewCalls_) ||
-        nextCallFrameId_ == std::numeric_limits<uint64_t>::max()) {
+    std::lock_guard<std::mutex> simModuleAdmissionGuard(simModuleAdmissionMutex_);
+    if (simModuleDrainCompleted_ ||
+        (simModuleCallAdmission == SimModuleCallAdmission::NEW_REQUEST && !simAcceptingNewModuleCalls_) ||
+        simNextModuleCallFrameId_ == std::numeric_limits<uint64_t>::max()) {
         return std::nullopt;
     }
-    const auto callFrameId = nextCallFrameId_++;
-    activeOrdinaryCallFrameIds_.insert(callFrameId);
-    if (drainVerificationInProgress_) {
-        callAdmittedDuringDrainVerification_ = true;
+    const auto simModuleCallFrameId = simNextModuleCallFrameId_++;
+    simActiveOrdinaryModuleCallFrameIds_.insert(simModuleCallFrameId);
+    if (simModuleDrainVerificationInProgress_) {
+        simModuleCallAdmittedDuringDrainVerification_ = true;
     }
-    return ModuleCall {shared_from_this(), callFrameId, false};
+    return SimModuleCallLease {shared_from_this(), simModuleCallFrameId, false};
 }
 
 void SimModule::ReturnCallFrame(uint64_t callFrameId, bool isPrimaryCall)
 {
-    std::lock_guard<std::mutex> guard(admissionMutex_);
+    std::lock_guard<std::mutex> guard(simModuleAdmissionMutex_);
     if (isPrimaryCall) {
-        if (activePrimaryCallFrameId_ == callFrameId) {
-            activePrimaryCallFrameId_.reset();
+        if (simActivePrimaryCallFrameId_ == callFrameId) {
+            simActivePrimaryCallFrameId_.reset();
         }
     } else {
-        activeOrdinaryCallFrameIds_.erase(callFrameId);
+        simActiveOrdinaryModuleCallFrameIds_.erase(callFrameId);
     }
     UpdateModuleKeepAlive();
 }
@@ -713,82 +719,82 @@ void SimModule::ReturnCallFrame(uint64_t callFrameId, bool isPrimaryCall)
 SimModule::CloseReceipt SimModule::ReadCloseReceipt() const
 {
     CloseReceipt receipt {};
-    receipt.epoch = epoch_;
+    receipt.simEpoch_ = simRuntimeEpoch_;
     {
-        std::lock_guard<std::mutex> guard(admissionMutex_);
-        receipt.sealed = !acceptingNewCalls_;
-        receipt.drained = drainCompleted_;
-        receipt.primaryFrame = activePrimaryCallFrameId_;
-        receipt.moduleFrames.assign(activeOrdinaryCallFrameIds_.begin(), activeOrdinaryCallFrameIds_.end());
+        std::lock_guard<std::mutex> guard(simModuleAdmissionMutex_);
+        receipt.simSealed_ = !simAcceptingNewModuleCalls_;
+        receipt.simDrained_ = simModuleDrainCompleted_;
+        receipt.simPrimaryFrame_ = simActivePrimaryCallFrameId_;
+        receipt.simModuleFrames_.assign(simActiveOrdinaryModuleCallFrameIds_.begin(), simActiveOrdinaryModuleCallFrameIds_.end());
     }
-    receipt.assignment = assignment_->ReadCloseReceipt();
-    receipt.radio = radio_.ReadCloseReceipt();
-    receipt.card = cardTransport_.ReadCloseEffects();
-    receipt.discoveries = topology_.ReadPendingDiscoveries();
-    receipt.metadata = topology_.ReadPendingMetadata();
+    receipt.simAssignment_ = simAssignmentService_->ReadCloseReceipt();
+    receipt.simRadio_ = simRadioPort_.ReadCloseReceipt();
+    receipt.simCard_ = simCardCommandTransport_.ReadCloseEffects();
+    receipt.simDiscoveries_ = simTopologyService_.ReadPendingDiscoveries();
+    receipt.simMetadata_ = simTopologyService_.ReadPendingMetadata();
     return receipt;
 }
 
 void SimModule::UpdateModuleKeepAlive()
 {
-    if (HasPendingBusinessEffects() || (ports_.primaryWait &&
-        (assignment_->HasPendingDeviceEffects() || !radio_.DeviceResourcesDrained() ||
-            radio_.HasCompletedC1Receipts()))) {
-        moduleKeepAlive_ = shared_from_this();
-    } else if (acceptingNewCalls_) {
-        moduleKeepAlive_.reset();
+    if (HasPendingBusinessEffects() || (simModulePorts_.simPrimaryWait_ &&
+        (simAssignmentService_->HasPendingDeviceEffects() || !simRadioPort_.DeviceResourcesDrained() ||
+            simRadioPort_.HasCompletedProtocolReceipts()))) {
+        simModuleKeepAlive_ = shared_from_this();
+    } else if (simAcceptingNewModuleCalls_) {
+        simModuleKeepAlive_.reset();
     }
 }
 
 bool SimModule::HasPendingBusinessEffects() const
 {
-    return assignment_->ReadPrimaryCloseEffects().HasBusinessEffects() || assignment_->ReadDataParameterReceipt() ||
-        assignment_->ReadRoleProviderReceipt(DefaultRole::Voice) || assignment_->ReadRoleProviderReceipt(DefaultRole::Sms) ||
-        cardTransport_.HasPending() || topology_.PendingDiscoveryCount() || topology_.PendingMetadataCount() || assignment_->PendingDiscoveryRoles();
+    return simAssignmentService_->ReadPrimaryCloseEffects().HasBusinessEffects() || simAssignmentService_->ReadDataParameterReceipt() ||
+        simAssignmentService_->ReadRoleProviderReceipt(SimDefaultRole::Voice) || simAssignmentService_->ReadRoleProviderReceipt(SimDefaultRole::Sms) ||
+        simCardCommandTransport_.HasPending() || simTopologyService_.PendingDiscoveryCount() || simTopologyService_.PendingMetadataCount() || simAssignmentService_->PendingDiscoveryRoles();
 }
 
-std::optional<SessionRef> SimModule::ObserveCardApplication(const CardApplicationTarget &application, uint64_t generation)
+std::optional<SimSessionRef> SimModule::ObserveCardApplication(const SimCardApplicationTarget &application, uint64_t generation)
 {
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return std::nullopt; }
-    return card_.ObserveCardApplication(application, generation);
+    return simCardObservationRuntime_.ObserveCardApplication(application, generation);
 }
 
-std::optional<SessionRef> SimModule::ObserveVerifiedCard(const CardApplicationTarget &application,
+std::optional<SimSessionRef> SimModule::ObserveVerifiedCard(const SimCardApplicationTarget &application,
     uint64_t generation, const std::string &iccid)
 {
-    const auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
     if (!call) { return std::nullopt; }
-    return card_.ObserveVerifiedCard(application, generation, iccid);
+    return simCardObservationRuntime_.ObserveVerifiedCard(application, generation, iccid);
 }
 
-bool SimModule::InvalidateVerifiedCard(const SessionRef &session)
+bool SimModule::InvalidateVerifiedCard(const SimSessionRef &session)
 {
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return false; }
-    return card_.InvalidateVerifiedCard(session);
+    return simCardObservationRuntime_.InvalidateVerifiedCard(session);
 }
 
-bool SimModule::ReconcileDiscovery(DiscoveryCallRef original)
+bool SimModule::ReconcileDiscovery(SimDiscoveryCallRef original)
 {
-    const auto call = AdmitModuleCall(ModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) { return false; }
-    return topology_.ReconcileDiscovery(original);
+    return simTopologyService_.ReconcileDiscovery(original);
 }
 
-std::optional<TopologyService::DiscoveryReceipt> SimModule::ReadDiscoveryReceipt(DiscoveryCallRef call) const
+std::optional<SimTopologyService::DiscoveryReceipt> SimModule::ReadDiscoveryReceipt(SimDiscoveryCallRef call) const
 {
-    return topology_.ReadDiscoveryReceipt(call);
+    return simTopologyService_.ReadDiscoveryReceipt(call);
 }
 
-std::optional<ConfirmedDiscoveryRoles> SimModule::ReadConfirmedDiscoveryRoles(SubscriptionId id) const
+std::optional<SimConfirmedDiscoveryRoles> SimModule::ReadConfirmedDiscoveryRoles(SimSubscriptionId id) const
 {
-    return assignment_->ReadConfirmedDiscoveryRoles(id);
+    return simAssignmentService_->ReadConfirmedDiscoveryRoles(id);
 }
 
 size_t SimModule::PendingDiscoveryRoles() const
 {
-    return assignment_->PendingDiscoveryRoles();
+    return simAssignmentService_->PendingDiscoveryRoles();
 }
 
 void SimModuleDeleter::operator()(SimModule *module) const
@@ -796,8 +802,8 @@ void SimModuleDeleter::operator()(SimModule *module) const
     delete module;
 }
 
-CoreSimModuleCreationResult CreateCoreSimModule(CoreSimModulePorts ports,
-    std::shared_ptr<const SlotCatalog> catalog, const std::vector<ConfirmedSlotAccount> &accounts)
+SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
+    std::shared_ptr<const SimSlotCatalog> catalog, const std::vector<SimConfirmedSlotAccount> &accounts)
 {
     using Stage = SimModuleInitFailure::Stage;
     Stage stage = Stage::ValidateCatalog;
@@ -805,24 +811,24 @@ CoreSimModuleCreationResult CreateCoreSimModule(CoreSimModulePorts ports,
         return SimModuleInitFailure {stage, -1};
     }
     stage = Stage::BindHostPorts;
-    if (!ports.accountStore || !ports.assignmentStore || !ports.output || !ports.completion ||
-        !ports.radio || !ports.scheduler || !ports.ownerDispatch || !ports.initialEvidence) {
+    if (!ports.simAccountStore_ || !ports.simAssignmentStore_ || !ports.simOutput_ || !ports.simCompletion_ ||
+        !ports.simRadio_ || !ports.simScheduler_ || !ports.simOwnerDispatch_ || !ports.simInitialEvidence_) {
         return SimModuleInitFailure {stage, -1};
     }
-    if (ports.primaryWait && (!ports.primaryHost || !ports.assignmentStore->SupportsTrackedC0())) {
+    if (ports.simPrimaryWait_ && (!ports.simPrimaryHost_ || !ports.simAssignmentStore_->SupportsTrackedParameterEvidence())) {
         return SimModuleInitFailure {stage, -1};
     }
     stage = Stage::AllocateCore;
     const auto epoch = AllocateEpoch();
     if (!epoch) { return SimModuleInitFailure {stage, -1}; }
-    CoreSimModuleHandle module(new SimModule(std::move(ports), std::move(catalog), *epoch), SimModuleDeleter {});
+    SimCoreModuleHandle module(new SimModule(std::move(ports), std::move(catalog), *epoch), SimModuleDeleter {});
     stage = Stage::InitializeResources;
     if (!module->InitializeResources()) { return SimModuleInitFailure {stage, -1}; }
     stage = Stage::SeedAccount;
     for (const auto &account : accounts) {
         if (!module->SeedAccount(account)) { return SimModuleInitFailure {stage, -1}; }
     }
-    module->radio_.BindResultSink(module);
+    module->simRadioPort_.BindResultSink(module);
     return module;
 }
 } // namespace OHOS::Telephony::MultiSim

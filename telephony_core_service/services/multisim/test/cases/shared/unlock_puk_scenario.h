@@ -12,16 +12,16 @@ template<class UnlockPuk, class VerifyLocked>
 void ExerciseWrongThenSuccessfulPuk(UnlockPuk unlockPuk, VerifyLocked verifyLocked)
 {
     const auto wrong = unlockPuk("2468", "00000000");
-    using UnlockDecision = decltype(wrong.result);
-    EXPECT_EQ(wrong.error, 0);
-    EXPECT_EQ(wrong.result, UnlockDecision::Incorrect);
-    EXPECT_EQ(wrong.remaining, 7);
+    using UnlockDecision = decltype(wrong.simResult_);
+    EXPECT_EQ(wrong.simError_, 0);
+    EXPECT_EQ(wrong.simResult_, UnlockDecision::Incorrect);
+    EXPECT_EQ(wrong.simRemaining_, 7);
     verifyLocked();
 
     const auto accepted = unlockPuk("2468", "12345678");
-    EXPECT_EQ(accepted.error, 0);
-    EXPECT_EQ(accepted.result, UnlockDecision::Ok);
-    EXPECT_EQ(accepted.remaining, 7);
+    EXPECT_EQ(accepted.simError_, 0);
+    EXPECT_EQ(accepted.simResult_, UnlockDecision::Ok);
+    EXPECT_EQ(accepted.simRemaining_, 7);
 }
 } // namespace SimGuard
 #endif

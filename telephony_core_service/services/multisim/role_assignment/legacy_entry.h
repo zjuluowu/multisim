@@ -22,12 +22,12 @@
 #include "role_assignment/assignment_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
-class AssignmentService;
+class SimAssignmentService;
 // No new owner, retry policy, completion route or runtime wrapper object.
-RequestId StartLegacyPrimarySwitch(AssignmentService &entry, const SwitchPrimaryCommand &command);
-void SetLegacyDefaultCallMessage(AssignmentService &entry, const SetRoleCommand &command,
-    const std::optional<BindingRef> &binding, const CompletionPlan &completion);
-void SetLegacyDefaultData(AssignmentService &entry, const BindingRef &binding, const CompletionPlan &completion);
+SimRequestId StartLegacyPrimarySwitch(SimAssignmentService &entry, const SimSwitchPrimaryCommand &command);
+void SetLegacyDefaultCallMessage(SimAssignmentService &entry, const SimSetRoleCommand &command,
+    const std::optional<SimBindingRef> &binding, const SimCompletionPlan &completion);
+void SetLegacyDefaultData(SimAssignmentService &entry, const SimBindingRef &binding, const SimCompletionPlan &completion);
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_LEGACY_ENTRY_H

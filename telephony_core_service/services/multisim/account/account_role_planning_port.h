@@ -25,17 +25,17 @@
 namespace OHOS::Telephony::MultiSim {
 // T发现/重载实际所需A应用入口；H注入，资格覆盖原存储调用全过程。
 // 父子关联且不嵌套等待；A提供角色字段，不成为T账户写者。
-class AccountRolePlanningPort {
+class SimAccountRolePlanningPort {
 public:
-    virtual ~AccountRolePlanningPort() = default;
+    virtual ~SimAccountRolePlanningPort() = default;
     virtual uint64_t ReadRoleProjectionRevision(bool historicalView) const = 0;
-    virtual void AcceptReloadedRoleProjectionSet(const RoleReloadDelivery &delivery) = 0;
-    virtual std::optional<AccountRoleFragment> PrepareAccountRoleFragment(const AccountRolePlanningInput &input) = 0;
-    virtual bool AcceptDiscoveredRoleProjection(const AccountRoleFragment &planned, SubscriptionId assigned) = 0;
-    virtual bool StillOwnsInitialRoleReservation(const AccountRoleFragment &planned) const = 0;
-    virtual bool FinalizeInitialRoleReservation(const AccountRoleFragment &planned,
-        const InitialRoleFinalizationEvidence &evidence) = 0;
-    virtual void ConfirmInitialRoleReceipt(const AccountRoleFragment &, const InitialRoleFinalizationEvidence &) {}
+    virtual void AcceptReloadedRoleProjectionSet(const SimRoleReloadDelivery &delivery) = 0;
+    virtual std::optional<SimAccountRoleFragment> PrepareAccountRoleFragment(const SimAccountRolePlanningInput &input) = 0;
+    virtual bool AcceptDiscoveredRoleProjection(const SimAccountRoleFragment &planned, SimSubscriptionId assigned) = 0;
+    virtual bool StillOwnsInitialRoleReservation(const SimAccountRoleFragment &planned) const = 0;
+    virtual bool FinalizeInitialRoleReservation(const SimAccountRoleFragment &planned,
+        const SimInitialRoleFinalizationEvidence &evidence) = 0;
+    virtual void ConfirmInitialRoleReceipt(const SimAccountRoleFragment &, const SimInitialRoleFinalizationEvidence &) {}
     // 调用结束不等于可释放：已写但观察失效时保留资格直至投影接纳或核对完成。
 };
 } // namespace OHOS::Telephony::MultiSim

@@ -23,24 +23,25 @@
 namespace OHOS::Telephony::MultiSim {
 // H同模块内绑定的窄出口集合；不是总线，不持应用聚合，不决定结果接纳资格。
 // R实际事件桥先核对原serial/发起session等，再选择推进或仅证据出口。
-struct RuntimeResultSinks {
-    MsisdnResultSink &numbers;
-    ActivationResultSink &activation;
-    RadioResultSink &assignment;
-    CardObservationSink &observations;
-    void DeliverMsisdn(const MsisdnWriteResult &result, bool mayAdvanceRequest) const
+struct SimRuntimeResultSinks {
+    SimMsisdnResultSink &simNumbers_;
+    SimActivationResultSink &simActivation_;
+    SimRadioResultSink &simAssignment_;
+    SimCardObservationSink &simObservations_;
+    void DeliverMsisdn(const SimMsisdnWriteResult &result, bool mayAdvanceRequest) const
     {
         if (mayAdvanceRequest) {
-            numbers.AcceptMsisdnResult(result);
+            simNumbers_.AcceptMsisdnResult(result);
         } else {
-            numbers.AcceptLateEvidence(result);
+            simNumbers_.AcceptLateEvidence(result);
         }
     }
-    void DeliverActivation(const ActivationDeviceResult &result) const { activation.AcceptDeviceResult(result); }
-    void DeliverRadio(const RadioSwitchResult &result, bool mayAdvanceRequest) const
+    void DeliverActivation(const SimActivationDeviceResult &result) const
+    { simActivation_.AcceptDeviceResult(result); }
+    void DeliverRadio(const SimRadioSwitchResult &result, bool mayAdvanceRequest) const
     {
-        if (mayAdvanceRequest) { assignment.AcceptRadioStep(result); }
-        else { assignment.AcceptLateRadioEvidence(result); }
+        if (mayAdvanceRequest) { simAssignment_.AcceptRadioStep(result); }
+        else { simAssignment_.AcceptLateRadioEvidence(result); }
     }
 };
 } // namespace OHOS::Telephony::MultiSim

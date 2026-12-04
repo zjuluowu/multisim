@@ -13,7 +13,7 @@ REQUIRED = {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--slice', choices=['state','primary','query','upstream','target-adapter','target-topology','target-primary-b','target-formal-primary-b','target-formal-c1','target-ef-refresh','target-unlock-pin','legacy-data','target-data','legacy-voice-sms','target-voice-sms','legacy-account-metadata','target-account-metadata','legacy-ims-preference','target-ims-preference','legacy-show-number','target-show-number'], default='state')
+    parser.add_argument('--slice', choices=['state','primary','query','upstream','target-adapter','target-topology','target-primary-b','target-formal-primary-b','target-formal-usesThreePhaseProtocol','target-ef-refresh','target-unlock-pin','legacy-data','target-data','legacy-voice-sms','target-voice-sms','legacy-account-metadata','target-account-metadata','legacy-ims-preference','target-ims-preference','legacy-show-number','target-show-number'], default='state')
     parser.add_argument('--binary', required=True, type=Path)
     parser.add_argument('--profiles', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
@@ -36,23 +36,23 @@ def main():
                     'SimManager':['SetPrimarySlotId', 'Stop'],
                     'MultiSimController':['SetPrimarySlotId'],
                     'SimRdbHelper':['QueryAllValidData', 'QueryAllData'],
-                    'AccountStoreAdapter':['LoadAccounts', 'MatchAccountByIccid', 'WriteDiscoveredAccount']}
+                    'SimAccountStoreAdapter':['LoadAccounts', 'MatchAccountByIccid', 'WriteDiscoveredAccount']}
     elif args.slice == 'query':
         required = {'CoreServiceSim':['GetRealSimCount'], 'SimManager':['GetRealSimCount'],
                     'TelephonyExtWrapper':['GetRealSimCountExt'], 'LegacySimQueryBinding':['Read','ReadLegacyRealSimCount'],
-                    'RealSimCountQuery':['Read']}
+                    'SimRealCountQuery':['Read']}
     elif args.slice == 'target-adapter':
-        required = {'AssignmentStoreAdapter':['WritePrimaryParameters', 'WriteDefaultData',
+        required = {'SimAssignmentStoreAdapter':['WritePrimaryParameters', 'WriteDefaultData',
                                               'WriteUserPrimaryPreference']}
     elif args.slice == 'target-topology':
         required = {'SimModule':['ReloadAccounts', 'ReadStoredAccountRoles'],
-                    'AccountStoreAdapter':['LoadAccounts'],
-                    'AccountRegistry':['Read', 'AcceptDiscoveredAccount', 'BeginReload', 'AcceptReload',
-                                       'AcceptReloadProjection'], 'BindingIndex':['Find'],
-                    'TopologyService':['ReadPrimaryTarget', 'AcceptStoredDiscovery', 'DiscoverAccount',
+                    'SimAccountStoreAdapter':['LoadAccounts'],
+                    'SimAccountRegistry':['Read', 'AcceptDiscoveredAccount', 'BeginReload', 'AcceptReload',
+                                       'AcceptReloadProjection'], 'SimBindingIndex':['Find'],
+                    'SimTopologyService':['ReadPrimaryTarget', 'AcceptStoredDiscovery', 'DiscoverAccount',
                                       'ReconcileDiscovery', 'PrepareAccountReload', 'AcceptAccountReload'],
-                    'DiscoveryObservationLedger':['BeginStore', 'CompleteStored'],
-                    'AssignmentService':['PrepareAccountRoleFragment', 'AcceptDiscoveredRoleProjection',
+                    'SimDiscoveryObservationLedger':['BeginStore', 'CompleteStored'],
+                    'SimAssignmentService':['PrepareAccountRoleFragment', 'AcceptDiscoveredRoleProjection',
                                         'StillOwnsInitialRoleReservation', 'FinalizeInitialRoleReservation',
                                         'AcceptReloadedRoleProjectionSet']}
     elif args.slice == 'legacy-data':
@@ -65,12 +65,12 @@ def main():
                     'MultiSimMonitor': ['NotifySimAccountChanged']}
     elif args.slice == 'target-data':
         required = {'SimModule': ['SetDefaultCellularDataSlotId', 'ReconcileDataParameter'],
-                    'LegacySimFacade': ['SetDefaultCellularDataSlotId'],
-                    'AssignmentService': ['SetDefaultRole', 'WriteTrackedParameter', 'ReconcileC0Parameter'],
-                    'AssignmentAggregate': ['AdmitRoleWriteSet', 'AcceptDataParameterProjection', 'ReleaseRoleWriteSet'],
-                    'TopologyService': ['WithCurrentPrimaryTarget'],
-                    'AssignmentStoreAdapter': ['WriteC0Parameter', 'ReadC0ParameterEvidence'],
-                    'LegacyCompletion': ['RetainRoleWaiter', 'CompleteLegacyInt', 'TakeRoleResult']}
+                    'SimLegacyFacade': ['SetDefaultCellularDataSlotId'],
+                    'SimAssignmentService': ['SetDefaultRole', 'WriteTrackedParameter', 'ReconcileTrackedParameter'],
+                    'SimAssignmentAggregate': ['AdmitRoleWriteSet', 'AcceptDataParameterProjection', 'ReleaseRoleWriteSet'],
+                    'SimTopologyService': ['WithCurrentPrimaryTarget'],
+                    'SimAssignmentStoreAdapter': ['WriteTrackedParameter', 'ReadTrackedParameterEvidence'],
+                    'SimLegacyCompletion': ['RetainRoleWaiter', 'CompleteLegacyInt', 'TakeRoleResult']}
     elif args.slice == 'legacy-voice-sms':
         required = {'CoreServiceSim': ['SetDefaultVoiceSlotId'],
                     'CoreManagerInner': ['SetDefaultSmsSlotId'],
@@ -80,11 +80,11 @@ def main():
                     'SimRdbHelper': ['SetDefaultVoiceCard', 'SetDefaultMessageCard']}
     elif args.slice == 'target-voice-sms':
         required = {'SimModule': ['SetDefaultVoiceSlotId', 'SetDefaultSmsSlotId', 'ReconcileRoleProvider'],
-                    'LegacySimFacade': ['SetDefaultCallMessageRole'],
-                    'AssignmentService': ['SetDefaultRole', 'ReconcileRoleProvider'],
-                    'AssignmentAggregate': ['AdmitRoleWriteSet', 'AcceptRoleSelection'],
-                    'AccountRoleProtocol': ['NoteLocalRoleMutation'],
-                    'AssignmentStoreAdapter': ['WriteDefaultRole', 'ReadRoleProviderEvidence']}
+                    'SimLegacyFacade': ['SetDefaultCallMessageRole'],
+                    'SimAssignmentService': ['SetDefaultRole', 'ReconcileRoleProvider'],
+                    'SimAssignmentAggregate': ['AdmitRoleWriteSet', 'AcceptRoleSelection'],
+                    'SimAccountRoleProtocol': ['NoteLocalRoleMutation'],
+                    'SimAssignmentStoreAdapter': ['WriteDefaultRole', 'ReadRoleProviderEvidence']}
     elif args.slice == 'legacy-account-metadata':
         required = {'CoreManagerInner': ['SetSimLabelIndex'],
                     'SimManager': ['SetShowName', 'GetShowName', 'SetSimLabelIndexByIccId', 'GetSimAccountInfo'],
@@ -92,12 +92,12 @@ def main():
                     'SimRdbHelper': ['UpdateDataBySimId', 'UpdateDataByIccId']}
     elif args.slice == 'target-account-metadata':
         required = {'SimModule': ['SetShowName', 'GetShowName', 'SetSimLabelIndexByIccId', 'ReconcileAccountMetadata'],
-                    'LegacySimFacade': ['SetShowName', 'GetShowName', 'SetSimLabelIndexByIccId'],
-                    'TopologyService': ['SetDisplayName', 'SetSimLabel', 'UpdateMetadata', 'AcceptMetadata',
+                    'SimLegacyFacade': ['SetShowName', 'GetShowName', 'SetSimLabelIndexByIccId'],
+                    'SimTopologyService': ['SetDisplayName', 'SetSimLabel', 'UpdateMetadata', 'AcceptMetadata',
                                         'ReadAccountAtSlot', 'ReconcileMetadata'],
-                    'AccountRegistry': ['AcceptDisplayName', 'AcceptLabel'],
-                    'AccountStoreAdapter': ['WriteDisplayName', 'WriteLabel', 'ReadMetadataEvidence'],
-                    'RuntimeOperationStore': ['AcceptResult', 'AcceptLateEvidence', 'ClaimCompletion']}
+                    'SimAccountRegistry': ['AcceptDisplayName', 'AcceptLabel'],
+                    'SimAccountStoreAdapter': ['WriteDisplayName', 'WriteLabel', 'ReadMetadataEvidence'],
+                    'SimRuntimeOperationStore': ['AcceptResult', 'AcceptLateEvidence', 'ClaimCompletion']}
     elif args.slice == 'legacy-ims-preference':
         required = {'CoreManagerInner': ['SaveImsSwitch', 'QueryImsSwitch'],
                     'SimManager': ['SaveImsSwitch', 'QueryImsSwitch'],
@@ -105,11 +105,11 @@ def main():
                     'SimRdbHelper': ['UpdateDataByIccId', 'QueryDataByIccId']}
     elif args.slice == 'target-ims-preference':
         required = {'SimModule': ['SaveImsSwitch', 'QueryImsSwitch'],
-                    'LegacySimFacade': ['SaveImsSwitch', 'QueryImsSwitch'],
-                    'TopologyService': ['SaveImsPreference', 'QueryImsPreference', 'UpdateMetadata', 'ReconcileMetadata'],
-                    'AccountStoreAdapter': ['WriteImsPreference', 'QueryImsPreferenceByIccid'],
-                    'AccountRegistry': ['ConfirmImsPreferenceWrite'],
-                    'RuntimeOperationStore': ['AcceptResult', 'AcceptLateEvidence']}
+                    'SimLegacyFacade': ['SaveImsSwitch', 'QueryImsSwitch'],
+                    'SimTopologyService': ['SaveImsPreference', 'QueryImsPreference', 'UpdateMetadata', 'ReconcileMetadata'],
+                    'SimAccountStoreAdapter': ['WriteImsPreference', 'QueryImsPreferenceByIccid'],
+                    'SimAccountRegistry': ['ConfirmImsPreferenceWrite'],
+                    'SimRuntimeOperationStore': ['AcceptResult', 'AcceptLateEvidence']}
     elif args.slice == 'legacy-show-number':
         required = {'SimManager': ['SetShowNumber', 'GetShowNumber'],
                     'MultiSimController': ['SetShowNumber', 'GetShowNumber'],
@@ -117,75 +117,75 @@ def main():
                     'SimFile': ['UpdateMsisdnNumber']}
     elif args.slice == 'target-show-number':
         required = {'SimModule': ['SetShowNumber', 'GetShowNumber', 'AcceptMsisdnEvidence'],
-                    'SetShowNumberUseCase': ['StartAtExecutionPoint', 'AcceptMsisdnResult', 'AcceptLateEvidence'],
-                    'ShowNumberQuery': ['QueryWithConditionalBackwrite', 'RunIndependentBackwrite'],
-                    'MsisdnRuntime': ['WriteMsisdn'],
-                    'TopologyService': ['PrepareNumberTarget', 'AcceptNumberAfterCardWrite',
+                    'SimSetShowNumberUseCase': ['StartAtExecutionPoint', 'AcceptMsisdnResult', 'AcceptLateEvidence'],
+                    'SimShowNumberQuery': ['QueryWithConditionalBackwrite', 'RunIndependentBackwrite'],
+                    'SimMsisdnRuntime': ['WriteMsisdn'],
+                    'SimTopologyService': ['PrepareNumberTarget', 'AcceptNumberAfterCardWrite',
                                         'AcceptIndependentNumberBackwrite'],
-                    'AccountStoreAdapter': ['WriteDisplayNumber'],
-                    'AccountRegistry': ['AcceptNumberVisibility'],
-                    'LegacyCompletion': ['CompleteShowNumber']}
+                    'SimAccountStoreAdapter': ['WriteDisplayNumber'],
+                    'SimAccountRegistry': ['AcceptNumberVisibility'],
+                    'SimLegacyCompletion': ['CompleteShowNumber']}
     elif args.slice == 'target-primary-b':
-        required = {'AssignmentService':['AcceptRadioStep', 'AcceptPrimarySwitchTimeout',
-                    'ScheduleC1Retry', 'AcceptScheduledC1Retry', 'StopAcceptingAndCancelScheduledRetries'],
-                    'PrimaryHostLifecycle':['StopAcceptingAndDrain'],
-                    'PrimaryHostLifecycle':['StopAcceptingAndDrain'],
-                    'ResourceRadioRuntime':['SwitchPrimaryRadio', 'AcceptDeviceResult', 'Recover',
+        required = {'SimAssignmentService':['AcceptRadioStep', 'AcceptPrimarySwitchTimeout',
+                    'ScheduleProtocolRetry', 'AcceptScheduledProtocolRetry', 'StopAcceptingAndCancelScheduledRetries'],
+                    'SimPrimaryHostLifecycle':['StopAcceptingAndDrain'],
+                    'SimPrimaryHostLifecycle':['StopAcceptingAndDrain'],
+                    'SimResourceRadioRuntime':['SwitchPrimaryRadio', 'AcceptDeviceResult', 'Recover',
                                             'StopAcceptingAndObserveDrained'],
-                    'RuntimeOperationStore':['RecordSent', 'AcceptResult', 'AcceptLateEvidence',
+                    'SimRuntimeOperationStore':['RecordSent', 'AcceptResult', 'AcceptLateEvidence',
                                              'ClaimCompletion', 'ClaimEarlyCompletion', 'TryMarkTerminal']}
     elif args.slice == 'target-formal-primary-b':
         required = {'SimModule': ['SetPrimarySlotId', 'AcceptRadioDeviceResult', 'AcceptPrimarySwitchTimeout',
                                  'ReconcilePrimaryParameter', 'StopAcceptingAndDrain'],
-                    'LegacySimFacade': ['SetPrimarySlotId'],
-                    'LegacyCompletion': ['AwaitPrimaryResult', 'CompleteLegacyInt', 'TakeRoleResult'],
-                    'AssignmentService': ['StartPrimarySwitch', 'SubmitRadioOutsideCommit', 'AcceptRadioStep',
+                    'SimLegacyFacade': ['SetPrimarySlotId'],
+                    'SimLegacyCompletion': ['AwaitPrimaryResult', 'CompleteLegacyInt', 'TakeRoleResult'],
+                    'SimAssignmentService': ['StartPrimarySwitch', 'SubmitRadioOutsideCommit', 'AcceptRadioStep',
                                           'AcceptLateRadioEvidence', 'RunTrackedPrimaryParameters',
-                                          'WriteTrackedParameter', 'ReconcileC0Parameter'],
-                    'AssignmentStoreAdapter': ['WriteC0Parameter', 'ReadC0ParameterEvidence'],
-                    'TopologyService': ['WithCurrentPrimaryTarget'],
-                    'ResourceRadioRuntime': ['ReadPrimaryRadioObservation', 'SwitchPrimaryRadio', 'AcceptDeviceResult'],
-                    'ResourceBarrier': ['Acquire', 'Complete', 'AcceptRecoveryEvidence'],
-                    'PrimaryHostLifecycle': ['StopAcceptingAndDrain']}
-    elif args.slice == 'target-formal-c1':
+                                          'WriteTrackedParameter', 'ReconcileTrackedParameter'],
+                    'SimAssignmentStoreAdapter': ['WriteTrackedParameter', 'ReadTrackedParameterEvidence'],
+                    'SimTopologyService': ['WithCurrentPrimaryTarget'],
+                    'SimResourceRadioRuntime': ['ReadPrimaryRadioObservation', 'SwitchPrimaryRadio', 'AcceptDeviceResult'],
+                    'SimResourceBarrier': ['Acquire', 'Complete', 'AcceptRecoveryEvidence'],
+                    'SimPrimaryHostLifecycle': ['StopAcceptingAndDrain']}
+    elif args.slice == 'target-formal-usesThreePhaseProtocol':
         required = {
             'SimModule': ['SetPrimarySlotId', 'AcceptRadioDeviceResult', 'AcceptPrimarySwitchTimeout',
                           'StopAcceptingAndDrain'],
-            'LegacySimFacade': ['SetPrimarySlotId'],
-            'LegacyCompletion': ['AwaitPrimaryResult', 'CompleteLegacyInt', 'TakeRoleResult',
+            'SimLegacyFacade': ['SetPrimarySlotId'],
+            'SimLegacyCompletion': ['AwaitPrimaryResult', 'CompleteLegacyInt', 'TakeRoleResult',
                                  'NotifyRetriedPrimarySuccess'],
-            'AssignmentService': ['StartPrimarySwitch', 'SubmitC1Check', 'SubmitC1Round', 'SubmitRadioOutsideCommit',
-                                  'ArmC1ProtocolDeadline', 'CancelC1ProtocolDeadline', 'ExpirePrimarySwitch',
-                                  'AcceptScheduledC1Retry', 'AcceptRadioStep', 'AcceptLateRadioEvidence',
-                                  'FinishC1WithNoDeviceEffect', 'FinishC1Phase', 'RunTrackedPrimaryParameters',
+            'SimAssignmentService': ['StartPrimarySwitch', 'SubmitProtocolCheck', 'SubmitProtocolRound', 'SubmitRadioOutsideCommit',
+                                  'ArmProtocolDeadline', 'CancelProtocolDeadline', 'ExpirePrimarySwitch',
+                                  'AcceptScheduledProtocolRetry', 'AcceptRadioStep', 'AcceptLateRadioEvidence',
+                                  'FinishProtocolWithNoDeviceEffect', 'FinishProtocolPhase', 'RunTrackedPrimaryParameters',
                                   'RestoreTrackedPrimary', 'WriteTrackedParameter'],
-            'AssignmentStoreAdapter': ['WriteC0Parameter', 'RestorePrimaryParameter'],
-            'TopologyService': ['WithCurrentPrimaryTarget'],
-            'ResourceRadioRuntime': ['ReadPrimaryRadioObservation', 'SwitchPrimaryRadio', 'AcceptDeviceResult',
+            'SimAssignmentStoreAdapter': ['WriteTrackedParameter', 'RestorePrimaryParameter'],
+            'SimTopologyService': ['WithCurrentPrimaryTarget'],
+            'SimResourceRadioRuntime': ['ReadPrimaryRadioObservation', 'SwitchPrimaryRadio', 'AcceptDeviceResult',
                                      'AcceptDeviceResultLocked'],
-            'ResourceBarrier': ['Acquire', 'MarkSent', 'Complete', 'AcceptRecoveryEvidence', 'CancelConfirmedNotSent'],
-            'PrimaryHostLifecycle': ['StopAcceptingAndDrain'],
+            'SimResourceBarrier': ['Acquire', 'MarkSent', 'Complete', 'AcceptRecoveryEvidence', 'CancelConfirmedNotSent'],
+            'SimPrimaryHostLifecycle': ['StopAcceptingAndDrain'],
         }
     elif args.slice == 'target-ef-refresh':
         required = {
             'SimModule': ['LoadIccid', 'LoadGid1', 'RefreshIccid', 'RefreshGid1', 'AcceptEfIoEvidence',
                           'ReadIccidRecords', 'ReadGid1Records', 'StopAcceptingAndDrain'],
-            'EfRecordsRuntime': ['Load', 'Refresh', 'Submit', 'AcceptRead', 'ReadIccid', 'ReadGid1'],
-            'LoadSession': ['TryConsumeRead', 'InvalidateAffectedReadMembers'],
-            'CardCommandTransport': ['BeginLocalRequest', 'AdvanceLocalRequest', 'Submit', 'AcceptEvidence',
+            'SimEfRecordsRuntime': ['Load', 'Refresh', 'Submit', 'AcceptRead', 'ReadIccid', 'ReadGid1'],
+            'SimLoadSession': ['TryConsumeRead', 'InvalidateAffectedReadMembers'],
+            'SimCardCommandTransport': ['BeginLocalRequest', 'AdvanceLocalRequest', 'Submit', 'AcceptEvidence',
                                      'CloseLocalRequest'],
-            'CardObservationRuntime': ['PublishRecordIdentity', 'RefreshRecordIdentity'],
-            'TopologyService': ['DiscoverAccount'],
-            'ResourceBarrier': ['Acquire', 'Complete', 'CancelConfirmedNotSent'],
+            'SimCardObservationRuntime': ['PublishRecordIdentity', 'RefreshRecordIdentity'],
+            'SimTopologyService': ['DiscoverAccount'],
+            'SimResourceBarrier': ['Acquire', 'Complete', 'CancelConfirmedNotSent'],
         }
     elif args.slice == 'target-unlock-pin':
         required = {
             'SimModule': ['UnlockPin', 'AcceptPinIoEvidence', 'StopAcceptingAndDrain'],
-            'PinUnlockRuntime': ['Unlock'],
-            'CardCommandTransport': ['BeginLocalRequest', 'Submit', 'AcceptEvidence', 'CloseLocalRequest'],
-            'CardObservationRuntime': ['ReadCurrentApplication', 'AcceptPinUnlock'],
-            'LegacyCompletion': ['CompletePin', 'PublishPinStateChange'],
-            'ResourceBarrier': ['Acquire', 'MarkSent', 'Complete'],
+            'SimPinUnlockRuntime': ['Unlock'],
+            'SimCardCommandTransport': ['BeginLocalRequest', 'Submit', 'AcceptEvidence', 'CloseLocalRequest'],
+            'SimCardObservationRuntime': ['ReadCurrentApplication', 'AcceptPinUnlock'],
+            'SimLegacyCompletion': ['CompletePin', 'PublishPinStateChange'],
+            'SimResourceBarrier': ['Acquire', 'MarkSent', 'Complete'],
         }
     else:
         required = {'CoreServiceSim':['GetRealSimCount'], 'SimManager':['GetRealSimCount'],

@@ -80,106 +80,106 @@ std::string Sha256Hex(const std::string &input)
 }
 } // namespace
 
-C0ParameterOutcome AssignmentParameterPort::WriteC0Parameter(const C0ParameterOperation &,
+SimTrackedParameterOutcome SimAssignmentParameterPort::WriteTrackedParameter(const SimTrackedParameterOperation &,
     const std::string &key, const std::string &value)
 {
     const auto call = Write(key, value);
-    return {call, call.callFinished && call.parameterResult == 0 ?
-        EffectKnowledge::ConfirmedApplied : EffectKnowledge::Unknown};
+    return {call, call.simCallFinished_ && call.simParameterResult_ == 0 ?
+        SimEffectKnowledge::ConfirmedApplied : SimEffectKnowledge::Unknown};
 }
 
-C0ParameterOutcome AssignmentStoreAdapter::WriteC0Parameter(const C0ParameterOperation &operation, SlotId slot,
+SimTrackedParameterOutcome SimAssignmentStoreAdapter::WriteTrackedParameter(const SimTrackedParameterOperation &operation, SimSlotId slot,
     const std::string &rawIccid, bool userSet)
 {
-    switch (operation.key) {
-        case C0ParameterKey::Preference:
-            return parameters_.WriteC0Parameter(operation, kUserPreference, userSet ? "true" : "false");
-        case C0ParameterKey::PrimarySlot:
-            return parameters_.WriteC0Parameter(operation, kPrimarySlot, std::to_string(slot.legacySlotId));
-        case C0ParameterKey::PrimaryIccid:
-            return parameters_.WriteC0Parameter(operation, kPrimaryIccid, Sha256Hex(rawIccid));
-        case C0ParameterKey::DefaultData:
-            return parameters_.WriteC0Parameter(operation, kDefaultDataSlot, std::to_string(slot.legacySlotId));
-        case C0ParameterKey::Count:
+    switch (operation.simKey_) {
+        case SimTrackedParameterKey::Preference:
+            return simAssignmentParameterPort_.WriteTrackedParameter(operation, kUserPreference, userSet ? "true" : "false");
+        case SimTrackedParameterKey::PrimarySlot:
+            return simAssignmentParameterPort_.WriteTrackedParameter(operation, kPrimarySlot, std::to_string(slot.simLegacySlotId_));
+        case SimTrackedParameterKey::PrimaryIccid:
+            return simAssignmentParameterPort_.WriteTrackedParameter(operation, kPrimaryIccid, Sha256Hex(rawIccid));
+        case SimTrackedParameterKey::DefaultData:
+            return simAssignmentParameterPort_.WriteTrackedParameter(operation, kDefaultDataSlot, std::to_string(slot.simLegacySlotId_));
+        case SimTrackedParameterKey::Count:
             return {};
     }
     return {};
 }
 
-std::optional<C0ParameterEvidence> AssignmentStoreAdapter::ReadC0ParameterEvidence(
-    const C0ParameterOperation &operation)
+std::optional<SimTrackedParameterEvidence> SimAssignmentStoreAdapter::ReadTrackedParameterEvidence(
+    const SimTrackedParameterOperation &operation)
 {
-    return parameters_.ReadC0ParameterEvidence(operation);
+    return simAssignmentParameterPort_.ReadTrackedParameterEvidence(operation);
 }
 
-C0ParameterOutcome AssignmentStoreAdapter::RestorePrimaryParameter(const C0ParameterOperation &operation,
-    const PrimaryParameterSnapshot &old)
+SimTrackedParameterOutcome SimAssignmentStoreAdapter::RestorePrimaryParameter(const SimTrackedParameterOperation &operation,
+    const SimPrimaryParameterSnapshot &old)
 {
-    if (!old.CanRestore()) { return {{0, true}, EffectKnowledge::ConfirmedNotApplied}; }
-    if (operation.key == C0ParameterKey::PrimarySlot) {
-        return parameters_.WriteC0Parameter(operation, kPrimarySlot, old.slotText);
+    if (!old.CanRestore()) { return {{0, true}, SimEffectKnowledge::ConfirmedNotApplied}; }
+    if (operation.simKey_ == SimTrackedParameterKey::PrimarySlot) {
+        return simAssignmentParameterPort_.WriteTrackedParameter(operation, kPrimarySlot, old.simSlotText_);
     }
-    if (operation.key == C0ParameterKey::PrimaryIccid) {
-        return parameters_.WriteC0Parameter(operation, kPrimaryIccid, old.mainIccidText);
+    if (operation.simKey_ == SimTrackedParameterKey::PrimaryIccid) {
+        return simAssignmentParameterPort_.WriteTrackedParameter(operation, kPrimaryIccid, old.simMainIccidText_);
     }
-    return {{-1, true}, EffectKnowledge::ConfirmedNotApplied};
+    return {{-1, true}, SimEffectKnowledge::ConfirmedNotApplied};
 }
 
-RoleProviderOutcome AssignmentStoreAdapter::WriteDefaultRole(const RoleProviderOperation &operation)
+SimRoleProviderOutcome SimAssignmentStoreAdapter::WriteDefaultRole(const SimRoleProviderOperation &operation)
 {
-    if (!provider_ || operation.role == DefaultRole::Data) {
-        return {-1, true, RoleProviderEffect::NotWritten};
+    if (!simRoleProviderPort_ || operation.simRole_ == SimDefaultRole::Data) {
+        return {-1, true, SimRoleProviderEffect::NotWritten};
     }
     constexpr auto uri = "datashare:///com.ohos.simability/sim/sim_info/set_card";
-    const int32_t cardType = operation.role == DefaultRole::Voice ? 1 : 2;
-    const int32_t simId = operation.subscription ? operation.subscription->legacySimId : 0;
-    return provider_->UpdateDefaultCard(operation, uri, {{{"sim_id", simId}, {"card_type", cardType}}});
+    const int32_t cardType = operation.simRole_ == SimDefaultRole::Voice ? 1 : 2;
+    const int32_t simId = operation.simSubscription_ ? operation.simSubscription_->simLegacySimId_ : 0;
+    return simRoleProviderPort_->UpdateDefaultCard(operation, uri, {{{"sim_id", simId}, {"card_type", cardType}}});
 }
 
-std::optional<RoleProviderEvidence> AssignmentStoreAdapter::ReadRoleProviderEvidence(
-    const RoleProviderOperation &operation)
+std::optional<SimRoleProviderEvidence> SimAssignmentStoreAdapter::ReadRoleProviderEvidence(
+    const SimRoleProviderOperation &operation)
 {
-    return provider_ ? provider_->ReadRoleProviderEvidence(operation) : std::nullopt;
+    return simRoleProviderPort_ ? simRoleProviderPort_->ReadRoleProviderEvidence(operation) : std::nullopt;
 }
 
-RoleStoreResult AssignmentStoreAdapter::WriteDefaultRole(const SetRoleCommand &)
+SimRoleStoreResult SimAssignmentStoreAdapter::WriteDefaultRole(const SimSetRoleCommand &)
 { return {-1, false, true}; }
 
-PrimaryParameterSnapshot AssignmentStoreAdapter::ReadPrimaryParameters()
+SimPrimaryParameterSnapshot SimAssignmentStoreAdapter::ReadPrimaryParameters()
 {
-    PrimaryParameterSnapshot result;
-    const auto slot = parameters_.Read(kPrimarySlot, "", result.slotText);
-    const auto iccid = parameters_.Read(kPrimaryIccid, "", result.mainIccidText);
-    if (!slot.callFinished || !iccid.callFinished || slot.parameterResult != 0 || iccid.parameterResult != 0) {
+    SimPrimaryParameterSnapshot result;
+    const auto slot = simAssignmentParameterPort_.Read(kPrimarySlot, "", result.simSlotText_);
+    const auto iccid = simAssignmentParameterPort_.Read(kPrimaryIccid, "", result.simMainIccidText_);
+    if (!slot.simCallFinished_ || !iccid.simCallFinished_ || slot.simParameterResult_ != 0 || iccid.simParameterResult_ != 0) {
         result = {{}, {}, false};
     }
     return result;
 }
 
-AssignmentParameterResult AssignmentStoreAdapter::WritePrimaryParameters(SlotId slot, const std::string &rawIccid)
+SimAssignmentParameterResult SimAssignmentStoreAdapter::WritePrimaryParameters(SimSlotId slot, const std::string &rawIccid)
 {
-    const auto slotWrite = parameters_.Write(kPrimarySlot, std::to_string(slot.legacySlotId));
-    if (!slotWrite.callFinished || rawIccid.empty()) { return slotWrite; }
-    const auto iccidWrite = parameters_.Write(kPrimaryIccid, Sha256Hex(rawIccid));
-    if (!iccidWrite.callFinished) { return iccidWrite; }
+    const auto slotWrite = simAssignmentParameterPort_.Write(kPrimarySlot, std::to_string(slot.simLegacySlotId_));
+    if (!slotWrite.simCallFinished_ || rawIccid.empty()) { return slotWrite; }
+    const auto iccidWrite = simAssignmentParameterPort_.Write(kPrimaryIccid, Sha256Hex(rawIccid));
+    if (!iccidWrite.simCallFinished_) { return iccidWrite; }
     // Preserve both Legacy writes. The completed parameter errors are intentionally
     // observable to A, but C0's Legacy outer contract does not propagate them.
-    return iccidWrite.parameterResult != 0 ? iccidWrite : slotWrite;
+    return iccidWrite.simParameterResult_ != 0 ? iccidWrite : slotWrite;
 }
 
-AssignmentParameterResult AssignmentStoreAdapter::RestorePrimaryIfLegacyValid(const PrimaryParameterSnapshot &old)
+SimAssignmentParameterResult SimAssignmentStoreAdapter::RestorePrimaryIfLegacyValid(const SimPrimaryParameterSnapshot &old)
 {
     if (!old.CanRestore()) { return {0, true}; }
-    const auto slot = parameters_.Write(kPrimarySlot, old.slotText);
-    if (!slot.callFinished) { return slot; }
-    const auto iccid = parameters_.Write(kPrimaryIccid, old.mainIccidText);
-    if (!iccid.callFinished) { return iccid; }
-    return iccid.parameterResult != 0 ? iccid : slot;
+    const auto slot = simAssignmentParameterPort_.Write(kPrimarySlot, old.simSlotText_);
+    if (!slot.simCallFinished_) { return slot; }
+    const auto iccid = simAssignmentParameterPort_.Write(kPrimaryIccid, old.simMainIccidText_);
+    if (!iccid.simCallFinished_) { return iccid; }
+    return iccid.simParameterResult_ != 0 ? iccid : slot;
 }
 
-AssignmentParameterResult AssignmentStoreAdapter::WriteDefaultData(SlotId slot)
-{ return parameters_.Write(kDefaultDataSlot, std::to_string(slot.legacySlotId)); }
+SimAssignmentParameterResult SimAssignmentStoreAdapter::WriteDefaultData(SimSlotId slot)
+{ return simAssignmentParameterPort_.Write(kDefaultDataSlot, std::to_string(slot.simLegacySlotId_)); }
 
-AssignmentParameterResult AssignmentStoreAdapter::WriteUserPrimaryPreference(bool userSet)
-{ return parameters_.Write(kUserPreference, userSet ? "true" : "false"); }
+SimAssignmentParameterResult SimAssignmentStoreAdapter::WriteUserPrimaryPreference(bool userSet)
+{ return simAssignmentParameterPort_.Write(kUserPreference, userSet ? "true" : "false"); }
 } // namespace OHOS::Telephony::MultiSim

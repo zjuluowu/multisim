@@ -13,38 +13,38 @@
 namespace OHOS::Telephony::MultiSim {
 // Narrow H-side Host coordinator for the already-implemented Primary A/R slice.
 // It does not own Core, shared RIL, public Manager API, or device shutdown.
-class PrimaryHostLifecycle final {
+class SimPrimaryHostLifecycle final {
 public:
     enum class DrainResult { Drained, CallbacksStillInFlight, DeviceEffectsUnresolved, BusinessEffectsUnresolved };
-    PrimaryHostLifecycle(const std::shared_ptr<AssignmentService> &assignment, ResourceRadioRuntime &radio,
-        RetrySchedulerPort &scheduler, const std::shared_ptr<RadioOwnerDispatchPort> &ownerDispatch);
+    SimPrimaryHostLifecycle(const std::shared_ptr<SimAssignmentService> &assignment, SimResourceRadioRuntime &radio,
+        SimRetrySchedulerPort &scheduler, const std::shared_ptr<SimRadioOwnerDispatchPort> &ownerDispatch);
     DrainResult StopAcceptingAndDrain();
     bool IsStopped() const;
 private:
     friend class SimModule;
     struct CloseObservation {
-        DrainResult result;
-        RetrySchedulerAudit scheduler {};
-        uint64_t radioOwnerActivity {0};
+        DrainResult simResult_;
+        SimRetrySchedulerAudit simScheduler_ {};
+        uint64_t simRadioOwnerActivity_ {0};
         bool SameActivity(const CloseObservation &other) const;
     };
     CloseObservation ObserveClose();
 
-    std::weak_ptr<AssignmentService> assignment_;
-    ResourceRadioRuntime &radio_;
-    RetrySchedulerPort &scheduler_;
-    std::weak_ptr<RadioOwnerDispatchPort> ownerDispatch_;
+    std::weak_ptr<SimAssignmentService> simAssignmentService_;
+    SimResourceRadioRuntime &simRadioPort_;
+    SimRetrySchedulerPort &simRetrySchedulerPort_;
+    std::weak_ptr<SimRadioOwnerDispatchPort> simLifecycleOwnerDispatchPort_;
     struct State {
-        std::mutex mutex;
-        bool sealsComplete {false};
-        bool closePosted {false};
-        bool ownerSealRunning {false};
-        bool gateSealStarted {false};
-        bool schedulerSealed {false};
-        bool gatesSealed {false};
-        bool stopped {false};
+        std::mutex simMutex_;
+        bool simSealsComplete_ {false};
+        bool simClosePosted_ {false};
+        bool simOwnerSealRunning_ {false};
+        bool simGateSealStarted_ {false};
+        bool simSchedulerSealed_ {false};
+        bool simGatesSealed_ {false};
+        bool simStopped_ {false};
     };
-    std::shared_ptr<State> state_;
+    std::shared_ptr<State> simLifecycleState_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

@@ -33,183 +33,183 @@
 
 namespace OHOS::Telephony::MultiSim {
 // Startup adapters are dedicated to this instance, except for the borrowed platform service.
-struct CoreSimModulePorts {
-    std::shared_ptr<AccountStore> accountStore;
-    std::shared_ptr<AssignmentStore> assignmentStore;
-    std::shared_ptr<AssignmentOutputPort> output;
-    std::shared_ptr<LegacyIntCompletionPort> completion;
-    std::shared_ptr<RadioPlatformPort> radio;
-    std::shared_ptr<RetrySchedulerPort> scheduler;
-    std::shared_ptr<RadioOwnerDispatchPort> ownerDispatch;
-    std::function<std::optional<InitialRecoveryEvidence>(const ResourceKey &, RuntimeEpoch)> initialEvidence;
-    std::shared_ptr<LegacyPrimaryHostPort> primaryHost {};
-    std::shared_ptr<LegacyNumberHostPort> numberHost {};
-    std::shared_ptr<MsisdnPlatformPort> msisdn {};
-    std::shared_ptr<EfIoPort> efIo {};
-    std::shared_ptr<PinIoPort> pinIo {};
-    std::shared_ptr<LegacyPinHostPort> pinHost {};
-    std::shared_ptr<LegacyPrimaryWaitPort> primaryWait {};
+struct SimCoreModulePorts {
+    std::shared_ptr<SimAccountStore> simAccountStore_;
+    std::shared_ptr<SimAssignmentStore> simAssignmentStore_;
+    std::shared_ptr<SimAssignmentOutputPort> simOutput_;
+    std::shared_ptr<SimLegacyIntCompletionPort> simCompletion_;
+    std::shared_ptr<SimRadioPlatformPort> simRadio_;
+    std::shared_ptr<SimRetrySchedulerPort> simScheduler_;
+    std::shared_ptr<SimRadioOwnerDispatchPort> simOwnerDispatch_;
+    std::function<std::optional<SimInitialRecoveryEvidence>(const SimResourceKey &, SimRuntimeEpoch)> simInitialEvidence_;
+    std::shared_ptr<SimLegacyPrimaryHostPort> simPrimaryHost_ {};
+    std::shared_ptr<SimLegacyNumberHostPort> simNumberHost_ {};
+    std::shared_ptr<SimMsisdnPlatformPort> simMsisdn_ {};
+    std::shared_ptr<SimEfIoPort> simEfIo_ {};
+    std::shared_ptr<SimPinIoPort> simPinIo_ {};
+    std::shared_ptr<SimLegacyPinHostPort> simPinHost_ {};
+    std::shared_ptr<SimLegacyPrimaryWaitPort> simPrimaryWait_ {};
 };
 
 // Account and card facts confirmed by the startup source. M2 adds live observation and provider writes.
-struct ConfirmedSlotAccount {
-    CardApplicationTarget application;
-    uint64_t generation;
-    AccountRecord account;
-    AccountDiscoveryStoreResult stored;
+struct SimConfirmedSlotAccount {
+    SimCardApplicationTarget simApplication_;
+    uint64_t simGeneration_;
+    SimAccountRecord simAccount_;
+    SimAccountDiscoveryStoreResult simStored_;
 };
 
-class SimModule final : public std::enable_shared_from_this<SimModule>, public RadioResultSink {
+class SimModule final : public std::enable_shared_from_this<SimModule>, public SimRadioResultSink {
 public:
     enum class DrainResult { Drained, CallbacksStillInFlight, DeviceEffectsUnresolved, BusinessEffectsUnresolved };
-    RuntimeEpoch Epoch() const { return epoch_; }
-    const SlotCatalog &Catalog() const { return *catalog_; }
-    std::optional<BindingRef> FindBinding(SlotId slot) const;
-    std::optional<AccountView> ReadAccount(SubscriptionId subscription,
-        AccountReadView view = AccountReadView::Current) const;
-    ReloadResult ReloadAccounts(AccountReadView view);
-    std::optional<StoredAccountRoleFragment> ReadStoredAccountRoles(SubscriptionId id, AccountReadView view) const;
-    int32_t SetShowNumber(int32_t slot, const std::u16string &number, LegacyCallerRef caller, LegacyCallbackRef callback);
-    int32_t GetShowNumber(int32_t slot, LegacyCallerRef caller, LegacyCallbackRef callback);
-    bool AcceptMsisdnEvidence(const MsisdnTransportEvidence &evidence);
-    std::optional<RequestId> LoadIccid(const SessionRef &session);
-    bool RefreshIccid(const SessionRef &session);
-    std::optional<IccidRecords> ReadIccidRecords(const SessionRef &session);
-    bool AcceptIccidIoEvidence(const CardCommandEvidence &evidence);
-    std::optional<RequestId> LoadGid1(const SessionRef &session);
-    bool RefreshGid1(const SessionRef &session);
-    std::optional<std::string> ReadGid1Records(const SessionRef &session);
-    bool AcceptGid1IoEvidence(const CardCommandEvidence &evidence);
-    std::optional<RequestId> LoadImsi(const SessionRef &session);
-    bool RefreshImsi(const SessionRef &session);
-    std::optional<std::string> ReadImsiRecords(const SessionRef &session);
-    std::optional<std::string> ReadImsiMcc(const SessionRef &session);
-    std::optional<std::string> ReadImsiMnc(const SessionRef &session);
-    bool AcceptImsiIoEvidence(const CardCommandEvidence &evidence);
-    int32_t UnlockPin(int32_t slot, const std::u16string &pin, LegacyCallerRef caller, LegacyCallbackRef callback);
+    SimRuntimeEpoch Epoch() const { return simRuntimeEpoch_; }
+    const SimSlotCatalog &Catalog() const { return *simSlotCatalog_; }
+    std::optional<SimBindingRef> FindBinding(SimSlotId slot) const;
+    std::optional<SimAccountView> ReadAccount(SimSubscriptionId subscription,
+        SimAccountReadView view = SimAccountReadView::Current) const;
+    SimReloadResult ReloadAccounts(SimAccountReadView view);
+    std::optional<SimStoredAccountRoleFragment> ReadStoredAccountRoles(SimSubscriptionId id, SimAccountReadView view) const;
+    int32_t SetShowNumber(int32_t slot, const std::u16string &number, SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
+    int32_t GetShowNumber(int32_t slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
+    bool AcceptMsisdnEvidence(const SimMsisdnTransportEvidence &evidence);
+    std::optional<SimRequestId> LoadIccid(const SimSessionRef &session);
+    bool RefreshIccid(const SimSessionRef &session);
+    std::optional<SimIccidRecords> ReadIccidRecords(const SimSessionRef &session);
+    bool AcceptIccidIoEvidence(const SimCardCommandEvidence &evidence);
+    std::optional<SimRequestId> LoadGid1(const SimSessionRef &session);
+    bool RefreshGid1(const SimSessionRef &session);
+    std::optional<std::string> ReadGid1Records(const SimSessionRef &session);
+    bool AcceptGid1IoEvidence(const SimCardCommandEvidence &evidence);
+    std::optional<SimRequestId> LoadImsi(const SimSessionRef &session);
+    bool RefreshImsi(const SimSessionRef &session);
+    std::optional<std::string> ReadImsiRecords(const SimSessionRef &session);
+    std::optional<std::string> ReadImsiMcc(const SimSessionRef &session);
+    std::optional<std::string> ReadImsiMnc(const SimSessionRef &session);
+    bool AcceptImsiIoEvidence(const SimCardCommandEvidence &evidence);
+    int32_t UnlockPin(int32_t slot, const std::u16string &pin, SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
     int32_t UnlockPuk(int32_t slot, const std::u16string &newPin, const std::u16string &puk,
-        LegacyCallerRef caller, LegacyCallbackRef callback);
-    bool ObservePinLocked(const SessionRef &session);
-    std::optional<CardLockState> ReadLockState(const SessionRef &session);
-    bool AcceptPinIoEvidence(const CardCommandEvidence &evidence);
+        SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
+    bool ObservePinLocked(const SimSessionRef &session);
+    std::optional<SimCardLockState> ReadLockState(const SimSessionRef &session);
+    bool AcceptPinIoEvidence(const SimCardCommandEvidence &evidence);
     int32_t SaveImsSwitch(int32_t slot, int32_t preference);
     int32_t QueryImsSwitch(int32_t slot, int32_t &preference);
-    int32_t SetShowName(int32_t slot, const std::u16string &name, LegacyCallerRef caller);
-    int32_t GetShowName(int32_t slot, std::u16string &name, LegacyCallerRef caller);
+    int32_t SetShowName(int32_t slot, const std::u16string &name, SimLegacyCallerRef caller);
+    int32_t GetShowName(int32_t slot, std::u16string &name, SimLegacyCallerRef caller);
     int32_t SetSimLabelIndexByIccId(const std::string &iccid, int32_t label);
-    bool ReconcileAccountMetadata(const AccountMetadataOperation &operation);
-    AssignmentView ReadAssignment() const;
-    std::optional<SessionRef> ObserveCardApplication(const CardApplicationTarget &application, uint64_t generation);
-    std::optional<SessionRef> ObserveVerifiedCard(const CardApplicationTarget &application,
+    bool ReconcileAccountMetadata(const SimAccountMetadataOperation &operation);
+    SimAssignmentView ReadAssignment() const;
+    std::optional<SimSessionRef> ObserveCardApplication(const SimCardApplicationTarget &application, uint64_t generation);
+    std::optional<SimSessionRef> ObserveVerifiedCard(const SimCardApplicationTarget &application,
         uint64_t generation, const std::string &iccid);
-    bool InvalidateVerifiedCard(const SessionRef &session);
-    bool ReconcileDiscovery(DiscoveryCallRef call);
-    std::optional<TopologyService::DiscoveryReceipt> ReadDiscoveryReceipt(DiscoveryCallRef call) const;
+    bool InvalidateVerifiedCard(const SimSessionRef &session);
+    bool ReconcileDiscovery(SimDiscoveryCallRef call);
+    std::optional<SimTopologyService::DiscoveryReceipt> ReadDiscoveryReceipt(SimDiscoveryCallRef call) const;
     size_t PendingDiscoveryRoles() const;
-    std::optional<ConfirmedDiscoveryRoles> ReadConfirmedDiscoveryRoles(SubscriptionId id) const;
-    std::optional<AssignmentService::C0Receipt> ReadC0Receipt() const;
+    std::optional<SimConfirmedDiscoveryRoles> ReadConfirmedDiscoveryRoles(SimSubscriptionId id) const;
+    std::optional<SimAssignmentService::SimPrimaryProjectionReceipt> ReadPrimaryProjectionReceipt() const;
     // Returns false if the reconciliation call is not admitted or Assignment rejects the evidence.
     // True means the evidence was accepted. The receipt can still have other unresolved effects.
-    bool ReconcilePrimaryParameter(const C0ParameterOperation &operation);
-    int32_t SetDefaultVoiceSlotId(int32_t slot, LegacyCallerRef caller);
-    int32_t SetDefaultSmsSlotId(int32_t slot, LegacyCallerRef caller);
-    std::optional<RoleProviderEvidence> ReadRoleProviderReceipt(DefaultRole role) const;
-    bool ReconcileRoleProvider(const RoleProviderOperation &operation);
-    int32_t SetDefaultCellularDataSlotId(int32_t slot, LegacyCallerRef caller);
-    std::optional<C0ParameterEvidence> ReadDataParameterReceipt() const;
-    bool ReconcileDataParameter(const C0ParameterOperation &operation);
-    int32_t SetPrimarySlotId(int32_t slot, LegacyCallerRef caller);
-    std::optional<RequestId> StartPrimarySwitch(const SwitchPrimaryCommand &command);
-    bool AcceptRadioDeviceResult(const RadioDeviceResult &result);
-    bool AcceptRadioC1RoundRecovery(const RadioC1RoundRecovery &evidence);
-    bool AcceptPrimarySwitchTimeout(RequestId request, uint64_t elapsedMilliseconds);
+    bool ReconcilePrimaryParameter(const SimTrackedParameterOperation &operation);
+    int32_t SetDefaultVoiceSlotId(int32_t slot, SimLegacyCallerRef caller);
+    int32_t SetDefaultSmsSlotId(int32_t slot, SimLegacyCallerRef caller);
+    std::optional<SimRoleProviderEvidence> ReadRoleProviderReceipt(SimDefaultRole role) const;
+    bool ReconcileRoleProvider(const SimRoleProviderOperation &operation);
+    int32_t SetDefaultCellularDataSlotId(int32_t slot, SimLegacyCallerRef caller);
+    std::optional<SimTrackedParameterEvidence> ReadDataParameterReceipt() const;
+    bool ReconcileDataParameter(const SimTrackedParameterOperation &operation);
+    int32_t SetPrimarySlotId(int32_t slot, SimLegacyCallerRef caller);
+    std::optional<SimRequestId> StartPrimarySwitch(const SimSwitchPrimaryCommand &command);
+    bool AcceptRadioDeviceResult(const SimRadioDeviceResult &result);
+    bool AcceptRadioProtocolRoundRecovery(const SimRadioProtocolRoundRecovery &evidence);
+    bool AcceptPrimarySwitchTimeout(SimRequestId request, uint64_t elapsedMilliseconds);
     bool FlushRadioOwnerDeliveries();
     DrainResult StopAcceptingAndDrain();
     struct CloseReceipt {
-        RuntimeEpoch epoch;
-        bool sealed;
-        bool drained;
-        std::vector<uint64_t> moduleFrames;
-        std::optional<uint64_t> primaryFrame;
-        AssignmentService::CloseReceipt assignment;
-        ResourceRadioRuntime::CloseReceipt radio;
-        std::vector<CardCommandTransport::CloseEffect> card;
-        std::vector<TopologyService::DiscoveryReceipt> discoveries;
-        std::vector<AccountMetadataEvidence> metadata;
+        SimRuntimeEpoch simEpoch_;
+        bool simSealed_;
+        bool simDrained_;
+        std::vector<uint64_t> simModuleFrames_;
+        std::optional<uint64_t> simPrimaryFrame_;
+        SimAssignmentService::CloseReceipt simAssignment_;
+        SimResourceRadioRuntime::CloseReceipt simRadio_;
+        std::vector<SimCardCommandTransport::CloseEffect> simCard_;
+        std::vector<SimTopologyService::DiscoveryReceipt> simDiscoveries_;
+        std::vector<SimAccountMetadataEvidence> simMetadata_;
     };
     CloseReceipt ReadCloseReceipt() const;
-    std::optional<ResourceState> ReadPrimaryResourceState() const;
+    std::optional<SimResourceState> ReadPrimaryResourceState() const;
 private:
-    bool AcceptEfIoEvidence(const CardCommandEvidence &evidence, CardCommandKind kind);
-    friend CoreSimModuleCreationResult CreateCoreSimModule(CoreSimModulePorts ports,
-        std::shared_ptr<const SlotCatalog> catalog, const std::vector<ConfirmedSlotAccount> &accounts);
+    bool AcceptEfIoEvidence(const SimCardCommandEvidence &evidence, SimCardCommandKind kind);
+    friend SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
+        std::shared_ptr<const SimSlotCatalog> catalog, const std::vector<SimConfirmedSlotAccount> &accounts);
     friend struct SimModuleDeleter;
-    SimModule(CoreSimModulePorts ports, std::shared_ptr<const SlotCatalog> catalog, RuntimeEpoch epoch);
+    SimModule(SimCoreModulePorts ports, std::shared_ptr<const SimSlotCatalog> catalog, SimRuntimeEpoch epoch);
     ~SimModule() = default;
     bool InitializeResources();
     bool QueueModuleTask(const std::function<bool(std::function<void()>)> &post, std::function<void()> task);
-    int32_t QueueNumberEntry(SlotId slot, LegacyCallerRef caller, LegacyCallbackRef callback,
+    int32_t QueueNumberEntry(SimSlotId slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback,
         const std::optional<std::u16string> &number);
-    int32_t QueuePinEntry(SlotId slot, const std::u16string &pin, const std::u16string *puk,
-        LegacyCallerRef caller, LegacyCallbackRef callback);
-    bool SeedAccount(const ConfirmedSlotAccount &confirmed);
-    DrainResult ReadCloseStatus(PrimaryHostLifecycle::DrainResult primaryDrainResult) const;
+    int32_t QueuePinEntry(SimSlotId slot, const std::u16string &pin, const std::u16string *puk,
+        SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
+    bool SeedAccount(const SimConfirmedSlotAccount &confirmed);
+    DrainResult ReadCloseStatus(SimPrimaryHostLifecycle::DrainResult primaryDrainResult) const;
     bool HasPendingBusinessEffects() const;
     void UpdateModuleKeepAlive();
-    void AcceptRadioStep(const RadioSwitchResult &result) override;
-    void AcceptLateRadioEvidence(const RadioSwitchResult &result) override;
-    void AcceptC1RoundRecovery(const RadioC1RoundRecovery &evidence) override;
-    int32_t SetDefaultCallMessageRole(DefaultRole role, int32_t slot, LegacyCallerRef caller);
+    void AcceptRadioStep(const SimRadioSwitchResult &result) override;
+    void AcceptLateRadioEvidence(const SimRadioSwitchResult &result) override;
+    void ForwardRadioProtocolRoundRecovery(const SimRadioProtocolRoundRecovery &evidence) override;
+    int32_t SetDefaultCallMessageRole(SimDefaultRole role, int32_t slot, SimLegacyCallerRef caller);
 
-    enum class ModuleCallAdmission { NEW_REQUEST, EXISTING_OPERATION_COMPLETION };
-    enum class PrimaryCallAdmission { NEW_REQUEST, C0_PARAMETER_RECONCILIATION };
-    struct ModuleCall {
-        ModuleCall(CoreSimModuleHandle moduleOwner, uint64_t frameId, bool primaryCall)
-            : module(std::move(moduleOwner)), callFrameId(frameId), isPrimaryCall(primaryCall) {}
-        ModuleCall(ModuleCall &&) = default;
-        ModuleCall(const ModuleCall &) = delete;
-        ~ModuleCall()
+    enum class SimModuleCallAdmission { NEW_REQUEST, EXISTING_OPERATION_COMPLETION };
+    enum class SimPrimaryCallAdmission { NEW_REQUEST, TRACKED_PARAMETER_RECONCILIATION };
+    struct SimModuleCallLease {
+        SimModuleCallLease(SimCoreModuleHandle moduleOwner, uint64_t frameId, bool primaryCall)
+            : simModule_(std::move(moduleOwner)), simCallFrameId_(frameId), simIsPrimaryCall_(primaryCall) {}
+        SimModuleCallLease(SimModuleCallLease &&) = default;
+        SimModuleCallLease(const SimModuleCallLease &) = delete;
+        ~SimModuleCallLease()
         {
-            if (module) {
-                module->ReturnCallFrame(callFrameId, isPrimaryCall);
+            if (simModule_) {
+                simModule_->ReturnCallFrame(simCallFrameId_, simIsPrimaryCall_);
             }
         }
-        CoreSimModuleHandle module;
-        uint64_t callFrameId;
-        bool isPrimaryCall;
+        SimCoreModuleHandle simModule_;
+        uint64_t simCallFrameId_;
+        bool simIsPrimaryCall_;
     };
-    std::optional<ModuleCall> AdmitPrimaryCall(PrimaryCallAdmission admission);
-    std::optional<ModuleCall> AdmitModuleCall(ModuleCallAdmission admission);
+    std::optional<SimModuleCallLease> AdmitPrimaryCall(SimPrimaryCallAdmission simPrimaryCallAdmission);
+    std::optional<SimModuleCallLease> AdmitModuleCall(SimModuleCallAdmission simModuleCallAdmission);
     void ReturnCallFrame(uint64_t callFrameId, bool isPrimaryCall);
 
-    CoreSimModulePorts ports_;
-    const std::shared_ptr<const SlotCatalog> catalog_;
-    const RuntimeEpoch epoch_;
-    const ResourceKey primaryResource_ {"primary-shared"};
-    ResourceBarrier resources_;
-    ResourceRadioRuntime radio_;
-    SessionRegistry sessions_;
-    TopologyService topology_;
-    CardObservationRuntime card_;
-    CardCommandTransport cardTransport_;
-    LegacyCompletion completion_;
-    std::optional<MsisdnRuntime> msisdn_;
-    std::optional<EfRecordsRuntime> efRecords_;
-    std::optional<PinUnlockRuntime> pinUnlock_;
-    std::optional<SetShowNumberUseCase> numbers_;
-    std::optional<ShowNumberQuery> numberQuery_;
-    std::shared_ptr<AssignmentService> assignment_;
-    PrimaryHostLifecycle lifecycle_;
-    mutable std::mutex admissionMutex_;
-    bool acceptingNewCalls_ {true};
-    uint64_t nextCallFrameId_ {1};
-    std::set<uint64_t> activeOrdinaryCallFrameIds_;
-    std::optional<uint64_t> activePrimaryCallFrameId_;
-    bool drainVerificationInProgress_ {false};
-    bool callAdmittedDuringDrainVerification_ {false};
-    bool drainCompleted_ {false};
+    SimCoreModulePorts simModulePorts_;
+    const std::shared_ptr<const SimSlotCatalog> simSlotCatalog_;
+    const SimRuntimeEpoch simRuntimeEpoch_;
+    const SimResourceKey simPrimaryResourceKey_ {"primary-shared"};
+    SimResourceBarrier simResourceBarrier_;
+    SimResourceRadioRuntime simRadioPort_;
+    SimSessionRegistry simSessionRegistry_;
+    SimTopologyService simTopologyService_;
+    SimCardObservationRuntime simCardObservationRuntime_;
+    SimCardCommandTransport simCardCommandTransport_;
+    SimLegacyCompletion simCompletionPort_;
+    std::optional<SimMsisdnRuntime> simMsisdnRuntime_;
+    std::optional<SimEfRecordsRuntime> simEfRecordsRuntime_;
+    std::optional<SimPinUnlockRuntime> simPinUnlockRuntime_;
+    std::optional<SimSetShowNumberUseCase> simSetShowNumberUseCase_;
+    std::optional<SimShowNumberQuery> simShowNumberQuery_;
+    std::shared_ptr<SimAssignmentService> simAssignmentService_;
+    SimPrimaryHostLifecycle simPrimaryHostLifecycle_;
+    mutable std::mutex simModuleAdmissionMutex_;
+    bool simAcceptingNewModuleCalls_ {true};
+    uint64_t simNextModuleCallFrameId_ {1};
+    std::set<uint64_t> simActiveOrdinaryModuleCallFrameIds_;
+    std::optional<uint64_t> simActivePrimaryCallFrameId_;
+    bool simModuleDrainVerificationInProgress_ {false};
+    bool simModuleCallAdmittedDuringDrainVerification_ {false};
+    bool simModuleDrainCompleted_ {false};
     // Keeps the module alive for pending effects and from Stop until Drain completes.
-    CoreSimModuleHandle moduleKeepAlive_;
+    SimCoreModuleHandle simModuleKeepAlive_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

@@ -23,33 +23,33 @@
 #include "infrastructure/sim_identity.h"
 
 namespace OHOS::Telephony::MultiSim {
-enum class AccountReadView { Current, Historical };
-enum AccountReloadColumn : uint8_t {
+enum class SimAccountReadView { Current, Historical };
+enum SimAccountReloadColumn : uint8_t {
     ReloadName = 1 << 0, ReloadNumber = 1 << 1, ReloadActive = 1 << 2,
     ReloadLabel = 1 << 3, ReloadIms = 1 << 4, ReloadPosition = 1 << 5,
     ReloadAllFields = (1 << 6) - 1
 };
-struct AccountLoadRequest {
-    AccountReadView view;
-    uint64_t loadAttempt;
-    RuntimeEpoch epoch {};
-    bool operator==(const AccountLoadRequest &other) const
-    { return view == other.view && loadAttempt == other.loadAttempt && epoch == other.epoch; }
+struct SimAccountLoadRequest {
+    SimAccountReadView simView_;
+    uint64_t simLoadAttempt_;
+    SimRuntimeEpoch simEpoch_ {};
+    bool operator==(const SimAccountLoadRequest &other) const
+    { return simView_ == other.simView_ && simLoadAttempt_ == other.simLoadAttempt_ && simEpoch_ == other.simEpoch_; }
 };
-struct AccountLoadImage {
-    AccountLoadRequest sample;
-    StorePosition position;
-    uint8_t coveredFields;
-    bool coversMembership;
-    bool coversRoles;
+struct SimAccountLoadImage {
+    SimAccountLoadRequest simSample_;
+    SimStorePosition simPosition_;
+    uint8_t simCoveredFields_;
+    bool simCoversMembership_;
+    bool simCoversRoles_;
 };
-struct AccountFieldRevisions {
-    uint64_t name {0};
-    uint64_t number {0};
-    uint64_t active {0};
-    uint64_t label {0};
-    uint64_t imsPreference {0};
-    uint64_t position {0};
+struct SimAccountFieldRevisions {
+    uint64_t simName_ {0};
+    uint64_t simNumber_ {0};
+    uint64_t simActive_ {0};
+    uint64_t simLabel_ {0};
+    uint64_t simImsPreference_ {0};
+    uint64_t simPosition_ {0};
 };
 } // namespace OHOS::Telephony::MultiSim
 

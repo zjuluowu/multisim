@@ -36,4 +36,4 @@ python3 telephony_core_service/services/multisim/test/scripts/run_architecture.p
 
 修订 B+ 迁移：物理目录改为 account/card_selection/card/device/integration/support，逻辑24个source_set及允许边保持。SOURCE_GROUPS 显式列出各逻辑集合，未知文件失败；不能因同父目录放松分层。source_migration.json 保留73文件原始溯源及layout_history，当前layout_revision覆盖输入HEAD的全部88文件（M路径移动86项、S构建/导航2项），记录Owner、target和测试影响。卡应用会话在card/state，资源在device/resource，catalog在support。
 
-G2a B+ 增量保留上述24个source_set，另加无业务依赖的 `readonly_query` testonly 叶子（共25个）。Query/HostPort 只封装旧读源，不得 include T/A/CardRuntime 实现；负例实际注入 Account Service、CardRuntime 依赖验证拒绝。source_migration.json 的 `additions` 保留 integration/api 下两文件的历史 application/query 来源、固定提交及摘要，检查非预处理 token 等值；原73文件和88项 layout_revision 不重写。当前完整集合为90文件/88个C++单元。GN 对旧图保持精确比较，仅允许这一叶子及 skeleton 的对应依赖；此处不验证完整产品源闭包、Feature 或运行身份。
+G2a B+ 增量保留上述24个source_set，另加无业务依赖的 `readonly_query` testonly 叶子（共25个）。Query/HostPort 只封装旧读源，不得 include T/A/SimCardRuntime 实现；负例实际注入 Account Service、SimCardRuntime 依赖验证拒绝。source_migration.json 的 `additions` 保留 integration/api 下两文件的历史 application/query 来源、固定提交及摘要，检查非预处理 token 等值；原73文件和88项 layout_revision 不重写。当前完整集合为90文件/88个C++单元。GN 对旧图保持精确比较，仅允许这一叶子及 skeleton 的对应依赖；此处不验证完整产品源闭包、Feature 或运行身份。

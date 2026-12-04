@@ -25,17 +25,17 @@
 #include "role_assignment/role_selection.h"
 
 namespace OHOS::Telephony::MultiSim {
-enum class TransitionPhase { Admitted, ParametersWritten, DevicePending, Reconciling,
+enum class SimTransitionPhase { Admitted, ParametersWritten, DevicePending, Reconciling,
     NeedsReconciliation, Completed, Failed };
-struct AssignmentTransition {
-    RadioDomainId domain;
-    SlotId target;
-    uint64_t transitionToken; // A本地资格，旧请求不能结束新切换。
-    TransitionPhase phase;
-    uint32_t businessAttempt;
+struct SimAssignmentTransition {
+    SimRadioDomainId simDomain_;
+    SimSlotId simTarget_;
+    uint64_t simTransitionToken_; // A本地资格，旧请求不能结束新切换。
+    SimTransitionPhase simPhase_;
+    uint32_t simBusinessAttempt_;
 };
-enum class TransitionAdmission { Admitted, DomainBusy, UnknownResourceDomain };
-enum RoleWriteMember : uint32_t {
+enum class SimTransitionAdmission { Admitted, DomainBusy, UnknownResourceDomain };
+enum SimRoleWriteMember : uint32_t {
     kUserPreference = 1u << 0,
     kPrimaryParameters = 1u << 1,
     kPrimaryNotification = 1u << 2,
@@ -48,40 +48,40 @@ inline constexpr uint32_t kPrimaryWriteSet = kPrimaryParameters | kPrimaryNotifi
 inline constexpr uint32_t kDefaultDataWriteSet = kDataParameters | kDataNotification;
 inline constexpr uint32_t kPrimaryRoleWriteSet = kUserPreference | kPrimaryParameters | kPrimaryNotification |
     kDataParameters | kDataNotification;
-class AssignmentAggregate final {
+class SimAssignmentAggregate final {
 public:
-    bool AcceptRoleSelection(const RoleSelection &selection, uint64_t expectedAssignmentRevision);
-    std::optional<RoleSelection> ReadRoleSelection(DefaultRole role) const;
-    TransitionAdmission AdmitTransition(const SlotDescriptor &target, uint64_t transitionToken);
-    TransitionAdmission AdmitTransitionWithRoleWriteSet(const SlotDescriptor &target, uint64_t transitionToken,
+    bool AcceptRoleSelection(const SimRoleSelection &selection, uint64_t expectedAssignmentRevision);
+    std::optional<SimRoleSelection> ReadRoleSelection(SimDefaultRole role) const;
+    SimTransitionAdmission AdmitTransition(const SimSlotDescriptor &target, uint64_t transitionToken);
+    SimTransitionAdmission AdmitTransitionWithRoleWriteSet(const SimSlotDescriptor &target, uint64_t transitionToken,
         uint32_t members);
     bool AdmitRoleWriteSet(uint64_t ownerToken, uint32_t members);
     bool ReleaseRoleWriteSet(uint64_t ownerToken, uint32_t members);
     bool OwnsRoleWriteSet(uint64_t ownerToken, uint32_t members) const;
-    bool AcceptTransitionPhase(const RadioDomainId &domain, uint64_t transitionToken,
-        TransitionPhase expected, TransitionPhase next);
-    bool IsSwitchInProgress(const RadioDomainId &domain) const;
-    void AcceptPrimaryParameterProjection(SlotId lastPrimary);
-    bool ClaimPrimaryAnnouncement(SlotId slot, SubscriptionId subscription);
-    void AcceptDataParameterProjection(SlotId lastData, SubscriptionId subscription);
-    std::optional<SlotId> ReadLastPrimary() const { return lastPrimary_; }
-    std::optional<SlotId> ReadLastData() const
-    { return lastData_ ? std::make_optional(lastData_->first) : std::nullopt; }
-    std::optional<AssignmentTransition> ReadTransition(const RadioDomainId &domain) const
+    bool AcceptTransitionPhase(const SimRadioDomainId &domain, uint64_t transitionToken,
+        SimTransitionPhase expected, SimTransitionPhase next);
+    bool IsSwitchInProgress(const SimRadioDomainId &domain) const;
+    void AcceptPrimaryParameterProjection(SimSlotId lastPrimary);
+    bool ClaimPrimaryAnnouncement(SimSlotId slot, SimSubscriptionId subscription);
+    void AcceptDataParameterProjection(SimSlotId lastData, SimSubscriptionId subscription);
+    std::optional<SimSlotId> ReadLastPrimary() const { return simLastPrimarySelection_; }
+    std::optional<SimSlotId> ReadLastData() const
+    { return simLastDataSelection_ ? std::make_optional(simLastDataSelection_->first) : std::nullopt; }
+    std::optional<SimAssignmentTransition> ReadTransition(const SimRadioDomainId &domain) const
     {
-        const auto found = transitions_.find(domain);
-        return found == transitions_.end() ? std::nullopt : std::make_optional(found->second);
+        const auto found = simTransitions_.find(domain);
+        return found == simTransitions_.end() ? std::nullopt : std::make_optional(found->second);
     }
-    uint64_t Revision() const { return revision_; }
+    uint64_t Revision() const { return simAssignmentRevision_; }
 private:
-    std::optional<RoleSelection> voice_;
-    std::optional<RoleSelection> sms_;
-    uint64_t revision_ {0};
-    std::map<RadioDomainId, AssignmentTransition> transitions_;
-    std::map<uint64_t, uint32_t> roleWriteOwners_;
-    std::optional<SlotId> lastPrimary_;
-    std::optional<std::pair<SlotId, SubscriptionId>> lastPrimaryAnnouncement_;
-    std::optional<std::pair<SlotId, SubscriptionId>> lastData_;
+    std::optional<SimRoleSelection> simVoiceRoleSelection_;
+    std::optional<SimRoleSelection> simSmsRoleSelection_;
+    uint64_t simAssignmentRevision_ {0};
+    std::map<SimRadioDomainId, SimAssignmentTransition> simTransitions_;
+    std::map<uint64_t, uint32_t> simRoleWriteOwners_;
+    std::optional<SimSlotId> simLastPrimarySelection_;
+    std::optional<std::pair<SimSlotId, SimSubscriptionId>> simLastPrimaryAnnouncement_;
+    std::optional<std::pair<SimSlotId, SimSubscriptionId>> simLastDataSelection_;
     // current/all角色列按各自旧节点接纳，重载版本分别保存，不交T整行覆盖。
 };
 } // namespace OHOS::Telephony::MultiSim

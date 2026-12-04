@@ -25,27 +25,27 @@
 #include "role_assignment/profile_preference_port.h"
 
 namespace OHOS::Telephony::MultiSim {
-// C 的短应用请求所需，R CardRuntime 实现；不强制 PIN/APDU 创建账户或多步操作聚合。
-class LocalCardPort {
+// C 的短应用请求所需，R SimCardRuntime 实现；不强制 PIN/APDU 创建账户或多步操作聚合。
+class SimLocalCardPort {
 public:
-    virtual ~LocalCardPort() = default;
-    virtual void VerifyPin(const VerifyPinRequest &request) = 0;
-    virtual void ReadElementaryFile(const ReadEfRequest &request) = 0;
+    virtual ~SimLocalCardPort() = default;
+    virtual void VerifyPin(const SimVerifyPinRequest &request) = 0;
+    virtual void ReadElementaryFile(const SimReadEfRequest &request) = 0;
     // R先保持原Manager的slot/File校验；非法槽不登记，未知路由不新增旧错误。
-    virtual std::optional<LocalProfileTransitionRef> RegisterExpectedProfileTransition(
-        const SwitchProfileRequest &request) = 0;
-    virtual LocalProfileExecutionResult SwitchLocalProfile(const SwitchProfileRequest &request) = 0;
-    virtual void EndLocalProfileWait(const LocalProfileTransitionRef &transition, EffectKnowledge effect) = 0;
+    virtual std::optional<SimLocalProfileTransitionRef> RegisterExpectedProfileTransition(
+        const SimSwitchProfileRequest &request) = 0;
+    virtual SimLocalProfileExecutionResult SwitchLocalProfile(const SimSwitchProfileRequest &request) = 0;
+    virtual void EndLocalProfileWait(const SimLocalProfileTransitionRef &transition, SimEffectKnowledge effect) = 0;
 };
-class LocalCardRequests final {
+class SimLocalCardRequests final {
 public:
-    LocalCardRequests(LocalCardPort &runtime, ProfilePreferencePort &preferences);
-    void VerifyPin(const VerifyPinRequest &request);
-    void ReadElementaryFile(const ReadEfRequest &request);
-    EuiccPrimitiveResult SwitchLocalProfile(const SwitchProfileRequest &request);
+    SimLocalCardRequests(SimLocalCardPort &runtime, SimProfilePreferencePort &preferences);
+    void VerifyPin(const SimVerifyPinRequest &request);
+    void ReadElementaryFile(const SimReadEfRequest &request);
+    SimEuiccPrimitiveResult SwitchLocalProfile(const SimSwitchProfileRequest &request);
 private:
-    LocalCardPort &runtime_;
-    ProfilePreferencePort &preferences_;
+    SimLocalCardPort &simRuntimePort_;
+    SimProfilePreferencePort &simPreferences_;
     // 仅短请求关联/完成门控；不持久 PIN、认证数据或完整BPP。
 };
 // LocalCardRequests拥有本地短请求的期望登记/等待结束，R负责签发新Session与未知效果保留。

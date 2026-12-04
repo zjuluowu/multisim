@@ -20,13 +20,13 @@
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
-SlotCatalog::SlotCatalog(std::vector<SlotDescriptor> slots, LegacyCapacityMeasures capacities)
-    : slots_(std::move(slots)), capacities_(std::move(capacities)) {}
+SimSlotCatalog::SimSlotCatalog(std::vector<SimSlotDescriptor> slots, SimLegacyCapacityMeasures capacities)
+    : simSlots_(std::move(slots)), simCapacities_(std::move(capacities)) {}
 
-const SlotDescriptor *SlotCatalog::Find(SlotId slot) const
+const SimSlotDescriptor *SimSlotCatalog::Find(SimSlotId slot) const
 {
-    for (const auto &entry : slots_) {
-        if (entry.slot == slot) {
+    for (const auto &entry : simSlots_) {
+        if (entry.simSlot_ == slot) {
             return &entry;
         }
     }

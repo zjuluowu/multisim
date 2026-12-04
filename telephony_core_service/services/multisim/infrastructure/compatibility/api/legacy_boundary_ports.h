@@ -24,81 +24,81 @@
 #include <functional>
 
 namespace OHOS::Telephony::MultiSim {
-struct LegacyCallerRef { uint64_t token; }; // Core 保存真实调用者上下文，不在异步线程重新取服务身份。
-struct LegacyCallbackRef { uint64_t token; };
-struct EntryCheck { bool accepted; int32_t legacyResult; };
-enum class LegacySynchronousCall { PrimarySwitch, SimActivation };
+struct SimLegacyCallerRef { uint64_t simToken_; }; // Core 保存真实调用者上下文，不在异步线程重新取服务身份。
+struct SimLegacyCallbackRef { uint64_t simToken_; };
+struct SimEntryCheck { bool simAccepted_; int32_t simLegacyResult_; };
+enum class SimLegacySynchronousCall { PrimarySwitch, SimActivation };
 // C 所需的Core宿主接缝；Core提供具体实现。不是公开InnerKit API。
-class LegacyIngressPort {
+class SimLegacyIngressPort {
 public:
-    virtual ~LegacyIngressPort() = default;
-    virtual EntryCheck CheckSetShowNumberEntry(LegacyCallerRef caller, SlotId slot, LegacyCallbackRef callback) = 0;
-    virtual void QueueSetShowNumberTask(const SetShowNumberCommand &command) = 0;
+    virtual ~SimLegacyIngressPort() = default;
+    virtual SimEntryCheck CheckSetShowNumberEntry(SimLegacyCallerRef caller, SimSlotId slot, SimLegacyCallbackRef callback) = 0;
+    virtual void QueueSetShowNumberTask(const SimSetShowNumberCommand &command) = 0;
 };
-enum class LegacyPrimaryError {
+enum class SimLegacyPrimaryError {
     Unavailable, NonSystemCaller, PermissionDenied, InvalidSlot, NoCard, Failed,
     InactiveCard, DatabaseWriteFailed, BroadcastFailed, InvalidArgument, HistoricalMissing
 };
-class LegacyPrimaryHostPort {
+class SimLegacyPrimaryHostPort {
 public:
-    virtual ~LegacyPrimaryHostPort() = default;
-    virtual bool IsSystemCaller(LegacyCallerRef caller) = 0;
-    virtual bool CanSetTelephonyState(LegacyCallerRef caller) = 0;
-    virtual bool CanGetTelephonyState(LegacyCallerRef) { return false; }
-    virtual bool SupportsPrimarySlot(SlotId slot) = 0;
-    virtual int32_t PrimaryError(LegacyPrimaryError error) const = 0;
+    virtual ~SimLegacyPrimaryHostPort() = default;
+    virtual bool IsSystemCaller(SimLegacyCallerRef caller) = 0;
+    virtual bool CanSetTelephonyState(SimLegacyCallerRef caller) = 0;
+    virtual bool CanGetTelephonyState(SimLegacyCallerRef) { return false; }
+    virtual bool SupportsPrimarySlot(SimSlotId slot) = 0;
+    virtual int32_t PrimaryError(SimLegacyPrimaryError error) const = 0;
     virtual void NotifyOriginalAccountChanged() = 0;
 };
 // The host waits for the original Completion cell. It owns no result or request state.
 // With a budget, false means the platform clock reached the deadline.
-class LegacyPrimaryWaitPort {
+class SimLegacyPrimaryWaitPort {
 public:
-    virtual ~LegacyPrimaryWaitPort() = default;
-    virtual bool AwaitPrimaryResult(SynchronousWaitRef waiter, std::optional<uint64_t> budgetMilliseconds,
+    virtual ~SimLegacyPrimaryWaitPort() = default;
+    virtual bool AwaitPrimaryResult(SimSynchronousWaitRef waiter, std::optional<uint64_t> budgetMilliseconds,
         const std::function<bool()> &ready) = 0;
-    virtual void NotifyPrimaryResult(SynchronousWaitRef waiter) = 0;
+    virtual void NotifyPrimaryResult(SimSynchronousWaitRef waiter) = 0;
 };
-class CallbackHostPort {
+class SimCallbackHostPort {
 public:
-    virtual ~CallbackHostPort() = default;
-    virtual CompletionId RetainCallback(LegacyCallbackRef callback) = 0;
-    virtual void TransferOriginalIntResult(CompletionId completion, int32_t legacyResult) = 0;
-    virtual SynchronousWaitRef RetainSynchronousWaiter(LegacySynchronousCall call) = 0;
-    virtual int32_t AwaitOriginalIntResult(SynchronousWaitRef waiter) = 0;
-    virtual void DeliverOriginalInt(const CompletionRoute &route, int32_t legacyResult) = 0;
+    virtual ~SimCallbackHostPort() = default;
+    virtual SimCompletionId RetainCallback(SimLegacyCallbackRef callback) = 0;
+    virtual void TransferOriginalIntResult(SimCompletionId completion, int32_t legacyResult) = 0;
+    virtual SimSynchronousWaitRef RetainSynchronousWaiter(SimLegacySynchronousCall call) = 0;
+    virtual int32_t AwaitOriginalIntResult(SimSynchronousWaitRef waiter) = 0;
+    virtual void DeliverOriginalInt(const SimCompletionRoute &route, int32_t legacyResult) = 0;
     // Retain在发起前；可在Await前完成。宿主用原FFRT设施保存各方法原预算/线程，不能阻塞Owner接纳域。
     // 同一受控域内以CompletionCell一次终结，超时/调用者死亡后的结果只核对，不重复交付。
 };
 // C拥有原完成与通知格式，C输出Adapter适配现有Monitor/平台；没有可写账户或角色缓存。
-class LegacyOutputPort {
+class SimLegacyOutputPort {
 public:
-    virtual ~LegacyOutputPort() = default;
+    virtual ~SimLegacyOutputPort() = default;
     virtual void NotifyOriginalAccountChanged() = 0;
-    virtual void NotifyOriginalImsiLoaded(const SessionRef &) {}
-    virtual void TransferOriginalShowNumberResult(CompletionId completion, int32_t legacyResult) = 0;
-    virtual void DeliverOriginalInt(const CompletionRoute &route, int32_t legacyResult) = 0;
+    virtual void NotifyOriginalImsiLoaded(const SimSessionRef &) {}
+    virtual void TransferOriginalShowNumberResult(SimCompletionId completion, int32_t legacyResult) = 0;
+    virtual void DeliverOriginalInt(const SimCompletionRoute &route, int32_t legacyResult) = 0;
 };
-enum class LegacyPinError { Unavailable, RilFailure, WaitExpired, NoCard };
-class LegacyPinHostPort {
+enum class SimLegacyPinError { Unavailable, RilFailure, WaitExpired, NoCard };
+class SimLegacyPinHostPort {
 public:
-    virtual ~LegacyPinHostPort() = default;
-    virtual std::optional<CompletionId> RetainPinCallback(LegacyCallbackRef callback) = 0;
-    virtual void ReleasePinCallback(CompletionId callback) = 0;
+    virtual ~SimLegacyPinHostPort() = default;
+    virtual std::optional<SimCompletionId> RetainPinCallback(SimLegacyCallbackRef callback) = 0;
+    virtual void ReleasePinCallback(SimCompletionId callback) = 0;
     virtual bool PostPinTask(std::function<void()> task) = 0;
-    virtual int32_t PinError(LegacyPinError error) const = 0;
-    virtual void TransferOriginalPinResult(CompletionId callback, int32_t status,
+    virtual int32_t PinError(SimLegacyPinError error) const = 0;
+    virtual void TransferOriginalPinResult(SimCompletionId callback, int32_t status,
         std::optional<int32_t> unlockResult, int32_t remaining) = 0;
     virtual void CacheSuccessfulPinCredential(
-        const SessionRef &session, PinCredentialKind kind, const std::u16string &credential) = 0;
-    virtual void NotifyPinStateChanged(const SessionRef &session) = 0;
+        const SimSessionRef &session, SimPinCredentialKind kind, const std::u16string &credential) = 0;
+    virtual void NotifyPinStateChanged(const SimSessionRef &session) = 0;
 };
-class LegacyNumberHostPort : public NumberQueryHostPort, public LegacyOutputPort {
+class SimLegacyNumberHostPort : public SimNumberQueryHostPort, public SimLegacyOutputPort {
 public:
-    virtual std::optional<CompletionId> RetainNumberCallback(LegacyCallbackRef callback) = 0;
-    virtual void ReleaseNumberCallback(CompletionId completion) = 0;
+    virtual std::optional<SimCompletionId> RetainNumberCallback(SimLegacyCallbackRef callback) = 0;
+    virtual void ReleaseNumberCallback(SimCompletionId completion) = 0;
     // Accepted tasks execute once asynchronously on the installed Host queue.
     virtual bool PostNumberTask(std::function<void()> task) = 0;
-    virtual void TransferOriginalNumberRead(CompletionId completion, const ShowNumberRead &result) = 0;
+    virtual void TransferOriginalNumberRead(SimCompletionId completion, const SimShowNumberRead &result) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim
 

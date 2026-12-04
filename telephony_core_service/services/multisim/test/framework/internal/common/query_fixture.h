@@ -3,13 +3,13 @@
 #include <gtest/gtest.h>
 #include <cstdlib>
 namespace SimHost {
-struct QueryInput { const char *name; const char *configured; const char *vendor; };
+struct QueryInput { const char *simName_; const char *simConfigured_; const char *simVendor_; };
 class QueryTest : public testing::TestWithParam<QueryInput> {
 protected:
     void SetUp() override
     {
-        setenv("SIM_G2A_SLOT_PARAMETER", GetParam().configured, 1);
-        if (GetParam().vendor) setenv("SIM_G2A_VENDOR_RESULT", GetParam().vendor, 1);
+        setenv("SIM_G2A_SLOT_PARAMETER", GetParam().simConfigured_, 1);
+        if (GetParam().simVendor_) setenv("SIM_G2A_VENDOR_RESULT", GetParam().simVendor_, 1);
         else unsetenv("SIM_G2A_VENDOR_RESULT");
     }
     void TearDown() override

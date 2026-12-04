@@ -16,72 +16,72 @@ constexpr auto kFirstRawIccid = "980000000000000000F1";
 constexpr auto kGid1Metadata = "000000020000040000000000000000";
 constexpr auto kImsiMetadata = "000000090000040000000000000000";
 
-class FakeEfIoPort final : public EfIoPort {
+class FakeEfIoPort final : public SimEfIoPort {
 public:
-    explicit FakeEfIoPort(bool withGid1 = false) : withGid1_(withGid1) {}
+    explicit FakeEfIoPort(bool withGid1 = false) : simWithGid1_(withGid1) {}
 
-    std::vector<ResourceKey> InitialResources() const override
+    std::vector<SimResourceKey> InitialResources() const override
     {
-        std::vector<ResourceKey> keys {{"primary-shared"}, {"other-card-ef"}};
-        if (withGid1_) { keys.push_back({"same-card-gid1"}); }
+        std::vector<SimResourceKey> keys {{"primary-shared"}, {"other-card-ef"}};
+        if (simWithGid1_) { keys.push_back({"same-card-gid1"}); }
         return keys;
     }
 
-    std::optional<EfIoRoute> ResolveEfRoute(const SessionRef &session, EfField field) override
+    std::optional<SimEfIoRoute> ResolveEfRoute(const SimSessionRef &session, SimEfField field) override
     {
-        if (field == EfField::Gid1) {
-            if (!withGid1_) { return std::nullopt; }
-            const char *path = session.application.applicationKey == "SIM" ? "3F007F20" : "3F007FFF";
-            return EfIoRoute {{{"same-card-gid1"}}, path, routeRevision};
+        if (field == SimEfField::Gid1) {
+            if (!simWithGid1_) { return std::nullopt; }
+            const char *path = session.simApplication_.simApplicationKey_ == "SIM" ? "3F007F20" : "3F007FFF";
+            return SimEfIoRoute {{{"same-card-gid1"}}, path, simRouteRevision_};
         }
-        const char *domain = session.application.slot == SlotId {0} ? "other-card-ef" : "primary-shared";
-        if (field == EfField::Imsi) {
-            const char *path = session.application.applicationKey == "SIM" ? "3F007F20" : "3F007FFF";
-            return EfIoRoute {{{domain}}, path, routeRevision};
+        const char *domain = session.simApplication_.simSlot_ == SimSlotId {0} ? "other-card-ef" : "primary-shared";
+        if (field == SimEfField::Imsi) {
+            const char *path = session.simApplication_.simApplicationKey_ == "SIM" ? "3F007F20" : "3F007FFF";
+            return SimEfIoRoute {{{domain}}, path, simRouteRevision_};
         }
-        if (field == EfField::Iccid) { return EfIoRoute {{{domain}}, "3F00", routeRevision}; }
+        if (field == SimEfField::Iccid) { return SimEfIoRoute {{{domain}}, "3F00", simRouteRevision_}; }
         return std::nullopt;
     }
 
-    bool SubmitEfIo(const CardCommandTicket &ticket, const EfIoRoute &route, const EfIoCommand &command) override
+    bool SubmitEfIo(const SimCardCommandTicket &ticket, const SimEfIoRoute &route, const SimEfIoCommand &command) override
     {
-        const auto current = ResolveEfRoute(ticket.session, static_cast<EfField>(command.fileId));
-        if (!current || current->revision != route.revision || current->path != route.path ||
-            command.path != route.path ||
-            !std::equal(current->resources.begin(), current->resources.end(), route.resources.begin(),
-                route.resources.end(), [](const auto &left, const auto &right) {
-                    return left.verifiedPhysicalDomain == right.verifiedPhysicalDomain;
+        const auto current = ResolveEfRoute(ticket.simSession_, static_cast<SimEfField>(command.simFileId_));
+        if (!current || current->simRevision_ != route.simRevision_ || current->simPath_ != route.simPath_ ||
+            command.simPath_ != route.simPath_ ||
+            !std::equal(current->simResources_.begin(), current->simResources_.end(), route.simResources_.begin(),
+                route.simResources_.end(), [](const auto &left, const auto &right) {
+                    return left.simVerifiedPhysicalDomain_ == right.simVerifiedPhysicalDomain_;
                 })) {
             return false;
         }
-        commands.emplace_back(ticket, command);
-        if (replyInline) {
-            auto reply = Reply(commands.size() - 1,
-                command.code == EfIoCommand::Code::GetResponse ? kIccidMetadata : kFirstRawIccid);
-            replyInline(reply);
+        simCommands_.emplace_back(ticket, command);
+        if (simReplyInline_) {
+            auto reply = Reply(simCommands_.size() - 1,
+                command.simCode_ == SimEfIoCommand::Code::GetResponse ? kIccidMetadata : kFirstRawIccid);
+            simReplyInline_(reply);
         }
-        return handoffAccepted;
+        return simHandoffAccepted_;
     }
 
-    bool handoffAccepted {true};
-    uint64_t routeRevision {1};
-    CardCommandEvidence Reply(size_t index, const std::string &hex) const
+    bool simHandoffAccepted_ {true};
+    uint64_t simRouteRevision_ {1};
+    SimCardCommandEvidence Reply(size_t index, const std::string &hex) const
     {
-        return {commands.at(index).first, EffectKnowledge::ConfirmedApplied, true, true, true, false, hex};
+        return {simCommands_.at(index).first, SimEffectKnowledge::ConfirmedApplied, true, true, true, false, hex};
     }
 
-    std::vector<std::pair<CardCommandTicket, EfIoCommand>> commands;
-    std::function<void(const CardCommandEvidence &)> replyInline;
+    std::vector<std::pair<SimCardCommandTicket, SimEfIoCommand>> simCommands_;
+    std::function<void(const SimCardCommandEvidence &)> simReplyInline_;
 private:
-    bool withGid1_;
+    bool simWithGid1_;
 };
 
 struct EfModuleTestFixture {
-    CoreSimModuleHandle module;
+    SimCoreModuleHandle simModule_;
     // ICCID can reach discovery; independent Records fields cannot.
-    std::function<std::pair<unsigned, unsigned>()> discoveryCalls;
+    std::function<std::pair<unsigned, unsigned>()> simDiscoveryCalls_;
 };
 
-EfModuleTestFixture MakeEfModule(const std::shared_ptr<EfIoPort> &device);
+EfModuleTestFixture MakeEfModule(const std::shared_ptr<SimEfIoPort> &device);
 } // namespace OHOS::Telephony::MultiSim::Test
 #endif

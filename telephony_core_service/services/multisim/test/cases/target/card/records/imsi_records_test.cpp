@@ -17,49 +17,49 @@ constexpr auto kShortImsi = "04011010f2ffffffff";
 
 class ImsiRecordsTestFixture : public testing::Test {
 protected:
-    const std::shared_ptr<FakeEfIoPort> device = std::make_shared<FakeEfIoPort>(true);
-    const EfModuleTestFixture fixture = MakeEfModule(device);
-    const CoreSimModuleHandle module = fixture.module;
+    const std::shared_ptr<FakeEfIoPort> simDevice_ = std::make_shared<FakeEfIoPort>(true);
+    const EfModuleTestFixture simFixture_ = MakeEfModule(simDevice_);
+    const SimCoreModuleHandle simModule_ = simFixture_.simModule_;
 
-    void LoadAndReply(const SessionRef &session, const std::string &raw)
+    void LoadAndReply(const SimSessionRef &session, const std::string &raw)
     {
-        const auto first = device->commands.size();
-        const auto load = module->LoadImsi(session);
+        const auto first = simDevice_->simCommands_.size();
+        const auto load = simModule_->LoadImsi(session);
         ASSERT_TRUE(load);
-        ASSERT_EQ(device->commands.size(), first + 1);
-        const auto [metadataTicket, metadataCommand] = device->commands[first];
-        EXPECT_EQ(metadataTicket.session, session);
-        EXPECT_EQ(metadataTicket.kind, CardCommandKind::ReadImsi);
-        EXPECT_EQ(metadataTicket.step.request, *load);
-        EXPECT_EQ(metadataCommand.fileId, 0x6f07);
-        EXPECT_EQ(metadataCommand.path, session.application.applicationKey == "SIM" ? "3F007F20" : "3F007FFF");
-        EXPECT_EQ(metadataCommand.code, EfIoCommand::Code::GetResponse);
-        EXPECT_EQ(metadataCommand.requestedBytes, 15);
-        const auto metadata = device->Reply(first, kImsiMetadata);
-        EXPECT_FALSE(module->AcceptIccidIoEvidence(metadata));
-        EXPECT_FALSE(module->AcceptGid1IoEvidence(metadata));
-        ASSERT_TRUE(module->AcceptImsiIoEvidence(metadata));
+        ASSERT_EQ(simDevice_->simCommands_.size(), first + 1);
+        const auto [metadataTicket, metadataCommand] = simDevice_->simCommands_[first];
+        EXPECT_EQ(metadataTicket.simSession_, session);
+        EXPECT_EQ(metadataTicket.simKind_, SimCardCommandKind::ReadImsi);
+        EXPECT_EQ(metadataTicket.simStep_.simRequest_, *load);
+        EXPECT_EQ(metadataCommand.simFileId_, 0x6f07);
+        EXPECT_EQ(metadataCommand.simPath_, session.simApplication_.simApplicationKey_ == "SIM" ? "3F007F20" : "3F007FFF");
+        EXPECT_EQ(metadataCommand.simCode_, SimEfIoCommand::Code::GetResponse);
+        EXPECT_EQ(metadataCommand.simRequestedBytes_, 15);
+        const auto metadata = simDevice_->Reply(first, kImsiMetadata);
+        EXPECT_FALSE(simModule_->AcceptIccidIoEvidence(metadata));
+        EXPECT_FALSE(simModule_->AcceptGid1IoEvidence(metadata));
+        ASSERT_TRUE(simModule_->AcceptImsiIoEvidence(metadata));
 
-        ASSERT_EQ(device->commands.size(), first + 2);
-        const auto [readTicket, readCommand] = device->commands[first + 1];
-        EXPECT_EQ(readTicket.session, metadataTicket.session);
-        EXPECT_EQ(readTicket.step.request, metadataTicket.step.request);
-        EXPECT_FALSE(readTicket.step == metadataTicket.step);
-        EXPECT_EQ(readTicket.kind, metadataTicket.kind);
-        EXPECT_EQ(readCommand.fileId, metadataCommand.fileId);
-        EXPECT_EQ(readCommand.path, metadataCommand.path);
-        EXPECT_EQ(readCommand.code, EfIoCommand::Code::ReadBinary);
-        EXPECT_EQ(readCommand.requestedBytes, 9);
-        const auto result = device->Reply(first + 1, raw);
-        EXPECT_FALSE(module->AcceptIccidIoEvidence(result));
-        EXPECT_FALSE(module->AcceptGid1IoEvidence(result));
-        EXPECT_TRUE(module->AcceptImsiIoEvidence(result));
-        EXPECT_FALSE(module->AcceptImsiIoEvidence(result));
+        ASSERT_EQ(simDevice_->simCommands_.size(), first + 2);
+        const auto [readTicket, readCommand] = simDevice_->simCommands_[first + 1];
+        EXPECT_EQ(readTicket.simSession_, metadataTicket.simSession_);
+        EXPECT_EQ(readTicket.simStep_.simRequest_, metadataTicket.simStep_.simRequest_);
+        EXPECT_FALSE(readTicket.simStep_ == metadataTicket.simStep_);
+        EXPECT_EQ(readTicket.simKind_, metadataTicket.simKind_);
+        EXPECT_EQ(readCommand.simFileId_, metadataCommand.simFileId_);
+        EXPECT_EQ(readCommand.simPath_, metadataCommand.simPath_);
+        EXPECT_EQ(readCommand.simCode_, SimEfIoCommand::Code::ReadBinary);
+        EXPECT_EQ(readCommand.simRequestedBytes_, 9);
+        const auto result = simDevice_->Reply(first + 1, raw);
+        EXPECT_FALSE(simModule_->AcceptIccidIoEvidence(result));
+        EXPECT_FALSE(simModule_->AcceptGid1IoEvidence(result));
+        EXPECT_TRUE(simModule_->AcceptImsiIoEvidence(result));
+        EXPECT_FALSE(simModule_->AcceptImsiIoEvidence(result));
     }
 
     void TearDown() override
     {
-        EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+        EXPECT_EQ(simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     }
 };
 
@@ -73,25 +73,25 @@ using AF2Imsi = ImsiRecordsTestFixture;
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeImsi → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore（发现负控）
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeImsi → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore（发现负控）
 // assertions: IMSI/MCC/MNC 读取正确，ICCID/GID1 通道拒绝 IMSI 回执，无 Account 发现和 Binding
-// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication | card/records/ef_records_runtime.cpp#EfRecordsRuntime::Load | card/records/load_session.cpp#LoadSession::AddMember | card/records/ef_records_runtime.cpp#EfRecordsRuntime::AcceptRead | card/records/load_session.cpp#LoadSession::TryConsumeRead
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication | card/records/ef_records_runtime.cpp#SimEfRecordsRuntime::Load | card/records/load_session.cpp#SimLoadSession::AddMember | card/records/ef_records_runtime.cpp#SimEfRecordsRuntime::AcceptRead | card/records/load_session.cpp#SimLoadSession::TryConsumeRead
 // coverage_boundary: 真实 SIM EF、产品消息交付
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST_F(AF2Imsi, ImsiRecordsValueContract)
 {
-    const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
+    const auto session = simModule_->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
     ExerciseImsiRecords([&](const ImsiRecordsInput &input) {
-        LoadAndReply(*session, input.rawEf);
-    }, [&] { return module->ReadImsiRecords(*session).value_or(""); });
-    EXPECT_EQ(module->ReadImsiMcc(*session), "001");
-    EXPECT_EQ(module->ReadImsiMnc(*session), "01");
-    EXPECT_FALSE(module->ReadIccidRecords(*session));
-    EXPECT_FALSE(module->FindBinding({1}));
-    EXPECT_EQ(fixture.discoveryCalls(), (std::pair {0u, 0u}));
+        LoadAndReply(*session, input.simRawEf_);
+    }, [&] { return simModule_->ReadImsiRecords(*session).value_or(""); });
+    EXPECT_EQ(simModule_->ReadImsiMcc(*session), "001");
+    EXPECT_EQ(simModule_->ReadImsiMnc(*session), "01");
+    EXPECT_FALSE(simModule_->ReadIccidRecords(*session));
+    EXPECT_FALSE(simModule_->FindBinding({1}));
+    EXPECT_EQ(simFixture_.simDiscoveryCalls_(), (std::pair {0u, 0u}));
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -102,8 +102,8 @@ TEST_F(AF2Imsi, ImsiRecordsValueContract)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore（发现负控）
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore（发现负控）
 // assertions: EXPECT_FALSE(module->ReadImsiRecords(*session)) | EXPECT_EQ(module->ReadImsiRecords(*session), "001012") | EXPECT_EQ(fixture.discoveryCalls(), (std::pair {0u, 0u}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 SIM EF、产品消息交付
@@ -111,15 +111,15 @@ TEST_F(AF2Imsi, ImsiRecordsValueContract)
 // SIM_TEST_FLOW_END
 TEST_F(AF2Imsi, RejectsMalformedLengthsDigitsTypeParityAndPadding)
 {
-    const auto session = module->ObserveCardApplication({{1}, "SIM"}, 1);
+    const auto session = simModule_->ObserveCardApplication({{1}, "SIM"}, 1);
     ASSERT_TRUE(session);
     LoadAndReply(*session, kSecondImsi);
-    ASSERT_EQ(module->ReadImsiRecords(*session), "00101123456789");
-    const auto metadata = device->commands.size();
-    ASSERT_TRUE(module->LoadImsi(*session));
-    ASSERT_TRUE(module->AcceptImsiIoEvidence(device->Reply(metadata, "000000080000040000000000000000")));
-    EXPECT_EQ(device->commands.size(), metadata + 1);
-    EXPECT_FALSE(module->ReadImsiRecords(*session));
+    ASSERT_EQ(simModule_->ReadImsiRecords(*session), "00101123456789");
+    const auto metadata = simDevice_->simCommands_.size();
+    ASSERT_TRUE(simModule_->LoadImsi(*session));
+    ASSERT_TRUE(simModule_->AcceptImsiIoEvidence(simDevice_->Reply(metadata, "000000080000040000000000000000")));
+    EXPECT_EQ(simDevice_->simCommands_.size(), metadata + 1);
+    EXPECT_FALSE(simModule_->ReadImsiRecords(*session));
     for (const auto *raw : {
         "0809101021436587",     // Truncated READ BINARY
         "080910102143658709FF", // Trailing byte
@@ -135,11 +135,11 @@ TEST_F(AF2Imsi, RejectsMalformedLengthsDigitsTypeParityAndPadding)
     }) {
         SCOPED_TRACE(raw);
         LoadAndReply(*session, raw);
-        EXPECT_FALSE(module->ReadImsiRecords(*session));
+        EXPECT_FALSE(simModule_->ReadImsiRecords(*session));
     }
     LoadAndReply(*session, kShortImsi);
-    EXPECT_EQ(module->ReadImsiRecords(*session), "001012");
-    EXPECT_EQ(fixture.discoveryCalls(), (std::pair {0u, 0u}));
+    EXPECT_EQ(simModule_->ReadImsiRecords(*session), "001012");
+    EXPECT_EQ(simFixture_.simDiscoveryCalls_(), (std::pair {0u, 0u}));
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -150,8 +150,8 @@ TEST_F(AF2Imsi, RejectsMalformedLengthsDigitsTypeParityAndPadding)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore（发现负控）
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore（发现负控）
 // assertions: EXPECT_EQ(currentBinding->subscription, binding->subscription) | EXPECT_EQ(currentBinding->bindingRevision, binding->bindingRevision) | EXPECT_EQ(fixture.discoveryCalls(), (std::pair {1u, 1u}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 SIM EF、产品消息交付
@@ -159,47 +159,47 @@ TEST_F(AF2Imsi, RejectsMalformedLengthsDigitsTypeParityAndPadding)
 // SIM_TEST_FLOW_END
 TEST_F(AF2Imsi, RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource)
 {
-    const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
-    const auto neighbour = module->ObserveCardApplication({{0}, "USIM"}, 1);
+    const auto session = simModule_->ObserveCardApplication({{1}, "USIM"}, 1);
+    const auto neighbour = simModule_->ObserveCardApplication({{0}, "USIM"}, 1);
     ASSERT_TRUE(session && neighbour);
-    ASSERT_TRUE(module->LoadIccid(*session));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(device->Reply(0, kIccidMetadata)));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(device->Reply(1, kFirstRawIccid)));
-    const auto binding = module->FindBinding({1});
+    ASSERT_TRUE(simModule_->LoadIccid(*session));
+    ASSERT_TRUE(simModule_->AcceptIccidIoEvidence(simDevice_->Reply(0, kIccidMetadata)));
+    ASSERT_TRUE(simModule_->AcceptIccidIoEvidence(simDevice_->Reply(1, kFirstRawIccid)));
+    const auto binding = simModule_->FindBinding({1});
     ASSERT_TRUE(binding);
     LoadAndReply(*session, kFirstImsi);
-    ASSERT_EQ(module->ReadImsiRecords(*session), "001011234567890");
+    ASSERT_EQ(simModule_->ReadImsiRecords(*session), "001011234567890");
 
-    ASSERT_TRUE(module->LoadImsi(*session));
-    ASSERT_TRUE(module->AcceptImsiIoEvidence(device->Reply(4, kImsiMetadata)));
-    ASSERT_TRUE(module->LoadGid1(*session));
-    ASSERT_TRUE(module->AcceptGid1IoEvidence(device->Reply(6, kGid1Metadata)));
-    ASSERT_TRUE(module->LoadImsi(*neighbour));
-    ASSERT_TRUE(module->AcceptImsiIoEvidence(device->Reply(8, kImsiMetadata)));
-    ASSERT_EQ(device->commands.size(), 10u);
-    ASSERT_TRUE(module->RefreshImsi(*session));
-    EXPECT_FALSE(module->ReadImsiRecords(*session));
-    module->LoadImsi(*session);
-    EXPECT_EQ(device->commands.size(), 10u);
+    ASSERT_TRUE(simModule_->LoadImsi(*session));
+    ASSERT_TRUE(simModule_->AcceptImsiIoEvidence(simDevice_->Reply(4, kImsiMetadata)));
+    ASSERT_TRUE(simModule_->LoadGid1(*session));
+    ASSERT_TRUE(simModule_->AcceptGid1IoEvidence(simDevice_->Reply(6, kGid1Metadata)));
+    ASSERT_TRUE(simModule_->LoadImsi(*neighbour));
+    ASSERT_TRUE(simModule_->AcceptImsiIoEvidence(simDevice_->Reply(8, kImsiMetadata)));
+    ASSERT_EQ(simDevice_->simCommands_.size(), 10u);
+    ASSERT_TRUE(simModule_->RefreshImsi(*session));
+    EXPECT_FALSE(simModule_->ReadImsiRecords(*session));
+    simModule_->LoadImsi(*session);
+    EXPECT_EQ(simDevice_->simCommands_.size(), 10u);
 
-    EXPECT_TRUE(module->AcceptGid1IoEvidence(device->Reply(7, "A0fe")));
-    EXPECT_TRUE(module->AcceptImsiIoEvidence(device->Reply(9, kSecondImsi)));
-    EXPECT_EQ(module->ReadGid1Records(*session), "A0fe");
-    EXPECT_EQ(module->ReadImsiRecords(*neighbour), "00101123456789");
-    const auto obsolete = device->Reply(5, kFirstImsi);
-    EXPECT_TRUE(module->AcceptImsiIoEvidence(obsolete));
-    EXPECT_FALSE(module->ReadImsiRecords(*session));
+    EXPECT_TRUE(simModule_->AcceptGid1IoEvidence(simDevice_->Reply(7, "A0fe")));
+    EXPECT_TRUE(simModule_->AcceptImsiIoEvidence(simDevice_->Reply(9, kSecondImsi)));
+    EXPECT_EQ(simModule_->ReadGid1Records(*session), "A0fe");
+    EXPECT_EQ(simModule_->ReadImsiRecords(*neighbour), "00101123456789");
+    const auto obsolete = simDevice_->Reply(5, kFirstImsi);
+    EXPECT_TRUE(simModule_->AcceptImsiIoEvidence(obsolete));
+    EXPECT_FALSE(simModule_->ReadImsiRecords(*session));
     LoadAndReply(*session, kShortImsi);
-    EXPECT_FALSE(module->AcceptImsiIoEvidence(obsolete));
-    EXPECT_EQ(module->ReadImsiRecords(*session), "001012");
-    const auto currentBinding = module->FindBinding({1});
+    EXPECT_FALSE(simModule_->AcceptImsiIoEvidence(obsolete));
+    EXPECT_EQ(simModule_->ReadImsiRecords(*session), "001012");
+    const auto currentBinding = simModule_->FindBinding({1});
     ASSERT_TRUE(currentBinding);
-    EXPECT_EQ(currentBinding->subscription, binding->subscription);
-    EXPECT_EQ(currentBinding->bindingRevision, binding->bindingRevision);
-    const auto iccid = module->ReadIccidRecords(*session);
+    EXPECT_EQ(currentBinding->simSubscription_, binding->simSubscription_);
+    EXPECT_EQ(currentBinding->simBindingRevision_, binding->simBindingRevision_);
+    const auto iccid = simModule_->ReadIccidRecords(*session);
     ASSERT_TRUE(iccid);
-    EXPECT_EQ(iccid->decimal, "8900000000000000001");
-    EXPECT_EQ(fixture.discoveryCalls(), (std::pair {1u, 1u}));
+    EXPECT_EQ(iccid->simDecimal_, "8900000000000000001");
+    EXPECT_EQ(simFixture_.simDiscoveryCalls_(), (std::pair {1u, 1u}));
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -210,8 +210,8 @@ TEST_F(AF2Imsi, RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore（发现负控）
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore（发现负控）
 // assertions: EXPECT_FALSE(module->ReadImsiRecords(*original)) | EXPECT_FALSE(module->ReadImsiRecords(*replacement)) | EXPECT_EQ(fixture.discoveryCalls(), (std::pair {0u, 0u}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 SIM EF、产品消息交付
@@ -219,29 +219,29 @@ TEST_F(AF2Imsi, RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource)
 // SIM_TEST_FLOW_END
 TEST_F(AF2Imsi, ReplacementAndStopKeepTransportEvidenceOnOriginalSession)
 {
-    const auto original = module->ObserveCardApplication({{1}, "USIM"}, 1);
+    const auto original = simModule_->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(original);
-    ASSERT_TRUE(module->LoadImsi(*original));
-    ASSERT_TRUE(module->AcceptImsiIoEvidence(device->Reply(0, kImsiMetadata)));
-    const auto replacement = module->ObserveCardApplication({{1}, "USIM"}, 2);
+    ASSERT_TRUE(simModule_->LoadImsi(*original));
+    ASSERT_TRUE(simModule_->AcceptImsiIoEvidence(simDevice_->Reply(0, kImsiMetadata)));
+    const auto replacement = simModule_->ObserveCardApplication({{1}, "USIM"}, 2);
     ASSERT_TRUE(replacement);
     EXPECT_FALSE(*replacement == *original);
-    EXPECT_FALSE(module->ReadImsiRecords(*original));
-    EXPECT_FALSE(module->RefreshImsi(*original));
+    EXPECT_FALSE(simModule_->ReadImsiRecords(*original));
+    EXPECT_FALSE(simModule_->RefreshImsi(*original));
 
-    auto old = device->Reply(1, kFirstImsi);
-    old.commandEnded = false;
-    old.resourceReusable = false;
-    ASSERT_TRUE(module->AcceptImsiIoEvidence(old));
-    EXPECT_FALSE(module->ReadImsiRecords(*replacement));
-    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
-    EXPECT_FALSE(module->LoadImsi(*replacement));
-    auto recovered = device->Reply(1, kFirstImsi);
-    EXPECT_FALSE(module->AcceptImsiIoEvidence(recovered));
-    recovered.currentStateVerified = true;
-    EXPECT_TRUE(module->AcceptImsiIoEvidence(recovered));
-    EXPECT_FALSE(module->AcceptImsiIoEvidence(recovered));
-    EXPECT_EQ(fixture.discoveryCalls(), (std::pair {0u, 0u}));
+    auto old = simDevice_->Reply(1, kFirstImsi);
+    old.simCommandEnded_ = false;
+    old.simResourceReusable_ = false;
+    ASSERT_TRUE(simModule_->AcceptImsiIoEvidence(old));
+    EXPECT_FALSE(simModule_->ReadImsiRecords(*replacement));
+    EXPECT_EQ(simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
+    EXPECT_FALSE(simModule_->LoadImsi(*replacement));
+    auto recovered = simDevice_->Reply(1, kFirstImsi);
+    EXPECT_FALSE(simModule_->AcceptImsiIoEvidence(recovered));
+    recovered.simCurrentStateVerified_ = true;
+    EXPECT_TRUE(simModule_->AcceptImsiIoEvidence(recovered));
+    EXPECT_FALSE(simModule_->AcceptImsiIoEvidence(recovered));
+    EXPECT_EQ(simFixture_.simDiscoveryCalls_(), (std::pair {0u, 0u}));
 }
 } // namespace
 } // namespace OHOS::Telephony::MultiSim::Test

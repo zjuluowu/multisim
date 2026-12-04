@@ -28,8 +28,8 @@ TEST_F(SimTest, LIFE_002)
     ExpectStateNotification(card, State::Absent);
     // Replace the physical card with a different application and identity.
     auto replacement = card;
-    replacement.kind = CardKind::Usim;
-    replacement.iccid = "synthetic-replacement";
+    replacement.simKind_ = CardKind::Usim;
+    replacement.simIccid_ = "synthetic-replacement";
     ChangeCard(replacement, State::Ready);
     ExpectCardState(replacement, State::Ready);
     ExpectStateNotification(replacement, State::Ready);
@@ -53,8 +53,8 @@ TEST_F(SimTest, DualSimPinUnlock)
     ExpectCardState(b, State::Locked);
     ExpectStateNotification(b, State::Locked, Lock::Pin);
     auto result = UnlockPin(b, "1234");
-    EXPECT_EQ(result.error, 0);
-    EXPECT_EQ(result.result, Unlock::Ok);
+    EXPECT_EQ(result.simError_, 0);
+    EXPECT_EQ(result.simResult_, Unlock::Ok);
     ExpectCardState(a, State::Ready);
     ExpectCardState(b, State::Ready);
     ExpectStateNotification(a, State::Ready);

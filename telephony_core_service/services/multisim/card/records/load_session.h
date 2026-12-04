@@ -25,36 +25,36 @@
 #include "infrastructure/sim_identity.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct LoadToken {
-    SessionRef session;
-    std::string scope;
-    uint64_t recordsGeneration;
-    uint64_t member;
+struct SimLoadToken {
+    SimSessionRef simSession_;
+    std::string simScope_;
+    uint64_t simRecordsGeneration_;
+    uint64_t simMember_;
 };
-enum class LoadMemberState { Pending, Completed, Failed, Invalidated };
-enum class LoadAccess { Read, Write };
-struct LoadMember {
-    uint64_t request;
-    std::optional<uint64_t> parent;
-    bool required;
-    LoadAccess access;
-    LoadMemberState state;
+enum class SimLoadMemberState { Pending, Completed, Failed, Invalidated };
+enum class SimLoadAccess { Read, Write };
+struct SimLoadMember {
+    uint64_t simRequest_;
+    std::optional<uint64_t> simParent_;
+    bool simRequired_;
+    SimLoadAccess simAccess_;
+    SimLoadMemberState simState_;
 };
 // R 内部加载协议：保留卡型算法、父子请求/必需可选成员与PBR/ANR/IAP依赖闭包。
 // 不是 T 聚合，不走统一业务编排。Refresh只推进受影响scope的代次。
-class LoadSession final {
+class SimLoadSession final {
 public:
-    LoadSession(SessionRef session, std::string scope, uint64_t generation);
-    bool AddMember(const LoadMember &member);
-    bool TryConsumeRead(const LoadToken &token, bool decodedSuccessfully);
+    SimLoadSession(SimSessionRef session, std::string scope, uint64_t generation);
+    bool AddMember(const SimLoadMember &member);
+    bool TryConsumeRead(const SimLoadToken &token, bool decodedSuccessfully);
     void InvalidateAffectedReadMembers();
     // 写入失效不代表设备取消；在途写继续保留原上下文交 R/用例Owner 核对。
     // 原 SIM/USIM/RUIM/ISIM LOADED 条件与事件节点由原 File 类继续裁决，不在此统一计数归零。
 private:
-    SessionRef session_;
-    std::string scope_;
-    uint64_t generation_;
-    std::map<uint64_t, LoadMember> members_;
+    SimSessionRef simSession_;
+    std::string simScope_;
+    uint64_t simSessionGeneration_;
+    std::map<uint64_t, SimLoadMember> simMembers_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

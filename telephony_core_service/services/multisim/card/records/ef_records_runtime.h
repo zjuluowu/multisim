@@ -17,63 +17,63 @@
 #include "card/runtime/card_command_transport.h"
 
 namespace OHOS::Telephony::MultiSim {
-enum class EfField : uint16_t { Iccid = 0x2fe2, Gid1 = 0x6f3e, Imsi = 0x6f07 };
+enum class SimEfField : uint16_t { Iccid = 0x2fe2, Gid1 = 0x6f3e, Imsi = 0x6f07 };
 
-struct EfIoRoute {
-    std::vector<ResourceKey> resources;
-    std::string path;
-    uint64_t revision;
+struct SimEfIoRoute {
+    std::vector<SimResourceKey> simResources_;
+    std::string simPath_;
+    uint64_t simRevision_;
 };
-struct EfIoCommand {
+struct SimEfIoCommand {
     enum class Code { GetResponse, ReadBinary };
-    Code code;
-    uint16_t fileId;
-    std::string path;
-    uint16_t requestedBytes;
+    Code simCode_;
+    uint16_t simFileId_;
+    std::string simPath_;
+    uint16_t simRequestedBytes_;
 };
-class EfIoPort {
+class SimEfIoPort {
 public:
-    virtual ~EfIoPort() = default;
-    virtual std::vector<ResourceKey> InitialResources() const = 0;
-    virtual std::optional<EfIoRoute> ResolveEfRoute(const SessionRef &session, EfField field) = 0;
+    virtual ~SimEfIoPort() = default;
+    virtual std::vector<SimResourceKey> InitialResources() const = 0;
+    virtual std::optional<SimEfIoRoute> ResolveEfRoute(const SimSessionRef &session, SimEfField field) = 0;
     // Compare the original application and route at irreversible transport admission.
     // False proves the original command did not enter transport.
-    virtual bool SubmitEfIo(const CardCommandTicket &ticket, const EfIoRoute &route, const EfIoCommand &command) = 0;
+    virtual bool SubmitEfIo(const SimCardCommandTicket &ticket, const SimEfIoRoute &route, const SimEfIoCommand &command) = 0;
 };
 
-class EfRecordsRuntime final {
+class SimEfRecordsRuntime final {
 public:
-    EfRecordsRuntime(CardObservationRuntime &card, CardCommandTransport &transport, EfIoPort &io);
-    std::optional<RequestId> Load(const SessionRef &session, EfField field);
-    bool Refresh(const SessionRef &session, EfField field);
-    std::optional<IccidRecords> ReadIccid(const SessionRef &session);
-    std::optional<std::string> ReadGid1(const SessionRef &session);
-    std::optional<std::string> ReadImsi(const SessionRef &session);
-    std::optional<std::string> ReadImsiMcc(const SessionRef &session);
-    std::optional<std::string> ReadImsiMnc(const SessionRef &session);
+    SimEfRecordsRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport, SimEfIoPort &io);
+    std::optional<SimRequestId> Load(const SimSessionRef &session, SimEfField field);
+    bool Refresh(const SimSessionRef &session, SimEfField field);
+    std::optional<SimIccidRecords> ReadIccid(const SimSessionRef &session);
+    std::optional<std::string> ReadGid1(const SimSessionRef &session);
+    std::optional<std::string> ReadImsi(const SimSessionRef &session);
+    std::optional<std::string> ReadImsiMcc(const SimSessionRef &session);
+    std::optional<std::string> ReadImsiMnc(const SimSessionRef &session);
 private:
-    using Record = std::variant<IccidRecords, std::string>;
+    using Record = std::variant<SimIccidRecords, std::string>;
     struct Scope {
-        SessionRef session;
-        uint64_t generation {0};
-        std::optional<LoadSession> loading {};
-        std::optional<LoadToken> inFlight {};
-        std::optional<Record> accepted {};
-        std::optional<uint64_t> identityObservation {};
+        SimSessionRef simSession_;
+        uint64_t simGeneration_ {0};
+        std::optional<SimLoadSession> simLoading_ {};
+        std::optional<SimLoadToken> simInFlight_ {};
+        std::optional<Record> simAccepted_ {};
+        std::optional<uint64_t> simIdentityObservation_ {};
     };
-    using Key = std::tuple<SlotId, std::string, EfField>;
-    static Key ApplicationKey(const SessionRef &session, EfField field);
-    bool IsCurrentLoad(const Scope &scope, const LoadToken &token) const;
-    void Submit(const StepRef &step, const LoadToken &token, EfField field, CardCommandKind kind,
-        const EfIoRoute &route, EfIoCommand::Code code, uint16_t requestedBytes);
-    void AcceptRead(const LoadToken &token, EfField field, const std::optional<std::string> &raw);
-    std::optional<Record> Read(const SessionRef &session, EfField field);
+    using Key = std::tuple<SimSlotId, std::string, SimEfField>;
+    static Key ApplicationKey(const SimSessionRef &session, SimEfField field);
+    bool IsCurrentLoad(const Scope &scope, const SimLoadToken &token) const;
+    void Submit(const SimStepRef &step, const SimLoadToken &token, SimEfField field, SimCardCommandKind kind,
+        const SimEfIoRoute &route, SimEfIoCommand::Code code, uint16_t requestedBytes);
+    void AcceptRead(const SimLoadToken &token, SimEfField field, const std::optional<std::string> &raw);
+    std::optional<Record> Read(const SimSessionRef &session, SimEfField field);
 
-    CardObservationRuntime &card_;
-    CardCommandTransport &transport_;
-    EfIoPort &io_;
+    SimCardObservationRuntime &simCardObservationRuntime_;
+    SimCardCommandTransport &simCommandTransport_;
+    SimEfIoPort &simCardIoPort_;
     // Scope generation and the accepted field are guarded by the application's commit domain.
-    std::map<Key, Scope> scopes_;
+    std::map<Key, Scope> simScopes_;
 };
 } // namespace OHOS::Telephony::MultiSim
 #endif

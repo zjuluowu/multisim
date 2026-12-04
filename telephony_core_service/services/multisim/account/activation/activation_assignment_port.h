@@ -23,19 +23,19 @@
 
 namespace OHOS::Telephony::MultiSim {
 // T激活只依赖A正式应用能力，不握AssignmentService具体类型或A聚合。
-class ActivationAssignmentPort {
+class SimActivationAssignmentPort {
 public:
-    virtual ~ActivationAssignmentPort() = default;
-    virtual LegacyActivationWaitResult WaitForLegacyPrimaryBeforeActivation(SlotId slot) = 0;
-    virtual std::optional<ActivationConflictLease> AdmitActivationBeforeDevice(
-        const ActivationConflictRequest &request) = 0;
-    virtual bool ReleaseActivationConflict(const ActivationConflictLease &lease,
-        const ActivationConflictEndEvidence &evidence) = 0;
-    virtual bool TransferActivationConflictToReconciliation(const ActivationConflictLease &lease,
-        EffectKnowledge effect) = 0;
+    virtual ~SimActivationAssignmentPort() = default;
+    virtual SimLegacyActivationWaitResult WaitForLegacyPrimaryBeforeActivation(SimSlotId slot) = 0;
+    virtual std::optional<SimActivationConflictLease> AdmitActivationBeforeDevice(
+        const SimActivationConflictRequest &request) = 0;
+    virtual bool ReleaseActivationConflict(const SimActivationConflictLease &lease,
+        const SimActivationConflictEndEvidence &evidence) = 0;
+    virtual bool TransferActivationConflictToReconciliation(const SimActivationConflictLease &lease,
+        SimEffectKnowledge effect) = 0;
     // G3按完整请求登记/释放；G2仅保留旧等待，禁止用查询bool冒充准入或因进度false释放。
     virtual void AcceptEntryPrimaryPreference(bool userSet) = 0;
-    virtual void RecheckPrimaryAfterAccountChange(const PrimaryRecheck &cause) = 0;
+    virtual void RecheckPrimaryAfterAccountChange(const SimPrimaryRecheck &cause) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim
 

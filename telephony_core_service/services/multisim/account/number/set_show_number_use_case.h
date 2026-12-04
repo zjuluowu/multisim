@@ -30,28 +30,28 @@ namespace OHOS::Telephony::MultiSim {
 // T 为唯一主编排 Owner；O 只提供 request/effect/wait 容器。
 // 来源：CoreServiceSim/SimManager/MultiSimController::SetShowNumber；
 // SimFileManager::SetSimTelephoneNumber、SimFile::UpdateMsisdnNumber 的协议留 R。
-class SetShowNumberUseCase final : public MsisdnResultSink {
+class SimSetShowNumberUseCase final : public SimMsisdnResultSink {
 public:
-    SetShowNumberUseCase(TopologyService &topology, ShowNumberRuntimePort &runtime,
-        ShowNumberCompletionPort &completion, RuntimeEpoch epoch);
+    SimSetShowNumberUseCase(SimTopologyService &topology, SimShowNumberRuntimePort &runtime,
+        SimShowNumberCompletionPort &completion, SimRuntimeEpoch epoch);
     // C 的原异步任务执行点调用；不在 IPC 接收时提前解析账户。
     // 本入口表达 G3b 固定执行目标与准入增强，尚未授权生产启用。
-    void StartAtExecutionPoint(const SetShowNumberCommand &command, const NumberLegacyErrors &errors);
-    void AcceptMsisdnResult(const MsisdnWriteResult &result) override;
-    void AcceptLateEvidence(const MsisdnWriteResult &result) override; // 不复活账户写入/原成功完成。
+    void StartAtExecutionPoint(const SimSetShowNumberCommand &command, const SimNumberLegacyErrors &errors);
+    void AcceptMsisdnResult(const SimMsisdnWriteResult &result) override;
+    void AcceptLateEvidence(const SimMsisdnWriteResult &result) override; // 不复活账户写入/原成功完成。
 private:
     struct PendingNumber {
-        NumberExecutionTarget target;
-        std::u16string number;
-        NumberLegacyErrors errors;
+        SimNumberExecutionTarget simTarget_;
+        std::u16string simNumber_;
+        SimNumberLegacyErrors simErrors_;
     };
 
-    TopologyService &topology_;
-    ShowNumberRuntimePort &runtime_;
-    ShowNumberCompletionPort &completion_;
-    std::mutex mutex_;
-    RuntimeOperationStore operations_; // 无全局 OperationCoordinator。
-    std::map<uint64_t, PendingNumber> pending_; // 请求输入，不是业务可写缓存。
+    SimTopologyService &simTopologyService_;
+    SimShowNumberRuntimePort &simRuntimePort_;
+    SimShowNumberCompletionPort &simCompletionPort_;
+    std::mutex simStateMutex_;
+    SimRuntimeOperationStore simRuntimeOperationStore_; // 无全局 OperationCoordinator。
+    std::map<uint64_t, PendingNumber> simPending_; // 请求输入，不是业务可写缓存。
 };
 } // namespace OHOS::Telephony::MultiSim
 

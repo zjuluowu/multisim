@@ -26,319 +26,319 @@ inline constexpr auto kIccid = "persist.telephony.MainCard.Iccid";
 inline constexpr auto kData = "persist.telephony.MainCellularDataSlotId";
 inline constexpr auto kPreference = "persist.telephony.userPreferPrimarySlot";
 
-class StubRejectingAccountStore final : public AccountStore {
+class StubRejectingAccountStore final : public SimAccountStore {
 public:
-    AccountStoreWriteResult WriteDisplayNumber(const AccountNumberPatch &) override { return {-1, false, true}; }
-    AccountStoreWriteResult WriteActiveProjection(const AccountActivePatch &) override { return {-1, false, true}; }
-    AccountStoreWriteResult WriteDisplayName(const AccountNamePatch &) override { return {-1, false, true}; }
-    AccountStoreWriteResult WriteLabel(const AccountLabelPatch &) override { return {-1, false, true}; }
-    AccountLoadResult LoadAccounts(const AccountLoadRequest &r) override { return {r, -1, false, false, {}, {},}; }
-    AccountIdentityMatch MatchAccountByIccid(const std::string &) override { return {-1, true, std::nullopt}; }
-    AccountDiscoveryStoreResult WriteDiscoveredAccount(const AccountDiscoveryWritePlan &) override
-    { return {-1, std::nullopt, false, true, EffectKnowledge::Rejected}; }
-    AccountStoreWriteResult WriteRemoval(const AccountRemovalPatch &) override { return {-1, false, true}; }
+    SimAccountStoreWriteResult WriteDisplayNumber(const SimAccountNumberPatch &) override { return {-1, false, true}; }
+    SimAccountStoreWriteResult WriteActiveProjection(const SimAccountActivePatch &) override { return {-1, false, true}; }
+    SimAccountStoreWriteResult WriteDisplayName(const SimAccountNamePatch &) override { return {-1, false, true}; }
+    SimAccountStoreWriteResult WriteLabel(const SimAccountLabelPatch &) override { return {-1, false, true}; }
+    SimAccountLoadResult LoadAccounts(const SimAccountLoadRequest &r) override { return {r, -1, false, false, {}, {},}; }
+    SimAccountIdentityMatch MatchAccountByIccid(const std::string &) override { return {-1, true, std::nullopt}; }
+    SimAccountDiscoveryStoreResult WriteDiscoveredAccount(const SimAccountDiscoveryWritePlan &) override
+    { return {-1, std::nullopt, false, true, SimEffectKnowledge::Rejected}; }
+    SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &) override { return {-1, false, true}; }
 };
 
-class FakeDiscoveryAccountStore final : public AccountStore {
+class FakeDiscoveryAccountStore final : public SimAccountStore {
 public:
-    std::optional<AccountStorageRow> matched;
-    int32_t matchResult {0};
-    bool matchFinished {true};
-    AccountDiscoveryStoreResult stored {0, SubscriptionId{41}, true, true, EffectKnowledge::ConfirmedApplied};
-    std::function<void(const AccountDiscoveryWritePlan &)> beforeStoreReturn;
-    std::function<AccountDiscoveryStoreResult(const AccountDiscoveryWritePlan &)> produceStore;
-    unsigned matches {0};
-    unsigned writes {0};
-    std::atomic<unsigned> otherWrites {0};
-    std::function<AccountLoadResult(const AccountLoadRequest &)> load;
-    std::atomic<unsigned> loads {0};
-    std::optional<AccountDiscoveryWritePlan> lastPlan;
-    std::optional<DiscoveryCallRef> lastMatchCall;
-    std::optional<DiscoveryCallRef> returnedMatch;
-    std::map<uint64_t, AccountDiscoveryStoreResult> originalEvidence;
-    std::mutex callsMutex;
-    bool persistRows {false};
-    size_t inserts {0};
-    std::map<std::string, AccountStorageRow> rows;
-    std::function<void(DiscoveryCallRef)> beforeMatchReturn;
+    std::optional<SimAccountStorageRow> simMatched_;
+    int32_t simMatchResult_ {0};
+    bool simMatchFinished_ {true};
+    SimAccountDiscoveryStoreResult simStored_ {0, SimSubscriptionId{41}, true, true, SimEffectKnowledge::ConfirmedApplied};
+    std::function<void(const SimAccountDiscoveryWritePlan &)> simBeforeStoreReturn_;
+    std::function<SimAccountDiscoveryStoreResult(const SimAccountDiscoveryWritePlan &)> simProduceStore_;
+    unsigned simMatches_ {0};
+    unsigned simWrites_ {0};
+    std::atomic<unsigned> simOtherWrites_ {0};
+    std::function<SimAccountLoadResult(const SimAccountLoadRequest &)> simLoad_;
+    std::atomic<unsigned> simLoads_ {0};
+    std::optional<SimAccountDiscoveryWritePlan> simLastPlan_;
+    std::optional<SimDiscoveryCallRef> simLastMatchCall_;
+    std::optional<SimDiscoveryCallRef> simReturnedMatch_;
+    std::map<uint64_t, SimAccountDiscoveryStoreResult> simOriginalEvidence_;
+    std::mutex simCallsMutex_;
+    bool simPersistRows_ {false};
+    size_t simInserts_ {0};
+    std::map<std::string, SimAccountStorageRow> simRows_;
+    std::function<void(SimDiscoveryCallRef)> simBeforeMatchReturn_;
 
-    void RecordWrite(const AccountDiscoveryWritePlan &plan, SubscriptionId assigned)
+    void RecordWrite(const SimAccountDiscoveryWritePlan &plan, SimSubscriptionId assigned)
     {
-        if (!persistRows) { return; }
-        std::lock_guard<std::mutex> guard(callsMutex);
-        if (!plan.existingSubscription) { ++inserts; }
-        auto &row = rows[plan.accountFields.iccid];
-        row.subscription = assigned;
-        row.iccid = plan.accountFields.iccid;
-        row.legacyPosition = plan.accountFields.legacyPosition;
-        row.active = plan.accountFields.active;
-        if (plan.accountFields.legacyLabel) { row.legacyLabel = plan.accountFields.legacyLabel; }
+        if (!simPersistRows_) { return; }
+        std::lock_guard<std::mutex> guard(simCallsMutex_);
+        if (!plan.simExistingSubscription_) { ++simInserts_; }
+        auto &row = simRows_[plan.simAccountFields_.simIccid_];
+        row.simSubscription_ = assigned;
+        row.simIccid_ = plan.simAccountFields_.simIccid_;
+        row.simLegacyPosition_ = plan.simAccountFields_.simLegacyPosition_;
+        row.simActive_ = plan.simAccountFields_.simActive_;
+        if (plan.simAccountFields_.simLegacyLabel_) { row.simLegacyLabel_ = plan.simAccountFields_.simLegacyLabel_; }
     }
-    AccountIdentityMatch MatchDiscoveryAccount(DiscoveryCallRef call, const std::string &iccid) override
+    SimAccountIdentityMatch MatchDiscoveryAccount(SimDiscoveryCallRef call, const std::string &iccid) override
     {
         {
-            std::lock_guard<std::mutex> guard(callsMutex);
-            lastMatchCall = call;
+            std::lock_guard<std::mutex> guard(simCallsMutex_);
+            simLastMatchCall_ = call;
         }
         const auto match = MatchAccountByIccid(iccid);
-        if (beforeMatchReturn) { beforeMatchReturn(call); }
+        if (simBeforeMatchReturn_) { simBeforeMatchReturn_(call); }
         return match;
     }
-    bool DiscoveryMatchReturned(DiscoveryCallRef call) override { return returnedMatch == call; }
-    std::optional<AccountDiscoveryStoreResult> ReadDiscoveryEvidence(DiscoveryCallRef call) override
+    bool DiscoveryMatchReturned(SimDiscoveryCallRef call) override { return simReturnedMatch_ == call; }
+    std::optional<SimAccountDiscoveryStoreResult> ReadDiscoveryEvidence(SimDiscoveryCallRef call) override
     {
-        const auto found = originalEvidence.find(call.admission);
-        return found == originalEvidence.end() ? std::nullopt : std::make_optional(found->second);
+        const auto found = simOriginalEvidence_.find(call.simAdmission_);
+        return found == simOriginalEvidence_.end() ? std::nullopt : std::make_optional(found->second);
     }
-    void ProveApplied(const AccountDiscoveryWritePlan &plan, SubscriptionId assigned)
+    void ProveApplied(const SimAccountDiscoveryWritePlan &plan, SimSubscriptionId assigned)
     {
         RecordWrite(plan, assigned);
-        originalEvidence.insert_or_assign(plan.call.admission, AccountDiscoveryStoreResult {
-            0, assigned, true, true, EffectKnowledge::ConfirmedApplied, DiscoveryWriteEvidence {plan.call, plan.Columns(), 0}});
+        simOriginalEvidence_.insert_or_assign(plan.simCall_.simAdmission_, SimAccountDiscoveryStoreResult {
+            0, assigned, true, true, SimEffectKnowledge::ConfirmedApplied, SimDiscoveryWriteEvidence {plan.simCall_, plan.Columns(), 0}});
     }
-    AccountStoreWriteResult WriteDisplayNumber(const AccountNumberPatch &) override { return CountUnsupportedWrite(); }
-    AccountStoreWriteResult WriteActiveProjection(const AccountActivePatch &) override { return CountUnsupportedWrite(); }
-    AccountStoreWriteResult WriteDisplayName(const AccountNamePatch &) override { return CountUnsupportedWrite(); }
-    AccountStoreWriteResult WriteLabel(const AccountLabelPatch &) override { return CountUnsupportedWrite(); }
-    AccountLoadResult LoadAccounts(const AccountLoadRequest &r) override
+    SimAccountStoreWriteResult WriteDisplayNumber(const SimAccountNumberPatch &) override { return CountUnsupportedWrite(); }
+    SimAccountStoreWriteResult WriteActiveProjection(const SimAccountActivePatch &) override { return CountUnsupportedWrite(); }
+    SimAccountStoreWriteResult WriteDisplayName(const SimAccountNamePatch &) override { return CountUnsupportedWrite(); }
+    SimAccountStoreWriteResult WriteLabel(const SimAccountLabelPatch &) override { return CountUnsupportedWrite(); }
+    SimAccountLoadResult LoadAccounts(const SimAccountLoadRequest &r) override
     {
-        ++loads;
-        return load ? load(r) : AccountLoadResult{r,-1,false,false,{}, {}};
+        ++simLoads_;
+        return simLoad_ ? simLoad_(r) : SimAccountLoadResult{r,-1,false,false,{}, {}};
     }
-    AccountIdentityMatch MatchAccountByIccid(const std::string &iccid) override
+    SimAccountIdentityMatch MatchAccountByIccid(const std::string &iccid) override
     {
-        std::lock_guard<std::mutex> guard(callsMutex);
-        ++matches;
-        const auto row = rows.find(iccid);
-        return {matchResult, matchFinished, row == rows.end() ? matched : std::make_optional(row->second)};
+        std::lock_guard<std::mutex> guard(simCallsMutex_);
+        ++simMatches_;
+        const auto row = simRows_.find(iccid);
+        return {simMatchResult_, simMatchFinished_, row == simRows_.end() ? simMatched_ : std::make_optional(row->second)};
     }
-    AccountDiscoveryStoreResult WriteDiscoveredAccount(const AccountDiscoveryWritePlan &plan) override
+    SimAccountDiscoveryStoreResult WriteDiscoveredAccount(const SimAccountDiscoveryWritePlan &plan) override
     {
-        auto result = stored;
-        const auto produce = produceStore;
-        const auto beforeReturn = beforeStoreReturn;
+        auto result = simStored_;
+        const auto produce = simProduceStore_;
+        const auto beforeReturn = simBeforeStoreReturn_;
         {
-            std::lock_guard<std::mutex> guard(callsMutex);
-            ++writes;
-            lastPlan = plan;
+            std::lock_guard<std::mutex> guard(simCallsMutex_);
+            ++simWrites_;
+            simLastPlan_ = plan;
         }
         if (beforeReturn) { beforeReturn(plan); }
         if (produce) { result = produce(plan); }
-        if (!result.evidence && result.writeConfirmed && result.effect == EffectKnowledge::ConfirmedApplied) {
-            if (result.assignedSubscription) { RecordWrite(plan, *result.assignedSubscription); }
-            result.evidence = DiscoveryWriteEvidence {plan.call, plan.Columns(), 0};
+        if (!result.simEvidence_ && result.simWriteConfirmed_ && result.simEffect_ == SimEffectKnowledge::ConfirmedApplied) {
+            if (result.simAssignedSubscription_) { RecordWrite(plan, *result.simAssignedSubscription_); }
+            result.simEvidence_ = SimDiscoveryWriteEvidence {plan.simCall_, plan.Columns(), 0};
         }
-        if (!result.evidence && result.effect == EffectKnowledge::ConfirmedNotApplied) {
-            result.evidence = DiscoveryWriteEvidence {plan.call, 0, plan.Columns()};
+        if (!result.simEvidence_ && result.simEffect_ == SimEffectKnowledge::ConfirmedNotApplied) {
+            result.simEvidence_ = SimDiscoveryWriteEvidence {plan.simCall_, 0, plan.Columns()};
         }
         return result;
     }
-    AccountStoreWriteResult WriteRemoval(const AccountRemovalPatch &) override { return CountUnsupportedWrite(); }
+    SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &) override { return CountUnsupportedWrite(); }
 private:
-    AccountStoreWriteResult CountUnsupportedWrite()
+    SimAccountStoreWriteResult CountUnsupportedWrite()
     {
-        ++otherWrites;
+        ++simOtherWrites_;
         return {-1, false, true};
     }
 };
 
-class FakeAssignmentParameterPort final : public AssignmentParameterPort {
+class FakeAssignmentParameterPort final : public SimAssignmentParameterPort {
 public:
-    std::map<std::string, std::string> values {{kPrimary, "0"}, {kData, "0"},
+    std::map<std::string, std::string> simValues_ {{kPrimary, "0"}, {kData, "0"},
         {kIccid, "previous"}, {kPreference, "false"}};
-    std::vector<std::pair<std::string, std::string>> writes;
-    std::function<AssignmentParameterResult(const std::string &)> writeResult;
-    std::vector<C0ParameterOperation> originals;
-    std::optional<C0ParameterEvidence> evidence;
-    std::function<C0ParameterOutcome(const C0ParameterOperation &, AssignmentParameterResult)> classify;
-    size_t evidenceReads {0};
-    C0ParameterOutcome WriteC0Parameter(const C0ParameterOperation &operation, const std::string &key,
+    std::vector<std::pair<std::string, std::string>> simWrites_;
+    std::function<SimAssignmentParameterResult(const std::string &)> simWriteResult_;
+    std::vector<SimTrackedParameterOperation> simOriginals_;
+    std::optional<SimTrackedParameterEvidence> simEvidence_;
+    std::function<SimTrackedParameterOutcome(const SimTrackedParameterOperation &, SimAssignmentParameterResult)> simClassify_;
+    size_t simEvidenceReads_ {0};
+    SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &operation, const std::string &key,
         const std::string &value) override
     {
-        originals.push_back(operation);
-        if (classify) { return classify(operation, Write(key, value)); }
-        return AssignmentParameterPort::WriteC0Parameter(operation, key, value);
+        simOriginals_.push_back(operation);
+        if (simClassify_) { return simClassify_(operation, Write(key, value)); }
+        return SimAssignmentParameterPort::WriteTrackedParameter(operation, key, value);
     }
-    std::optional<C0ParameterEvidence> ReadC0ParameterEvidence(const C0ParameterOperation &) override
+    std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(const SimTrackedParameterOperation &) override
     {
-        ++evidenceReads;
-        return evidence;
+        ++simEvidenceReads_;
+        return simEvidence_;
     }
-    AssignmentParameterResult Read(const std::string &key, const std::string &fallback,
+    SimAssignmentParameterResult Read(const std::string &key, const std::string &fallback,
         std::string &value) override
-    { value = values.count(key) ? values[key] : fallback; return {0, true}; }
-    AssignmentParameterResult Write(const std::string &key, const std::string &value) override
+    { value = simValues_.count(key) ? simValues_[key] : fallback; return {0, true}; }
+    SimAssignmentParameterResult Write(const std::string &key, const std::string &value) override
     {
-        writes.emplace_back(key, value);
-        const auto result = writeResult ? writeResult(key) : AssignmentParameterResult {0, true};
-        if (result.callFinished && result.parameterResult == 0) { values[key] = value; }
+        simWrites_.emplace_back(key, value);
+        const auto result = simWriteResult_ ? simWriteResult_(key) : SimAssignmentParameterResult {0, true};
+        if (result.simCallFinished_ && result.simParameterResult_ == 0) { simValues_[key] = value; }
         return result;
     }
 };
-class RecordingRadioExecutionPort final : public RadioExecutionPort {
+class RecordingRadioExecutionPort final : public SimRadioExecutionPort {
 public:
-    unsigned switches {0};
-    mutable std::function<void()> beforeRead;
-    PrimaryRadioObservation ReadPrimaryRadioObservation(SlotId slot) const override
+    unsigned simSwitches_ {0};
+    mutable std::function<void()> simBeforeRead_;
+    SimPrimaryRadioObservation ReadPrimaryRadioObservation(SimSlotId slot) const override
     {
-        if (beforeRead) { const_cast<RecordingRadioExecutionPort *>(this)->beforeRead(); beforeRead = {}; }
-        return {slot, slot == SlotId {1} ? 0 : 1, false, false, 9, true,
-            PrimaryProtocolRouting {slot == SlotId {0} ? 100u : 200u,
-                {{100, {0}, 8, RadioProtocolCapability {1, 0x22}},
-                 {200, {1}, 9, RadioProtocolCapability {0, 0x11}}}}};
+        if (simBeforeRead_) { const_cast<RecordingRadioExecutionPort *>(this)->simBeforeRead_(); simBeforeRead_ = {}; }
+        return {slot, slot == SimSlotId {1} ? 0 : 1, false, false, 9, true,
+            SimPrimaryProtocolRouting {slot == SimSlotId {0} ? 100u : 200u,
+                {{100, {0}, 8, SimRadioProtocolCapability {1, 0x22}},
+                 {200, {1}, 9, SimRadioProtocolCapability {0, 0x11}}}}};
     }
-    RadioSubmitDisposition SwitchPrimaryRadio(const RadioSwitchRequest &, const RadioSendQualification &) override
-    { ++switches; return RadioSubmitDisposition::HandoffAccepted; }
-    void EndLegacySenseSwitch(const StepRef &, const RadioDomainId &) override { ++switches; }
+    SimRadioSubmitDisposition SwitchPrimaryRadio(const SimRadioSwitchRequest &, const SimRadioSendQualification &) override
+    { ++simSwitches_; return SimRadioSubmitDisposition::HandoffAccepted; }
+    void EndLegacySenseSwitch(const SimStepRef &, const SimRadioDomainId &) override { ++simSwitches_; }
 };
-class FakeAssignmentRoleProviderPort final : public AssignmentRoleProviderPort {
+class FakeAssignmentRoleProviderPort final : public SimAssignmentRoleProviderPort {
 public:
-    bool independent {true};
-    std::function<RoleProviderOutcome(const RoleProviderOperation &)> control;
-    std::optional<RoleProviderEvidence> originalEvidence;
-    std::mutex mutex;
-    std::vector<std::pair<DefaultRole, int32_t>> writes;
-    std::map<DefaultRole, int32_t> persisted;
+    bool simIndependent_ {true};
+    std::function<SimRoleProviderOutcome(const SimRoleProviderOperation &)> simControl_;
+    std::optional<SimRoleProviderEvidence> simOriginalEvidence_;
+    std::mutex simMutex_;
+    std::vector<std::pair<SimDefaultRole, int32_t>> simWrites_;
+    std::map<SimDefaultRole, int32_t> simPersisted_;
 
-    bool HasIndependentRoleTransactions() const override { return independent; }
-    RoleProviderOutcome UpdateDefaultCard(const RoleProviderOperation &operation, std::string_view uri,
-        const RoleProviderValues &values) override
+    bool HasIndependentRoleTransactions() const override { return simIndependent_; }
+    SimRoleProviderOutcome UpdateDefaultCard(const SimRoleProviderOperation &operation, std::string_view uri,
+        const SimRoleProviderValues &values) override
     {
         EXPECT_EQ(uri, "datashare:///com.ohos.simability/sim/sim_info/set_card");
         EXPECT_EQ(values[0].first, "sim_id");
         EXPECT_EQ(values[1].first, "card_type");
-        EXPECT_EQ(values[1].second, operation.role == DefaultRole::Voice ? 1 : 2);
+        EXPECT_EQ(values[1].second, operation.simRole_ == SimDefaultRole::Voice ? 1 : 2);
         {
-            std::lock_guard<std::mutex> lock(mutex);
-            writes.emplace_back(operation.role, values[0].second);
+            std::lock_guard<std::mutex> lock(simMutex_);
+            simWrites_.emplace_back(operation.simRole_, values[0].second);
         }
-        const auto outcome = control ? control(operation) : RoleProviderOutcome {0, true, RoleProviderEffect::Applied};
-        if (outcome.effect == RoleProviderEffect::Applied) {
-            std::lock_guard<std::mutex> lock(mutex);
-            persisted[operation.role] = values[0].second;
+        const auto outcome = simControl_ ? simControl_(operation) : SimRoleProviderOutcome {0, true, SimRoleProviderEffect::Applied};
+        if (outcome.simEffect_ == SimRoleProviderEffect::Applied) {
+            std::lock_guard<std::mutex> lock(simMutex_);
+            simPersisted_[operation.simRole_] = values[0].second;
         }
         return outcome;
     }
-    std::optional<RoleProviderEvidence> ReadRoleProviderEvidence(const RoleProviderOperation &) override
+    std::optional<SimRoleProviderEvidence> ReadRoleProviderEvidence(const SimRoleProviderOperation &) override
     {
-        std::lock_guard<std::mutex> lock(mutex);
-        return originalEvidence;
+        std::lock_guard<std::mutex> lock(simMutex_);
+        return simOriginalEvidence_;
     }
 };
-class RecordingAssignmentOutputPort final : public AssignmentOutputPort {
+class RecordingAssignmentOutputPort final : public SimAssignmentOutputPort {
 public:
-    std::vector<std::string> events;
-    std::vector<std::pair<SlotId, SubscriptionId>> mainChanges;
-    std::vector<std::pair<SlotId, SubscriptionId>> dataChanges;
-    std::function<void()> onPrimaryPhaseDone;
-    void PublishPrimaryPhase(PrimaryPhaseNotification phase, bool) override
+    std::vector<std::string> simEvents_;
+    std::vector<std::pair<SimSlotId, SimSubscriptionId>> simMainChanges_;
+    std::vector<std::pair<SimSlotId, SimSubscriptionId>> simDataChanges_;
+    std::function<void()> simOnPrimaryPhaseDone_;
+    void PublishPrimaryPhase(SimPrimaryPhaseNotification phase, bool) override
     {
-        if (phase == PrimaryPhaseNotification::FINISHED && onPrimaryPhaseDone) { onPrimaryPhaseDone(); }
+        if (phase == SimPrimaryPhaseNotification::FINISHED && simOnPrimaryPhaseDone_) { simOnPrimaryPhaseDone_(); }
     }
-    void PublishMainCardChanged(SlotId) override { events.emplace_back("primary"); }
-    void PublishMainCardChanged(SlotId slot, SubscriptionId subscription) override
+    void PublishMainCardChanged(SimSlotId) override { simEvents_.emplace_back("primary"); }
+    void PublishMainCardChanged(SimSlotId slot, SimSubscriptionId subscription) override
     {
-        mainChanges.emplace_back(slot, subscription);
+        simMainChanges_.emplace_back(slot, subscription);
         PublishMainCardChanged(slot);
     }
-    std::vector<std::pair<DefaultRole, std::optional<SubscriptionId>>> roleChanges;
-    bool publishRole {true};
-    bool PublishDefaultRoleChanged(DefaultRole role, std::optional<SubscriptionId> subscription) override
+    std::vector<std::pair<SimDefaultRole, std::optional<SimSubscriptionId>>> simRoleChanges_;
+    bool simPublishRole_ {true};
+    bool PublishDefaultRoleChanged(SimDefaultRole role, std::optional<SimSubscriptionId> subscription) override
     {
-        roleChanges.emplace_back(role, subscription);
-        events.emplace_back(role == DefaultRole::Voice ? "voice" : "sms");
-        return publishRole;
+        simRoleChanges_.emplace_back(role, subscription);
+        simEvents_.emplace_back(role == SimDefaultRole::Voice ? "voice" : "sms");
+        return simPublishRole_;
     }
-    std::function<void(SubscriptionId)> onDataChanged;
-    std::function<void(SlotId)> onDataBehavior;
-    void ReportDefaultDataSelection(SlotId slot) override
+    std::function<void(SimSubscriptionId)> simOnDataChanged_;
+    std::function<void(SimSlotId)> simOnDataBehavior_;
+    void ReportDefaultDataSelection(SimSlotId slot) override
     {
-        events.emplace_back("data-behavior");
-        dataBehavior.push_back(slot);
-        if (onDataBehavior) { onDataBehavior(slot); }
+        simEvents_.emplace_back("data-behavior");
+        simDataBehavior_.push_back(slot);
+        if (simOnDataBehavior_) { simOnDataBehavior_(slot); }
     }
-    std::vector<SlotId> dataBehavior;
-    void PublishDefaultDataChanged(SlotId slot, SubscriptionId subscription) override
+    std::vector<SimSlotId> simDataBehavior_;
+    void PublishDefaultDataChanged(SimSlotId slot, SimSubscriptionId subscription) override
     {
-        dataChanges.emplace_back(slot, subscription);
-        events.emplace_back("data");
-        if (onDataChanged) { onDataChanged(subscription); }
+        simDataChanges_.emplace_back(slot, subscription);
+        simEvents_.emplace_back("data");
+        if (simOnDataChanged_) { simOnDataChanged_(subscription); }
     }
 };
-class RecordingLegacyIntCompletionPort final : public LegacyIntCompletionPort {
+class RecordingLegacyIntCompletionPort final : public SimLegacyIntCompletionPort {
 public:
-    std::vector<int32_t> results;
-    std::function<void()> callback;
-    void CompleteLegacyInt(const CompletionPlan &, int32_t result) override
+    std::vector<int32_t> simResults_;
+    std::function<void()> simCallback_;
+    void CompleteLegacyInt(const SimCompletionPlan &, int32_t result) override
     {
-        results.push_back(result);
-        if (callback) { callback(); }
+        simResults_.push_back(result);
+        if (simCallback_) { simCallback_(); }
     }
 };
 
-inline AccountRecord Account(SubscriptionId subscription, const std::string &iccid, bool active = true)
+inline SimAccountRecord Account(SimSubscriptionId subscription, const std::string &iccid, bool active = true)
 {
-    AccountProjection current;
-    current.active = active;
-    current.legacyPosition = SlotId {subscription.legacySimId};
-    AccountProjection historical = current;
+    SimAccountProjection current;
+    current.simActive_ = active;
+    current.simLegacyPosition_ = SimSlotId {subscription.simLegacySimId_};
+    SimAccountProjection historical = current;
     return {subscription, iccid, 1, current, historical};
 }
-inline CardDiscoveryObservation Discovery(int slot, uint64_t generation, const std::string &iccid)
-{ return {{RuntimeEpoch {5, 9}, CardApplicationTarget {SlotId {slot}, "USIM"}, generation},
+inline SimCardDiscoveryObservation Discovery(int slot, uint64_t generation, const std::string &iccid)
+{ return {{SimRuntimeEpoch {5, 9}, SimCardApplicationTarget {SimSlotId {slot}, "USIM"}, generation},
           generation + 10, iccid}; }
-inline AccountDiscoveryStoreResult Stored(SubscriptionId subscription)
-{ return {0, subscription, true, true, EffectKnowledge::ConfirmedApplied}; }
+inline SimAccountDiscoveryStoreResult Stored(SimSubscriptionId subscription)
+{ return {0, subscription, true, true, SimEffectKnowledge::ConfirmedApplied}; }
 
 struct TopologyDiscoveryTestFixture {
-    SlotCatalog catalog {{
-        {SlotId {0}, EndpointKind::Physical, 1, RadioDomainId {"modem-1"}, VisibilityClass::Ordinary, false},
-        {SlotId {1}, EndpointKind::Physical, 0, RadioDomainId {"modem-0"}, VisibilityClass::Ordinary, false}},
+    SimSlotCatalog simCatalog_ {{
+        {SimSlotId {0}, SimEndpointKind::Physical, 1, SimRadioDomainId {"modem-1"}, SimVisibilityClass::Ordinary, false},
+        {SimSlotId {1}, SimEndpointKind::Physical, 0, SimRadioDomainId {"modem-0"}, SimVisibilityClass::Ordinary, false}},
         {2, 2, 2, 2, 2}};
-    FakeDiscoveryAccountStore accountStore;
-    TopologyService topology {catalog, accountStore, RuntimeEpoch {5, 9}};
-    FakeAssignmentParameterPort parameters;
-    AssignmentStoreAdapter store {parameters};
-    RecordingRadioExecutionPort radio;
-    RecordingAssignmentOutputPort output;
-    RecordingLegacyIntCompletionPort completion;
-    AssignmentService service {catalog, store, radio, output, topology, completion, RuntimeEpoch {5, 9}};
+    FakeDiscoveryAccountStore simAccountStore_;
+    SimTopologyService simTopology_ {simCatalog_, simAccountStore_, SimRuntimeEpoch {5, 9}};
+    FakeAssignmentParameterPort simParameters_;
+    SimAssignmentStoreAdapter simStore_ {simParameters_};
+    RecordingRadioExecutionPort simRadio_;
+    RecordingAssignmentOutputPort simOutput_;
+    RecordingLegacyIntCompletionPort simCompletion_;
+    SimAssignmentService simService_ {simCatalog_, simStore_, simRadio_, simOutput_, simTopology_, simCompletion_, SimRuntimeEpoch {5, 9}};
     TopologyDiscoveryTestFixture()
     {
-        topology.BindRolePlanner(service);
-        EXPECT_TRUE(topology.AcceptSlotAssembly({1},true));
+        simTopology_.BindRolePlanner(simService_);
+        EXPECT_TRUE(simTopology_.AcceptSlotAssembly({1},true));
     }
 };
 
 struct PrimaryTopologyTestFixture {
-    SlotCatalog catalog {{
-        {SlotId {0}, EndpointKind::Physical, 1, RadioDomainId {"modem-1"}, VisibilityClass::Ordinary, false},
-        {SlotId {1}, EndpointKind::Physical, 0, RadioDomainId {"modem-0"}, VisibilityClass::Ordinary, false}},
+    SimSlotCatalog simCatalog_ {{
+        {SimSlotId {0}, SimEndpointKind::Physical, 1, SimRadioDomainId {"modem-1"}, SimVisibilityClass::Ordinary, false},
+        {SimSlotId {1}, SimEndpointKind::Physical, 0, SimRadioDomainId {"modem-0"}, SimVisibilityClass::Ordinary, false}},
         {2, 2, 2, 2, 2}};
-    StubRejectingAccountStore accountStore;
-    TopologyService topology {catalog, accountStore, RuntimeEpoch {5, 9}};
-    FakeAssignmentParameterPort parameters;
-    AssignmentStoreAdapter store {parameters};
-    RecordingRadioExecutionPort radio;
-    RecordingAssignmentOutputPort output;
-    RecordingLegacyIntCompletionPort completion;
-    AssignmentService service {catalog, store, radio, output, topology, completion, RuntimeEpoch {5, 9}};
-    uint64_t discoveryGeneration {0};
-    BindingRef seed(int slot, SubscriptionId subscription, const std::string &iccid, bool active = true)
+    StubRejectingAccountStore simAccountStore_;
+    SimTopologyService simTopology_ {simCatalog_, simAccountStore_, SimRuntimeEpoch {5, 9}};
+    FakeAssignmentParameterPort simParameters_;
+    SimAssignmentStoreAdapter simStore_ {simParameters_};
+    RecordingRadioExecutionPort simRadio_;
+    RecordingAssignmentOutputPort simOutput_;
+    RecordingLegacyIntCompletionPort simCompletion_;
+    SimAssignmentService simService_ {simCatalog_, simStore_, simRadio_, simOutput_, simTopology_, simCompletion_, SimRuntimeEpoch {5, 9}};
+    uint64_t simDiscoveryGeneration_ {0};
+    SimBindingRef seed(int slot, SimSubscriptionId subscription, const std::string &iccid, bool active = true)
     {
-        EXPECT_TRUE(topology.AcceptSlotAssembly(SlotId {slot}, true));
-        auto binding = topology.AcceptStoredDiscovery(Discovery(slot, ++discoveryGeneration, iccid),
+        EXPECT_TRUE(simTopology_.AcceptSlotAssembly(SimSlotId {slot}, true));
+        auto binding = simTopology_.AcceptStoredDiscovery(Discovery(slot, ++simDiscoveryGeneration_, iccid),
             Account(subscription, iccid, active), Stored(subscription));
         EXPECT_TRUE(binding.has_value());
-        return binding.value_or(BindingRef {});
+        return binding.value_or(SimBindingRef {});
     }
 };
 
-inline SwitchPrimaryCommand Command(const BindingRef &binding, bool withBinding = true)
+inline SimSwitchPrimaryCommand Command(const SimBindingRef &binding, bool withBinding = true)
 {
-    return {SlotTarget {binding.slot}, true,
-        {SynchronousCompletionRoute {SynchronousWaitRef {31}}, false}, std::nullopt,
-        withBinding ? std::optional<BindingRef>{binding} : std::nullopt};
+    return {SimSlotTarget {binding.simSlot_}, true,
+        {SimSynchronousCompletionRoute {SimSynchronousWaitRef {31}}, false}, std::nullopt,
+        withBinding ? std::optional<SimBindingRef>{binding} : std::nullopt};
 }
 } // namespace OHOS::Telephony::MultiSim::Test
 #endif

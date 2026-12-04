@@ -27,18 +27,18 @@ multisim/
 
 | 修改任务 | 首查路径及核心类/接口 | 唯一事实Owner |
 |---|---|---|
-| 插卡/账户发现、绑定、激活 | account/discovery、activation、AccountRegistry、BindingIndex、TopologyService、AccountStore | Account：身份、已接纳绑定、资料、active及激活业务进度；SubscriptionId不等于SlotId |
-| 主卡/默认角色/业务重试 | role_assignment/assignment_service.*、AssignmentAggregate、AssignmentStoreAdapter、RoleSelection、primary/PrimarySwitchPlan | Role Assignment：角色意图/分配、冲突准入和业务重试；Primary槽/Radio语义不与Voice/SMS/Data的订阅标识强行合并 |
+| 插卡/账户发现、绑定、激活 | account/discovery、activation、SimAccountRegistry、SimBindingIndex、SimTopologyService、SimAccountStore | Account：身份、已接纳绑定、资料、active及激活业务进度；SubscriptionId不等于SlotId |
+| 主卡/默认角色/业务重试 | role_assignment/assignment_service.*、SimAssignmentAggregate、SimAssignmentStoreAdapter、SimRoleSelection、primary/SimPrimarySwitchPlan | Role Assignment：角色意图/分配、冲突准入和业务重试；Primary槽/Radio语义不与Voice/SMS/Data的订阅标识强行合并 |
 | 号码 | account/number 的查询/用例和窄运行端口 | Account：账户号码；Card：卡缓存及EF效果 |
-| PIN/EF、Profile/Port、会话/加载 | card/security、records、esim、state/SessionRegistry、LoadSession | Card：卡协议、库存、会话代次；Profile绑定归Account、偏好归Role Assignment |
-| Radio/资源结束/恢复 | device/resource/ResourceBarrier；primary/radio_execution_port.h为消费端契约 | Device：真实共享设备域与执行资格；不接管账户绑定或角色事实 |
+| PIN/EF、Profile/Port、会话/加载 | card/security、records、esim、state/SimSessionRegistry、SimLoadSession | Card：卡协议、库存、会话代次；Profile绑定归Account、偏好归Role Assignment |
+| Radio/资源结束/恢复 | device/resource/SimResourceBarrier；primary/radio_execution_port.h为消费端契约 | Device：真实共享设备域与执行资格；不接管账户绑定或角色事实 |
 | GetRealSimCount | infrastructure/compatibility/api/real_sim_count_query.*；test/framework/internal/host/g2a_reference中的Core/legacy_sim_query_binding.*测试参考 | 读取原 Manager/EXT 结果并按调用方投影第三槽可见性。Target Host 独立验证 |
-| 宿主/静态槽描述/发布 | infrastructure/assembly 的SlotCatalog、SimHostPorts、ManagerPublicationSequence、SimModule/Factory | Assembly构建只读描述并注入，同一Core RIL及原对象控制块；不持动态业务事实 |
+| 宿主/静态槽描述/发布 | infrastructure/assembly 的SlotCatalog、SimHostPorts、SimManagerPublicationSequence、SimModule/Factory | Assembly构建只读描述并注入，同一Core RIL及原对象控制块；不持动态业务事实 |
 | 请求关联及旧结果交付 | infrastructure/request、compatibility/events | 请求由各Owner实例化；完成/回调登记是技术状态，无业务写权 |
 
-CardRuntime仍同时持SessionRegistry、LoadSession与Device ResourceBarrier、Radio引用。本批仅从旧integration/lifecycle迁入card/runtime并保留类型/成员/时序；它是明确的待拆接缝，不能作为新增能力集中入口。RuntimeResultSinks返回原Owner的结果/证据，不负责Legacy通知，也不决定业务提交。未排空不宣称可卸载，等待结束不等于设备结束。
+CardRuntime仍同时持SessionRegistry、LoadSession与Device SimResourceBarrier、Radio引用。本批仅从旧integration/lifecycle迁入card/runtime并保留类型/成员/时序；它是明确的待拆接缝，不能作为新增能力集中入口。RuntimeResultSinks返回原Owner的结果/证据，不负责Legacy通知，也不决定业务提交。未排空不宣称可卸载，等待结束不等于设备结束。
 
-物理目录与GN target分别治理：保留25个source_set及原sources/public/deps/public_deps/visibility职责，只改必要路径，不合并总target、不扩大public_deps。业务仅依赖对方窄契约，不include具体Service/私有聚合/Adapter；Assembly按装配需要连接实现。AccountStoreAdapter/ActivationHookAdapter及AssignmentStoreAdapter/AssignmentOutputAdapter随Owner，Profile专属legacy_profile_result.h仍在card/esim且属于compatibility_core。
+物理目录与GN target分别治理：保留25个source_set及原sources/public/deps/public_deps/visibility职责，只改必要路径，不合并总target、不扩大public_deps。业务仅依赖对方窄契约，不include具体Service/私有聚合/Adapter；Assembly按装配需要连接实现。SimAccountStoreAdapter/ActivationHookAdapter及AssignmentStoreAdapter/AssignmentOutputAdapter随Owner，Profile专属legacy_profile_result.h仍在card/esim且属于compatibility_core。
 
 禁止重建顶层common/support/integration/startup/compatibility代码池；Infrastructure不得接管事实、重试或业务调度，Request不得成为中央控制器，身份头不得建立全局映射/IdentityManager。无成熟实现的能力不建空目录。
 

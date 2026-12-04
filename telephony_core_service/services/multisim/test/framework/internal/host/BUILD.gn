@@ -428,6 +428,7 @@ executable("sim_bootstrap_characterization") {
 # G2a read-only attachment: actual Core entry, Application query and HostPort implementation.
 # Independent from capacity and full Manager::OnInit audit; no card lifecycle is implied.
 source_set("g2a_readonly_production_host") {
+  defines = [ "SIM_G2A_REFERENCE_COMPAT" ]
   sources = [
     "$test_root/framework/internal/host/g2a_reference/core_service_sim.cpp",
     "$test_root/framework/internal/host/g2a_reference/legacy_sim_query_binding.cpp",
@@ -453,6 +454,7 @@ source_set("target_readonly_query_production") {
       [ "$production_root/services/multisim/infrastructure/compatibility/api" ]
 }
 source_set("g2a_query_launcher") {
+  defines = [ "SIM_G2A_REFERENCE_COMPAT" ]
   include_dirs = [ "$test_root/framework/internal/host/g2a_reference" ]
   sources = [ "$test_root/framework/internal/host/probes/g2a_query_probe.cpp" ]
   configs += [ ":production_headers" ]

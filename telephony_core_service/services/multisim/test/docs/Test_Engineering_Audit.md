@@ -40,11 +40,11 @@ VS Code 已能启动 Target Debug ELF，现有配置仅将输入传给 GoogleTes
 
 | 审计对象 | 输入、实际生产路径及断言 | 覆盖边界 |
 | --- | --- | --- |
-| `TargetTopologyIntegration.T1ConfirmedNotAppliedDoesNotCreateBinding` | 为首次观察提供 ConfirmedNotApplied Store 回执。直接执行 `TopologyService::DiscoverAccount`，先匹配及保留角色，发起一次写，再由 `ContinueDiscovery` 消费回执。断言写次数为 1、接纳失败且无 Binding。 | Service Integration。用例未直接读取 Account 或替身持久行；整体会话装配、真实 Provider 均在该例之外。 |
+| `TargetTopologyIntegration.T1ConfirmedNotAppliedDoesNotCreateBinding` | 为首次观察提供 ConfirmedNotApplied Store 回执。直接执行 `SimTopologyService::DiscoverAccount`，先匹配及保留角色，发起一次写，再由 `ContinueDiscovery` 消费回执。断言写次数为 1、接纳失败且无 Binding。 | Service Integration。用例未直接读取 Account 或替身持久行；整体会话装配、真实 Provider 均在该例之外。 |
 | `AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding` | 通过 Factory 装配后，从 `SimModule::ObserveVerifiedCard` 交入可信 ICCID。观察运行时接纳会话后通知 Topology，Topology 执行匹配及写入，消费证据后发布账户和绑定。断言替身写入、生产当前/历史账户、Binding、角色回执及 Drain。 | Object Graph Integration。输入已是可信 ICCID，跳过真实卡观察及 EF 读取；Store 受控。 |
-| `AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry` | 两张已发现卡，目标是槽 1。Target `SimModule::SetPrimarySlotId` 经 Target `LegacySimFacade` 检查调用者、槽及 Binding 后进入 Assignment。断言成功、Primary/Data 最终槽、四个参数写入、通知顺序、无外部 completion、无 Radio 命令及 Drain。 | Target 装配图内的兼容入口和 C0 同步路径。Radio 非零执行另见 `AF2Primary.DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule`，设备回执仍由替身提供。 |
+| `AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry` | 两张已发现卡，目标是槽 1。Target `SimModule::SetPrimarySlotId` 经 Target `SimLegacyFacade` 检查调用者、槽及 Binding 后进入 Assignment。断言成功、Primary/Data 最终槽、四个参数写入、通知顺序、无外部 completion、无 Radio 命令及 Drain。 | Target 装配图内的兼容入口和 C0 同步路径。Radio 非零执行另见 `AF2Primary.DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule`，设备回执仍由替身提供。 |
 | `AF2Iccid.RefreshRejectsOldReadAndLeavesNeighbourRunning` | 通过 `SimModule::ObserveCardApplication` 建两个会话，由 `LoadIccid` 及原命令证据推进、刷新目标会话。断言迟到回执无 Records/Binding、邻槽仍可发布、重新加载后有 Binding。 | 外部 EF 回复和 Store 是替身。可信观察来源、真实设备卡时序及产品通知另行验证。 |
-| `MigrationP21T01.PhysicalCardStateProjection` | 生产 `SessionRegistry` 接受物理状态，覆盖状态值及凭据；同 raw 换代由本文件另一例和 PIN 装配例补强。 | 组件覆盖。P2.1-T02/P6.3-T02/P6.4-T01 分别跟踪可信观察、公开查询和通知入口。 |
+| `MigrationP21T01.PhysicalCardStateProjection` | 生产 `SimSessionRegistry` 接受物理状态，覆盖状态值及凭据；同 raw 换代由本文件另一例和 PIN 装配例补强。 | 组件覆盖。P2.1-T02/P6.3-T02/P6.4-T01 分别跟踪可信观察、公开查询和通知入口。 |
 
 Service、组件和完整 Host 图针对不同错误隔离边界。两层账户发现可分别检查
 存储回执与会话到绑定的协作，保留两组。Primary 拒绝类用例应沿用其实际权限、

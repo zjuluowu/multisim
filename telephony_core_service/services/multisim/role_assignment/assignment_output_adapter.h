@@ -22,12 +22,12 @@
 #include "role_assignment/primary/radio_execution_port.h"
 
 namespace OHOS::Telephony::MultiSim {
-class AssignmentOutputAdapter final : public AssignmentOutputPort {
+class SimAssignmentOutputAdapter final : public SimAssignmentOutputPort {
 public:
-    void PublishPrimaryPhase(PrimaryPhaseNotification phase, bool isUserSet) override;
-    void PublishMainCardChanged(SlotId slot) override;
-    void PublishDefaultDataChanged(SlotId slot, SubscriptionId subscription) override;
-    void ReportDefaultDataSelection(SlotId slot) override;
+    void PublishPrimaryPhase(SimPrimaryPhaseNotification phase, bool isUserSet) override;
+    void PublishMainCardChanged(SimSlotId slot) override;
+    void PublishDefaultDataChanged(SimSlotId slot, SimSubscriptionId subscription) override;
+    void ReportDefaultDataSelection(SimSlotId slot) override;
 };
 // 仍仅声明：复用原Controller的PublishSetPrimaryEvent/SendMainCardBroadCast/
 // AnnounceDefaultCellularDataSlotIdChanged的CES/广播参数和偏序。

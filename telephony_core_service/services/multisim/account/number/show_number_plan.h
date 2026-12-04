@@ -23,14 +23,14 @@
 #include "infrastructure/sim_identity.h"
 
 namespace OHOS::Telephony::MultiSim {
-enum class NumberUpdateNode { CardMsisdn, AccountStore, CurrentAccountCache, HistoricalAccountCache };
-struct ShowNumberPlan {
-    std::array<NumberUpdateNode, 4> orderedNodes;
-    bool rollbackCardOnAccountFailure;
+enum class SimNumberUpdateNode { CardMsisdn, SimAccountStore, CurrentAccountCache, HistoricalAccountCache };
+struct SimShowNumberPlan {
+    std::array<SimNumberUpdateNode, 4> simOrderedNodes_;
+    bool simRollbackCardOnAccountFailure_;
 };
-// 使用方：T SetShowNumberUseCase。只表达旧路径必要偏序，不验证平台号码格式，
+// 使用方：T SimSetShowNumberUseCase。只表达旧路径必要偏序，不验证平台号码格式，
 // 不把卡号码与账户号码合并为事实，也不创造跨设备/DB 原子事务。
-ShowNumberPlan PlanShowNumberUpdate();
+SimShowNumberPlan PlanShowNumberUpdate();
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_TOPOLOGY_PROFILE_SHOW_NUMBER_PLAN_H

@@ -34,200 +34,202 @@
 
 namespace OHOS::Telephony::MultiSim::Test {
 namespace {
-class FakeRadioPlatformPort final : public RadioPlatformPort {
+class FakeRadioPlatformPort final : public SimRadioPlatformPort {
 public:
-    bool requiresDevice {false};
-    SlotId primaryEndpoint {1};
-    unsigned commands {0};
-    RadioSubmitDisposition disposition {RadioSubmitDisposition::HandoffAccepted};
-    std::optional<PrimaryProtocolRouting> routing;
-    std::optional<std::pair<RadioSwitchRequest, uint64_t>> sent;
-    std::vector<std::pair<RadioSwitchRequest, uint64_t>> history;
-    std::function<void(const RadioSwitchRequest &)> beforeSendPermit;
-    std::function<void()> beforeSubmitReturn;
-    PrimaryRadioObservation ReadPrimaryRadioObservation(SlotId slot) const override
-    { return {slot, slot == primaryEndpoint ? 0 : 1, requiresDevice, false, 7, true, routing}; }
-    RadioSubmitResult SubmitPrimaryRadio(const RadioSwitchRequest &request, uint64_t token,
-        const RadioSendPermit &permit) override
+    bool simRequiresDevice_ {false};
+    SimSlotId simPrimaryEndpoint_ {1};
+    unsigned simCommands_ {0};
+    SimRadioSubmitDisposition simDisposition_ {SimRadioSubmitDisposition::HandoffAccepted};
+    std::optional<SimPrimaryProtocolRouting> simRouting_;
+    std::optional<std::pair<SimRadioSwitchRequest, uint64_t>> simSent_;
+    std::vector<std::pair<SimRadioSwitchRequest, uint64_t>> simHistory_;
+    std::function<void(const SimRadioSwitchRequest &)> simBeforeSendPermit_;
+    std::function<void()> simBeforeSubmitReturn_;
+    SimPrimaryRadioObservation ReadPrimaryRadioObservation(SimSlotId slot) const override
+    { return {slot, slot == simPrimaryEndpoint_ ? 0 : 1, simRequiresDevice_, false, 7, true, simRouting_}; }
+    SimRadioSubmitResult SubmitPrimaryRadio(const SimRadioSwitchRequest &request, uint64_t token,
+        const SimRadioSendPermit &permit) override
     {
-        if (beforeSendPermit) { beforeSendPermit(request); }
-        if (!routing || !request.member || std::none_of(routing->members.begin(), routing->members.end(),
-            [&](const auto &member) { return member.MatchesRoute(*request.member); }) || !permit()) {
-            return {RadioSubmitDisposition::ConfirmedNotSent, std::nullopt};
+        if (simBeforeSendPermit_) { simBeforeSendPermit_(request); }
+        if (!simRouting_ || !request.simMember_ || std::none_of(simRouting_->simMembers_.begin(), simRouting_->simMembers_.end(),
+            [&](const auto &member) { return member.MatchesRoute(*request.simMember_); }) || !permit()) {
+            return {SimRadioSubmitDisposition::ConfirmedNotSent, std::nullopt};
         }
-        ++commands;
-        sent.emplace(request, token);
-        history.emplace_back(request, token);
-        if (beforeSubmitReturn) { beforeSubmitReturn(); }
-        return {disposition, static_cast<int32_t>(token)};
+        ++simCommands_;
+        simSent_.emplace(request, token);
+        simHistory_.emplace_back(request, token);
+        if (simBeforeSubmitReturn_) { simBeforeSubmitReturn_(); }
+        return {simDisposition_, static_cast<int32_t>(token)};
     }
-    void EndLegacySenseSwitch(const StepRef &, const RadioDomainId &) override { ++commands; }
+    void EndLegacySenseSwitch(const SimStepRef &, const SimRadioDomainId &) override { ++simCommands_; }
 };
 
-class FakeModuleOwnerScheduler final : public RetrySchedulerPort, public RadioOwnerDispatchPort {
+class FakeModuleOwnerScheduler final : public SimRetrySchedulerPort, public SimRadioOwnerDispatchPort {
 public:
-    bool defer {false};
-    bool rejectOwnerPost {false};
-    bool rejectRetryRegistration {false};
-    bool failNextOwnerCancel {false};
-    bool failNextOwnerPost {false};
-    bool failNextOwnerPostAfterEnqueue {false};
-    bool failNextSeal {false};
-    mutable bool failNextOwnerAudit {false};
-    std::function<void()> afterAudit;
-    unsigned seals {0};
-    unsigned cancels {0};
-    std::optional<uint64_t> ScheduleRetry(const ScheduledRetryEvent &event, uint64_t delay,
-        const std::weak_ptr<ScheduledRetrySink> &sink) override
+    bool simDefer_ {false};
+    bool simRejectOwnerPost_ {false};
+    bool simRejectRetryRegistration_ {false};
+    bool simFailNextOwnerCancel_ {false};
+    bool simFailNextOwnerPost_ {false};
+    bool simFailNextOwnerPostAfterEnqueue_ {false};
+    bool simFailNextSeal_ {false};
+    mutable bool simFailNextOwnerAudit_ {false};
+    std::function<void()> simAfterAudit_;
+    unsigned simSeals_ {0};
+    unsigned simCancels_ {0};
+    std::optional<uint64_t> ScheduleRetry(const SimScheduledRetryEvent &event, uint64_t delay,
+        const std::weak_ptr<SimScheduledRetrySink> &sink) override
     {
-        std::lock_guard<std::mutex> guard(lock_);
-        if (!audit_.accepting || (rejectRetryRegistration && event.purpose == ScheduledRetryEvent::Purpose::Retry)) {
+        std::lock_guard<std::mutex> guard(simRuntimeMutex_);
+        if (!simAudit_.simAccepting_ || (simRejectRetryRegistration_ && event.simPurpose_ == SimScheduledRetryEvent::Purpose::Retry)) {
             return std::nullopt;
         }
-        const auto id = nextTask_++;
-        scheduled_.push_back({id, clock_ + delay, event, sink});
-        ++audit_.scheduled;
+        const auto id = simNextTask_++;
+        simScheduled_.push_back({id, simClock_ + delay, event, sink});
+        ++simAudit_.simScheduled_;
         return id;
     }
     bool CancelRetry(uint64_t id) override
     {
-        std::lock_guard<std::mutex> guard(lock_);
-        const auto found = std::find_if(scheduled_.begin(), scheduled_.end(), [id](const auto &task) {
-            return task.id == id;
+        std::lock_guard<std::mutex> guard(simRuntimeMutex_);
+        const auto found = std::find_if(simScheduled_.begin(), simScheduled_.end(), [id](const auto &task) {
+            return task.simId_ == id;
         });
-        if (found == scheduled_.end()) { return false; }
-        scheduled_.erase(found);
-        ++audit_.cancelled;
+        if (found == simScheduled_.end()) { return false; }
+        simScheduled_.erase(found);
+        ++simAudit_.simCancelled_;
         return true;
     }
-    bool CancelAllForOwner(RuntimeEpoch epoch, RequestOwner owner) override
+    bool CancelAllForOwner(SimRuntimeEpoch epoch, SimRequestOwner owner) override
     {
-        std::lock_guard<std::mutex> guard(lock_);
-        if (std::exchange(failNextOwnerCancel, false)) {
+        std::lock_guard<std::mutex> guard(simRuntimeMutex_);
+        if (std::exchange(simFailNextOwnerCancel_, false)) {
             return false;
         }
-        ++cancels;
-        const auto old = scheduled_.size();
-        scheduled_.erase(std::remove_if(scheduled_.begin(), scheduled_.end(), [&](const auto &task) {
-            return task.event.request.epoch == epoch && task.event.request.owner == owner;
-        }), scheduled_.end());
-        audit_.cancelled += old - scheduled_.size();
+        ++simCancels_;
+        const auto old = simScheduled_.size();
+        simScheduled_.erase(std::remove_if(simScheduled_.begin(), simScheduled_.end(), [&](const auto &task) {
+            return task.simEvent_.simRequest_.simEpoch_ == epoch &&
+                task.simEvent_.simRequest_.simOwner_ == owner;
+        }), simScheduled_.end());
+        simAudit_.simCancelled_ += old - simScheduled_.size();
         return true;
     }
     bool StopAcceptingAndCancel() override
     {
-        std::lock_guard<std::mutex> guard(lock_);
-        if (std::exchange(failNextSeal, false)) { return false; }
-        ++seals;
-        audit_.accepting = false;
-        audit_.cancelled += scheduled_.size();
-        scheduled_.clear();
+        std::lock_guard<std::mutex> guard(simRuntimeMutex_);
+        if (std::exchange(simFailNextSeal_, false)) { return false; }
+        ++simSeals_;
+        simAudit_.simAccepting_ = false;
+        simAudit_.simCancelled_ += simScheduled_.size();
+        simScheduled_.clear();
         return true;
     }
-    RetrySchedulerAudit Audit() const override
+    SimRetrySchedulerAudit Audit() const override
     {
-        RetrySchedulerAudit audit;
+        SimRetrySchedulerAudit audit;
         {
-            std::lock_guard<std::mutex> guard(lock_);
-            audit = audit_;
-            audit.pending = scheduled_.size();
+            std::lock_guard<std::mutex> guard(simRuntimeMutex_);
+            audit = simAudit_;
+            audit.simPending_ = simScheduled_.size();
         }
-        if (afterAudit) { afterAudit(); }
+        if (simAfterAudit_) { simAfterAudit_(); }
         return audit;
     }
     void Advance(uint64_t milliseconds)
     {
-        std::unique_lock<std::mutex> guard(lock_);
-        clock_ += milliseconds;
+        std::unique_lock<std::mutex> guard(simRuntimeMutex_);
+        simClock_ += milliseconds;
         for (;;) {
-            const auto due = std::find_if(scheduled_.begin(), scheduled_.end(), [&](const auto &task) {
-                return task.due <= clock_;
+            const auto due = std::find_if(simScheduled_.begin(), simScheduled_.end(), [&](const auto &task) {
+                return task.simDue_ <= simClock_;
             });
-            if (due == scheduled_.end()) { return; }
+            if (due == simScheduled_.end()) { return; }
             const auto task = *due;
-            scheduled_.erase(due);
-            ++audit_.running;
+            simScheduled_.erase(due);
+            ++simAudit_.simRunning_;
             guard.unlock();
-            const auto sink = task.sink.lock();
-            const bool delivered = sink && sink->AcceptScheduledC1Retry(task.event);
+            const auto sink = task.simSink_.lock();
+            const bool delivered = sink && sink->AcceptScheduledProtocolRetry(task.simEvent_);
             guard.lock();
-            --audit_.running;
-            if (delivered) { ++audit_.delivered; } else { ++audit_.rejected; }
+            --simAudit_.simRunning_;
+            if (delivered) { ++simAudit_.simDelivered_; } else { ++simAudit_.simRejected_; }
         }
     }
-    RadioOwnerTaskPost PostRadioOwnerTask(std::function<void()> task) override
+    SimRadioOwnerTaskPost PostRadioOwnerTask(std::function<void()> task) override
     {
-        if (std::exchange(failNextOwnerPost, false)) {
-            return {RadioOwnerTaskDisposition::ConfirmedNotQueued};
+        if (std::exchange(simFailNextOwnerPost_, false)) {
+            return {SimRadioOwnerTaskDisposition::ConfirmedNotQueued};
         }
-        if (rejectOwnerPost) { return {RadioOwnerTaskDisposition::ConfirmedNotQueued}; }
-        if (defer) { ownerTasks_.push_back(std::move(task)); } else { task(); }
-        if (std::exchange(failNextOwnerPostAfterEnqueue, false)) {
-            return {RadioOwnerTaskDisposition::QueueStateUnknown};
+        if (simRejectOwnerPost_) { return {SimRadioOwnerTaskDisposition::ConfirmedNotQueued}; }
+        if (simDefer_) { simOwnerTasks_.push_back(std::move(task)); } else { task(); }
+        if (std::exchange(simFailNextOwnerPostAfterEnqueue_, false)) {
+            return {SimRadioOwnerTaskDisposition::QueueStateUnknown};
         }
-        return {RadioOwnerTaskDisposition::Queued};
+        return {SimRadioOwnerTaskDisposition::Queued};
     }
     std::optional<bool> RadioOwnerCallbacksDrained() const override
     {
-        if (std::exchange(failNextOwnerAudit, false)) { return std::nullopt; }
-        return ownerTasks_.empty() && ownerRunning_ == 0;
+        if (std::exchange(simFailNextOwnerAudit_, false)) { return std::nullopt; }
+        return simOwnerTasks_.empty() && simOwnerRunning_ == 0;
     }
-    size_t PendingOwnerTasks() const { return ownerTasks_.size(); }
+    size_t PendingOwnerTasks() const { return simOwnerTasks_.size(); }
     void RunOwnerTasks()
     {
-        while (!ownerTasks_.empty()) {
-            auto task = std::move(ownerTasks_.front());
-            ownerTasks_.pop_front();
-            ++ownerRunning_;
+        while (!simOwnerTasks_.empty()) {
+            auto task = std::move(simOwnerTasks_.front());
+            simOwnerTasks_.pop_front();
+            ++simOwnerRunning_;
             task();
-            --ownerRunning_;
+            --simOwnerRunning_;
         }
     }
 private:
     struct Task {
-        uint64_t id;
-        uint64_t due;
-        ScheduledRetryEvent event;
-        std::weak_ptr<ScheduledRetrySink> sink;
+        uint64_t simId_;
+        uint64_t simDue_;
+        SimScheduledRetryEvent simEvent_;
+        std::weak_ptr<SimScheduledRetrySink> simSink_;
     };
-    mutable std::mutex lock_;
-    std::vector<Task> scheduled_;
-    RetrySchedulerAudit audit_;
-    uint64_t nextTask_ {1};
-    uint64_t clock_ {0};
-    std::deque<std::function<void()>> ownerTasks_;
-    size_t ownerRunning_ {0};
+    mutable std::mutex simRuntimeMutex_;
+    std::vector<Task> simScheduled_;
+    SimRetrySchedulerAudit simAudit_;
+    uint64_t simNextTask_ {1};
+    uint64_t simClock_ {0};
+    std::deque<std::function<void()>> simOwnerTasks_;
+    size_t simOwnerRunning_ {0};
 };
 
 struct ModuleTestPorts {
-    std::shared_ptr<SlotCatalog> catalog = std::make_shared<SlotCatalog>(std::vector<SlotDescriptor> {
-        {{0}, EndpointKind::Physical, 1, RadioDomainId {"m1"}, VisibilityClass::Ordinary, false},
-        {{1}, EndpointKind::Physical, 0, RadioDomainId {"m0"}, VisibilityClass::Ordinary, false}},
-        LegacyCapacityMeasures {2, 2, 2, 2, 2});
-    std::shared_ptr<FakeAssignmentParameterPort> parameters = std::make_shared<FakeAssignmentParameterPort>();
-    std::shared_ptr<FakeRadioPlatformPort> radio = std::make_shared<FakeRadioPlatformPort>();
-    std::shared_ptr<RecordingAssignmentOutputPort> output = std::make_shared<RecordingAssignmentOutputPort>();
-    std::shared_ptr<RecordingLegacyIntCompletionPort> completion = std::make_shared<RecordingLegacyIntCompletionPort>();
-    std::shared_ptr<FakeModuleOwnerScheduler> dispatch = std::make_shared<FakeModuleOwnerScheduler>();
-    std::shared_ptr<AccountStore> accountStore = std::make_shared<StubRejectingAccountStore>();
-    CoreSimModulePorts Ports(std::shared_ptr<FakeAssignmentRoleProviderPort> provider = {})
+    std::shared_ptr<SimSlotCatalog> simCatalog_ = std::make_shared<SimSlotCatalog>(std::vector<SimSlotDescriptor> {
+        {{0}, SimEndpointKind::Physical, 1, SimRadioDomainId {"m1"}, SimVisibilityClass::Ordinary, false},
+        {{1}, SimEndpointKind::Physical, 0, SimRadioDomainId {"m0"}, SimVisibilityClass::Ordinary, false}},
+        SimLegacyCapacityMeasures {2, 2, 2, 2, 2});
+    std::shared_ptr<FakeAssignmentParameterPort> simParameters_ = std::make_shared<FakeAssignmentParameterPort>();
+    std::shared_ptr<FakeRadioPlatformPort> simRadio_ = std::make_shared<FakeRadioPlatformPort>();
+    std::shared_ptr<RecordingAssignmentOutputPort> simOutput_ = std::make_shared<RecordingAssignmentOutputPort>();
+    std::shared_ptr<RecordingLegacyIntCompletionPort> simCompletion_ = std::make_shared<RecordingLegacyIntCompletionPort>();
+    std::shared_ptr<FakeModuleOwnerScheduler> simDispatch_ = std::make_shared<FakeModuleOwnerScheduler>();
+    std::shared_ptr<SimAccountStore> simAccountStore_ = std::make_shared<StubRejectingAccountStore>();
+    SimCoreModulePorts Ports(std::shared_ptr<FakeAssignmentRoleProviderPort> provider = {})
     {
         // The adapter borrows the parameter port; keep the pair in one shared control block.
         struct AssignmentStoreTestPorts {
             AssignmentStoreTestPorts(std::shared_ptr<FakeAssignmentParameterPort> port, std::shared_ptr<FakeAssignmentRoleProviderPort> database)
-                : parameters(std::move(port)), provider(std::move(database)), store(*parameters, provider.get()) {}
-            std::shared_ptr<FakeAssignmentParameterPort> parameters;
-            std::shared_ptr<FakeAssignmentRoleProviderPort> provider;
-            AssignmentStoreAdapter store;
+                : simParameters_(std::move(port)), simProvider_(std::move(database)),
+                  simStore_(*simParameters_, simProvider_.get()) {}
+            std::shared_ptr<FakeAssignmentParameterPort> simParameters_;
+            std::shared_ptr<FakeAssignmentRoleProviderPort> simProvider_;
+            SimAssignmentStoreAdapter simStore_;
         };
-        const auto adapter = std::make_shared<AssignmentStoreTestPorts>(parameters, std::move(provider));
-        return {accountStore, std::shared_ptr<AssignmentStore>(adapter, &adapter->store),
-            output, completion, radio, dispatch, dispatch, [](const ResourceKey &key, RuntimeEpoch epoch) {
-                EXPECT_EQ(key.verifiedPhysicalDomain, "primary-shared");
-                return InitialRecoveryEvidence {epoch, true, true};
+        const auto adapter = std::make_shared<AssignmentStoreTestPorts>(simParameters_, std::move(provider));
+        return {simAccountStore_, std::shared_ptr<SimAssignmentStore>(adapter, &adapter->simStore_),
+            simOutput_, simCompletion_, simRadio_, simDispatch_, simDispatch_, [](const SimResourceKey &key, SimRuntimeEpoch epoch) {
+                EXPECT_EQ(key.simVerifiedPhysicalDomain_, "primary-shared");
+                return SimInitialRecoveryEvidence {epoch, true, true};
             }};
     }
-    const std::vector<ConfirmedSlotAccount> accounts {
+    const std::vector<SimConfirmedSlotAccount> simAccounts_ {
         {{{0}, "USIM"}, 1, Account({40}, kRaw0), Stored({40})},
         {{{1}, "USIM"}, 1, Account({41}, kRaw1), Stored({41})}};
 };
@@ -242,8 +244,8 @@ struct ModuleTestPorts {
 // production_entry: CreateCoreSimModule
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: CreateCoreSimModule ⇢ 后续输入/回执：SimModule::StartPrimarySwitch → SimModule::StopAcceptingAndDrain
-// test_doubles: StubRejectingAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(module->ReadAssignment().lastData, SlotId {1}) | EXPECT_EQ(input.completion->results, std::vector<int32_t> {0}) | EXPECT_EQ(input.radio->commands, 0u)
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(module->ReadAssignment().lastData, SimSlotId {1}) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {0}) | EXPECT_EQ(input.simRadio_->simCommands_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#CreateCoreSimModule
 // coverage_boundary: 产品 Core/SA 组装、真实调度/存储/RIL
 // binary_target: sim_test_target_host
@@ -251,24 +253,24 @@ struct ModuleTestPorts {
 TEST(AF2Module, FactoryPublishesRealTopologyAndRunsC0)
 {
     ModuleTestPorts input;
-    auto result = CreateCoreSimModule(input.Ports(), input.catalog, input.accounts);
-    ASSERT_TRUE(std::holds_alternative<CoreSimModuleHandle>(result));
-    auto module = std::get<CoreSimModuleHandle>(std::move(result));
+    auto result = CreateCoreSimModule(input.Ports(), input.simCatalog_, input.simAccounts_);
+    ASSERT_TRUE(std::holds_alternative<SimCoreModuleHandle>(result));
+    auto module = std::get<SimCoreModuleHandle>(std::move(result));
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
-    EXPECT_EQ(binding->subscription.legacySimId, 41);
+    EXPECT_EQ(binding->simSubscription_.simLegacySimId_, 41);
     ASSERT_TRUE(module->ReadAccount({41}));
     EXPECT_EQ(module->Catalog().Slots().size(), 2u);
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
     const auto request = module->StartPrimarySwitch(Command(*binding));
     ASSERT_TRUE(request);
-    EXPECT_EQ(request->epoch, module->Epoch());
-    EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {1});
-    EXPECT_EQ(module->ReadAssignment().lastData, SlotId {1});
-    EXPECT_EQ(input.parameters->values.at(kIccid), kEncoded1);
-    EXPECT_EQ(input.output->events, (std::vector<std::string> {"primary", "data"}));
-    EXPECT_EQ(input.completion->results, std::vector<int32_t> {0});
-    EXPECT_EQ(input.radio->commands, 0u);
+    EXPECT_EQ(request->simEpoch_, module->Epoch());
+    EXPECT_EQ(module->ReadAssignment().simLastPrimary_, SimSlotId {1});
+    EXPECT_EQ(module->ReadAssignment().simLastData_, SimSlotId {1});
+    EXPECT_EQ(input.simParameters_->simValues_.at(kIccid), kEncoded1);
+    EXPECT_EQ(input.simOutput_->simEvents_, (std::vector<std::string> {"primary", "data"}));
+    EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {0});
+    EXPECT_EQ(input.simRadio_->simCommands_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     const std::weak_ptr<SimModule> weak = module;
     module.reset();
@@ -283,9 +285,9 @@ TEST(AF2Module, FactoryPublishesRealTopologyAndRunsC0)
 // entry_type: module
 // production_entry: SimModule::StartPrimarySwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: StubRejectingAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(input.completion->results, (std::vector<int32_t> {0, -1})) | EXPECT_EQ(input.radio->commands, 0u) | EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {0})
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(input.simCompletion_->simResults_, (std::vector<int32_t> {0, -1})) | EXPECT_EQ(input.simRadio_->simCommands_, 0u) | EXPECT_EQ(module->ReadAssignment().lastPrimary, SimSlotId {0})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch
 // coverage_boundary: 产品 Core/SA 组装、真实调度/存储/RIL
 // binary_target: sim_test_target_host
@@ -293,21 +295,21 @@ TEST(AF2Module, FactoryPublishesRealTopologyAndRunsC0)
 TEST(AF2Module, AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap)
 {
     ModuleTestPorts input;
-    input.radio->primaryEndpoint = {0};
-    auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
+    input.simRadio_->simPrimaryEndpoint_ = {0};
+    auto module = std::get<SimCoreModuleHandle>(CreateCoreSimModule(input.Ports(), input.simCatalog_, input.simAccounts_));
     const auto current = module->FindBinding({0});
     const auto previous = module->FindBinding({1});
     ASSERT_TRUE(current && previous);
-    ASSERT_EQ(module->Catalog().Find({0})->rilInstance, 1);
-    ASSERT_EQ(module->Catalog().Find({1})->rilInstance, 0);
+    ASSERT_EQ(module->Catalog().Find({0})->simRilInstance_, 1);
+    ASSERT_EQ(module->Catalog().Find({1})->simRilInstance_, 0);
 
     ASSERT_TRUE(module->StartPrimarySwitch(Command(*current)));
     ASSERT_TRUE(module->StartPrimarySwitch(Command(*previous)));
 
-    EXPECT_EQ(input.completion->results, (std::vector<int32_t> {0, -1}));
-    EXPECT_EQ(input.radio->commands, 0u);
-    EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {0});
-    EXPECT_EQ(input.parameters->values.at(kPrimary), "0");
+    EXPECT_EQ(input.simCompletion_->simResults_, (std::vector<int32_t> {0, -1}));
+    EXPECT_EQ(input.simRadio_->simCommands_, 0u);
+    EXPECT_EQ(module->ReadAssignment().simLastPrimary_, SimSlotId {0});
+    EXPECT_EQ(input.simParameters_->simValues_.at(kPrimary), "0");
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -320,8 +322,8 @@ TEST(AF2Module, AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap)
 // production_entry: SimModule::StopAcceptingAndDrain
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: SimModule::StopAcceptingAndDrain ⇢ 后续输入/回执：SimModule::StartPrimarySwitch
-// test_doubles: StubRejectingAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(input.dispatch->PendingOwnerTasks(), 1u) | EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.dispatch->cancels, 1u)
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(input.simDispatch_->PendingOwnerTasks(), 1u) | EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.simDispatch_->cancels, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StopAcceptingAndDrain
 // coverage_boundary: 产品 Core/SA 组装、真实调度/存储/RIL
 // binary_target: sim_test_target_host
@@ -329,23 +331,23 @@ TEST(AF2Module, AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap)
 TEST(AF2Module, StopRetriesAReportedSchedulerSealFailureBeforePostingOwnerClose)
 {
     ModuleTestPorts input;
-    input.dispatch->failNextSeal = true;
-    input.dispatch->defer = true;
-    auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
+    input.simDispatch_->simFailNextSeal_ = true;
+    input.simDispatch_->simDefer_ = true;
+    auto module = std::get<SimCoreModuleHandle>(CreateCoreSimModule(input.Ports(), input.simCatalog_, input.simAccounts_));
     using Drain = SimModule::DrainResult;
 
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
     EXPECT_FALSE(module->StartPrimarySwitch(Command(*module->FindBinding({1}))));
-    EXPECT_EQ(input.dispatch->seals, 0u);
-    EXPECT_EQ(input.dispatch->PendingOwnerTasks(), 0u);
+    EXPECT_EQ(input.simDispatch_->simSeals_, 0u);
+    EXPECT_EQ(input.simDispatch_->PendingOwnerTasks(), 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
-    EXPECT_EQ(input.dispatch->seals, 1u);
-    EXPECT_EQ(input.dispatch->PendingOwnerTasks(), 1u);
-    input.dispatch->RunOwnerTasks();
+    EXPECT_EQ(input.simDispatch_->simSeals_, 1u);
+    EXPECT_EQ(input.simDispatch_->PendingOwnerTasks(), 1u);
+    input.simDispatch_->RunOwnerTasks();
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
-    EXPECT_EQ(input.dispatch->seals, 1u);
-    EXPECT_EQ(input.dispatch->cancels, 1u);
+    EXPECT_EQ(input.simDispatch_->simSeals_, 1u);
+    EXPECT_EQ(input.simDispatch_->simCancels_, 1u);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -357,8 +359,8 @@ TEST(AF2Module, StopRetriesAReportedSchedulerSealFailureBeforePostingOwnerClose)
 // production_entry: SimModule::StopAcceptingAndDrain
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: SimModule::StopAcceptingAndDrain
-// test_doubles: StubRejectingAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(input.dispatch->cancels, 0u) | EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.dispatch->cancels, 1u)
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(input.simDispatch_->cancels, 0u) | EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.simDispatch_->cancels, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StopAcceptingAndDrain
 // coverage_boundary: 产品 Core/SA 组装、真实调度/存储/RIL
 // binary_target: sim_test_target_host
@@ -366,17 +368,17 @@ TEST(AF2Module, StopRetriesAReportedSchedulerSealFailureBeforePostingOwnerClose)
 TEST(AF2Module, StopRetainsAcknowledgedSchedulerSealWhenRadioAuditFails)
 {
     ModuleTestPorts input;
-    auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
-    input.dispatch->failNextOwnerAudit = true;
+    auto module = std::get<SimCoreModuleHandle>(CreateCoreSimModule(input.Ports(), input.simCatalog_, input.simAccounts_));
+    input.simDispatch_->simFailNextOwnerAudit_ = true;
     using Drain = SimModule::DrainResult;
 
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
-    EXPECT_EQ(input.dispatch->seals, 1u);
-    EXPECT_EQ(input.dispatch->cancels, 0u);
+    EXPECT_EQ(input.simDispatch_->simSeals_, 1u);
+    EXPECT_EQ(input.simDispatch_->simCancels_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
-    EXPECT_EQ(input.dispatch->seals, 1u);
-    EXPECT_EQ(input.dispatch->cancels, 1u);
+    EXPECT_EQ(input.simDispatch_->simSeals_, 1u);
+    EXPECT_EQ(input.simDispatch_->simCancels_, 1u);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -388,8 +390,8 @@ TEST(AF2Module, StopRetainsAcknowledgedSchedulerSealWhenRadioAuditFails)
 // production_entry: SimModule::StopAcceptingAndDrain
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: SimModule::StopAcceptingAndDrain
-// test_doubles: StubRejectingAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(input.dispatch->cancels, 0u) | EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.dispatch->cancels, 1u)
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(input.simDispatch_->cancels, 0u) | EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.simDispatch_->cancels, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StopAcceptingAndDrain
 // coverage_boundary: 产品 Core/SA 组装、真实调度/存储/RIL
 // binary_target: sim_test_target_host
@@ -397,17 +399,17 @@ TEST(AF2Module, StopRetainsAcknowledgedSchedulerSealWhenRadioAuditFails)
 TEST(AF2Module, StopRetriesUnpostedOwnerSealAfterDispatchException)
 {
     ModuleTestPorts input;
-    auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
-    input.dispatch->failNextOwnerPost = true;
+    auto module = std::get<SimCoreModuleHandle>(CreateCoreSimModule(input.Ports(), input.simCatalog_, input.simAccounts_));
+    input.simDispatch_->simFailNextOwnerPost_ = true;
     using Drain = SimModule::DrainResult;
 
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
-    EXPECT_EQ(input.dispatch->seals, 1u);
-    EXPECT_EQ(input.dispatch->cancels, 0u);
+    EXPECT_EQ(input.simDispatch_->simSeals_, 1u);
+    EXPECT_EQ(input.simDispatch_->simCancels_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
-    EXPECT_EQ(input.dispatch->seals, 1u);
-    EXPECT_EQ(input.dispatch->cancels, 1u);
+    EXPECT_EQ(input.simDispatch_->simSeals_, 1u);
+    EXPECT_EQ(input.simDispatch_->simCancels_, 1u);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -419,8 +421,8 @@ TEST(AF2Module, StopRetriesUnpostedOwnerSealAfterDispatchException)
 // production_entry: SimModule::StopAcceptingAndDrain
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: SimModule::StopAcceptingAndDrain
-// test_doubles: StubRejectingAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(input.dispatch->PendingOwnerTasks(), 1u) | EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.dispatch->cancels, 1u)
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(input.simDispatch_->PendingOwnerTasks(), 1u) | EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.simDispatch_->cancels, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StopAcceptingAndDrain
 // coverage_boundary: 产品 Core/SA 组装、真实调度/存储/RIL
 // binary_target: sim_test_target_host
@@ -428,23 +430,23 @@ TEST(AF2Module, StopRetriesUnpostedOwnerSealAfterDispatchException)
 TEST(AF2Module, StopRetriesFailedCancellationFromDeferredOwnerSeal)
 {
     ModuleTestPorts input;
-    auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
-    input.dispatch->defer = true;
-    input.dispatch->failNextOwnerCancel = true;
+    auto module = std::get<SimCoreModuleHandle>(CreateCoreSimModule(input.Ports(), input.simCatalog_, input.simAccounts_));
+    input.simDispatch_->simDefer_ = true;
+    input.simDispatch_->simFailNextOwnerCancel_ = true;
     using Drain = SimModule::DrainResult;
 
     ASSERT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
-    ASSERT_EQ(input.dispatch->PendingOwnerTasks(), 1u);
-    EXPECT_NO_THROW(input.dispatch->RunOwnerTasks());
-    EXPECT_EQ(input.dispatch->seals, 1u);
-    EXPECT_EQ(input.dispatch->cancels, 0u);
+    ASSERT_EQ(input.simDispatch_->PendingOwnerTasks(), 1u);
+    EXPECT_NO_THROW(input.simDispatch_->RunOwnerTasks());
+    EXPECT_EQ(input.simDispatch_->simSeals_, 1u);
+    EXPECT_EQ(input.simDispatch_->simCancels_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
-    EXPECT_EQ(input.dispatch->PendingOwnerTasks(), 1u);
-    input.dispatch->RunOwnerTasks();
+    EXPECT_EQ(input.simDispatch_->PendingOwnerTasks(), 1u);
+    input.simDispatch_->RunOwnerTasks();
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
-    EXPECT_EQ(input.dispatch->seals, 1u);
-    EXPECT_EQ(input.dispatch->cancels, 1u);
+    EXPECT_EQ(input.simDispatch_->simSeals_, 1u);
+    EXPECT_EQ(input.simDispatch_->simCancels_, 1u);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -456,8 +458,8 @@ TEST(AF2Module, StopRetriesFailedCancellationFromDeferredOwnerSeal)
 // production_entry: SimModule::StopAcceptingAndDrain
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: SimModule::StopAcceptingAndDrain
-// test_doubles: StubRejectingAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.dispatch->seals, 1u) | EXPECT_EQ(input.dispatch->cancels, 1u)
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.simDispatch_->seals, 1u) | EXPECT_EQ(input.simDispatch_->cancels, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StopAcceptingAndDrain
 // coverage_boundary: 产品 Core/SA 组装、真实调度/存储/RIL
 // binary_target: sim_test_target_host
@@ -465,20 +467,20 @@ TEST(AF2Module, StopRetriesFailedCancellationFromDeferredOwnerSeal)
 TEST(AF2Module, StopClaimsOwnerSealOnceWhenAcceptedPostThrows)
 {
     ModuleTestPorts input;
-    auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
-    input.dispatch->defer = true;
-    input.dispatch->failNextOwnerPostAfterEnqueue = true;
+    auto module = std::get<SimCoreModuleHandle>(CreateCoreSimModule(input.Ports(), input.simCatalog_, input.simAccounts_));
+    input.simDispatch_->simDefer_ = true;
+    input.simDispatch_->simFailNextOwnerPostAfterEnqueue_ = true;
     using Drain = SimModule::DrainResult;
 
     ASSERT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
-    ASSERT_EQ(input.dispatch->PendingOwnerTasks(), 1u);
+    ASSERT_EQ(input.simDispatch_->PendingOwnerTasks(), 1u);
     ASSERT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
-    ASSERT_EQ(input.dispatch->PendingOwnerTasks(), 2u);
-    input.dispatch->RunOwnerTasks();
+    ASSERT_EQ(input.simDispatch_->PendingOwnerTasks(), 2u);
+    input.simDispatch_->RunOwnerTasks();
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
-    EXPECT_EQ(input.dispatch->seals, 1u);
-    EXPECT_EQ(input.dispatch->cancels, 1u);
+    EXPECT_EQ(input.simDispatch_->simSeals_, 1u);
+    EXPECT_EQ(input.simDispatch_->simCancels_, 1u);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -490,8 +492,8 @@ TEST(AF2Module, StopClaimsOwnerSealOnceWhenAcceptedPostThrows)
 // production_entry: CreateCoreSimModule
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: CreateCoreSimModule
-// test_doubles: StubRejectingAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.catalog, {})).stage, Stage::InitializeResources) | EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.catalog, accounts)).stage, Stage::SeedAccount) | EXPECT_TRUE(input.parameters->writes.empty())
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.catalog, {})).stage, Stage::InitializeResources) | EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.catalog, accounts)).stage, Stage::SeedAccount) | EXPECT_TRUE(input.simParameters_->simWrites_.empty())
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#CreateCoreSimModule
 // coverage_boundary: Factory 失败路径无可用 SimModule；产品 Core/SA 组装及真实依赖不可用
 // binary_target: sim_test_target_host
@@ -501,29 +503,29 @@ TEST(AF2Module, MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph)
     using Stage = SimModuleInitFailure::Stage;
     ModuleTestPorts input;
     auto ports = input.Ports();
-    ports.output.reset();
-    EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.catalog, {})).stage,
+    ports.simOutput_.reset();
+    EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.simCatalog_, {})).simStage_,
         Stage::BindHostPorts);
     ports = input.Ports();
-    ports.accountStore = std::make_shared<StubRejectingAccountStore>();
-    const std::weak_ptr<AccountStore> released = ports.accountStore;
-    ports.initialEvidence = [](const ResourceKey &, RuntimeEpoch epoch) {
+    ports.simAccountStore_ = std::make_shared<StubRejectingAccountStore>();
+    const std::weak_ptr<SimAccountStore> released = ports.simAccountStore_;
+    ports.simInitialEvidence_ = [](const SimResourceKey &, SimRuntimeEpoch epoch) {
         ++epoch[1];
-        return InitialRecoveryEvidence {epoch, true, true};
+        return SimInitialRecoveryEvidence {epoch, true, true};
     };
-    EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.catalog, {})).stage,
+    EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.simCatalog_, {})).simStage_,
         Stage::InitializeResources);
     EXPECT_TRUE(released.expired());
 
     ports = input.Ports();
-    ports.accountStore = std::make_shared<StubRejectingAccountStore>();
-    const std::weak_ptr<AccountStore> seedFailed = ports.accountStore;
-    auto accounts = input.accounts;
-    accounts.back().stored.writeConfirmed = false;
-    EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.catalog, accounts)).stage,
+    ports.simAccountStore_ = std::make_shared<StubRejectingAccountStore>();
+    const std::weak_ptr<SimAccountStore> seedFailed = ports.simAccountStore_;
+    auto accounts = input.simAccounts_;
+    accounts.back().simStored_.simWriteConfirmed_ = false;
+    EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.simCatalog_, accounts)).simStage_,
         Stage::SeedAccount);
     EXPECT_TRUE(seedFailed.expired());
-    EXPECT_TRUE(input.parameters->writes.empty());
+    EXPECT_TRUE(input.simParameters_->simWrites_.empty());
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -534,9 +536,9 @@ TEST(AF2Module, MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph)
 // entry_type: module
 // production_entry: SimModule::StartPrimarySwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: StubRejectingAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_TRUE(input.parameters->writes.empty()) | EXPECT_EQ(input.radio->commands, 0u) | EXPECT_EQ(input.completion->results, std::vector<int32_t> {-1})
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(input.simParameters_->simWrites_.empty()) | EXPECT_EQ(input.simRadio_->simCommands_, 0u) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {-1})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch
 // coverage_boundary: 产品 Core/SA 组装、真实调度/存储/RIL
 // binary_target: sim_test_target_host
@@ -544,18 +546,18 @@ TEST(AF2Module, MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph)
 TEST(AF2Module, DeviceBranchesAreRejectedBeforeAnyWriteOrCommand)
 {
     ModuleTestPorts input;
-    input.radio->requiresDevice = true;
-    auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
+    input.simRadio_->simRequiresDevice_ = true;
+    auto module = std::get<SimCoreModuleHandle>(CreateCoreSimModule(input.Ports(), input.simCatalog_, input.simAccounts_));
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
     ASSERT_TRUE(module->StartPrimarySwitch(Command(*binding)));
-    EXPECT_TRUE(input.parameters->writes.empty());
-    EXPECT_TRUE(input.output->events.empty());
-    EXPECT_EQ(input.radio->commands, 0u);
-    EXPECT_EQ(input.completion->results, std::vector<int32_t> {-1});
+    EXPECT_TRUE(input.simParameters_->simWrites_.empty());
+    EXPECT_TRUE(input.simOutput_->simEvents_.empty());
+    EXPECT_EQ(input.simRadio_->simCommands_, 0u);
+    EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {-1});
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     ModuleTestPorts nextInput;
-    auto next = std::get<CoreSimModuleHandle>(CreateCoreSimModule(nextInput.Ports(), nextInput.catalog, {}));
+    auto next = std::get<SimCoreModuleHandle>(CreateCoreSimModule(nextInput.Ports(), nextInput.simCatalog_, {}));
     EXPECT_NE(next->Epoch(), module->Epoch());
     EXPECT_EQ(next->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
@@ -568,9 +570,9 @@ TEST(AF2Module, DeviceBranchesAreRejectedBeforeAnyWriteOrCommand)
 // entry_type: module
 // production_entry: SimModule::StartPrimarySwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: StubRejectingAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_FALSE(module->StartPrimarySwitch(command)) | EXPECT_FALSE(module->ReadC0Receipt()) | EXPECT_EQ(input.completion->results, std::vector<int32_t> {0})
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(module->StartPrimarySwitch(command)) | EXPECT_FALSE(module->ReadPrimaryProjectionReceipt()) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {0})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch
 // coverage_boundary: 产品 Core/SA 组装、真实调度/存储/RIL
 // binary_target: sim_test_target_host
@@ -578,7 +580,7 @@ TEST(AF2Module, DeviceBranchesAreRejectedBeforeAnyWriteOrCommand)
 TEST(AF2Module, ConcurrentStopDuringCompletionSealsOldEntryAndKeepsOriginalFrame)
 {
     ModuleTestPorts input;
-    auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
+    auto module = std::get<SimCoreModuleHandle>(CreateCoreSimModule(input.Ports(), input.simCatalog_, input.simAccounts_));
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
     const auto command = Command(*binding);
@@ -586,10 +588,10 @@ TEST(AF2Module, ConcurrentStopDuringCompletionSealsOldEntryAndKeepsOriginalFrame
     auto notification = entered.get_future();
     std::promise<void> release;
     auto released = release.get_future();
-    input.completion->callback = [&] {
+    input.simCompletion_->simCallback_ = [&] {
         EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
-        const auto receipt = module->ReadC0Receipt();
-        EXPECT_TRUE(receipt && receipt->outstanding == AssignmentService::C0Stage::Completion);
+        const auto receipt = module->ReadPrimaryProjectionReceipt();
+        EXPECT_TRUE(receipt && receipt->simOutstanding_ == SimAssignmentService::SimPrimaryProjectionStage::Completion);
         entered.set_value();
         released.wait();
     };
@@ -597,19 +599,19 @@ TEST(AF2Module, ConcurrentStopDuringCompletionSealsOldEntryAndKeepsOriginalFrame
     notification.wait();
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
     EXPECT_FALSE(module->StartPrimarySwitch(command));
-    EXPECT_EQ(input.dispatch->seals, 0u);
+    EXPECT_EQ(input.simDispatch_->simSeals_, 0u);
     release.set_value();
     EXPECT_TRUE(running.get());
-    EXPECT_FALSE(module->ReadC0Receipt());
-    input.dispatch->defer = true;
+    EXPECT_FALSE(module->ReadPrimaryProjectionReceipt());
+    input.simDispatch_->simDefer_ = true;
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
-    ASSERT_EQ(input.dispatch->PendingOwnerTasks(), 1u);
-    input.dispatch->RunOwnerTasks();
+    ASSERT_EQ(input.simDispatch_->PendingOwnerTasks(), 1u);
+    input.simDispatch_->RunOwnerTasks();
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
-    EXPECT_EQ(input.dispatch->seals, 1u);
-    EXPECT_EQ(input.dispatch->cancels, 1u);
-    EXPECT_EQ(input.completion->results, std::vector<int32_t> {0});
+    EXPECT_EQ(input.simDispatch_->simSeals_, 1u);
+    EXPECT_EQ(input.simDispatch_->simCancels_, 1u);
+    EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {0});
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -620,9 +622,9 @@ TEST(AF2Module, ConcurrentStopDuringCompletionSealsOldEntryAndKeepsOriginalFrame
 // entry_type: module
 // production_entry: SimModule::StartPrimarySwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: StubRejectingAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_TRUE(input.completion->results.empty()) | EXPECT_FALSE(module->StartPrimarySwitch(Command(*binding))) | EXPECT_TRUE(*retained)
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(input.simCompletion_->simResults_.empty()) | EXPECT_FALSE(module->StartPrimarySwitch(Command(*binding))) | EXPECT_TRUE(*retained)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch
 // coverage_boundary: 产品 Core/SA 组装、真实调度/存储/RIL
 // binary_target: sim_test_target_host
@@ -630,27 +632,27 @@ TEST(AF2Module, ConcurrentStopDuringCompletionSealsOldEntryAndKeepsOriginalFrame
 TEST(AF2Module, UnknownParameterEffectRetainsOriginalResponsibility)
 {
     ModuleTestPorts input;
-    input.parameters->writeResult = [](const std::string &key) {
-        return key == kData ? AssignmentParameterResult {-1, false} : AssignmentParameterResult {0, true};
+    input.simParameters_->simWriteResult_ = [](const std::string &key) {
+        return key == kData ? SimAssignmentParameterResult {-1, false} : SimAssignmentParameterResult {0, true};
     };
-    auto module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(input.Ports(), input.catalog, input.accounts));
+    auto module = std::get<SimCoreModuleHandle>(CreateCoreSimModule(input.Ports(), input.simCatalog_, input.simAccounts_));
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
     const auto request = module->StartPrimarySwitch(Command(*binding));
     ASSERT_TRUE(request);
-    const auto receipt = module->ReadC0Receipt();
+    const auto receipt = module->ReadPrimaryProjectionReceipt();
     ASSERT_TRUE(receipt);
-    EXPECT_EQ(receipt->request, *request);
-    EXPECT_EQ(receipt->outstanding, AssignmentService::C0Stage::DataParameters);
-    EXPECT_TRUE(input.completion->results.empty());
-    EXPECT_EQ(input.output->events, std::vector<std::string> {"primary"});
+    EXPECT_EQ(receipt->simRequest_, *request);
+    EXPECT_EQ(receipt->simOutstanding_, SimAssignmentService::SimPrimaryProjectionStage::DataParameters);
+    EXPECT_TRUE(input.simCompletion_->simResults_.empty());
+    EXPECT_EQ(input.simOutput_->simEvents_, std::vector<std::string> {"primary"});
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
     EXPECT_FALSE(module->StartPrimarySwitch(Command(*binding)));
     const std::weak_ptr<SimModule> weak = module;
     module.reset();
     EXPECT_FALSE(weak.expired());
     // A process-lifetime host holds the deliberately unresolved graph for the test process.
-    static const auto *const retained = new CoreSimModuleHandle(weak.lock());
+    static const auto *const retained = new SimCoreModuleHandle(weak.lock());
     EXPECT_TRUE(*retained);
 }
 
@@ -660,30 +662,30 @@ TEST(AF2Module, UnknownParameterEffectRetainsOriginalResponsibility)
 // preconditions: 通过 Factory 注入双槽目录和可控端口
 // level: component_integration
 // entry_type: direct_component
-// production_entry: ResourceBarrier::Acquire
+// production_entry: SimResourceBarrier::Acquire
 // production_source: device/resource/resource_barrier.cpp
-// call_chain: ResourceBarrier::Acquire ⇢ 后续输入/回执：ResourceBarrier::AcceptInitialRecoveryEvidence
+// call_chain: SimResourceBarrier::Acquire ⇢ 后续输入/回执：SimResourceBarrier::AcceptInitialRecoveryEvidence
 // test_doubles: 无
 // assertions: ASSERT_TRUE(other) | EXPECT_TRUE(barrier.CancelConfirmedNotSent(*other)) | EXPECT_TRUE(barrier.CancelConfirmedNotSent(radioLease ? *radioLease : *cardLease))
-// breakpoints: device/resource/resource_barrier.cpp#ResourceBarrier::Acquire
+// breakpoints: device/resource/resource_barrier.cpp#SimResourceBarrier::Acquire
 // coverage_boundary: 独立生产组件规则；完整 SimModule 与真实宿主调用
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(AF2Module, SharedResourceAllowsOnlyOneCompetingOwner)
 {
-    const RuntimeEpoch epoch {9, 3};
-    const ResourceKey shared {"shared"};
-    const ResourceKey independent {"independent"};
-    ResourceBarrier barrier(epoch);
+    const SimRuntimeEpoch epoch {9, 3};
+    const SimResourceKey shared {"shared"};
+    const SimResourceKey independent {"independent"};
+    SimResourceBarrier barrier(epoch);
     ASSERT_TRUE(barrier.RegisterForInitialCheck(shared));
     ASSERT_TRUE(barrier.RegisterForInitialCheck(independent));
     ASSERT_TRUE(barrier.AcceptInitialRecoveryEvidence(shared, {epoch, true, true}));
     ASSERT_TRUE(barrier.AcceptInitialRecoveryEvidence(independent, {epoch, true, true}));
-    const StepRef first {{1, epoch, RequestOwner::Assignment}, 1, 0};
-    const StepRef second {{1, epoch, RequestOwner::ShowNumber}, 1, 0};
+    const SimStepRef first {{1, epoch, SimRequestOwner::Assignment}, 1, 0};
+    const SimStepRef second {{1, epoch, SimRequestOwner::ShowNumber}, 1, 0};
     std::promise<void> start;
     auto begin = start.get_future().share();
-    auto caller = [&](StepRef owner) {
+    auto caller = [&](SimStepRef owner) {
         begin.wait();
         return barrier.Acquire({shared}, owner);
     };
@@ -700,162 +702,163 @@ TEST(AF2Module, SharedResourceAllowsOnlyOneCompetingOwner)
 }
 
 namespace {
-class FakeAccountMetadataProviderPort final : public AccountMetadataProviderPort {
+class FakeAccountMetadataProviderPort final : public SimAccountMetadataProviderPort {
 public:
     struct Write {
-        AccountMetadataOperation operation;
-        std::string selector;
-        std::string predicate;
-        std::string field;
-        AccountMetadataValue value;
+        SimAccountMetadataOperation simOperation_;
+        std::string simSelector_;
+        std::string simPredicate_;
+        std::string simField_;
+        SimAccountMetadataValue simValue_;
     };
 
-    bool independent {true};
-    std::function<AccountMetadataOutcome(const Write &)> respond;
-    std::optional<AccountMetadataEvidence> evidence;
-    std::function<ImsPreferenceRead(const std::string &)> readIms;
+    bool simIndependent_ {true};
+    std::function<SimAccountMetadataOutcome(const Write &)> simRespond_;
+    std::optional<SimAccountMetadataEvidence> simEvidence_;
+    std::function<SimImsPreferenceRead(const std::string &)> simReadIms_;
 
-    bool HasIndependentMetadataFields() const override { return independent; }
-    AccountMetadataOutcome UpdateAccountField(const AccountMetadataOperation &operation, std::string_view uri,
+    bool HasIndependentMetadataFields() const override { return simIndependent_; }
+    SimAccountMetadataOutcome UpdateAccountField(const SimAccountMetadataOperation &operation, std::string_view uri,
         std::string_view selector, const std::string &predicate, std::string_view field,
-        const AccountMetadataValue &value) override
+        const SimAccountMetadataValue &value) override
     {
         EXPECT_EQ(uri, "datashare:///com.ohos.simability/sim/sim_info");
         Write write {operation, std::string(selector), predicate, std::string(field), value};
         {
-            std::lock_guard<std::mutex> guard(lock_);
-            writes_.push_back(write);
+            std::lock_guard<std::mutex> guard(simRuntimeMutex_);
+            simWrites_.push_back(write);
         }
-        const auto outcome = respond ? respond(write) :
-            AccountMetadataOutcome {0, true, EffectKnowledge::ConfirmedApplied};
-        if (field == "ims_switch" && outcome.callFinished && outcome.effect == EffectKnowledge::ConfirmedApplied) {
+        const auto outcome = simRespond_ ? simRespond_(write) :
+            SimAccountMetadataOutcome {0, true, SimEffectKnowledge::ConfirmedApplied};
+        if (field == "ims_switch" && outcome.simCallFinished_ && outcome.simEffect_ == SimEffectKnowledge::ConfirmedApplied) {
             SetImsValue(predicate, std::get<int32_t>(value));
         }
         return outcome;
     }
-    ImsPreferenceRead QueryAccountField(std::string_view uri, std::string_view selector,
+    SimImsPreferenceRead QueryAccountField(std::string_view uri, std::string_view selector,
         const std::string &predicate, std::string_view field) override
     {
         EXPECT_EQ(uri, "datashare:///com.ohos.simability/sim/sim_info");
         EXPECT_EQ(selector, "icc_id");
         EXPECT_EQ(field, "ims_switch");
         {
-            std::lock_guard<std::mutex> guard(lock_);
-            reads_.push_back(predicate);
+            std::lock_guard<std::mutex> guard(simRuntimeMutex_);
+            simReads_.push_back(predicate);
         }
-        return readIms ? readIms(predicate) : StoredImsValue(predicate);
+        return simReadIms_ ? simReadIms_(predicate) : StoredImsValue(predicate);
     }
-    ImsPreferenceRead StoredImsValue(const std::string &iccid)
+    SimImsPreferenceRead StoredImsValue(const std::string &iccid)
     {
-        std::lock_guard<std::mutex> guard(lock_);
-        const auto row = ims_.find(iccid);
-        return row == ims_.end() ? ImsPreferenceRead {ImsPreferenceReadStatus::NoRow} :
-            ImsPreferenceRead {ImsPreferenceReadStatus::Value, row->second};
+        std::lock_guard<std::mutex> guard(simRuntimeMutex_);
+        const auto row = simIms_.find(iccid);
+        return row == simIms_.end() ? SimImsPreferenceRead {SimImsPreferenceReadStatus::NoRow} :
+            SimImsPreferenceRead {SimImsPreferenceReadStatus::Value, row->second};
     }
     void SetImsValue(const std::string &iccid, int32_t value)
     {
-        std::lock_guard<std::mutex> guard(lock_);
-        ims_.insert_or_assign(iccid, value);
+        std::lock_guard<std::mutex> guard(simRuntimeMutex_);
+        simIms_.insert_or_assign(iccid, value);
     }
     std::vector<std::string> Reads()
     {
-        std::lock_guard<std::mutex> guard(lock_);
-        return reads_;
+        std::lock_guard<std::mutex> guard(simRuntimeMutex_);
+        return simReads_;
     }
-    std::optional<AccountMetadataEvidence> ReadMetadataEvidence(const AccountMetadataOperation &) override
-    { return evidence; }
+    std::optional<SimAccountMetadataEvidence> ReadMetadataEvidence(const SimAccountMetadataOperation &) override
+    { return simEvidence_; }
     std::vector<Write> Writes()
     {
-        std::lock_guard<std::mutex> guard(lock_);
-        return writes_;
+        std::lock_guard<std::mutex> guard(simRuntimeMutex_);
+        return simWrites_;
     }
 private:
-    std::mutex lock_;
-    std::vector<Write> writes_;
-    std::vector<std::string> reads_;
-    std::map<std::string, int32_t> ims_;
+    std::mutex simRuntimeMutex_;
+    std::vector<Write> simWrites_;
+    std::vector<std::string> simReads_;
+    std::map<std::string, int32_t> simIms_;
 };
 
 struct MetadataStoreTestPorts {
     MetadataStoreTestPorts(std::shared_ptr<FakeDiscoveryAccountStore> discoveryStore,
         std::shared_ptr<FakeAccountMetadataProviderPort> metadataProvider)
-        : discovery(std::move(discoveryStore)), provider(std::move(metadataProvider)),
-          adapter(*discovery, *provider) {}
+        : simDiscovery_(std::move(discoveryStore)), simProvider_(std::move(metadataProvider)),
+          simAdapter_(*simDiscovery_, *simProvider_) {}
 
-    std::shared_ptr<FakeDiscoveryAccountStore> discovery;
-    std::shared_ptr<FakeAccountMetadataProviderPort> provider;
-    AccountStoreAdapter adapter;
+    std::shared_ptr<FakeDiscoveryAccountStore> simDiscovery_;
+    std::shared_ptr<FakeAccountMetadataProviderPort> simProvider_;
+    SimAccountStoreAdapter simAdapter_;
 };
 
 struct LiveCardDiscoveryTestFixture {
-    ModuleTestPorts input;
-    std::shared_ptr<FakeDiscoveryAccountStore> store = std::make_shared<FakeDiscoveryAccountStore>();
-    CoreSimModuleHandle module;
+    ModuleTestPorts simInput_;
+    std::shared_ptr<FakeDiscoveryAccountStore> simStore_ = std::make_shared<FakeDiscoveryAccountStore>();
+    SimCoreModuleHandle simModule_;
 
-    explicit LiveCardDiscoveryTestFixture(std::shared_ptr<LegacyPrimaryHostPort> primaryHost = {},
-        std::shared_ptr<SlotCatalog> catalog = {}, std::shared_ptr<FakeAssignmentRoleProviderPort> provider = {},
+    explicit LiveCardDiscoveryTestFixture(std::shared_ptr<SimLegacyPrimaryHostPort> primaryHost = {},
+        std::shared_ptr<SimSlotCatalog> catalog = {}, std::shared_ptr<FakeAssignmentRoleProviderPort> provider = {},
         std::shared_ptr<FakeAccountMetadataProviderPort> metadata = {},
-        std::shared_ptr<LegacyNumberHostPort> numberHost = {}, std::shared_ptr<MsisdnPlatformPort> msisdn = {},
-        std::shared_ptr<EfIoPort> efIo = {}, std::shared_ptr<PinIoPort> pinIo = {},
-        std::shared_ptr<LegacyPinHostPort> pinHost = {})
+        std::shared_ptr<SimLegacyNumberHostPort> numberHost = {}, std::shared_ptr<SimMsisdnPlatformPort> msisdn = {},
+        std::shared_ptr<SimEfIoPort> efIo = {}, std::shared_ptr<SimPinIoPort> pinIo = {},
+        std::shared_ptr<SimLegacyPinHostPort> pinHost = {})
     {
-        if (catalog) { input.catalog = std::move(catalog); }
-        store->persistRows = true;
-        input.accountStore = store;
+        if (catalog) { simInput_.simCatalog_ = std::move(catalog); }
+        simStore_->simPersistRows_ = true;
+        simInput_.simAccountStore_ = simStore_;
         if (metadata) {
-            auto owner = std::make_shared<MetadataStoreTestPorts>(store, metadata);
-            input.accountStore = std::shared_ptr<AccountStore>(owner, &owner->adapter);
+            auto owner = std::make_shared<MetadataStoreTestPorts>(simStore_, metadata);
+            simInput_.simAccountStore_ = std::shared_ptr<SimAccountStore>(owner, &owner->simAdapter_);
         }
-        auto ports = input.Ports(std::move(provider));
-        ports.primaryHost = std::move(primaryHost);
-        ports.numberHost = std::move(numberHost);
-        ports.msisdn = std::move(msisdn);
-        ports.efIo = std::move(efIo);
-        ports.pinIo = std::move(pinIo);
-        ports.pinHost = std::move(pinHost);
-        if (ports.efIo || ports.pinIo) {
-            ports.initialEvidence = [](const ResourceKey &key, RuntimeEpoch epoch) {
-                EXPECT_TRUE(key.verifiedPhysicalDomain == "primary-shared" ||
-                    key.verifiedPhysicalDomain == "other-card-ef" || key.verifiedPhysicalDomain == "same-card-gid1");
-                return InitialRecoveryEvidence {epoch, true, true};
+        auto ports = simInput_.Ports(std::move(provider));
+        ports.simPrimaryHost_ = std::move(primaryHost);
+        ports.simNumberHost_ = std::move(numberHost);
+        ports.simMsisdn_ = std::move(msisdn);
+        ports.simEfIo_ = std::move(efIo);
+        ports.simPinIo_ = std::move(pinIo);
+        ports.simPinHost_ = std::move(pinHost);
+        if (ports.simEfIo_ || ports.simPinIo_) {
+            ports.simInitialEvidence_ = [](const SimResourceKey &key, SimRuntimeEpoch epoch) {
+                EXPECT_TRUE(key.simVerifiedPhysicalDomain_ == "primary-shared" ||
+                    key.simVerifiedPhysicalDomain_ == "other-card-ef" ||
+                    key.simVerifiedPhysicalDomain_ == "same-card-gid1");
+                return SimInitialRecoveryEvidence {epoch, true, true};
             };
         }
-        module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(std::move(ports), input.catalog, {}));
+        simModule_ = std::get<SimCoreModuleHandle>(CreateCoreSimModule(std::move(ports), simInput_.simCatalog_, {}));
     }
 };
 
-class FaultInjectingAccountRolePlanningPort final : public AccountRolePlanningPort {
+class FaultInjectingAccountRolePlanningPort final : public SimAccountRolePlanningPort {
 public:
-    explicit FaultInjectingAccountRolePlanningPort(AssignmentService &owner) : owner_(owner) {}
-    bool refuseFirstProjection {false};
-    unsigned projectionAttempts {0};
-    unsigned finalizations {0};
+    explicit FaultInjectingAccountRolePlanningPort(SimAssignmentService &owner) : simRuntimeOwner_(owner) {}
+    bool simRefuseFirstProjection_ {false};
+    unsigned simProjectionAttempts_ {0};
+    unsigned simFinalizations_ {0};
 
-    std::optional<AccountRoleFragment> PrepareAccountRoleFragment(const AccountRolePlanningInput &input) override
-    { return owner_.PrepareAccountRoleFragment(input); }
-    bool StillOwnsInitialRoleReservation(const AccountRoleFragment &plan) const override
-    { return owner_.StillOwnsInitialRoleReservation(plan); }
-    bool AcceptDiscoveredRoleProjection(const AccountRoleFragment &plan, SubscriptionId assigned) override
+    std::optional<SimAccountRoleFragment> PrepareAccountRoleFragment(const SimAccountRolePlanningInput &input) override
+    { return simRuntimeOwner_.PrepareAccountRoleFragment(input); }
+    bool StillOwnsInitialRoleReservation(const SimAccountRoleFragment &plan) const override
+    { return simRuntimeOwner_.StillOwnsInitialRoleReservation(plan); }
+    bool AcceptDiscoveredRoleProjection(const SimAccountRoleFragment &plan, SimSubscriptionId assigned) override
     {
-        ++projectionAttempts;
-        if (std::exchange(refuseFirstProjection, false)) { return false; }
-        return owner_.AcceptDiscoveredRoleProjection(plan, assigned);
+        ++simProjectionAttempts_;
+        if (std::exchange(simRefuseFirstProjection_, false)) { return false; }
+        return simRuntimeOwner_.AcceptDiscoveredRoleProjection(plan, assigned);
     }
-    bool FinalizeInitialRoleReservation(const AccountRoleFragment &plan,
-        const InitialRoleFinalizationEvidence &evidence) override
+    bool FinalizeInitialRoleReservation(const SimAccountRoleFragment &plan,
+        const SimInitialRoleFinalizationEvidence &evidence) override
     {
-        const bool applied = owner_.FinalizeInitialRoleReservation(plan, evidence);
-        return ++finalizations > 1 && applied;
+        const bool applied = simRuntimeOwner_.FinalizeInitialRoleReservation(plan, evidence);
+        return ++simFinalizations_ > 1 && applied;
     }
-    void ConfirmInitialRoleReceipt(const AccountRoleFragment &plan,
-        const InitialRoleFinalizationEvidence &evidence) override
-    { owner_.ConfirmInitialRoleReceipt(plan, evidence); }
+    void ConfirmInitialRoleReceipt(const SimAccountRoleFragment &plan,
+        const SimInitialRoleFinalizationEvidence &evidence) override
+    { simRuntimeOwner_.ConfirmInitialRoleReceipt(plan, evidence); }
     uint64_t ReadRoleProjectionRevision(bool historical) const override
-    { return owner_.ReadRoleProjectionRevision(historical); }
-    void AcceptReloadedRoleProjectionSet(const RoleReloadDelivery &delivery) override
-    { owner_.AcceptReloadedRoleProjectionSet(delivery); }
+    { return simRuntimeOwner_.ReadRoleProjectionRevision(historical); }
+    void AcceptReloadedRoleProjectionSet(const SimRoleReloadDelivery &delivery) override
+    { simRuntimeOwner_.AcceptReloadedRoleProjectionSet(delivery); }
 private:
-    AssignmentService &owner_;
+    SimAssignmentService &simRuntimeOwner_;
 };
 } // namespace
 
@@ -867,9 +870,9 @@ private:
 // entry_type: module
 // production_entry: SimModule::ObserveVerifiedCard
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: ASSERT_TRUE(f.module->FindBinding({1})) | EXPECT_EQ(f.module->FindBinding({1})->subscription, SubscriptionId {41}) | EXPECT_EQ(f.store->writes, 1u)
+// call_chain: SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: ASSERT_TRUE(f.simModule_->FindBinding({1})) | EXPECT_EQ(f.simModule_->FindBinding({1})->subscription, SimSubscriptionId {41}) | EXPECT_EQ(f.store->simWrites_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveVerifiedCard
 // coverage_boundary: EF 读卡、真实 Provider 与产品观察接线
 // binary_target: sim_test_target_host
@@ -877,41 +880,43 @@ private:
 TEST(AF2Discovery, ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding)
 {
     LiveCardDiscoveryTestFixture f;
-    const CardApplicationTarget application {{1}, "USIM"};
-    const auto first = f.module->ObserveCardApplication(application, 1);
+    const SimCardApplicationTarget application {{1}, "USIM"};
+    const auto first = f.simModule_->ObserveCardApplication(application, 1);
     ASSERT_TRUE(first);
-    EXPECT_EQ(f.module->ObserveCardApplication(application, 1), first);
-    EXPECT_FALSE(f.module->ReadAccount({41}));
-    EXPECT_FALSE(f.module->FindBinding({1}));
-    EXPECT_EQ(f.store->writes, 0u);
+    EXPECT_EQ(f.simModule_->ObserveCardApplication(application, 1), first);
+    EXPECT_FALSE(f.simModule_->ReadAccount({41}));
+    EXPECT_FALSE(f.simModule_->FindBinding({1}));
+    EXPECT_EQ(f.simStore_->simWrites_, 0u);
 
-    const auto replacement = f.module->ObserveCardApplication(application, 2);
+    const auto replacement = f.simModule_->ObserveCardApplication(application, 2);
     ASSERT_TRUE(replacement);
-    EXPECT_FALSE(f.module->ObserveVerifiedCard(application, 1, kRaw1));
-    EXPECT_FALSE(f.module->FindBinding({1}));
-    EXPECT_EQ(f.store->writes, 0u);
+    EXPECT_FALSE(f.simModule_->ObserveVerifiedCard(application, 1, kRaw1));
+    EXPECT_FALSE(f.simModule_->FindBinding({1}));
+    EXPECT_EQ(f.simStore_->simWrites_, 0u);
 
-    EXPECT_EQ(f.module->ObserveVerifiedCard(application, 2, kRaw1), replacement);
-    ASSERT_TRUE(f.module->FindBinding({1}));
-    EXPECT_EQ(f.module->FindBinding({1})->subscription, SubscriptionId {41});
-    EXPECT_EQ(f.store->writes, 1u);
-    EXPECT_FALSE(f.module->ObserveVerifiedCard(application, 2, kRaw1));
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
-    EXPECT_FALSE(f.module->ObserveCardApplication(application, 3));
+    EXPECT_EQ(f.simModule_->ObserveVerifiedCard(application, 2, kRaw1), replacement);
+    ASSERT_TRUE(f.simModule_->FindBinding({1}));
+    EXPECT_EQ(f.simModule_->FindBinding({1})->simSubscription_, SimSubscriptionId {41});
+    EXPECT_EQ(f.simStore_->simWrites_, 1u);
+    EXPECT_FALSE(f.simModule_->ObserveVerifiedCard(application, 2, kRaw1));
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_FALSE(f.simModule_->ObserveCardApplication(application, 3));
 }
 
 namespace {
 
 struct IccidRecordsTestFixture {
-    std::shared_ptr<FakeEfIoPort> io = std::make_shared<FakeEfIoPort>();
-    LiveCardDiscoveryTestFixture live {{}, {}, {}, {}, {}, {}, io};
+    std::shared_ptr<FakeEfIoPort> simIo_ = std::make_shared<FakeEfIoPort>();
+    LiveCardDiscoveryTestFixture simLive_ {{}, {}, {}, {}, {}, {}, simIo_};
 };
 } // namespace
 
-EfModuleTestFixture MakeEfModule(const std::shared_ptr<EfIoPort> &device)
+EfModuleTestFixture MakeEfModule(const std::shared_ptr<SimEfIoPort> &device)
 {
     LiveCardDiscoveryTestFixture fixture {{}, {}, {}, {}, {}, {}, device};
-    return {fixture.module, [store = fixture.store] { return std::pair {store->matches, store->writes}; }};
+    return {fixture.simModule_, [store = fixture.simStore_] {
+        return std::pair {store->simMatches_, store->simWrites_};
+    }};
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -922,8 +927,8 @@ EfModuleTestFixture MakeEfModule(const std::shared_ptr<EfIoPort> &device)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: ASSERT_TRUE(records) | EXPECT_EQ(records->full, full) | EXPECT_EQ(records->decimal, decimal)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 EF 传输和 Provider
@@ -933,16 +938,16 @@ TEST(AF2SharedIccid, IccidFullDecimalContract)
 {
     SimGuard::ExerciseIccidEfContract([&](const char *raw, const char *full, const char *decimal) {
         IccidRecordsTestFixture fixture;
-        const auto &module = fixture.live.module;
+        const auto &module = fixture.simLive_.simModule_;
         const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
         ASSERT_TRUE(session);
         ASSERT_TRUE(module->LoadIccid(*session));
-        ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(0, kIccidMetadata)));
-        ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(1, raw)));
+        ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(0, kIccidMetadata)));
+        ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(1, raw)));
         const auto records = module->ReadIccidRecords(*session);
         ASSERT_TRUE(records);
-        EXPECT_EQ(records->full, full);
-        EXPECT_EQ(records->decimal, decimal);
+        EXPECT_EQ(records->simFull_, full);
+        EXPECT_EQ(records->simDecimal_, decimal);
         EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     });
 }
@@ -955,8 +960,8 @@ TEST(AF2SharedIccid, IccidFullDecimalContract)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_FALSE(module->ReadGid1Records(*current)) | EXPECT_TRUE(module->ReadIccidRecords(*current)) | EXPECT_TRUE(module->ReadIccidRecords(*neighbour))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 EF 传输和 Provider
@@ -966,12 +971,12 @@ TEST(AF2EfRecords, RefreshIccidLeavesSameCardGid1AndNeighbourInFlight)
 {
     const auto io = std::make_shared<FakeEfIoPort>(true);
     LiveCardDiscoveryTestFixture fixture {{}, {}, {}, {}, {}, {}, io};
-    const auto module = fixture.module;
+    const auto module = fixture.simModule_;
     const auto current = module->ObserveCardApplication({{1}, "USIM"}, 1);
     const auto neighbour = module->ObserveCardApplication({{0}, "SIM"}, 1);
     ASSERT_TRUE(current && neighbour);
-    fixture.store->produceStore = [](const auto &plan) {
-        return Stored({plan.accountFields.legacyPosition.legacySlotId == 0 ? 40 : 41});
+    fixture.simStore_->simProduceStore_ = [](const auto &plan) {
+        return Stored({plan.simAccountFields_.simLegacyPosition_.simLegacySlotId_ == 0 ? 40 : 41});
     };
     ASSERT_TRUE(module->LoadIccid(*current));
     ASSERT_TRUE(module->AcceptIccidIoEvidence(io->Reply(0, kIccidMetadata)));
@@ -979,15 +984,15 @@ TEST(AF2EfRecords, RefreshIccidLeavesSameCardGid1AndNeighbourInFlight)
     ASSERT_TRUE(module->AcceptGid1IoEvidence(io->Reply(2, kGid1Metadata)));
     ASSERT_TRUE(module->LoadIccid(*neighbour));
     ASSERT_TRUE(module->AcceptIccidIoEvidence(io->Reply(4, kIccidMetadata)));
-    ASSERT_EQ(io->commands.size(), 6u);
-    EXPECT_EQ(io->commands[1].first.session, *current);
-    EXPECT_EQ(io->commands[3].first.session, *current);
-    EXPECT_EQ(io->commands[5].first.session, *neighbour);
-    EXPECT_EQ(io->commands[3].second.code, EfIoCommand::Code::ReadBinary);
-    EXPECT_EQ(io->commands[3].second.fileId, 0x6f3e);
-    EXPECT_EQ(io->commands[3].second.path, "3F007FFF");
-    EXPECT_EQ(io->commands[3].second.requestedBytes, 2u);
-    EXPECT_EQ(fixture.store->writes, 0u);
+    ASSERT_EQ(io->simCommands_.size(), 6u);
+    EXPECT_EQ(io->simCommands_[1].first.simSession_, *current);
+    EXPECT_EQ(io->simCommands_[3].first.simSession_, *current);
+    EXPECT_EQ(io->simCommands_[5].first.simSession_, *neighbour);
+    EXPECT_EQ(io->simCommands_[3].second.simCode_, SimEfIoCommand::Code::ReadBinary);
+    EXPECT_EQ(io->simCommands_[3].second.simFileId_, 0x6f3e);
+    EXPECT_EQ(io->simCommands_[3].second.simPath_, "3F007FFF");
+    EXPECT_EQ(io->simCommands_[3].second.simRequestedBytes_, 2u);
+    EXPECT_EQ(fixture.simStore_->simWrites_, 0u);
 
     ASSERT_TRUE(module->RefreshIccid(*current));
     const auto gid = io->Reply(3, "A0fe");
@@ -995,11 +1000,11 @@ TEST(AF2EfRecords, RefreshIccidLeavesSameCardGid1AndNeighbourInFlight)
     EXPECT_TRUE(module->AcceptGid1IoEvidence(gid));
     EXPECT_EQ(module->ReadGid1Records(*current), "A0fe");
     EXPECT_FALSE(module->ReadGid1Records(*neighbour));
-    EXPECT_EQ(fixture.store->writes, 0u);
+    EXPECT_EQ(fixture.simStore_->simWrites_, 0u);
 
     EXPECT_TRUE(module->AcceptIccidIoEvidence(io->Reply(5, "980000000000000000F2")));
     ASSERT_TRUE(module->ReadIccidRecords(*neighbour));
-    EXPECT_EQ(module->ReadIccidRecords(*neighbour)->decimal, "8900000000000000002");
+    EXPECT_EQ(module->ReadIccidRecords(*neighbour)->simDecimal_, "8900000000000000002");
     EXPECT_TRUE(module->FindBinding({0}));
     const auto obsolete = io->Reply(1, kFirstRawIccid);
     EXPECT_TRUE(module->AcceptIccidIoEvidence(obsolete));
@@ -1019,7 +1024,7 @@ TEST(AF2EfRecords, RefreshIccidLeavesSameCardGid1AndNeighbourInFlight)
     ASSERT_TRUE(module->LoadIccid(*current));
     ASSERT_TRUE(module->AcceptIccidIoEvidence(io->Reply(8, kIccidMetadata)));
     ASSERT_TRUE(module->AcceptIccidIoEvidence(io->Reply(9, kFirstRawIccid)));
-    EXPECT_EQ(fixture.store->writes, 2u);
+    EXPECT_EQ(fixture.simStore_->simWrites_, 2u);
     EXPECT_TRUE(module->FindBinding({1}));
     EXPECT_EQ(module->ReadGid1Records(*current), "A0fe");
     EXPECT_TRUE(module->RefreshGid1(*current));
@@ -1037,9 +1042,9 @@ TEST(AF2EfRecords, RefreshIccidLeavesSameCardGid1AndNeighbourInFlight)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadGid1 → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptGid1IoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(module->ReadGid1Records(*session), "ABc0") | EXPECT_FALSE(module->FindBinding({1})) | EXPECT_EQ(fixture.store->writes, 0u)
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadGid1 → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptGid1IoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(module->ReadGid1Records(*session), "ABc0") | EXPECT_FALSE(module->FindBinding({1})) | EXPECT_EQ(fixture.store->simWrites_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 EF 传输和 Provider
 // binary_target: sim_test_target_host
@@ -1048,15 +1053,15 @@ TEST(AF2EfRecords, OriginalRouteRevisionGatesReadBinaryAndGid1FailureClearsItsFi
 {
     const auto io = std::make_shared<FakeEfIoPort>(true);
     LiveCardDiscoveryTestFixture fixture {{}, {}, {}, {}, {}, {}, io};
-    const auto module = fixture.module;
+    const auto module = fixture.simModule_;
     const auto session = module->ObserveCardApplication({{1}, "SIM"}, 1);
     ASSERT_TRUE(session);
     ASSERT_TRUE(module->LoadGid1(*session));
-    ASSERT_EQ(io->commands.size(), 1u);
-    EXPECT_EQ(io->commands.front().second.path, "3F007F20");
-    ++io->routeRevision;
+    ASSERT_EQ(io->simCommands_.size(), 1u);
+    EXPECT_EQ(io->simCommands_.front().second.simPath_, "3F007F20");
+    ++io->simRouteRevision_;
     EXPECT_TRUE(module->AcceptGid1IoEvidence(io->Reply(0, kGid1Metadata)));
-    EXPECT_EQ(io->commands.size(), 1u);
+    EXPECT_EQ(io->simCommands_.size(), 1u);
     EXPECT_FALSE(module->ReadGid1Records(*session));
 
     ASSERT_TRUE(module->LoadGid1(*session));
@@ -1066,13 +1071,13 @@ TEST(AF2EfRecords, OriginalRouteRevisionGatesReadBinaryAndGid1FailureClearsItsFi
     ASSERT_TRUE(module->LoadGid1(*session));
     ASSERT_TRUE(module->AcceptGid1IoEvidence(io->Reply(3, kGid1Metadata)));
     auto failure = io->Reply(4, "");
-    failure.effect = EffectKnowledge::ConfirmedNotApplied;
-    failure.legacyWaitSucceeded = false;
+    failure.simEffect_ = SimEffectKnowledge::ConfirmedNotApplied;
+    failure.simLegacyWaitSucceeded_ = false;
     EXPECT_TRUE(module->AcceptGid1IoEvidence(failure));
     EXPECT_FALSE(module->AcceptGid1IoEvidence(failure));
     EXPECT_FALSE(module->ReadGid1Records(*session));
     EXPECT_FALSE(module->FindBinding({1}));
-    EXPECT_EQ(fixture.store->writes, 0u);
+    EXPECT_EQ(fixture.simStore_->simWrites_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -1084,54 +1089,54 @@ TEST(AF2EfRecords, OriginalRouteRevisionGatesReadBinaryAndGid1FailureClearsItsFi
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead → TopologyService::RegisterCardDiscoveryObservation → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead → SimTopologyService::RegisterCardDiscoveryObservation → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: 校验 GET RESPONSE/READ BINARY 的原请求关联、解码 ICCID、生产 Records 与 Binding、一次 Store 写入
-// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication | card/records/ef_records_runtime.cpp#EfRecordsRuntime::Load | card/records/load_session.cpp#LoadSession::AddMember | card/records/ef_records_runtime.cpp#EfRecordsRuntime::AcceptRead | card/records/load_session.cpp#LoadSession::TryConsumeRead
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication | card/records/ef_records_runtime.cpp#SimEfRecordsRuntime::Load | card/records/load_session.cpp#SimLoadSession::AddMember | card/records/ef_records_runtime.cpp#SimEfRecordsRuntime::AcceptRead | card/records/load_session.cpp#SimLoadSession::TryConsumeRead
 // coverage_boundary: 真实 ICCID EF 传输、外部卡状态源和 Provider
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(AF2Iccid, PreIdentityApplicationReadsRawEfAndDiscoversOneAccount)
 {
     IccidRecordsTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
     ASSERT_FALSE(module->FindBinding({1}));
     const auto request = module->LoadIccid(*session);
     ASSERT_TRUE(request);
-    ASSERT_EQ(fixture.io->commands.size(), 1u);
-    const auto [getTicket, getCommand] = fixture.io->commands.front();
-    EXPECT_EQ(getTicket.step.request, *request);
-    EXPECT_EQ(getTicket.session, *session);
-    EXPECT_EQ(getCommand.code, EfIoCommand::Code::GetResponse);
-    EXPECT_EQ(getCommand.fileId, 0x2fe2);
-    EXPECT_EQ(getCommand.path, "3F00");
-    EXPECT_EQ(getCommand.requestedBytes, 15);
+    ASSERT_EQ(fixture.simIo_->simCommands_.size(), 1u);
+    const auto [getTicket, getCommand] = fixture.simIo_->simCommands_.front();
+    EXPECT_EQ(getTicket.simStep_.simRequest_, *request);
+    EXPECT_EQ(getTicket.simSession_, *session);
+    EXPECT_EQ(getCommand.simCode_, SimEfIoCommand::Code::GetResponse);
+    EXPECT_EQ(getCommand.simFileId_, 0x2fe2);
+    EXPECT_EQ(getCommand.simPath_, "3F00");
+    EXPECT_EQ(getCommand.simRequestedBytes_, 15);
 
-    const auto metadata = fixture.io->Reply(0, kIccidMetadata);
+    const auto metadata = fixture.simIo_->Reply(0, kIccidMetadata);
     ASSERT_TRUE(module->AcceptIccidIoEvidence(metadata));
-    ASSERT_EQ(fixture.io->commands.size(), 2u);
-    const auto [readTicket, readCommand] = fixture.io->commands.back();
-    EXPECT_EQ(readTicket.step.request, *request);
-    EXPECT_NE(readTicket.fence, getTicket.fence);
-    EXPECT_EQ(readCommand.code, EfIoCommand::Code::ReadBinary);
-    EXPECT_EQ(readCommand.requestedBytes, 10);
+    ASSERT_EQ(fixture.simIo_->simCommands_.size(), 2u);
+    const auto [readTicket, readCommand] = fixture.simIo_->simCommands_.back();
+    EXPECT_EQ(readTicket.simStep_.simRequest_, *request);
+    EXPECT_NE(readTicket.simFence_, getTicket.simFence_);
+    EXPECT_EQ(readCommand.simCode_, SimEfIoCommand::Code::ReadBinary);
+    EXPECT_EQ(readCommand.simRequestedBytes_, 10);
     EXPECT_FALSE(module->ReadIccidRecords(*session));
     EXPECT_FALSE(module->AcceptIccidIoEvidence(metadata));
 
-    const auto reply = fixture.io->Reply(1, kFirstRawIccid);
+    const auto reply = fixture.simIo_->Reply(1, kFirstRawIccid);
     ASSERT_TRUE(module->AcceptIccidIoEvidence(reply));
     ASSERT_FALSE(module->AcceptIccidIoEvidence(reply));
     const auto record = module->ReadIccidRecords(*session);
     ASSERT_TRUE(record);
-    EXPECT_EQ(record->full, "8900000000000000001F");
-    EXPECT_EQ(record->decimal, "8900000000000000001");
+    EXPECT_EQ(record->simFull_, "8900000000000000001F");
+    EXPECT_EQ(record->simDecimal_, "8900000000000000001");
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
-    EXPECT_EQ(binding->subscription, SubscriptionId {41});
-    EXPECT_EQ(fixture.live.store->rows.count(record->full), 1u);
-    EXPECT_EQ(fixture.live.store->writes, 1u);
+    EXPECT_EQ(binding->simSubscription_, SimSubscriptionId {41});
+    EXPECT_EQ(fixture.simLive_.simStore_->simRows_.count(record->simFull_), 1u);
+    EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -1143,9 +1148,9 @@ TEST(AF2Iccid, PreIdentityApplicationReadsRawEfAndDiscoversOneAccount)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(fixture.io->commands[1].first.step.request, *request) | EXPECT_TRUE(module->ReadIccidRecords(*session)) | EXPECT_EQ(fixture.live.store->writes, 1u)
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(fixture.simIo_->simCommands_[1].first.step.request, *request) | EXPECT_TRUE(module->ReadIccidRecords(*session)) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 ICCID EF 传输、外部卡状态源和 Provider
 // binary_target: sim_test_target_host
@@ -1153,19 +1158,19 @@ TEST(AF2Iccid, PreIdentityApplicationReadsRawEfAndDiscoversOneAccount)
 TEST(AF2Iccid, InlineRepliesRetainEachOriginalIoStep)
 {
     IccidRecordsTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto session = module->ObserveCardApplication({{1}, "SIM"}, 1);
     ASSERT_TRUE(session);
-    fixture.io->replyInline = [&](const CardCommandEvidence &reply) {
+    fixture.simIo_->simReplyInline_ = [&](const SimCardCommandEvidence &reply) {
         EXPECT_TRUE(module->AcceptIccidIoEvidence(reply));
     };
     const auto request = module->LoadIccid(*session);
     ASSERT_TRUE(request);
-    ASSERT_EQ(fixture.io->commands.size(), 2u);
-    EXPECT_EQ(fixture.io->commands[0].first.step.request, *request);
-    EXPECT_EQ(fixture.io->commands[1].first.step.request, *request);
+    ASSERT_EQ(fixture.simIo_->simCommands_.size(), 2u);
+    EXPECT_EQ(fixture.simIo_->simCommands_[0].first.simStep_.simRequest_, *request);
+    EXPECT_EQ(fixture.simIo_->simCommands_[1].first.simStep_.simRequest_, *request);
     EXPECT_TRUE(module->ReadIccidRecords(*session));
-    EXPECT_EQ(fixture.live.store->writes, 1u);
+    EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -1177,9 +1182,9 @@ TEST(AF2Iccid, InlineRepliesRetainEachOriginalIoStep)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_FALSE(module->ReadIccidRecords(*session)) | EXPECT_FALSE(module->FindBinding({1})) | EXPECT_EQ(fixture.live.store->writes, 0u)
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_FALSE(module->ReadIccidRecords(*session)) | EXPECT_FALSE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 ICCID EF 传输、外部卡状态源和 Provider
 // binary_target: sim_test_target_host
@@ -1187,29 +1192,29 @@ TEST(AF2Iccid, InlineRepliesRetainEachOriginalIoStep)
 TEST(AF2Iccid, FailedAndMalformedRepliesCannotCreateBinding)
 {
     IccidRecordsTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
 
     ASSERT_TRUE(module->LoadIccid(*session));
-    auto failed = fixture.io->Reply(0, kIccidMetadata);
-    failed.effect = EffectKnowledge::ConfirmedNotApplied;
-    failed.legacyWaitSucceeded = false;
+    auto failed = fixture.simIo_->Reply(0, kIccidMetadata);
+    failed.simEffect_ = SimEffectKnowledge::ConfirmedNotApplied;
+    failed.simLegacyWaitSucceeded_ = false;
     EXPECT_TRUE(module->AcceptIccidIoEvidence(failed));
-    EXPECT_FALSE(module->AcceptIccidIoEvidence(fixture.io->Reply(0, kIccidMetadata)));
-    ASSERT_EQ(fixture.io->commands.size(), 1u);
+    EXPECT_FALSE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(0, kIccidMetadata)));
+    ASSERT_EQ(fixture.simIo_->simCommands_.size(), 1u);
 
     ASSERT_TRUE(module->LoadIccid(*session));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(1, kIccidMetadata)));
-    EXPECT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(2, "980")));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(1, kIccidMetadata)));
+    EXPECT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(2, "980")));
     EXPECT_FALSE(module->ReadIccidRecords(*session));
 
     ASSERT_TRUE(module->LoadIccid(*session));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(3, kIccidMetadata)));
-    EXPECT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(4, std::string(20, 'F'))));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(3, kIccidMetadata)));
+    EXPECT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(4, std::string(20, 'F'))));
     EXPECT_FALSE(module->ReadIccidRecords(*session));
     EXPECT_FALSE(module->FindBinding({1}));
-    EXPECT_EQ(fixture.live.store->writes, 0u);
+    EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -1221,41 +1226,41 @@ TEST(AF2Iccid, FailedAndMalformedRepliesCannotCreateBinding)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit ⇢ 刷新使用 SimModule::RefreshIccid → EfRecordsRuntime::Refresh → LoadSession::InvalidateAffectedReadMembers ⇢ 原/邻槽/重载回执：SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead → TopologyService::RegisterCardDiscoveryObservation → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit ⇢ 刷新使用 SimModule::RefreshIccid → SimEfRecordsRuntime::Refresh → SimLoadSession::InvalidateAffectedReadMembers ⇢ 原/邻槽/重载回执：SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead → SimTopologyService::RegisterCardDiscoveryObservation → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: 旧回执不发布 Records/Binding，邻槽完成，槽 1 重载后建立 Binding，Store 共写两次，Drain 完成
-// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication | card/records/ef_records_runtime.cpp#EfRecordsRuntime::Load | card/records/load_session.cpp#LoadSession::AddMember | card/records/ef_records_runtime.cpp#EfRecordsRuntime::AcceptRead | card/records/load_session.cpp#LoadSession::TryConsumeRead
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication | card/records/ef_records_runtime.cpp#SimEfRecordsRuntime::Load | card/records/load_session.cpp#SimLoadSession::AddMember | card/records/ef_records_runtime.cpp#SimEfRecordsRuntime::AcceptRead | card/records/load_session.cpp#SimLoadSession::TryConsumeRead
 // coverage_boundary: 真实 ICCID EF 传输、外部卡状态源和 Provider
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(AF2Iccid, RefreshRejectsOldReadAndLeavesNeighbourRunning)
 {
     IccidRecordsTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto old = module->ObserveCardApplication({{1}, "USIM"}, 1);
     const auto peer = module->ObserveCardApplication({{0}, "SIM"}, 1);
     ASSERT_TRUE(old && peer);
-    fixture.live.store->produceStore = [](const auto &plan) {
-        return Stored({plan.accountFields.legacyPosition.legacySlotId == 0 ? 40 : 41});
+    fixture.simLive_.simStore_->simProduceStore_ = [](const auto &plan) {
+        return Stored({plan.simAccountFields_.simLegacyPosition_.simLegacySlotId_ == 0 ? 40 : 41});
     };
     ASSERT_TRUE(module->LoadIccid(*old));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(0, kIccidMetadata)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(0, kIccidMetadata)));
     ASSERT_TRUE(module->LoadIccid(*peer));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(2, kIccidMetadata)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(2, kIccidMetadata)));
     ASSERT_TRUE(module->RefreshIccid(*old));
 
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(1, kFirstRawIccid)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(1, kFirstRawIccid)));
     EXPECT_FALSE(module->ReadIccidRecords(*old));
     EXPECT_FALSE(module->FindBinding({1}));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(3, "980000000000000000F2")));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(3, "980000000000000000F2")));
     ASSERT_TRUE(module->ReadIccidRecords(*peer));
-    EXPECT_EQ(module->ReadIccidRecords(*peer)->decimal, "8900000000000000002");
+    EXPECT_EQ(module->ReadIccidRecords(*peer)->simDecimal_, "8900000000000000002");
 
     ASSERT_TRUE(module->LoadIccid(*old));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(4, kIccidMetadata)));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(5, kFirstRawIccid)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(4, kIccidMetadata)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(5, kFirstRawIccid)));
     EXPECT_TRUE(module->FindBinding({1}));
-    EXPECT_EQ(fixture.live.store->writes, 2u);
+    EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 2u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -1267,9 +1272,9 @@ TEST(AF2Iccid, RefreshRejectsOldReadAndLeavesNeighbourRunning)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available) | EXPECT_FALSE(module->ReadIccidRecords(*session)) | EXPECT_EQ(fixture.live.store->writes, 0u)
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available) | EXPECT_FALSE(module->ReadIccidRecords(*session)) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 ICCID EF 传输、外部卡状态源和 Provider
 // binary_target: sim_test_target_host
@@ -1277,16 +1282,16 @@ TEST(AF2Iccid, RefreshRejectsOldReadAndLeavesNeighbourRunning)
 TEST(AF2Iccid, RefreshAfterGetResponseHandoffPreventsOldReadBinary)
 {
     IccidRecordsTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
     ASSERT_TRUE(module->LoadIccid(*session));
     ASSERT_TRUE(module->RefreshIccid(*session));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(0, kIccidMetadata)));
-    EXPECT_EQ(fixture.io->commands.size(), 1u);
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(0, kIccidMetadata)));
+    EXPECT_EQ(fixture.simIo_->simCommands_.size(), 1u);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
     EXPECT_FALSE(module->ReadIccidRecords(*session));
-    EXPECT_EQ(fixture.live.store->writes, 0u);
+    EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -1298,9 +1303,9 @@ TEST(AF2Iccid, RefreshAfterGetResponseHandoffPreventsOldReadBinary)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(fixture.live.store->writes, 0u) | EXPECT_TRUE(module->FindBinding({1})) | EXPECT_EQ(fixture.live.store->writes, 1u)
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u) | EXPECT_TRUE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 ICCID EF 传输、外部卡状态源和 Provider
 // binary_target: sim_test_target_host
@@ -1308,26 +1313,26 @@ TEST(AF2Iccid, RefreshAfterGetResponseHandoffPreventsOldReadBinary)
 TEST(AF2Iccid, RefreshRevokesOriginalProviderMatchBeforeItsWrite)
 {
     IccidRecordsTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
-    fixture.live.store->beforeMatchReturn = [&](DiscoveryCallRef) {
+    fixture.simLive_.simStore_->simBeforeMatchReturn_ = [&](SimDiscoveryCallRef) {
         EXPECT_TRUE(module->RefreshIccid(*session));
     };
 
     ASSERT_TRUE(module->LoadIccid(*session));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(0, kIccidMetadata)));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(1, kFirstRawIccid)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(0, kIccidMetadata)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(1, kFirstRawIccid)));
     EXPECT_FALSE(module->ReadIccidRecords(*session));
     EXPECT_FALSE(module->FindBinding({1}));
-    EXPECT_EQ(fixture.live.store->writes, 0u);
+    EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u);
 
-    fixture.live.store->beforeMatchReturn = {};
+    fixture.simLive_.simStore_->simBeforeMatchReturn_ = {};
     ASSERT_TRUE(module->LoadIccid(*session));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(2, kIccidMetadata)));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(3, kFirstRawIccid)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(2, kIccidMetadata)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(3, kFirstRawIccid)));
     EXPECT_TRUE(module->FindBinding({1}));
-    EXPECT_EQ(fixture.live.store->writes, 1u);
+    EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -1339,9 +1344,9 @@ TEST(AF2Iccid, RefreshRevokesOriginalProviderMatchBeforeItsWrite)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_FALSE(module->FindBinding({1})) | EXPECT_TRUE(module->FindBinding({1})) | EXPECT_EQ(fixture.live.store->writes, 1u)
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_FALSE(module->FindBinding({1})) | EXPECT_TRUE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 ICCID EF 传输、外部卡状态源和 Provider
 // binary_target: sim_test_target_host
@@ -1349,32 +1354,32 @@ TEST(AF2Iccid, RefreshRevokesOriginalProviderMatchBeforeItsWrite)
 TEST(AF2Iccid, FreshReadCanDiscoverAfterPriorMatchReleasesSameIdentity)
 {
     IccidRecordsTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
     bool reloadedDuringMatch = false;
-    fixture.live.store->beforeMatchReturn = [&](DiscoveryCallRef) {
+    fixture.simLive_.simStore_->simBeforeMatchReturn_ = [&](SimDiscoveryCallRef) {
         if (reloadedDuringMatch) { return; }
         reloadedDuringMatch = true;
         ASSERT_TRUE(module->RefreshIccid(*session));
         ASSERT_TRUE(module->LoadIccid(*session));
-        ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(2, kIccidMetadata)));
-        ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(3, kFirstRawIccid)));
+        ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(2, kIccidMetadata)));
+        ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(3, kFirstRawIccid)));
         EXPECT_FALSE(module->FindBinding({1}));
     };
 
     ASSERT_TRUE(module->LoadIccid(*session));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(0, kIccidMetadata)));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(1, kFirstRawIccid)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(0, kIccidMetadata)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(1, kFirstRawIccid)));
     EXPECT_TRUE(reloadedDuringMatch);
     EXPECT_FALSE(module->FindBinding({1}));
 
-    fixture.live.store->beforeMatchReturn = {};
+    fixture.simLive_.simStore_->simBeforeMatchReturn_ = {};
     ASSERT_TRUE(module->LoadIccid(*session));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(4, kIccidMetadata)));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(5, kFirstRawIccid)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(4, kIccidMetadata)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(5, kFirstRawIccid)));
     EXPECT_TRUE(module->FindBinding({1}));
-    EXPECT_EQ(fixture.live.store->writes, 1u);
+    EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -1386,9 +1391,9 @@ TEST(AF2Iccid, FreshReadCanDiscoverAfterPriorMatchReleasesSameIdentity)
 // entry_type: module
 // production_entry: SimModule::ObserveVerifiedCard
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(module->FindBinding({1})->subscription, bound->subscription) | EXPECT_EQ(module->FindBinding({1})->bindingRevision, bound->bindingRevision) | EXPECT_EQ(fixture.live.store->writes, 1u)
+// call_chain: SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(module->FindBinding({1})->subscription, bound->subscription) | EXPECT_EQ(module->FindBinding({1})->bindingRevision, bound->bindingRevision) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveVerifiedCard
 // coverage_boundary: 真实 ICCID EF 传输、外部卡状态源和 Provider
 // binary_target: sim_test_target_host
@@ -1396,22 +1401,22 @@ TEST(AF2Iccid, FreshReadCanDiscoverAfterPriorMatchReleasesSameIdentity)
 TEST(AF2Iccid, PaddedEfRetainsIdentityAlreadyReadFromCardState)
 {
     IccidRecordsTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto session = module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1);
     ASSERT_TRUE(session);
     const auto bound = module->FindBinding({1});
     ASSERT_TRUE(bound);
     ASSERT_TRUE(module->LoadIccid(*session));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(0, kIccidMetadata)));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(1, kFirstRawIccid)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(0, kIccidMetadata)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(1, kFirstRawIccid)));
     const auto records = module->ReadIccidRecords(*session);
     ASSERT_TRUE(records);
-    EXPECT_EQ(records->full, "8900000000000000001F");
-    EXPECT_EQ(records->decimal, kRaw1);
-    EXPECT_EQ(module->FindBinding({1})->subscription, bound->subscription);
-    EXPECT_EQ(module->FindBinding({1})->bindingRevision, bound->bindingRevision);
-    EXPECT_EQ(fixture.live.store->writes, 1u);
-    EXPECT_EQ(fixture.live.store->rows.count(kRaw1), 1u);
+    EXPECT_EQ(records->simFull_, "8900000000000000001F");
+    EXPECT_EQ(records->simDecimal_, kRaw1);
+    EXPECT_EQ(module->FindBinding({1})->simSubscription_, bound->simSubscription_);
+    EXPECT_EQ(module->FindBinding({1})->simBindingRevision_, bound->simBindingRevision_);
+    EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u);
+    EXPECT_EQ(fixture.simLive_.simStore_->simRows_.count(kRaw1), 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -1423,9 +1428,9 @@ TEST(AF2Iccid, PaddedEfRetainsIdentityAlreadyReadFromCardState)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(module->FindBinding({1})->subscription, bound->subscription) | EXPECT_EQ(module->FindBinding({1})->bindingRevision, bound->bindingRevision) | EXPECT_EQ(fixture.live.store->writes, 1u)
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(module->FindBinding({1})->subscription, bound->subscription) | EXPECT_EQ(module->FindBinding({1})->bindingRevision, bound->bindingRevision) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 ICCID EF 传输、外部卡状态源和 Provider
 // binary_target: sim_test_target_host
@@ -1433,24 +1438,24 @@ TEST(AF2Iccid, PaddedEfRetainsIdentityAlreadyReadFromCardState)
 TEST(AF2Iccid, ConflictingIdentityInOneApplicationCannotReplaceRecordsOrBinding)
 {
     IccidRecordsTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
     ASSERT_TRUE(module->LoadIccid(*session));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(0, kIccidMetadata)));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(1, kFirstRawIccid)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(0, kIccidMetadata)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(1, kFirstRawIccid)));
     const auto bound = module->FindBinding({1});
     ASSERT_TRUE(bound);
     ASSERT_TRUE(module->RefreshIccid(*session));
 
     ASSERT_TRUE(module->LoadIccid(*session));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(2, kIccidMetadata)));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(3, "980000000000000000F2")));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(2, kIccidMetadata)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(3, "980000000000000000F2")));
     EXPECT_FALSE(module->ReadIccidRecords(*session));
     ASSERT_TRUE(module->FindBinding({1}));
-    EXPECT_EQ(module->FindBinding({1})->subscription, bound->subscription);
-    EXPECT_EQ(module->FindBinding({1})->bindingRevision, bound->bindingRevision);
-    EXPECT_EQ(fixture.live.store->writes, 1u);
+    EXPECT_EQ(module->FindBinding({1})->simSubscription_, bound->simSubscription_);
+    EXPECT_EQ(module->FindBinding({1})->simBindingRevision_, bound->simBindingRevision_);
+    EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -1462,9 +1467,9 @@ TEST(AF2Iccid, ConflictingIdentityInOneApplicationCannotReplaceRecordsOrBinding)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(fixture.io->commands.size(), 1u) | EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Quarantined)
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(fixture.simIo_->simCommands_.size(), 1u) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 ICCID EF 传输、外部卡状态源和 Provider
 // binary_target: sim_test_target_host
@@ -1472,22 +1477,22 @@ TEST(AF2Iccid, ConflictingIdentityInOneApplicationCannotReplaceRecordsOrBinding)
 TEST(AF2Iccid, ContradictoryEarlyReplyKeepsOriginalDeviceResponsibility)
 {
     IccidRecordsTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
-    fixture.io->handoffAccepted = false;
-    fixture.io->replyInline = [&](const CardCommandEvidence &reply) {
+    fixture.simIo_->simHandoffAccepted_ = false;
+    fixture.simIo_->simReplyInline_ = [&](const SimCardCommandEvidence &reply) {
         EXPECT_TRUE(module->AcceptIccidIoEvidence(reply));
     };
 
     ASSERT_TRUE(module->LoadIccid(*session));
-    EXPECT_EQ(fixture.io->commands.size(), 1u);
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Quarantined);
+    EXPECT_EQ(fixture.simIo_->simCommands_.size(), 1u);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
-    auto proof = fixture.io->Reply(0, kIccidMetadata);
-    proof.currentStateVerified = true;
+    auto proof = fixture.simIo_->Reply(0, kIccidMetadata);
+    proof.simCurrentStateVerified_ = true;
     EXPECT_TRUE(module->AcceptIccidIoEvidence(proof));
-    EXPECT_EQ(fixture.io->commands.size(), 1u);
+    EXPECT_EQ(fixture.simIo_->simCommands_.size(), 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -1499,9 +1504,9 @@ TEST(AF2Iccid, ContradictoryEarlyReplyKeepsOriginalDeviceResponsibility)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → DecodeIccid → CardObservationRuntime::PublishRecordIdentity → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(module->ReadIccidRecords(*replaced)->decimal, "8900000000000000002") | EXPECT_TRUE(module->FindBinding({1})) | EXPECT_EQ(fixture.live.store->writes, 1u)
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(module->ReadIccidRecords(*replaced)->decimal, "8900000000000000002") | EXPECT_TRUE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 ICCID EF 传输、外部卡状态源和 Provider
 // binary_target: sim_test_target_host
@@ -1509,27 +1514,27 @@ TEST(AF2Iccid, ContradictoryEarlyReplyKeepsOriginalDeviceResponsibility)
 TEST(AF2Iccid, ReplacedApplicationCannotPublishOldIdentity)
 {
     IccidRecordsTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto original = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(original);
     ASSERT_TRUE(module->LoadIccid(*original));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(0, kIccidMetadata)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(0, kIccidMetadata)));
     const auto replaced = module->ObserveCardApplication({{1}, "USIM"}, 2);
     ASSERT_TRUE(replaced);
 
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(1, kFirstRawIccid)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(1, kFirstRawIccid)));
     EXPECT_FALSE(module->ReadIccidRecords(*original));
     EXPECT_FALSE(module->ReadIccidRecords(*replaced));
     EXPECT_FALSE(module->FindBinding({1}));
-    EXPECT_EQ(fixture.live.store->writes, 0u);
+    EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u);
 
     ASSERT_TRUE(module->LoadIccid(*replaced));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(2, kIccidMetadata)));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(3, "980000000000000000F2")));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(2, kIccidMetadata)));
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(3, "980000000000000000F2")));
     ASSERT_TRUE(module->ReadIccidRecords(*replaced));
-    EXPECT_EQ(module->ReadIccidRecords(*replaced)->decimal, "8900000000000000002");
+    EXPECT_EQ(module->ReadIccidRecords(*replaced)->simDecimal_, "8900000000000000002");
     EXPECT_TRUE(module->FindBinding({1}));
-    EXPECT_EQ(fixture.live.store->writes, 1u);
+    EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -1541,9 +1546,9 @@ TEST(AF2Iccid, ReplacedApplicationCannotPublishOldIdentity)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence → EfRecordsRuntime::AcceptRead → LoadSession::TryConsumeRead
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_FALSE(module->ReadIccidRecords(*session)) | EXPECT_FALSE(module->FindBinding({1})) | EXPECT_EQ(fixture.live.store->writes, 0u)
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_FALSE(module->ReadIccidRecords(*session)) | EXPECT_FALSE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 ICCID EF 传输、外部卡状态源和 Provider
 // binary_target: sim_test_target_host
@@ -1551,27 +1556,27 @@ TEST(AF2Iccid, ReplacedApplicationCannotPublishOldIdentity)
 TEST(AF2Iccid, LateProofAfterUnknownReadClosesResourceWithoutPublishing)
 {
     IccidRecordsTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
     ASSERT_TRUE(module->LoadIccid(*session));
-    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(0, kIccidMetadata)));
-    auto early = fixture.io->Reply(1, "");
-    early.effect = EffectKnowledge::Unknown;
-    early.commandEnded = false;
-    early.resourceReusable = false;
-    early.legacyWaitSucceeded = false;
+    ASSERT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(0, kIccidMetadata)));
+    auto early = fixture.simIo_->Reply(1, "");
+    early.simEffect_ = SimEffectKnowledge::Unknown;
+    early.simCommandEnded_ = false;
+    early.simResourceReusable_ = false;
+    early.simLegacyWaitSucceeded_ = false;
     ASSERT_TRUE(module->AcceptIccidIoEvidence(early));
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Quarantined);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
     EXPECT_FALSE(module->ReadIccidRecords(*session));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
 
-    auto late = fixture.io->Reply(1, kFirstRawIccid);
+    auto late = fixture.simIo_->Reply(1, kFirstRawIccid);
     EXPECT_FALSE(module->AcceptIccidIoEvidence(late));
-    late.currentStateVerified = true;
+    late.simCurrentStateVerified_ = true;
     EXPECT_TRUE(module->AcceptIccidIoEvidence(late));
     EXPECT_FALSE(module->FindBinding({1}));
-    EXPECT_EQ(fixture.live.store->writes, 0u);
+    EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -1583,9 +1588,9 @@ TEST(AF2Iccid, LateProofAfterUnknownReadClosesResourceWithoutPublishing)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → CardObservationRuntime::ObserveCardApplication → SessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → EfRecordsRuntime::Load → LoadSession::AddMember → EfRecordsRuntime::Submit → CardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → CardCommandTransport::AcceptEvidence
-// test_doubles: FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(fixture.io->commands.size(), 1u) | EXPECT_EQ(fixture.live.store->writes, 0u)
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(fixture.simIo_->simCommands_.size(), 1u) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
 // coverage_boundary: 真实 ICCID EF 传输、外部卡状态源和 Provider
 // binary_target: sim_test_target_host
@@ -1593,15 +1598,15 @@ TEST(AF2Iccid, LateProofAfterUnknownReadClosesResourceWithoutPublishing)
 TEST(AF2Iccid, StopRetainsOriginalGetResponseAndRejectsContinuation)
 {
     IccidRecordsTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto session = module->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(session);
     ASSERT_TRUE(module->LoadIccid(*session));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
     EXPECT_FALSE(module->LoadIccid(*session));
-    EXPECT_TRUE(module->AcceptIccidIoEvidence(fixture.io->Reply(0, kIccidMetadata)));
-    EXPECT_EQ(fixture.io->commands.size(), 1u);
-    EXPECT_EQ(fixture.live.store->writes, 0u);
+    EXPECT_TRUE(module->AcceptIccidIoEvidence(fixture.simIo_->Reply(0, kIccidMetadata)));
+    EXPECT_EQ(fixture.simIo_->simCommands_.size(), 1u);
+    EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -1613,33 +1618,33 @@ TEST(AF2Iccid, StopRetainsOriginalGetResponseAndRejectsContinuation)
 // entry_type: module
 // production_entry: SimModule::ObserveVerifiedCard
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → TopologyService::RegisterCardDiscoveryObservation → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery → AssignmentService::AcceptDiscoveredRoleProjection → BindingIndex::PrepareBinding → AccountRegistry::PublishDiscovery → BindingIndex::PublishBinding
-// test_doubles: FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// call_chain: SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery → SimAssignmentService::AcceptDiscoveredRoleProjection → SimBindingIndex::PrepareBinding → SimAccountRegistry::PublishDiscovery → SimBindingIndex::PublishBinding
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 // assertions: Store 插入一次，生产当前/历史 Account 与 Binding 指向 41，角色回执完成，Drain 成功
-// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveVerifiedCard | account/topology_service.cpp#TopologyService::DiscoverAccount | account/topology_service.cpp#TopologyService::ContinueDiscovery
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveVerifiedCard | account/topology_service.cpp#SimTopologyService::DiscoverAccount | account/topology_service.cpp#SimTopologyService::ContinueDiscovery
 // coverage_boundary: EF 读卡、真实 Provider 与产品观察接线
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(AF2Discovery, LiveCardDiscoveryCreatesAccountAndBinding)
 {
     LiveCardDiscoveryTestFixture f;
-    ASSERT_FALSE(f.module->FindBinding({1}));
-    ASSERT_TRUE(f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
-    EXPECT_EQ(f.store->writes, 1u);
-    EXPECT_EQ(f.store->rows.at(kRaw1).subscription.legacySimId, 41);
-    EXPECT_EQ(f.store->inserts, 1u);
-    ASSERT_TRUE(f.module->ReadAccount({41}));
-    ASSERT_TRUE(f.module->ReadAccount({41}, AccountReadView::Historical));
-    ASSERT_TRUE(f.module->FindBinding({1}));
-    EXPECT_EQ(f.module->FindBinding({1})->subscription.legacySimId, 41);
-    EXPECT_EQ(f.module->PendingDiscoveryRoles(), 0u);
-    const auto roles = f.module->ReadConfirmedDiscoveryRoles({41});
+    ASSERT_FALSE(f.simModule_->FindBinding({1}));
+    ASSERT_TRUE(f.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
+    EXPECT_EQ(f.simStore_->simWrites_, 1u);
+    EXPECT_EQ(f.simStore_->simRows_.at(kRaw1).simSubscription_.simLegacySimId_, 41);
+    EXPECT_EQ(f.simStore_->simInserts_, 1u);
+    ASSERT_TRUE(f.simModule_->ReadAccount({41}));
+    ASSERT_TRUE(f.simModule_->ReadAccount({41}, SimAccountReadView::Historical));
+    ASSERT_TRUE(f.simModule_->FindBinding({1}));
+    EXPECT_EQ(f.simModule_->FindBinding({1})->simSubscription_.simLegacySimId_, 41);
+    EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u);
+    const auto roles = f.simModule_->ReadConfirmedDiscoveryRoles({41});
     ASSERT_TRUE(roles);
-    EXPECT_TRUE(roles->call == f.store->lastPlan->call);
-    EXPECT_FALSE(roles->stored.mainCardColumn);
-    EXPECT_FALSE(roles->historicalOnly);
-    EXPECT_FALSE(f.module->ReadDiscoveryReceipt(f.store->lastPlan->call));
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_TRUE(roles->simCall_ == f.simStore_->simLastPlan_->simCall_);
+    EXPECT_FALSE(roles->simStored_.simMainCardColumn_);
+    EXPECT_FALSE(roles->simHistoricalOnly_);
+    EXPECT_FALSE(f.simModule_->ReadDiscoveryReceipt(f.simStore_->simLastPlan_->simCall_));
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -1650,9 +1655,9 @@ TEST(AF2Discovery, LiveCardDiscoveryCreatesAccountAndBinding)
 // entry_type: module
 // production_entry: SimModule::ObserveVerifiedCard
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
-// test_doubles: FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: ASSERT_TRUE(f.module->FindBinding({1})) | EXPECT_EQ(f.module->FindBinding({1})->subscription, SubscriptionId {41}) | EXPECT_EQ(f.store->writes, 1u)
+// call_chain: SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: ASSERT_TRUE(f.simModule_->FindBinding({1})) | EXPECT_EQ(f.simModule_->FindBinding({1})->subscription, SimSubscriptionId {41}) | EXPECT_EQ(f.store->simWrites_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveVerifiedCard
 // coverage_boundary: EF 读卡、真实 Provider 与产品观察接线
 // binary_target: sim_test_target_host
@@ -1660,24 +1665,24 @@ TEST(AF2Discovery, LiveCardDiscoveryCreatesAccountAndBinding)
 TEST(AF2Discovery, CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop)
 {
     LiveCardDiscoveryTestFixture f;
-    f.store->stored = {0, {}, true, true, EffectKnowledge::ConfirmedApplied};
-    ASSERT_TRUE(f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
-    ASSERT_TRUE(f.store->lastPlan);
-    const auto original = *f.store->lastPlan;
-    const auto receipt = f.module->ReadDiscoveryReceipt(original.call);
+    f.simStore_->simStored_ = {0, {}, true, true, SimEffectKnowledge::ConfirmedApplied};
+    ASSERT_TRUE(f.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
+    ASSERT_TRUE(f.simStore_->simLastPlan_);
+    const auto original = *f.simStore_->simLastPlan_;
+    const auto receipt = f.simModule_->ReadDiscoveryReceipt(original.simCall_);
     ASSERT_TRUE(receipt);
-    EXPECT_EQ(receipt->applied, original.Columns());
-    EXPECT_FALSE(f.module->FindBinding({1}));
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
+    EXPECT_EQ(receipt->simApplied_, original.Columns());
+    EXPECT_FALSE(f.simModule_->FindBinding({1}));
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
 
-    f.store->originalEvidence[original.call.admission] = {0, SubscriptionId {41}, true, true,
-        EffectKnowledge::ConfirmedApplied, DiscoveryWriteEvidence {original.call, original.Columns(), 0}};
-    EXPECT_TRUE(f.module->ReconcileDiscovery(original.call));
-    ASSERT_TRUE(f.module->FindBinding({1}));
-    EXPECT_EQ(f.module->FindBinding({1})->subscription, SubscriptionId {41});
-    EXPECT_EQ(f.store->writes, 1u);
-    EXPECT_FALSE(f.module->ReconcileDiscovery(original.call));
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    f.simStore_->simOriginalEvidence_[original.simCall_.simAdmission_] = {0, SimSubscriptionId {41}, true, true,
+        SimEffectKnowledge::ConfirmedApplied, SimDiscoveryWriteEvidence {original.simCall_, original.Columns(), 0}};
+    EXPECT_TRUE(f.simModule_->ReconcileDiscovery(original.simCall_));
+    ASSERT_TRUE(f.simModule_->FindBinding({1}));
+    EXPECT_EQ(f.simModule_->FindBinding({1})->simSubscription_, SimSubscriptionId {41});
+    EXPECT_EQ(f.simStore_->simWrites_, 1u);
+    EXPECT_FALSE(f.simModule_->ReconcileDiscovery(original.simCall_));
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -1688,9 +1693,9 @@ TEST(AF2Discovery, CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop
 // entry_type: module
 // production_entry: SimModule::ObserveVerifiedCard
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(f.module->FindBinding({1})->subscription.legacySimId, 77) | EXPECT_EQ(f.store->writes, 2u) | EXPECT_FALSE(f.store->lastPlan->roleFields.includeInStorage)
+// call_chain: SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.simModule_->FindBinding({1})->subscription.legacySimId, 77) | EXPECT_EQ(f.store->simWrites_, 2u) | EXPECT_FALSE(f.store->simLastPlan_->roleFields.includeInStorage)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveVerifiedCard
 // coverage_boundary: EF 读卡、真实 Provider 与产品观察接线
 // binary_target: sim_test_target_host
@@ -1698,29 +1703,29 @@ TEST(AF2Discovery, CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop
 TEST(AF2Discovery, KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource)
 {
     LiveCardDiscoveryTestFixture f;
-    f.store->rows.emplace(kRaw1, AccountStorageRow {{77}, kRaw1, SlotId {1}, u"known", u"22", true, 3, {}});
-    f.store->stored.assignedSubscription = SubscriptionId {77};
-    auto first = f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1);
+    f.simStore_->simRows_.emplace(kRaw1, SimAccountStorageRow {{77}, kRaw1, SimSlotId {1}, u"known", u"22", true, 3, {}});
+    f.simStore_->simStored_.simAssignedSubscription_ = SimSubscriptionId {77};
+    auto first = f.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1);
     ASSERT_TRUE(first);
-    const auto old = f.module->FindBinding({1});
+    const auto old = f.simModule_->FindBinding({1});
     ASSERT_TRUE(old);
-    EXPECT_TRUE(f.module->ReadAccount({77})->displayName == u"known");
-    EXPECT_FALSE(f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
-    EXPECT_FALSE(f.module->ObserveVerifiedCard({{1}, "ISIM"}, 1, "other-application"));
-    EXPECT_TRUE(f.module->InvalidateVerifiedCard({f.module->Epoch(), {{1}, "ISIM"}, 1}));
-    EXPECT_EQ(f.module->FindBinding({1})->bindingRevision, old->bindingRevision);
-    EXPECT_TRUE(f.module->InvalidateVerifiedCard(*first));
-    EXPECT_FALSE(f.module->FindBinding({1}));
-    EXPECT_TRUE(f.module->ReadAccount({77}, AccountReadView::Historical));
-    ASSERT_TRUE(f.module->ObserveVerifiedCard({{1}, "USIM"}, 2, kRaw1));
-    ASSERT_TRUE(f.module->FindBinding({1}));
-    EXPECT_EQ(f.module->FindBinding({1})->bindingRevision, old->bindingRevision + 2);
-    EXPECT_FALSE(f.module->InvalidateVerifiedCard(*first));
-    EXPECT_EQ(f.module->FindBinding({1})->subscription.legacySimId, 77);
-    EXPECT_EQ(f.store->writes, 2u);
-    EXPECT_EQ(f.store->inserts, 0u);
-    EXPECT_FALSE(f.store->lastPlan->roleFields.includeInStorage);
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_TRUE(f.simModule_->ReadAccount({77})->simDisplayName_ == u"known");
+    EXPECT_FALSE(f.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
+    EXPECT_FALSE(f.simModule_->ObserveVerifiedCard({{1}, "ISIM"}, 1, "other-application"));
+    EXPECT_TRUE(f.simModule_->InvalidateVerifiedCard({f.simModule_->Epoch(), {{1}, "ISIM"}, 1}));
+    EXPECT_EQ(f.simModule_->FindBinding({1})->simBindingRevision_, old->simBindingRevision_);
+    EXPECT_TRUE(f.simModule_->InvalidateVerifiedCard(*first));
+    EXPECT_FALSE(f.simModule_->FindBinding({1}));
+    EXPECT_TRUE(f.simModule_->ReadAccount({77}, SimAccountReadView::Historical));
+    ASSERT_TRUE(f.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 2, kRaw1));
+    ASSERT_TRUE(f.simModule_->FindBinding({1}));
+    EXPECT_EQ(f.simModule_->FindBinding({1})->simBindingRevision_, old->simBindingRevision_ + 2);
+    EXPECT_FALSE(f.simModule_->InvalidateVerifiedCard(*first));
+    EXPECT_EQ(f.simModule_->FindBinding({1})->simSubscription_.simLegacySimId_, 77);
+    EXPECT_EQ(f.simStore_->simWrites_, 2u);
+    EXPECT_EQ(f.simStore_->simInserts_, 0u);
+    EXPECT_FALSE(f.simStore_->simLastPlan_->simRoleFields_.simIncludeInStorage_);
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -1731,9 +1736,9 @@ TEST(AF2Discovery, KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource
 // entry_type: module
 // production_entry: SimModule::ObserveVerifiedCard
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_FALSE(f.module->ReadDiscoveryReceipt(original.call)) | EXPECT_EQ(f.store->writes, 1u) | EXPECT_EQ(f.module->PendingDiscoveryRoles(), 0u)
+// call_chain: SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(f.simModule_->ReadDiscoveryReceipt(original.call)) | EXPECT_EQ(f.store->simWrites_, 1u) | EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveVerifiedCard
 // coverage_boundary: EF 读卡、真实 Provider 与产品观察接线
 // binary_target: sim_test_target_host
@@ -1741,37 +1746,37 @@ TEST(AF2Discovery, KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource
 TEST(AF2Discovery, WrongProofAndPartialEvidenceKeepOriginalUntilAllColumnsAreProven)
 {
     LiveCardDiscoveryTestFixture f;
-    f.store->stored = {-1, {}, false, true, EffectKnowledge::Unknown};
-    ASSERT_TRUE(f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
-    const auto original = *f.store->lastPlan;
-    ASSERT_TRUE(f.module->ReadDiscoveryReceipt(original.call));
-    EXPECT_EQ(f.module->PendingDiscoveryRoles(), 1u);
-    f.store->rows.emplace(kRaw1, AccountStorageRow {{41}, kRaw1, SlotId {1}, u"", u"", true, {}, {}});
-    EXPECT_FALSE(f.module->ReconcileDiscovery(original.call)); // Same-value row does not attribute.
-    auto wrong = original.call;
-    ++wrong.epoch[1];
-    f.store->originalEvidence[original.call.admission] = {0, SubscriptionId {41}, true, true,
-        EffectKnowledge::ConfirmedApplied, DiscoveryWriteEvidence {wrong, original.Columns(), 0}};
-    EXPECT_FALSE(f.module->ReconcileDiscovery(original.call));
-    f.store->originalEvidence[original.call.admission] = {0, SubscriptionId {41}, false, true,
-        EffectKnowledge::Unknown, DiscoveryWriteEvidence {original.call, DiscoveryIccid, 0}};
-    EXPECT_FALSE(f.module->ReconcileDiscovery(original.call));
-    ASSERT_TRUE(f.module->ReadDiscoveryReceipt(original.call));
-    EXPECT_EQ(f.module->ReadDiscoveryReceipt(original.call)->applied, DiscoveryIccid);
-    EXPECT_FALSE(f.module->ReadAccount({41}));
-    EXPECT_FALSE(f.module->FindBinding({1}));
+    f.simStore_->simStored_ = {-1, {}, false, true, SimEffectKnowledge::Unknown};
+    ASSERT_TRUE(f.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
+    const auto original = *f.simStore_->simLastPlan_;
+    ASSERT_TRUE(f.simModule_->ReadDiscoveryReceipt(original.simCall_));
+    EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 1u);
+    f.simStore_->simRows_.emplace(kRaw1, SimAccountStorageRow {{41}, kRaw1, SimSlotId {1}, u"", u"", true, {}, {}});
+    EXPECT_FALSE(f.simModule_->ReconcileDiscovery(original.simCall_)); // Same-value row does not attribute.
+    auto wrong = original.simCall_;
+    ++wrong.simEpoch_[1];
+    f.simStore_->simOriginalEvidence_[original.simCall_.simAdmission_] = {0, SimSubscriptionId {41}, true, true,
+        SimEffectKnowledge::ConfirmedApplied, SimDiscoveryWriteEvidence {wrong, original.Columns(), 0}};
+    EXPECT_FALSE(f.simModule_->ReconcileDiscovery(original.simCall_));
+    f.simStore_->simOriginalEvidence_[original.simCall_.simAdmission_] = {0, SimSubscriptionId {41}, false, true,
+        SimEffectKnowledge::Unknown, SimDiscoveryWriteEvidence {original.simCall_, DiscoveryIccid, 0}};
+    EXPECT_FALSE(f.simModule_->ReconcileDiscovery(original.simCall_));
+    ASSERT_TRUE(f.simModule_->ReadDiscoveryReceipt(original.simCall_));
+    EXPECT_EQ(f.simModule_->ReadDiscoveryReceipt(original.simCall_)->simApplied_, DiscoveryIccid);
+    EXPECT_FALSE(f.simModule_->ReadAccount({41}));
+    EXPECT_FALSE(f.simModule_->FindBinding({1}));
     const auto remaining = static_cast<uint16_t>(original.Columns() & ~DiscoveryIccid);
-    f.store->originalEvidence[original.call.admission] = {0, SubscriptionId {41}, true, true,
-        EffectKnowledge::ConfirmedApplied, DiscoveryWriteEvidence {original.call, remaining, 0}};
-    EXPECT_TRUE(f.module->ReconcileDiscovery(original.call));
-    ASSERT_TRUE(f.module->FindBinding({1}));
-    EXPECT_EQ(f.module->FindBinding({1})->bindingRevision, 1u);
-    EXPECT_TRUE(f.module->ReadAccount({41}));
-    EXPECT_FALSE(f.module->ReadDiscoveryReceipt(original.call));
-    EXPECT_FALSE(f.module->ReconcileDiscovery(original.call));
-    EXPECT_EQ(f.store->writes, 1u);
-    EXPECT_EQ(f.module->PendingDiscoveryRoles(), 0u);
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    f.simStore_->simOriginalEvidence_[original.simCall_.simAdmission_] = {0, SimSubscriptionId {41}, true, true,
+        SimEffectKnowledge::ConfirmedApplied, SimDiscoveryWriteEvidence {original.simCall_, remaining, 0}};
+    EXPECT_TRUE(f.simModule_->ReconcileDiscovery(original.simCall_));
+    ASSERT_TRUE(f.simModule_->FindBinding({1}));
+    EXPECT_EQ(f.simModule_->FindBinding({1})->simBindingRevision_, 1u);
+    EXPECT_TRUE(f.simModule_->ReadAccount({41}));
+    EXPECT_FALSE(f.simModule_->ReadDiscoveryReceipt(original.simCall_));
+    EXPECT_FALSE(f.simModule_->ReconcileDiscovery(original.simCall_));
+    EXPECT_EQ(f.simStore_->simWrites_, 1u);
+    EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u);
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -1782,9 +1787,9 @@ TEST(AF2Discovery, WrongProofAndPartialEvidenceKeepOriginalUntilAllColumnsArePro
 // entry_type: module
 // production_entry: SimModule::ObserveVerifiedCard
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
-// test_doubles: FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_TRUE(oldRoles->call == first.call) | EXPECT_EQ(f.module->PendingDiscoveryRoles(), 0u) | EXPECT_EQ(f.store->writes, 2u)
+// call_chain: SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(oldRoles->call == first.call) | EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u) | EXPECT_EQ(f.store->simWrites_, 2u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveVerifiedCard
 // coverage_boundary: EF 读卡、真实 Provider 与产品观察接线
 // binary_target: sim_test_target_host
@@ -1793,44 +1798,44 @@ TEST(AF2Discovery, SameSlotOriginalsRecoverIndependentlyInBothResultOrders)
 {
     for (const bool newerFirst : {false, true}) {
         LiveCardDiscoveryTestFixture f;
-        f.store->stored = {-1, {}, false, true, EffectKnowledge::Unknown};
-        const auto old = f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw0);
+        f.simStore_->simStored_ = {-1, {}, false, true, SimEffectKnowledge::Unknown};
+        const auto old = f.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw0);
         ASSERT_TRUE(old);
-        const auto first = *f.store->lastPlan;
-        ASSERT_TRUE(f.module->ObserveVerifiedCard({{1}, "USIM"}, 2, kRaw1));
-        const auto second = *f.store->lastPlan;
-        EXPECT_FALSE(first.call == second.call);
-        EXPECT_EQ(f.module->PendingDiscoveryRoles(), 2u);
-        EXPECT_FALSE(f.module->InvalidateVerifiedCard(*old));
-        EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
-        EXPECT_FALSE(f.module->ObserveVerifiedCard({{1}, "USIM"}, 3, "third-card"));
-        f.store->ProveApplied(first, {40});
-        f.store->ProveApplied(second, {41});
+        const auto first = *f.simStore_->simLastPlan_;
+        ASSERT_TRUE(f.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 2, kRaw1));
+        const auto second = *f.simStore_->simLastPlan_;
+        EXPECT_FALSE(first.simCall_ == second.simCall_);
+        EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 2u);
+        EXPECT_FALSE(f.simModule_->InvalidateVerifiedCard(*old));
+        EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
+        EXPECT_FALSE(f.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 3, "third-card"));
+        f.simStore_->ProveApplied(first, {40});
+        f.simStore_->ProveApplied(second, {41});
         if (newerFirst) {
-            EXPECT_TRUE(f.module->ReconcileDiscovery(second.call));
-            ASSERT_TRUE(f.module->FindBinding({1}));
-            EXPECT_EQ(f.module->FindBinding({1})->subscription.legacySimId, 41);
-            EXPECT_TRUE(f.module->ReadDiscoveryReceipt(first.call));
-            EXPECT_TRUE(f.module->ReconcileDiscovery(first.call));
+            EXPECT_TRUE(f.simModule_->ReconcileDiscovery(second.simCall_));
+            ASSERT_TRUE(f.simModule_->FindBinding({1}));
+            EXPECT_EQ(f.simModule_->FindBinding({1})->simSubscription_.simLegacySimId_, 41);
+            EXPECT_TRUE(f.simModule_->ReadDiscoveryReceipt(first.simCall_));
+            EXPECT_TRUE(f.simModule_->ReconcileDiscovery(first.simCall_));
         } else {
-            EXPECT_TRUE(f.module->ReconcileDiscovery(first.call));
-            EXPECT_FALSE(f.module->FindBinding({1}));
-            EXPECT_TRUE(f.module->ReadDiscoveryReceipt(second.call));
-            EXPECT_TRUE(f.module->ReconcileDiscovery(second.call));
+            EXPECT_TRUE(f.simModule_->ReconcileDiscovery(first.simCall_));
+            EXPECT_FALSE(f.simModule_->FindBinding({1}));
+            EXPECT_TRUE(f.simModule_->ReadDiscoveryReceipt(second.simCall_));
+            EXPECT_TRUE(f.simModule_->ReconcileDiscovery(second.simCall_));
         }
-        ASSERT_TRUE(f.module->FindBinding({1}));
-        EXPECT_EQ(f.module->FindBinding({1})->subscription.legacySimId, 41);
-        EXPECT_FALSE(f.module->ReadAccount({40}));
-        EXPECT_TRUE(f.module->ReadAccount({40}, AccountReadView::Historical));
-        const auto oldRoles = f.module->ReadConfirmedDiscoveryRoles({40});
+        ASSERT_TRUE(f.simModule_->FindBinding({1}));
+        EXPECT_EQ(f.simModule_->FindBinding({1})->simSubscription_.simLegacySimId_, 41);
+        EXPECT_FALSE(f.simModule_->ReadAccount({40}));
+        EXPECT_TRUE(f.simModule_->ReadAccount({40}, SimAccountReadView::Historical));
+        const auto oldRoles = f.simModule_->ReadConfirmedDiscoveryRoles({40});
         ASSERT_TRUE(oldRoles);
-        EXPECT_TRUE(oldRoles->historicalOnly);
-        EXPECT_TRUE(oldRoles->call == first.call);
-        EXPECT_EQ(f.module->PendingDiscoveryRoles(), 0u);
-        EXPECT_EQ(f.store->writes, 2u);
-        EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
-        const std::weak_ptr<SimModule> remained = f.module;
-        f.module.reset();
+        EXPECT_TRUE(oldRoles->simHistoricalOnly_);
+        EXPECT_TRUE(oldRoles->simCall_ == first.simCall_);
+        EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u);
+        EXPECT_EQ(f.simStore_->simWrites_, 2u);
+        EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+        const std::weak_ptr<SimModule> remained = f.simModule_;
+        f.simModule_.reset();
         EXPECT_TRUE(remained.expired());
     }
 }
@@ -1843,9 +1848,9 @@ TEST(AF2Discovery, SameSlotOriginalsRecoverIndependentlyInBothResultOrders)
 // entry_type: module
 // production_entry: SimModule::ObserveVerifiedCard
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
-// test_doubles: FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(f.store->writes, 0u) | EXPECT_EQ(f.module->PendingDiscoveryRoles(), 0u) | EXPECT_FALSE(f.module->FindBinding({1}))
+// call_chain: SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.store->simWrites_, 0u) | EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u) | EXPECT_FALSE(f.simModule_->FindBinding({1}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveVerifiedCard
 // coverage_boundary: EF 读卡、真实 Provider 与产品观察接线
 // binary_target: sim_test_target_host
@@ -1853,20 +1858,20 @@ TEST(AF2Discovery, SameSlotOriginalsRecoverIndependentlyInBothResultOrders)
 TEST(AF2Discovery, UnreturnedMatchKeepsOriginalAndNeverAuthorizesWrite)
 {
     LiveCardDiscoveryTestFixture f;
-    f.store->matchFinished = false;
-    f.store->matchResult = -1;
-    ASSERT_TRUE(f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
-    const auto original = *f.store->lastMatchCall;
-    ASSERT_TRUE(f.module->ReadDiscoveryReceipt(original));
-    EXPECT_EQ(f.module->ReadDiscoveryReceipt(original)->phase, TopologyService::DiscoveryPhase::WaitingMatch);
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
-    EXPECT_FALSE(f.module->ReconcileDiscovery(original));
-    f.store->returnedMatch = original;
-    EXPECT_TRUE(f.module->ReconcileDiscovery(original));
-    EXPECT_EQ(f.store->writes, 0u);
-    EXPECT_EQ(f.module->PendingDiscoveryRoles(), 0u);
-    EXPECT_FALSE(f.module->FindBinding({1}));
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    f.simStore_->simMatchFinished_ = false;
+    f.simStore_->simMatchResult_ = -1;
+    ASSERT_TRUE(f.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
+    const auto original = *f.simStore_->simLastMatchCall_;
+    ASSERT_TRUE(f.simModule_->ReadDiscoveryReceipt(original));
+    EXPECT_EQ(f.simModule_->ReadDiscoveryReceipt(original)->simPhase_, SimTopologyService::DiscoveryPhase::WaitingMatch);
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
+    EXPECT_FALSE(f.simModule_->ReconcileDiscovery(original));
+    f.simStore_->simReturnedMatch_ = original;
+    EXPECT_TRUE(f.simModule_->ReconcileDiscovery(original));
+    EXPECT_EQ(f.simStore_->simWrites_, 0u);
+    EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u);
+    EXPECT_FALSE(f.simModule_->FindBinding({1}));
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -1877,9 +1882,9 @@ TEST(AF2Discovery, UnreturnedMatchKeepsOriginalAndNeverAuthorizesWrite)
 // entry_type: module
 // production_entry: SimModule::ObserveVerifiedCard
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(f.store->writes, 0u) | EXPECT_EQ(f.module->PendingDiscoveryRoles(), 0u) | EXPECT_FALSE(f.module->FindBinding({1}))
+// call_chain: SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.store->simWrites_, 0u) | EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u) | EXPECT_FALSE(f.simModule_->FindBinding({1}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveVerifiedCard
 // coverage_boundary: EF 读卡、真实 Provider 与产品观察接线
 // binary_target: sim_test_target_host
@@ -1887,14 +1892,14 @@ TEST(AF2Discovery, UnreturnedMatchKeepsOriginalAndNeverAuthorizesWrite)
 TEST(AF2Discovery, StopBeforeSendGrantSealsNewWork)
 {
     LiveCardDiscoveryTestFixture f;
-    f.store->beforeMatchReturn = [&](DiscoveryCallRef) {
-        EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
+    f.simStore_->simBeforeMatchReturn_ = [&](SimDiscoveryCallRef) {
+        EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
     };
-    ASSERT_TRUE(f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
-    EXPECT_EQ(f.store->writes, 0u);
-    EXPECT_EQ(f.module->PendingDiscoveryRoles(), 0u);
-    EXPECT_FALSE(f.module->FindBinding({1}));
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    ASSERT_TRUE(f.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
+    EXPECT_EQ(f.simStore_->simWrites_, 0u);
+    EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u);
+    EXPECT_FALSE(f.simModule_->FindBinding({1}));
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -1905,9 +1910,9 @@ TEST(AF2Discovery, StopBeforeSendGrantSealsNewWork)
 // entry_type: module
 // production_entry: SimModule::ObserveVerifiedCard
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
-// test_doubles: FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_TRUE(f.module->FindBinding({1})) | EXPECT_EQ(f.store->writes, 1u) | EXPECT_EQ(f.module->PendingDiscoveryRoles(), 0u)
+// call_chain: SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(f.simModule_->FindBinding({1})) | EXPECT_EQ(f.store->simWrites_, 1u) | EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveVerifiedCard
 // coverage_boundary: EF 读卡、真实 Provider 与产品观察接线
 // binary_target: sim_test_target_host
@@ -1918,23 +1923,23 @@ TEST(AF2Discovery, StopWhileWriteExecutesWaitsForRealReturnAndAllowsOriginalDisp
     std::promise<void> entered, release;
     auto enteredSignal = entered.get_future();
     auto resume = release.get_future();
-    f.store->beforeStoreReturn = [&](const AccountDiscoveryWritePlan &) { entered.set_value(); resume.wait(); };
-    auto writing = std::async(std::launch::async, [&] { return f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1); });
+    f.simStore_->simBeforeStoreReturn_ = [&](const SimAccountDiscoveryWritePlan &) { entered.set_value(); resume.wait(); };
+    auto writing = std::async(std::launch::async, [&] { return f.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1); });
     if (enteredSignal.wait_for(std::chrono::seconds(3)) != std::future_status::ready) {
         release.set_value();
         FAIL() << "Store call did not enter";
     }
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
-    EXPECT_FALSE(f.module->ReconcileDiscovery(f.store->lastPlan->call));
-    EXPECT_FALSE(f.module->FindBinding({1}));
-    EXPECT_FALSE(f.module->ObserveVerifiedCard({{0}, "USIM"}, 1, kRaw0));
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
+    EXPECT_FALSE(f.simModule_->ReconcileDiscovery(f.simStore_->simLastPlan_->simCall_));
+    EXPECT_FALSE(f.simModule_->FindBinding({1}));
+    EXPECT_FALSE(f.simModule_->ObserveVerifiedCard({{0}, "USIM"}, 1, kRaw0));
     release.set_value();
     EXPECT_TRUE(writing.get());
-    EXPECT_TRUE(f.module->FindBinding({1}));
-    EXPECT_EQ(f.store->writes, 1u);
-    EXPECT_EQ(f.module->PendingDiscoveryRoles(), 0u);
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_TRUE(f.simModule_->FindBinding({1}));
+    EXPECT_EQ(f.simStore_->simWrites_, 1u);
+    EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u);
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -1943,33 +1948,33 @@ TEST(AF2Discovery, StopWhileWriteExecutesWaitsForRealReturnAndAllowsOriginalDisp
 // preconditions: 受控卡应用代次、可信 ICCID 和发现回执
 // level: service_integration
 // entry_type: direct_service
-// production_entry: TopologyService::DiscoverAccount
+// production_entry: SimTopologyService::DiscoverAccount
 // production_source: account/topology_service.cpp
-// call_chain: TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：TopologyService::ReconcileDiscovery
-// test_doubles: FakeDiscoveryAccountStore → AccountStore；FaultInjectingAccountRolePlanningPort → AccountRolePlanningPort（委托真实 AssignmentService）
-// assertions: EXPECT_EQ(f.accountStore.writes, 1u) | EXPECT_EQ(f.topology.FindBinding({1})->bindingRevision, receipt.published->bindingRevision) | EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u)
-// breakpoints: account/topology_service.cpp#TopologyService::DiscoverAccount
+// call_chain: SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::ReconcileDiscovery
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FaultInjectingAccountRolePlanningPort → SimAccountRolePlanningPort（委托真实 SimAssignmentService）
+// assertions: EXPECT_EQ(f.simAccountStore_.simWrites_, 1u) | EXPECT_EQ(f.topology.FindBinding({1})->bindingRevision, receipt.simPublished_->bindingRevision) | EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u)
+// breakpoints: account/topology_service.cpp#SimTopologyService::DiscoverAccount
 // coverage_boundary: 直接装配的服务与故障注入回执；SimModule、真实 Provider
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(AF2Discovery, LostRoleReceiptIsReReadWithoutReplayingPublishOrWrite)
 {
     TopologyDiscoveryTestFixture f;
-    FaultInjectingAccountRolePlanningPort port(f.service);
-    f.topology.BindRolePlanner(port);
-    ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1, 1, kRaw1)).bindingAccepted);
-    const auto ticket = f.accountStore.lastPlan->call;
-    ASSERT_TRUE(f.topology.ReadDiscoveryReceipt(ticket));
-    const auto receipt = *f.topology.ReadDiscoveryReceipt(ticket);
-    EXPECT_EQ(receipt.phase, TopologyService::DiscoveryPhase::Finalizing);
-    ASSERT_TRUE(receipt.published);
-    EXPECT_EQ(f.service.PendingDiscoveryRoles(), 1u);
-    EXPECT_TRUE(f.topology.ReconcileDiscovery(ticket));
-    EXPECT_EQ(port.finalizations, 2u);
-    EXPECT_EQ(f.accountStore.writes, 1u);
-    EXPECT_EQ(f.topology.FindBinding({1})->bindingRevision, receipt.published->bindingRevision);
-    EXPECT_FALSE(f.topology.ReconcileDiscovery(ticket));
-    EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u);
+    FaultInjectingAccountRolePlanningPort port(f.simService_);
+    f.simTopology_.BindRolePlanner(port);
+    ASSERT_TRUE(f.simTopology_.DiscoverAccount(Discovery(1, 1, kRaw1)).simBindingAccepted_);
+    const auto ticket = f.simAccountStore_.simLastPlan_->simCall_;
+    ASSERT_TRUE(f.simTopology_.ReadDiscoveryReceipt(ticket));
+    const auto receipt = *f.simTopology_.ReadDiscoveryReceipt(ticket);
+    EXPECT_EQ(receipt.simPhase_, SimTopologyService::DiscoveryPhase::Finalizing);
+    ASSERT_TRUE(receipt.simPublished_);
+    EXPECT_EQ(f.simService_.PendingDiscoveryRoles(), 1u);
+    EXPECT_TRUE(f.simTopology_.ReconcileDiscovery(ticket));
+    EXPECT_EQ(port.simFinalizations_, 2u);
+    EXPECT_EQ(f.simAccountStore_.simWrites_, 1u);
+    EXPECT_EQ(f.simTopology_.FindBinding({1})->simBindingRevision_, receipt.simPublished_->simBindingRevision_);
+    EXPECT_FALSE(f.simTopology_.ReconcileDiscovery(ticket));
+    EXPECT_EQ(f.simService_.PendingDiscoveryRoles(), 0u);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -1978,41 +1983,41 @@ TEST(AF2Discovery, LostRoleReceiptIsReReadWithoutReplayingPublishOrWrite)
 // preconditions: 受控卡应用代次、可信 ICCID 和发现回执
 // level: service_integration
 // entry_type: direct_service
-// production_entry: TopologyService::DiscoverAccount
+// production_entry: SimTopologyService::DiscoverAccount
 // production_source: account/topology_service.cpp
-// call_chain: TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：TopologyService::ReconcileDiscovery
-// test_doubles: FakeDiscoveryAccountStore → AccountStore；FaultInjectingAccountRolePlanningPort → AccountRolePlanningPort（委托真实 AssignmentService）
-// assertions: EXPECT_EQ(f.accountStore.writes, 1u) | EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u) | EXPECT_FALSE(f.topology.ReadDiscoveryReceipt(original))
-// breakpoints: account/topology_service.cpp#TopologyService::DiscoverAccount
+// call_chain: SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::ReconcileDiscovery
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FaultInjectingAccountRolePlanningPort → SimAccountRolePlanningPort（委托真实 SimAssignmentService）
+// assertions: EXPECT_EQ(f.simAccountStore_.simWrites_, 1u) | EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u) | EXPECT_FALSE(f.topology.ReadDiscoveryReceipt(original))
+// breakpoints: account/topology_service.cpp#SimTopologyService::DiscoverAccount
 // coverage_boundary: 直接装配的服务与故障注入回执；SimModule、真实 Provider
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(AF2Discovery, ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral)
 {
     TopologyDiscoveryTestFixture f;
-    FaultInjectingAccountRolePlanningPort port(f.service);
-    port.refuseFirstProjection = true;
-    f.topology.BindRolePlanner(port);
+    FaultInjectingAccountRolePlanningPort port(f.simService_);
+    port.simRefuseFirstProjection_ = true;
+    f.simTopology_.BindRolePlanner(port);
 
-    EXPECT_FALSE(f.topology.DiscoverAccount(Discovery(1, 1, kRaw1)).bindingAccepted);
-    ASSERT_TRUE(f.accountStore.lastPlan);
-    const auto original = f.accountStore.lastPlan->call;
-    const auto receipt = f.topology.ReadDiscoveryReceipt(original);
+    EXPECT_FALSE(f.simTopology_.DiscoverAccount(Discovery(1, 1, kRaw1)).simBindingAccepted_);
+    ASSERT_TRUE(f.simAccountStore_.simLastPlan_);
+    const auto original = f.simAccountStore_.simLastPlan_->simCall_;
+    const auto receipt = f.simTopology_.ReadDiscoveryReceipt(original);
     ASSERT_TRUE(receipt);
-    EXPECT_EQ(receipt->phase, TopologyService::DiscoveryPhase::WaitingEvidence);
-    EXPECT_EQ(receipt->applied, f.accountStore.lastPlan->Columns());
-    EXPECT_EQ(port.projectionAttempts, 1u);
-    EXPECT_EQ(f.service.PendingDiscoveryRoles(), 1u);
-    EXPECT_FALSE(f.topology.FindBinding({1}));
+    EXPECT_EQ(receipt->simPhase_, SimTopologyService::DiscoveryPhase::WaitingEvidence);
+    EXPECT_EQ(receipt->simApplied_, f.simAccountStore_.simLastPlan_->Columns());
+    EXPECT_EQ(port.simProjectionAttempts_, 1u);
+    EXPECT_EQ(f.simService_.PendingDiscoveryRoles(), 1u);
+    EXPECT_FALSE(f.simTopology_.FindBinding({1}));
 
-    EXPECT_FALSE(f.topology.ReconcileDiscovery(original)); // The first role finalization receipt is dropped.
-    EXPECT_EQ(port.projectionAttempts, 2u);
-    ASSERT_TRUE(f.topology.FindBinding({1}));
-    EXPECT_TRUE(f.topology.ReconcileDiscovery(original));
-    EXPECT_EQ(port.projectionAttempts, 2u);
-    EXPECT_EQ(f.accountStore.writes, 1u);
-    EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u);
-    EXPECT_FALSE(f.topology.ReadDiscoveryReceipt(original));
+    EXPECT_FALSE(f.simTopology_.ReconcileDiscovery(original)); // The first role finalization receipt is dropped.
+    EXPECT_EQ(port.simProjectionAttempts_, 2u);
+    ASSERT_TRUE(f.simTopology_.FindBinding({1}));
+    EXPECT_TRUE(f.simTopology_.ReconcileDiscovery(original));
+    EXPECT_EQ(port.simProjectionAttempts_, 2u);
+    EXPECT_EQ(f.simAccountStore_.simWrites_, 1u);
+    EXPECT_EQ(f.simService_.PendingDiscoveryRoles(), 0u);
+    EXPECT_FALSE(f.simTopology_.ReadDiscoveryReceipt(original));
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -2023,9 +2028,9 @@ TEST(AF2Discovery, ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral)
 // entry_type: module
 // production_entry: SimModule::ObserveVerifiedCard
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveVerifiedCard → CardObservationRuntime::ObserveVerifiedCard → SessionRegistry::PublishVerifiedSession → TopologyService::DiscoverAccount → AssignmentService::PrepareAccountRoleFragment → TopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StartPrimarySwitch → SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(f.input.parameters->writes.size(), before + 1) | EXPECT_FALSE(f.module->FindBinding({1})) | EXPECT_EQ(f.input.completion->results, (std::vector<int32_t> {0, -1}))
+// call_chain: SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StartPrimarySwitch → SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.simInput_.simParameters_->simWrites_.size(), before + 1) | EXPECT_FALSE(f.simModule_->FindBinding({1})) | EXPECT_EQ(f.simInput_.simCompletion_->simResults_, (std::vector<int32_t> {0, -1}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveVerifiedCard
 // coverage_boundary: EF 读卡、真实 Provider 与产品观察接线
 // binary_target: sim_test_target_host
@@ -2033,208 +2038,208 @@ TEST(AF2Discovery, ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral)
 TEST(AF2Discovery, LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance)
 {
     LiveCardDiscoveryTestFixture f;
-    f.store->produceStore = [](const AccountDiscoveryWritePlan &plan) {
-        return Stored({plan.accountFields.legacyPosition.legacySlotId == 0 ? 40 : 41});
+    f.simStore_->simProduceStore_ = [](const SimAccountDiscoveryWritePlan &plan) {
+        return Stored({plan.simAccountFields_.simLegacyPosition_.simLegacySlotId_ == 0 ? 40 : 41});
     };
-    ASSERT_TRUE(f.module->ObserveVerifiedCard({{0}, "USIM"}, 1, kRaw0));
-    auto second = f.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1);
+    ASSERT_TRUE(f.simModule_->ObserveVerifiedCard({{0}, "USIM"}, 1, kRaw0));
+    auto second = f.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1);
     ASSERT_TRUE(second);
-    ASSERT_TRUE(f.module->FindBinding({0}));
-    const auto binding = f.module->FindBinding({1});
+    ASSERT_TRUE(f.simModule_->FindBinding({0}));
+    const auto binding = f.simModule_->FindBinding({1});
     ASSERT_TRUE(binding);
-    ASSERT_TRUE(f.module->StartPrimarySwitch(Command(*binding)));
-    EXPECT_EQ(f.module->ReadAssignment().lastPrimary, SlotId {1});
-    EXPECT_EQ(f.module->ReadAssignment().lastData, SlotId {1});
-    EXPECT_TRUE(f.module->ReadAccount({40}));
-    EXPECT_TRUE(f.module->ReadAccount({41}));
-    EXPECT_EQ(f.input.radio->commands, 0u);
-    const auto before = f.input.parameters->writes.size();
-    f.input.parameters->writeResult = [&](const std::string &key) {
-        if (key == kPreference) { EXPECT_TRUE(f.module->InvalidateVerifiedCard(*second)); }
-        return AssignmentParameterResult {0, true};
+    ASSERT_TRUE(f.simModule_->StartPrimarySwitch(Command(*binding)));
+    EXPECT_EQ(f.simModule_->ReadAssignment().simLastPrimary_, SimSlotId {1});
+    EXPECT_EQ(f.simModule_->ReadAssignment().simLastData_, SimSlotId {1});
+    EXPECT_TRUE(f.simModule_->ReadAccount({40}));
+    EXPECT_TRUE(f.simModule_->ReadAccount({41}));
+    EXPECT_EQ(f.simInput_.simRadio_->simCommands_, 0u);
+    const auto before = f.simInput_.simParameters_->simWrites_.size();
+    f.simInput_.simParameters_->simWriteResult_ = [&](const std::string &key) {
+        if (key == kPreference) { EXPECT_TRUE(f.simModule_->InvalidateVerifiedCard(*second)); }
+        return SimAssignmentParameterResult {0, true};
     };
-    ASSERT_TRUE(f.module->StartPrimarySwitch(Command(*binding)));
-    EXPECT_EQ(f.input.parameters->writes.size(), before + 1); // Only the original admitted preference.
-    EXPECT_FALSE(f.module->FindBinding({1}));
-    EXPECT_EQ(f.input.completion->results, (std::vector<int32_t> {0, -1}));
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    ASSERT_TRUE(f.simModule_->StartPrimarySwitch(Command(*binding)));
+    EXPECT_EQ(f.simInput_.simParameters_->simWrites_.size(), before + 1); // Only the original admitted preference.
+    EXPECT_FALSE(f.simModule_->FindBinding({1}));
+    EXPECT_EQ(f.simInput_.simCompletion_->simResults_, (std::vector<int32_t> {0, -1}));
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 namespace {
-class RecordingLegacyPrimaryHostPort final : public LegacyPrimaryHostPort {
+class RecordingLegacyPrimaryHostPort final : public SimLegacyPrimaryHostPort {
 public:
-    bool system {true};
-    bool permitted {true};
-    bool slotSupported {true};
-    bool readable {true};
-    unsigned accountsChanged {0};
-    std::vector<std::string> calls;
-    std::function<void()> onAccountChanged;
+    bool simSystem_ {true};
+    bool simPermitted_ {true};
+    bool simSlotSupported_ {true};
+    bool simReadable_ {true};
+    unsigned simAccountsChanged_ {0};
+    std::vector<std::string> simCalls_;
+    std::function<void()> simOnAccountChanged_;
 
-    bool IsSystemCaller(LegacyCallerRef) override { calls.emplace_back("system"); return system; }
-    bool CanSetTelephonyState(LegacyCallerRef) override { calls.emplace_back("permission"); return permitted; }
-    bool CanGetTelephonyState(LegacyCallerRef) override { calls.emplace_back("read-permission"); return readable; }
-    bool SupportsPrimarySlot(SlotId) override { calls.emplace_back("slot"); return slotSupported; }
+    bool IsSystemCaller(SimLegacyCallerRef) override { simCalls_.emplace_back("system"); return simSystem_; }
+    bool CanSetTelephonyState(SimLegacyCallerRef) override { simCalls_.emplace_back("permission"); return simPermitted_; }
+    bool CanGetTelephonyState(SimLegacyCallerRef) override { simCalls_.emplace_back("read-permission"); return simReadable_; }
+    bool SupportsPrimarySlot(SimSlotId) override { simCalls_.emplace_back("slot"); return simSlotSupported_; }
     void NotifyOriginalAccountChanged() override
     {
-        ++accountsChanged;
-        if (onAccountChanged) { onAccountChanged(); }
+        ++simAccountsChanged_;
+        if (simOnAccountChanged_) { simOnAccountChanged_(); }
     }
-    int32_t PrimaryError(LegacyPrimaryError error) const override
+    int32_t PrimaryError(SimLegacyPrimaryError error) const override
     {
         using namespace OHOS::Telephony;
         switch (error) {
-            case LegacyPrimaryError::Unavailable: return TELEPHONY_ERR_LOCAL_PTR_NULL;
-            case LegacyPrimaryError::NonSystemCaller: return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
-            case LegacyPrimaryError::PermissionDenied: return TELEPHONY_ERR_PERMISSION_ERR;
-            case LegacyPrimaryError::InvalidSlot: return TELEPHONY_ERR_SLOTID_INVALID;
-            case LegacyPrimaryError::NoCard: return TELEPHONY_ERR_NO_SIM_CARD;
-            case LegacyPrimaryError::Failed: return TELEPHONY_ERR_FAIL;
-            case LegacyPrimaryError::InactiveCard: return CORE_SERVICE_SIM_CARD_IS_NOT_ACTIVE;
-            case LegacyPrimaryError::DatabaseWriteFailed: return TELEPHONY_ERR_DATABASE_WRITE_FAIL;
-            case LegacyPrimaryError::InvalidArgument: return TELEPHONY_ERR_ARGUMENT_INVALID;
-            case LegacyPrimaryError::HistoricalMissing: return TELEPHONY_ERR_ARRAY_OUT_OF_BOUNDS;
-            case LegacyPrimaryError::BroadcastFailed: return TELEPHONY_ERR_PUBLISH_BROADCAST_FAIL;
+            case SimLegacyPrimaryError::Unavailable: return TELEPHONY_ERR_LOCAL_PTR_NULL;
+            case SimLegacyPrimaryError::NonSystemCaller: return TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API;
+            case SimLegacyPrimaryError::PermissionDenied: return TELEPHONY_ERR_PERMISSION_ERR;
+            case SimLegacyPrimaryError::InvalidSlot: return TELEPHONY_ERR_SLOTID_INVALID;
+            case SimLegacyPrimaryError::NoCard: return TELEPHONY_ERR_NO_SIM_CARD;
+            case SimLegacyPrimaryError::Failed: return TELEPHONY_ERR_FAIL;
+            case SimLegacyPrimaryError::InactiveCard: return CORE_SERVICE_SIM_CARD_IS_NOT_ACTIVE;
+            case SimLegacyPrimaryError::DatabaseWriteFailed: return TELEPHONY_ERR_DATABASE_WRITE_FAIL;
+            case SimLegacyPrimaryError::InvalidArgument: return TELEPHONY_ERR_ARGUMENT_INVALID;
+            case SimLegacyPrimaryError::HistoricalMissing: return TELEPHONY_ERR_ARRAY_OUT_OF_BOUNDS;
+            case SimLegacyPrimaryError::BroadcastFailed: return TELEPHONY_ERR_PUBLISH_BROADCAST_FAIL;
         }
         return TELEPHONY_ERR_FAIL;
     }
 };
 
-class FakeLegacyPrimaryWaitPort final : public LegacyPrimaryWaitPort {
+class FakeLegacyPrimaryWaitPort final : public SimLegacyPrimaryWaitPort {
 public:
-    uint64_t expectedBudget {LEGACY_DEDICATED_PRIMARY_WAIT_MS};
-    bool AwaitPrimaryResult(SynchronousWaitRef waiter, std::optional<uint64_t> budget,
+    uint64_t simExpectedBudget_ {LEGACY_DEDICATED_PRIMARY_WAIT_MS};
+    bool AwaitPrimaryResult(SimSynchronousWaitRef waiter, std::optional<uint64_t> budget,
         const std::function<bool()> &ready) override
     {
-        std::unique_lock<std::mutex> lock(lock_);
+        std::unique_lock<std::mutex> lock(simRuntimeMutex_);
         if (budget) {
-            EXPECT_EQ(*budget, expectedBudget);
-            awaiting_ = waiter;
-            changed_.notify_all();
+            EXPECT_EQ(*budget, simExpectedBudget_);
+            simAwaiting_ = waiter;
+            simChanged_.notify_all();
         }
-        const bool signalled = changed_.wait_for(lock, std::chrono::seconds(5),
-            [&] { return ready() || (budget && expired_); });
+        const bool signalled = simChanged_.wait_for(lock, std::chrono::seconds(5),
+            [&] { return ready() || (budget && simExpired_); });
         EXPECT_TRUE(signalled) << "Host wait received neither the original completion nor the controlled deadline";
         return ready();
     }
-    void NotifyPrimaryResult(SynchronousWaitRef waiter) override
+    void NotifyPrimaryResult(SimSynchronousWaitRef waiter) override
     {
-        std::lock_guard<std::mutex> lock(lock_);
-        if (awaiting_) { EXPECT_EQ(waiter.value, awaiting_->value); }
-        changed_.notify_all();
+        std::lock_guard<std::mutex> lock(simRuntimeMutex_);
+        if (simAwaiting_) { EXPECT_EQ(waiter.simValue_, simAwaiting_->simValue_); }
+        simChanged_.notify_all();
     }
     bool WaitUntilCallerIsWaiting()
     {
-        std::unique_lock<std::mutex> lock(lock_);
-        return changed_.wait_for(lock, std::chrono::seconds(3), [&] { return awaiting_.has_value(); });
+        std::unique_lock<std::mutex> lock(simRuntimeMutex_);
+        return simChanged_.wait_for(lock, std::chrono::seconds(3), [&] { return simAwaiting_.has_value(); });
     }
     void Expire()
     {
-        std::lock_guard<std::mutex> lock(lock_);
-        expired_ = true;
-        changed_.notify_all();
+        std::lock_guard<std::mutex> lock(simRuntimeMutex_);
+        simExpired_ = true;
+        simChanged_.notify_all();
     }
 private:
-    std::mutex lock_;
-    std::condition_variable changed_;
-    std::optional<SynchronousWaitRef> awaiting_;
-    bool expired_ {false};
+    std::mutex simRuntimeMutex_;
+    std::condition_variable simChanged_;
+    std::optional<SimSynchronousWaitRef> simAwaiting_;
+    bool simExpired_ {false};
 };
 
 struct DedicatedPrimaryTestFixture {
-    ModuleTestPorts input;
-    std::shared_ptr<RecordingLegacyPrimaryHostPort> host = std::make_shared<RecordingLegacyPrimaryHostPort>();
-    std::shared_ptr<FakeLegacyPrimaryWaitPort> wait = std::make_shared<FakeLegacyPrimaryWaitPort>();
-    std::shared_ptr<FakeAssignmentRoleProviderPort> roles = std::make_shared<FakeAssignmentRoleProviderPort>();
-    CoreSimModuleHandle module;
+    ModuleTestPorts simInput_;
+    std::shared_ptr<RecordingLegacyPrimaryHostPort> simHost_ = std::make_shared<RecordingLegacyPrimaryHostPort>();
+    std::shared_ptr<FakeLegacyPrimaryWaitPort> simWait_ = std::make_shared<FakeLegacyPrimaryWaitPort>();
+    std::shared_ptr<FakeAssignmentRoleProviderPort> simRoles_ = std::make_shared<FakeAssignmentRoleProviderPort>();
+    SimCoreModuleHandle simModule_;
 
     explicit DedicatedPrimaryTestFixture(bool threePhase = false, const std::shared_ptr<FakeEfIoPort> &iccid = {},
-        const std::function<void(CoreSimModulePorts &)> &configure = {})
+        const std::function<void(SimCoreModulePorts &)> &configure = {})
     {
-        input.radio->requiresDevice = !threePhase;
-        input.radio->routing = PrimaryProtocolRouting {200,
-            {{100, {0}, 7, RadioProtocolCapability {0, 0x11}},
-             {200, {1}, 7, RadioProtocolCapability {1, 0x22}}}};
+        simInput_.simRadio_->simRequiresDevice_ = !threePhase;
+        simInput_.simRadio_->simRouting_ = SimPrimaryProtocolRouting {200,
+            {{100, {0}, 7, SimRadioProtocolCapability {0, 0x11}},
+             {200, {1}, 7, SimRadioProtocolCapability {1, 0x22}}}};
         if (threePhase) {
-            input.radio->primaryEndpoint = {0};
-            wait->expectedBudget = 60000;
-            input.catalog = std::make_shared<SlotCatalog>(std::vector<SlotDescriptor> {
-                {{0}, EndpointKind::Physical, 0, RadioDomainId {"m0"}, VisibilityClass::Ordinary, false},
-                {{1}, EndpointKind::Physical, 1, RadioDomainId {"m1"}, VisibilityClass::Ordinary, false},
-                {{2}, EndpointKind::Physical, 0, RadioDomainId {"m0"}, VisibilityClass::Ordinary, false},
-                {{3}, EndpointKind::Physical, 1, RadioDomainId {"m1"}, VisibilityClass::Ordinary, false}},
-                LegacyCapacityMeasures {2, 2, 2, 2, 2});
+            simInput_.simRadio_->simPrimaryEndpoint_ = {0};
+            simWait_->simExpectedBudget_ = 60000;
+            simInput_.simCatalog_ = std::make_shared<SimSlotCatalog>(std::vector<SimSlotDescriptor> {
+                {{0}, SimEndpointKind::Physical, 0, SimRadioDomainId {"m0"}, SimVisibilityClass::Ordinary, false},
+                {{1}, SimEndpointKind::Physical, 1, SimRadioDomainId {"m1"}, SimVisibilityClass::Ordinary, false},
+                {{2}, SimEndpointKind::Physical, 0, SimRadioDomainId {"m0"}, SimVisibilityClass::Ordinary, false},
+                {{3}, SimEndpointKind::Physical, 1, SimRadioDomainId {"m1"}, SimVisibilityClass::Ordinary, false}},
+                SimLegacyCapacityMeasures {2, 2, 2, 2, 2});
         }
-        auto ports = input.Ports(roles);
-        ports.primaryHost = host;
-        ports.primaryWait = wait;
+        auto ports = simInput_.Ports(simRoles_);
+        ports.simPrimaryHost_ = simHost_;
+        ports.simPrimaryWait_ = simWait_;
         if (iccid) {
-            ports.efIo = iccid;
-            ports.initialEvidence = [](const ResourceKey &key, RuntimeEpoch epoch) -> std::optional<InitialRecoveryEvidence> {
-                if (key.verifiedPhysicalDomain != "primary-shared" && key.verifiedPhysicalDomain != "other-card-ef") {
+            ports.simEfIo_ = iccid;
+            ports.simInitialEvidence_ = [](const SimResourceKey &key, SimRuntimeEpoch epoch) -> std::optional<SimInitialRecoveryEvidence> {
+                if (key.simVerifiedPhysicalDomain_ != "primary-shared" && key.simVerifiedPhysicalDomain_ != "other-card-ef") {
                     return std::nullopt;
                 }
-                return InitialRecoveryEvidence {epoch, true, true};
+                return SimInitialRecoveryEvidence {epoch, true, true};
             };
         }
         if (configure) { configure(ports); }
-        module = std::get<CoreSimModuleHandle>(CreateCoreSimModule(std::move(ports), input.catalog, input.accounts));
+        simModule_ = std::get<SimCoreModuleHandle>(CreateCoreSimModule(std::move(ports), simInput_.simCatalog_, simInput_.simAccounts_));
     }
-    RadioDeviceResult Reply(EffectKnowledge effect, int32_t result, bool currentStateVerified = false) const
+    SimRadioDeviceResult Reply(SimEffectKnowledge effect, int32_t result, bool currentStateVerified = false) const
     {
-        const auto &[request, token] = input.radio->sent.value();
-        return {token, {request.step, request.target, request.expectedBinding, request.protocolSession,
-            request.phase, false, effect, result}, true, true, currentStateVerified, static_cast<int32_t>(token)};
+        const auto &[request, token] = simInput_.simRadio_->simSent_.value();
+        return {token, {request.simStep_, request.simTarget_, request.simExpectedBinding_, request.simProtocolSession_,
+            request.simPhase_, false, effect, result}, true, true, currentStateVerified, static_cast<int32_t>(token)};
     }
-    RadioDeviceResult ReplyAt(size_t index, bool notify = false) const
+    SimRadioDeviceResult ReplyAt(size_t index, bool notify = false) const
     {
-        const auto &[request, token] = input.radio->history.at(index);
-        return {token, {request.step, request.target, request.expectedBinding, request.protocolSession,
-            request.phase, notify, EffectKnowledge::ConfirmedApplied, 0}, true, true, false, static_cast<int32_t>(token)};
+        const auto &[request, token] = simInput_.simRadio_->simHistory_.at(index);
+        return {token, {request.simStep_, request.simTarget_, request.simExpectedBinding_, request.simProtocolSession_,
+            request.simPhase_, notify, SimEffectKnowledge::ConfirmedApplied, 0}, true, true, false, static_cast<int32_t>(token)};
     }
-    RadioC1RoundRecovery VerifyAbortedRound() const
+    SimRadioProtocolRoundRecovery VerifyAbortedRound() const
     {
         // The controlled platform verifies the original CHECK command set
         // ended, the original effect is absent and its physical domains are reusable.
-        const auto &first = input.radio->history.at(0).first;
-        EXPECT_EQ(first.phase, 1u);
-        EXPECT_EQ(first.roundMembers, input.radio->routing->members);
-        return {first.step, first.protocolSession, input.radio->routing->members,
-            EffectKnowledge::ConfirmedNotApplied, true, true, true};
+        const auto &first = simInput_.simRadio_->simHistory_.at(0).first;
+        EXPECT_EQ(first.simPhase_, 1u);
+        EXPECT_EQ(first.simRoundMembers_, simInput_.simRadio_->simRouting_->simMembers_);
+        return {first.simStep_, first.simProtocolSession_, simInput_.simRadio_->simRouting_->simMembers_,
+            SimEffectKnowledge::ConfirmedNotApplied, true, true, true};
     }
     void FinishFailedCheck()
     {
-        ASSERT_EQ(input.radio->history.size(), 2u);
+        ASSERT_EQ(simInput_.simRadio_->simHistory_.size(), 2u);
         for (size_t index = 0; index < 2; ++index) {
             auto reply = ReplyAt(index);
-            reply.result.effect = EffectKnowledge::ConfirmedNotApplied;
-            reply.result.legacyResult = OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
-            EXPECT_TRUE(module->AcceptRadioDeviceResult(reply));
+            reply.simResult_.simEffect_ = SimEffectKnowledge::ConfirmedNotApplied;
+            reply.simResult_.simLegacyResult_ = OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
+            EXPECT_TRUE(simModule_->AcceptRadioDeviceResult(reply));
         }
-        ASSERT_EQ(input.radio->history.size(), 4u);
+        ASSERT_EQ(simInput_.simRadio_->simHistory_.size(), 4u);
         for (size_t index = 2; index < 4; ++index) {
-            const auto &request = input.radio->history[index].first;
-            ASSERT_TRUE(request.payload);
-            EXPECT_EQ(request.payload->status, RadioProtocolStatus::Fail);
-            EXPECT_TRUE(module->AcceptRadioDeviceResult(ReplyAt(index)));
+            const auto &request = simInput_.simRadio_->simHistory_[index].first;
+            ASSERT_TRUE(request.simPayload_);
+            EXPECT_EQ(request.simPayload_->simStatus_, SimRadioProtocolStatus::Fail);
+            EXPECT_TRUE(simModule_->AcceptRadioDeviceResult(ReplyAt(index)));
         }
     }
 };
 
 struct LivePrimaryTestFixture {
-    std::shared_ptr<RecordingLegacyPrimaryHostPort> host = std::make_shared<RecordingLegacyPrimaryHostPort>();
-    explicit LivePrimaryTestFixture(std::shared_ptr<SlotCatalog> catalog = {}, std::shared_ptr<FakeAssignmentRoleProviderPort> provider = {},
+    std::shared_ptr<RecordingLegacyPrimaryHostPort> simHost_ = std::make_shared<RecordingLegacyPrimaryHostPort>();
+    explicit LivePrimaryTestFixture(std::shared_ptr<SimSlotCatalog> catalog = {}, std::shared_ptr<FakeAssignmentRoleProviderPort> provider = {},
         std::shared_ptr<FakeAccountMetadataProviderPort> metadata = {})
-        : live(host, std::move(catalog), std::move(provider), std::move(metadata)) {}
-    LiveCardDiscoveryTestFixture live;
+        : simLive_(simHost_, std::move(catalog), std::move(provider), std::move(metadata)) {}
+    LiveCardDiscoveryTestFixture simLive_;
 
     void DiscoverBoth()
     {
-        live.store->produceStore = [](const AccountDiscoveryWritePlan &plan) {
-            return Stored({plan.accountFields.legacyPosition.legacySlotId == 0 ? 40 : 41});
+        simLive_.simStore_->simProduceStore_ = [](const SimAccountDiscoveryWritePlan &plan) {
+            return Stored({plan.simAccountFields_.simLegacyPosition_.simLegacySlotId_ == 0 ? 40 : 41});
         };
-        ASSERT_TRUE(live.module->ObserveVerifiedCard({{0}, "USIM"}, 1, kRaw0));
-        ASSERT_TRUE(live.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
+        ASSERT_TRUE(simLive_.simModule_->ObserveVerifiedCard({{0}, "USIM"}, 1, kRaw0));
+        ASSERT_TRUE(simLive_.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
     }
 };
 } // namespace
@@ -2247,59 +2252,59 @@ struct LivePrimaryTestFixture {
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch → PlanPrimarySwitch → AssignmentService::SubmitRadioOutsideCommit → ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → ResourceRadioRuntime::AcceptDeviceResult → AssignmentService::AcceptRadioStep
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {1}) | EXPECT_EQ(module->ReadAssignment().lastData, SlotId {1}) | EXPECT_FALSE(module->ReadC0Receipt())
-// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId | role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch | device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::SwitchPrimaryRadio | device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::AcceptDeviceResult | role_assignment/assignment_service.cpp#AssignmentService::AcceptRadioStep
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch → PlanPrimarySwitch → SimAssignmentService::SubmitRadioOutsideCommit → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_EQ(module->ReadAssignment().lastPrimary, SimSlotId {1}) | EXPECT_EQ(module->ReadAssignment().lastData, SimSlotId {1}) | EXPECT_FALSE(module->ReadPrimaryProjectionReceipt())
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId | role_assignment/assignment_service.cpp#SimAssignmentService::StartPrimarySwitch | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResult | role_assignment/assignment_service.cpp#SimAssignmentService::AcceptRadioStep
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(AF2Primary, FormalThreePhaseUsesTwoNativeMembersAndOriginalWait)
 {
     DedicatedPrimaryTestFixture fixture(true);
-    const auto module = fixture.module;
+    const auto module = fixture.simModule_;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
-    if (!fixture.wait->WaitUntilCallerIsWaiting()) {
-        fixture.wait->Expire();
+    if (!fixture.simWait_->WaitUntilCallerIsWaiting()) {
+        fixture.simWait_->Expire();
         FAIL() << "The formal C1 entry did not retain its compatibility waiter";
     }
     EXPECT_EQ(module->Catalog().Slots().size(), 4u);
-    const auto &commands = fixture.input.radio->history;
+    const auto &commands = fixture.simInput_.simRadio_->simHistory_;
     ASSERT_EQ(commands.size(), 2u);
-    const auto original = commands.front().first.step.request;
-    const auto session = commands.front().first.protocolSession;
+    const auto original = commands.front().first.simStep_.simRequest_;
+    const auto session = commands.front().first.simProtocolSession_;
     auto stale = fixture.ReplyAt(0);
-    ++stale.result.protocolSession;
+    ++stale.simResult_.simProtocolSession_;
     EXPECT_FALSE(module->AcceptRadioDeviceResult(stale));
     EXPECT_EQ(commands.size(), 2u);
-    EXPECT_EQ(fixture.input.dispatch->Audit().pending, 1u);
+    EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simPending_, 1u);
 
     for (const uint32_t phase : {1u, 2u, 4u}) {
         const size_t first = phase == 1 ? 0u : phase == 2 ? 2u : 4u;
         ASSERT_EQ(commands.size(), first + 2);
         for (size_t member = 0; member < 2; ++member) {
             const auto request = commands[first + member].first;
-            EXPECT_EQ(request.step.request, original);
-            EXPECT_EQ(request.protocolSession, session);
-            EXPECT_EQ(request.mode, PrimarySwitchMode::ThreePhaseProtocol);
-            EXPECT_EQ(request.phase, phase);
-            ASSERT_TRUE(request.member);
-            EXPECT_EQ(request.member->nativeMember, member == 0 ? 100u : 200u);
-            ASSERT_TRUE(request.payload);
-            EXPECT_EQ(request.payload->status, phase == 4 ? RadioProtocolStatus::Success : RadioProtocolStatus::None);
+            EXPECT_EQ(request.simStep_.simRequest_, original);
+            EXPECT_EQ(request.simProtocolSession_, session);
+            EXPECT_EQ(request.simMode_, SimPrimarySwitchMode::ThreePhaseProtocol);
+            EXPECT_EQ(request.simPhase_, phase);
+            ASSERT_TRUE(request.simMember_);
+            EXPECT_EQ(request.simMember_->simNativeMember_, member == 0 ? 100u : 200u);
+            ASSERT_TRUE(request.simPayload_);
+            EXPECT_EQ(request.simPayload_->simStatus_, phase == 4 ? SimRadioProtocolStatus::Success : SimRadioProtocolStatus::None);
             const int32_t modem = static_cast<int32_t>(phase == 1 ? member : 1 - member);
-            EXPECT_EQ(request.payload->capability, (RadioProtocolCapability {modem, modem == 0 ? 0x11 : 0x22}));
+            EXPECT_EQ(request.simPayload_->simCapability_, (SimRadioProtocolCapability {modem, modem == 0 ? 0x11 : 0x22}));
             EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(first + member, phase == 2)));
         }
     }
     EXPECT_EQ(caller.get(), 0);
     EXPECT_EQ(commands.size(), 6u);
-    EXPECT_EQ(fixture.input.dispatch->Audit().cancelled, 1u);
-    EXPECT_EQ(fixture.input.dispatch->Audit().pending, 0u);
-    EXPECT_EQ(fixture.host->accountsChanged, 1u);
-    EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {1});
-    EXPECT_EQ(module->ReadAssignment().lastData, SlotId {1});
-    EXPECT_FALSE(module->ReadC0Receipt());
+    EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simCancelled_, 1u);
+    EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simPending_, 0u);
+    EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 1u);
+    EXPECT_EQ(module->ReadAssignment().simLastPrimary_, SimSlotId {1});
+    EXPECT_EQ(module->ReadAssignment().simLastData_, SimSlotId {1});
+    EXPECT_FALSE(module->ReadPrimaryProjectionReceipt());
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -2311,9 +2316,9 @@ TEST(AF2Primary, FormalThreePhaseUsesTwoNativeMembersAndOriginalWait)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::RefreshIccid → SimModule::AcceptIccidIoEvidence → SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_EQ(module->ReadPrimaryResourceState(), phase == 4 ? ResourceState::Available : ResourceState::InFlight) | EXPECT_EQ(iccid->commands.size(), before + (phase == 4 ? 1 : 0)) | ASSERT_EQ(iccid->commands.size(), independentBefore + 1)
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::RefreshIccid → SimModule::AcceptIccidIoEvidence → SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_EQ(module->ReadPrimaryResourceState(), phase == 4 ? SimResourceState::Available : SimResourceState::InFlight) | EXPECT_EQ(iccid->simCommands_.size(), before + (phase == 4 ? 1 : 0)) | ASSERT_EQ(iccid->simCommands_.size(), independentBefore + 1)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -2322,43 +2327,43 @@ TEST(AF2Primary, FormalC1RetainsSharedCardResourceAcrossOwnerStageGaps)
 {
     const auto iccid = std::make_shared<FakeEfIoPort>();
     DedicatedPrimaryTestFixture fixture(true, iccid);
-    const auto module = fixture.module;
+    const auto module = fixture.simModule_;
     const auto shared = module->ObserveCardApplication({{1}, "USIM"}, 1);
     const auto independent = module->ObserveCardApplication({{0}, "USIM"}, 1);
     ASSERT_TRUE(shared && independent);
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
-    if (!fixture.wait->WaitUntilCallerIsWaiting()) {
-        fixture.wait->Expire();
+    if (!fixture.simWait_->WaitUntilCallerIsWaiting()) {
+        fixture.simWait_->Expire();
         FAIL() << "The formal C1 entry did not retain its compatibility waiter";
     }
-    fixture.input.dispatch->defer = true;
-    auto releaseEf = [&](const SessionRef &session, size_t index) {
+    fixture.simInput_.simDispatch_->simDefer_ = true;
+    auto releaseEf = [&](const SimSessionRef &session, size_t index) {
         EXPECT_TRUE(module->RefreshIccid(session));
         EXPECT_TRUE(module->AcceptIccidIoEvidence(iccid->Reply(index, kIccidMetadata)));
     };
     for (const uint32_t phase : {1u, 2u, 4u}) {
         SCOPED_TRACE(phase);
         const size_t first = phase == 1 ? 0u : phase == 2 ? 2u : 4u;
-        ASSERT_EQ(fixture.input.radio->history.size(), first + 2);
+        ASSERT_EQ(fixture.simInput_.simRadio_->simHistory_.size(), first + 2);
         EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(first, phase == 2)));
         EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(first + 1, phase == 2)));
-        EXPECT_EQ(fixture.input.dispatch->PendingOwnerTasks(), 2u);
-        EXPECT_EQ(fixture.input.radio->history.size(), first + 2);
-        EXPECT_EQ(module->ReadPrimaryResourceState(), phase == 4 ? ResourceState::Available : ResourceState::InFlight);
+        EXPECT_EQ(fixture.simInput_.simDispatch_->PendingOwnerTasks(), 2u);
+        EXPECT_EQ(fixture.simInput_.simRadio_->simHistory_.size(), first + 2);
+        EXPECT_EQ(module->ReadPrimaryResourceState(), phase == 4 ? SimResourceState::Available : SimResourceState::InFlight);
 
-        const auto before = iccid->commands.size();
+        const auto before = iccid->simCommands_.size();
         EXPECT_TRUE(module->LoadIccid(*shared));
-        EXPECT_EQ(iccid->commands.size(), before + (phase == 4 ? 1 : 0));
-        if (iccid->commands.size() == before + 1) { releaseEf(*shared, before); }
+        EXPECT_EQ(iccid->simCommands_.size(), before + (phase == 4 ? 1 : 0));
+        if (iccid->simCommands_.size() == before + 1) { releaseEf(*shared, before); }
         if (phase == 1) {
-            const auto independentBefore = iccid->commands.size();
+            const auto independentBefore = iccid->simCommands_.size();
             EXPECT_TRUE(module->LoadIccid(*independent));
-            ASSERT_EQ(iccid->commands.size(), independentBefore + 1);
+            ASSERT_EQ(iccid->simCommands_.size(), independentBefore + 1);
             releaseEf(*independent, independentBefore);
         }
-        fixture.input.dispatch->RunOwnerTasks();
+        fixture.simInput_.simDispatch_->RunOwnerTasks();
     }
-    fixture.input.dispatch->defer = false;
+    fixture.simInput_.simDispatch_->simDefer_ = false;
     EXPECT_EQ(caller.get(), 0);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
@@ -2371,9 +2376,9 @@ TEST(AF2Primary, FormalC1RetainsSharedCardResourceAcrossOwnerStageGaps)
 // entry_type: module
 // production_entry: SimModule::StartPrimarySwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioC1RoundRecovery
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available) | EXPECT_TRUE(input.completion->results.empty()) | EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL})
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioProtocolRoundRecovery
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available) | EXPECT_TRUE(input.simCompletion_->simResults_.empty()) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -2381,46 +2386,46 @@ TEST(AF2Primary, FormalC1RetainsSharedCardResourceAcrossOwnerStageGaps)
 TEST(AF2Primary, FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRoundEvidence)
 {
     DedicatedPrimaryTestFixture fixture(true);
-    const auto &module = fixture.module;
-    const auto &input = fixture.input;
-    const auto oldSlot = input.parameters->values.at(kPrimary);
-    const auto oldIccid = input.parameters->values.at(kIccid);
+    const auto &module = fixture.simModule_;
+    const auto &input = fixture.simInput_;
+    const auto oldSlot = input.simParameters_->simValues_.at(kPrimary);
+    const auto oldIccid = input.simParameters_->simValues_.at(kIccid);
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
-    input.dispatch->defer = true;
+    input.simDispatch_->simDefer_ = true;
     ASSERT_TRUE(module->StartPrimarySwitch(Command(*binding)));
-    ASSERT_EQ(input.radio->history.size(), 2u);
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 2u);
     ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(0)));
     ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(1)));
-    ASSERT_EQ(input.dispatch->PendingOwnerTasks(), 2u);
+    ASSERT_EQ(input.simDispatch_->PendingOwnerTasks(), 2u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Quarantined);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
     auto evidence = fixture.VerifyAbortedRound();
     auto invalid = evidence;
-    ++invalid.protocolSession;
-    EXPECT_FALSE(module->AcceptRadioC1RoundRecovery(invalid));
+    ++invalid.simProtocolSession_;
+    EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(invalid));
     invalid = evidence;
-    ++invalid.originalCheck.request.epoch[1];
-    EXPECT_FALSE(module->AcceptRadioC1RoundRecovery(invalid));
+    ++invalid.simOriginalCheck_.simRequest_.simEpoch_[1];
+    EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(invalid));
     invalid = evidence;
-    invalid.members[1] = invalid.members[0];
-    EXPECT_FALSE(module->AcceptRadioC1RoundRecovery(invalid));
+    invalid.simMembers_[1] = invalid.simMembers_[0];
+    EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(invalid));
     invalid = evidence;
-    invalid.resourcesReusable = false;
-    EXPECT_FALSE(module->AcceptRadioC1RoundRecovery(invalid));
+    invalid.simResourcesReusable_ = false;
+    EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(invalid));
     EXPECT_FALSE(module->AcceptRadioDeviceResult(fixture.ReplyAt(1)));
-    ASSERT_EQ(module->ReadPrimaryResourceState(), ResourceState::Quarantined);
+    ASSERT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
 
-    ASSERT_TRUE(module->AcceptRadioC1RoundRecovery(evidence));
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
-    EXPECT_TRUE(input.completion->results.empty());
+    ASSERT_TRUE(module->AcceptRadioProtocolRoundRecovery(evidence));
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
+    EXPECT_TRUE(input.simCompletion_->simResults_.empty());
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
-    input.dispatch->RunOwnerTasks();
-    EXPECT_EQ(input.radio->history.size(), 2u);
-    EXPECT_EQ(input.parameters->values.at(kPrimary), oldSlot);
-    EXPECT_EQ(input.parameters->values.at(kIccid), oldIccid);
-    EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
-    EXPECT_FALSE(module->AcceptRadioC1RoundRecovery(evidence));
+    input.simDispatch_->RunOwnerTasks();
+    EXPECT_EQ(input.simRadio_->simHistory_.size(), 2u);
+    EXPECT_EQ(input.simParameters_->simValues_.at(kPrimary), oldSlot);
+    EXPECT_EQ(input.simParameters_->simValues_.at(kIccid), oldIccid);
+    EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
+    EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(evidence));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -2432,9 +2437,9 @@ TEST(AF2Primary, FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRou
 // entry_type: module
 // production_entry: SimModule::StartPrimarySwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioC1RoundRecovery → SimModule::AcceptRadioDeviceResult
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(0))) | ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(1))) | EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL})
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioProtocolRoundRecovery → SimModule::AcceptRadioDeviceResult
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(0))) | ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(1))) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -2442,36 +2447,36 @@ TEST(AF2Primary, FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRou
 TEST(AF2Primary, FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck)
 {
     DedicatedPrimaryTestFixture fixture(true);
-    const auto &module = fixture.module;
-    const auto &input = fixture.input;
-    const auto oldSlot = input.parameters->values.at(kPrimary);
-    const auto oldIccid = input.parameters->values.at(kIccid);
+    const auto &module = fixture.simModule_;
+    const auto &input = fixture.simInput_;
+    const auto oldSlot = input.simParameters_->simValues_.at(kPrimary);
+    const auto oldIccid = input.simParameters_->simValues_.at(kIccid);
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
     ASSERT_TRUE(module->StartPrimarySwitch(Command(*binding)));
-    ASSERT_EQ(input.radio->history.size(), 2u);
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 2u);
     const auto evidence = fixture.VerifyAbortedRound();
     bool paused = false;
-    input.radio->beforeSendPermit = [&](const RadioSwitchRequest &request) {
-        if (request.phase == 2) {
+    input.simRadio_->simBeforeSendPermit_ = [&](const SimRadioSwitchRequest &request) {
+        if (request.simPhase_ == 2) {
             paused = true;
             EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
-            EXPECT_FALSE(module->AcceptRadioC1RoundRecovery(evidence));
+            EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(evidence));
         }
     };
     ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(0)));
     ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(1)));
     ASSERT_TRUE(paused);
-    ASSERT_EQ(input.radio->history.size(), 2u);
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 2u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
     auto updateStep = evidence;
-    ++updateStep.originalCheck.step;
-    EXPECT_FALSE(module->AcceptRadioC1RoundRecovery(updateStep));
-    ASSERT_TRUE(module->AcceptRadioC1RoundRecovery(evidence));
-    EXPECT_EQ(input.radio->history.size(), 2u);
-    EXPECT_EQ(input.parameters->values.at(kPrimary), oldSlot);
-    EXPECT_EQ(input.parameters->values.at(kIccid), oldIccid);
-    EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
+    ++updateStep.simOriginalCheck_.simStep_;
+    EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(updateStep));
+    ASSERT_TRUE(module->AcceptRadioProtocolRoundRecovery(evidence));
+    EXPECT_EQ(input.simRadio_->simHistory_.size(), 2u);
+    EXPECT_EQ(input.simParameters_->simValues_.at(kPrimary), oldSlot);
+    EXPECT_EQ(input.simParameters_->simValues_.at(kIccid), oldIccid);
+    EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -2483,9 +2488,9 @@ TEST(AF2Primary, FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck)
 // entry_type: module
 // production_entry: SimModule::StartPrimarySwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioC1RoundRecovery → SimModule::AcceptRadioDeviceResult
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_TRUE(input.completion->results.empty()) | EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL}) | EXPECT_FALSE(module->AcceptRadioDeviceResult(update))
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioProtocolRoundRecovery → SimModule::AcceptRadioDeviceResult
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_TRUE(input.simCompletion_->simResults_.empty()) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL}) | EXPECT_FALSE(module->AcceptRadioDeviceResult(update))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -2493,47 +2498,47 @@ TEST(AF2Primary, FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck)
 TEST(AF2Primary, FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOriginalReceipt)
 {
     DedicatedPrimaryTestFixture fixture(true);
-    const auto &module = fixture.module;
-    const auto &input = fixture.input;
-    const auto oldSlot = input.parameters->values.at(kPrimary);
-    const auto oldIccid = input.parameters->values.at(kIccid);
+    const auto &module = fixture.simModule_;
+    const auto &input = fixture.simInput_;
+    const auto oldSlot = input.simParameters_->simValues_.at(kPrimary);
+    const auto oldIccid = input.simParameters_->simValues_.at(kIccid);
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
     ASSERT_TRUE(module->StartPrimarySwitch(Command(*binding)));
-    ASSERT_EQ(input.radio->history.size(), 2u);
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 2u);
     const auto evidence = fixture.VerifyAbortedRound();
     bool paused = false;
-    input.radio->beforeSendPermit = [&](const RadioSwitchRequest &request) {
-        if (request.phase == 2 && request.target == SlotId {1}) {
+    input.simRadio_->simBeforeSendPermit_ = [&](const SimRadioSwitchRequest &request) {
+        if (request.simPhase_ == 2 && request.simTarget_ == SimSlotId {1}) {
             paused = true;
             EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
-            EXPECT_FALSE(module->AcceptRadioC1RoundRecovery(evidence));
+            EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(evidence));
         }
     };
     ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(0)));
     ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(1)));
     ASSERT_TRUE(paused);
-    ASSERT_EQ(input.radio->history.size(), 3u);
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 3u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
     auto update = fixture.ReplyAt(2, true);
-    update.currentStateVerified = true;
+    update.simCurrentStateVerified_ = true;
     ASSERT_TRUE(module->AcceptRadioDeviceResult(update));
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Quarantined);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
 
-    input.dispatch->rejectOwnerPost = true;
-    ASSERT_TRUE(module->AcceptRadioC1RoundRecovery(evidence));
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
-    EXPECT_TRUE(input.completion->results.empty());
+    input.simDispatch_->simRejectOwnerPost_ = true;
+    ASSERT_TRUE(module->AcceptRadioProtocolRoundRecovery(evidence));
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
+    EXPECT_TRUE(input.simCompletion_->simResults_.empty());
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
-    input.dispatch->rejectOwnerPost = false;
+    input.simDispatch_->simRejectOwnerPost_ = false;
     ASSERT_TRUE(module->FlushRadioOwnerDeliveries());
-    EXPECT_EQ(input.parameters->values.at(kPrimary), oldSlot);
-    EXPECT_EQ(input.parameters->values.at(kIccid), oldIccid);
-    EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
+    EXPECT_EQ(input.simParameters_->simValues_.at(kPrimary), oldSlot);
+    EXPECT_EQ(input.simParameters_->simValues_.at(kIccid), oldIccid);
+    EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
     EXPECT_FALSE(module->AcceptRadioDeviceResult(update));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
-    EXPECT_EQ(input.radio->history.size(), 3u);
+    EXPECT_EQ(input.simRadio_->simHistory_.size(), 3u);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -2544,9 +2549,9 @@ TEST(AF2Primary, FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOr
 // entry_type: module
 // production_entry: SimModule::StartPrimarySwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult → SimModule::AcceptRadioC1RoundRecovery
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: ASSERT_TRUE(module->AcceptRadioDeviceResult(check)) | EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Quarantined) | EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL})
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult → SimModule::AcceptRadioProtocolRoundRecovery
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: ASSERT_TRUE(module->AcceptRadioDeviceResult(check)) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -2554,34 +2559,34 @@ TEST(AF2Primary, FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOr
 TEST(AF2Primary, FormalC1SynchronousFirstCheckTimeoutRetainsFrozenUnsentMembers)
 {
     DedicatedPrimaryTestFixture fixture(true);
-    const auto &module = fixture.module;
-    const auto &input = fixture.input;
-    const auto oldSlot = input.parameters->values.at(kPrimary);
-    const auto oldIccid = input.parameters->values.at(kIccid);
+    const auto &module = fixture.simModule_;
+    const auto &input = fixture.simInput_;
+    const auto oldSlot = input.simParameters_->simValues_.at(kPrimary);
+    const auto oldIccid = input.simParameters_->simValues_.at(kIccid);
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
-    input.radio->beforeSubmitReturn = [&] {
-        if (input.radio->history.size() == 1) {
-            EXPECT_TRUE(module->AcceptPrimarySwitchTimeout(input.radio->history[0].first.step.request, 60000));
+    input.simRadio_->simBeforeSubmitReturn_ = [&] {
+        if (input.simRadio_->simHistory_.size() == 1) {
+            EXPECT_TRUE(module->AcceptPrimarySwitchTimeout(input.simRadio_->simHistory_[0].first.simStep_.simRequest_, 60000));
         }
     };
     ASSERT_TRUE(module->StartPrimarySwitch(Command(*binding)));
-    ASSERT_EQ(input.radio->history.size(), 1u);
-    ASSERT_EQ(input.radio->history[0].first.roundMembers.size(), 2u);
-    ASSERT_EQ(input.completion->results.size(), 1u);
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 1u);
+    ASSERT_EQ(input.simRadio_->simHistory_[0].first.simRoundMembers_.size(), 2u);
+    ASSERT_EQ(input.simCompletion_->simResults_.size(), 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
 
     auto check = fixture.ReplyAt(0);
-    check.currentStateVerified = true;
+    check.simCurrentStateVerified_ = true;
     ASSERT_TRUE(module->AcceptRadioDeviceResult(check));
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Quarantined);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
     auto evidence = fixture.VerifyAbortedRound();
-    std::reverse(evidence.members.begin(), evidence.members.end());
-    ASSERT_TRUE(module->AcceptRadioC1RoundRecovery(evidence));
-    EXPECT_EQ(input.parameters->values.at(kPrimary), oldSlot);
-    EXPECT_EQ(input.parameters->values.at(kIccid), oldIccid);
-    EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
-    EXPECT_EQ(input.radio->history.size(), 1u);
+    std::reverse(evidence.simMembers_.begin(), evidence.simMembers_.end());
+    ASSERT_TRUE(module->AcceptRadioProtocolRoundRecovery(evidence));
+    EXPECT_EQ(input.simParameters_->simValues_.at(kPrimary), oldSlot);
+    EXPECT_EQ(input.simParameters_->simValues_.at(kIccid), oldIccid);
+    EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
+    EXPECT_EQ(input.simRadio_->simHistory_.size(), 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -2593,9 +2598,9 @@ TEST(AF2Primary, FormalC1SynchronousFirstCheckTimeoutRetainsFrozenUnsentMembers)
 // entry_type: module
 // production_entry: SimModule::StartPrimarySwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult → SimModule::ReconcilePrimaryParameter → SimModule::AcceptRadioC1RoundRecovery
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL}) | EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available) | EXPECT_EQ(input.completion->results.size(), 1u)
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult → SimModule::ReconcilePrimaryParameter → SimModule::AcceptRadioProtocolRoundRecovery
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL}) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available) | EXPECT_EQ(input.simCompletion_->simResults_.size(), 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -2603,47 +2608,47 @@ TEST(AF2Primary, FormalC1SynchronousFirstCheckTimeoutRetainsFrozenUnsentMembers)
 TEST(AF2Primary, FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion)
 {
     DedicatedPrimaryTestFixture fixture(true);
-    const auto &module = fixture.module;
-    const auto &input = fixture.input;
-    auto &parameters = *input.parameters;
-    const auto oldSlot = parameters.values.at(kPrimary);
-    const auto oldIccid = parameters.values.at(kIccid);
+    const auto &module = fixture.simModule_;
+    const auto &input = fixture.simInput_;
+    auto &parameters = *input.simParameters_;
+    const auto oldSlot = parameters.simValues_.at(kPrimary);
+    const auto oldIccid = parameters.simValues_.at(kIccid);
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
     ASSERT_TRUE(module->StartPrimarySwitch(Command(*binding)));
-    input.radio->beforeSendPermit = [&](const RadioSwitchRequest &request) {
-        if (request.phase == 2) {
+    input.simRadio_->simBeforeSendPermit_ = [&](const SimRadioSwitchRequest &request) {
+        if (request.simPhase_ == 2) {
             EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
         }
     };
     ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(0)));
     ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(1)));
-    ASSERT_EQ(input.radio->history.size(), 2u);
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 2u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
-    parameters.writeResult = [](const std::string &key) {
-        return key == kPrimary ? AssignmentParameterResult {-1, false} : AssignmentParameterResult {0, true};
+    parameters.simWriteResult_ = [](const std::string &key) {
+        return key == kPrimary ? SimAssignmentParameterResult {-1, false} : SimAssignmentParameterResult {0, true};
     };
-    std::optional<C0ParameterOperation> originalWrite;
-    input.output->onPrimaryPhaseDone = [&] {
-        const auto receipt = module->ReadC0Receipt();
-        ASSERT_TRUE(receipt && receipt->writes[1]);
-        originalWrite = receipt->writes[1]->operation;
-        parameters.values[kPrimary] = oldSlot;
-        parameters.evidence = C0ParameterEvidence {*originalWrite, {{0, true}, EffectKnowledge::ConfirmedApplied}};
+    std::optional<SimTrackedParameterOperation> originalWrite;
+    input.simOutput_->simOnPrimaryPhaseDone_ = [&] {
+        const auto receipt = module->ReadPrimaryProjectionReceipt();
+        ASSERT_TRUE(receipt && receipt->simWrites_[1]);
+        originalWrite = receipt->simWrites_[1]->simOperation_;
+        parameters.simValues_[kPrimary] = oldSlot;
+        parameters.simEvidence_ = SimTrackedParameterEvidence {*originalWrite, {{0, true}, SimEffectKnowledge::ConfirmedApplied}};
         EXPECT_FALSE(module->ReconcilePrimaryParameter(*originalWrite));
-        EXPECT_TRUE(input.completion->results.empty());
+        EXPECT_TRUE(input.simCompletion_->simResults_.empty());
     };
 
-    ASSERT_TRUE(module->AcceptRadioC1RoundRecovery(fixture.VerifyAbortedRound()));
+    ASSERT_TRUE(module->AcceptRadioProtocolRoundRecovery(fixture.VerifyAbortedRound()));
     ASSERT_TRUE(originalWrite);
-    EXPECT_EQ(parameters.evidenceReads, 0u);
-    EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
+    EXPECT_EQ(parameters.simEvidenceReads_, 0u);
+    EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
     EXPECT_TRUE(module->ReconcilePrimaryParameter(*originalWrite));
-    EXPECT_EQ(parameters.values.at(kPrimary), oldSlot);
-    EXPECT_EQ(parameters.values.at(kIccid), oldIccid);
-    EXPECT_EQ(input.completion->results.size(), 1u);
+    EXPECT_EQ(parameters.simValues_.at(kPrimary), oldSlot);
+    EXPECT_EQ(parameters.simValues_.at(kIccid), oldIccid);
+    EXPECT_EQ(input.simCompletion_->simResults_.size(), 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -2655,9 +2660,9 @@ TEST(AF2Primary, FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion)
 // entry_type: module
 // production_entry: SimModule::StartPrimarySwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioC1RoundRecovery
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: ASSERT_EQ(sent.phase, 4u) | EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Quarantined) | EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL})
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioProtocolRoundRecovery
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: ASSERT_EQ(sent.phase, 4u) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -2665,38 +2670,38 @@ TEST(AF2Primary, FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion)
 TEST(AF2Primary, FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery)
 {
     DedicatedPrimaryTestFixture fixture(true);
-    const auto &module = fixture.module;
-    const auto &input = fixture.input;
-    const auto oldSlot = input.parameters->values.at(kPrimary);
-    const auto oldIccid = input.parameters->values.at(kIccid);
+    const auto &module = fixture.simModule_;
+    const auto &input = fixture.simInput_;
+    const auto oldSlot = input.simParameters_->simValues_.at(kPrimary);
+    const auto oldIccid = input.simParameters_->simValues_.at(kIccid);
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
     const auto request = module->StartPrimarySwitch(Command(*binding));
     ASSERT_TRUE(request);
     for (size_t index = 0; index < 2; ++index) {
         auto response = fixture.ReplyAt(index);
-        response.result.effect = EffectKnowledge::ConfirmedNotApplied;
-        response.result.legacyResult = OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
+        response.simResult_.simEffect_ = SimEffectKnowledge::ConfirmedNotApplied;
+        response.simResult_.simLegacyResult_ = OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
         ASSERT_TRUE(module->AcceptRadioDeviceResult(response));
     }
-    ASSERT_EQ(input.radio->history.size(), 4u);
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 4u);
     ASSERT_TRUE(module->AcceptPrimarySwitchTimeout(*request, 60000));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
     for (size_t index = 2; index < 4; ++index) {
-        const auto &sent = input.radio->history[index].first;
-        ASSERT_EQ(sent.phase, 4u);
-        ASSERT_TRUE(sent.payload);
-        EXPECT_EQ(sent.payload->status, RadioProtocolStatus::Fail);
+        const auto &sent = input.simRadio_->simHistory_[index].first;
+        ASSERT_EQ(sent.simPhase_, 4u);
+        ASSERT_TRUE(sent.simPayload_);
+        EXPECT_EQ(sent.simPayload_->simStatus_, SimRadioProtocolStatus::Fail);
         auto response = fixture.ReplyAt(index);
-        response.currentStateVerified = true;
+        response.simCurrentStateVerified_ = true;
         ASSERT_TRUE(module->AcceptRadioDeviceResult(response));
     }
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Quarantined);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
-    ASSERT_TRUE(module->AcceptRadioC1RoundRecovery(fixture.VerifyAbortedRound()));
-    EXPECT_EQ(input.parameters->values.at(kPrimary), oldSlot);
-    EXPECT_EQ(input.parameters->values.at(kIccid), oldIccid);
-    EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
+    ASSERT_TRUE(module->AcceptRadioProtocolRoundRecovery(fixture.VerifyAbortedRound()));
+    EXPECT_EQ(input.simParameters_->simValues_.at(kPrimary), oldSlot);
+    EXPECT_EQ(input.simParameters_->simValues_.at(kIccid), oldIccid);
+    EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -2709,9 +2714,9 @@ TEST(AF2Primary, FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery)
 // entry_type: module
 // production_entry: SimModule::StartPrimarySwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioC1RoundRecovery
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_TRUE(pending.assignment.primary.front().deviceEnded) | EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL}) | EXPECT_TRUE(module->ReadCloseReceipt().radio.endedRounds.empty())
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioProtocolRoundRecovery
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_TRUE(pending.simAssignment_.primary.front().deviceEnded) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL}) | EXPECT_TRUE(module->ReadCloseReceipt().simRadio_.endedRounds.empty())
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -2719,48 +2724,48 @@ TEST(AF2Primary, FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery)
 TEST(AF2Primary, FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof)
 {
     DedicatedPrimaryTestFixture fixture(true);
-    const auto &module = fixture.module;
-    const auto &input = fixture.input;
-    const auto oldSlot = input.parameters->values.at(kPrimary);
-    const auto oldIccid = input.parameters->values.at(kIccid);
+    const auto &module = fixture.simModule_;
+    const auto &input = fixture.simInput_;
+    const auto oldSlot = input.simParameters_->simValues_.at(kPrimary);
+    const auto oldIccid = input.simParameters_->simValues_.at(kIccid);
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
     const auto request = module->StartPrimarySwitch(Command(*binding));
     ASSERT_TRUE(request);
     for (size_t index = 0; index < 2; ++index) {
         auto response = fixture.ReplyAt(index);
-        response.result.effect = EffectKnowledge::ConfirmedNotApplied;
-        response.result.legacyResult = OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
+        response.simResult_.simEffect_ = SimEffectKnowledge::ConfirmedNotApplied;
+        response.simResult_.simLegacyResult_ = OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
         ASSERT_TRUE(module->AcceptRadioDeviceResult(response));
     }
-    ASSERT_EQ(input.radio->history.size(), 4u);
-    input.dispatch->defer = true;
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 4u);
+    input.simDispatch_->simDefer_ = true;
     ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(2)));
     ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(3)));
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
-    const auto check = input.radio->history.front().first.step;
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
+    const auto check = input.simRadio_->simHistory_.front().first.simStep_;
     const auto receipted = module->ReadCloseReceipt();
-    EXPECT_TRUE(receipted.radio.device.empty());
-    EXPECT_EQ(receipted.radio.endedRounds, std::vector<StepRef> {check});
-    ASSERT_EQ(input.dispatch->PendingOwnerTasks(), 2u);
+    EXPECT_TRUE(receipted.simRadio_.simDevice_.empty());
+    EXPECT_EQ(receipted.simRadio_.simEndedRounds_, std::vector<SimStepRef> {check});
+    ASSERT_EQ(input.simDispatch_->PendingOwnerTasks(), 2u);
     ASSERT_TRUE(module->AcceptPrimarySwitchTimeout(*request, 60000));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
-    input.dispatch->RunOwnerTasks();
+    input.simDispatch_->RunOwnerTasks();
 
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
     const auto pending = module->ReadCloseReceipt();
-    ASSERT_EQ(pending.assignment.primary.size(), 1u);
-    EXPECT_TRUE(pending.assignment.primary.front().deviceEnded);
+    ASSERT_EQ(pending.simAssignment_.simPrimary_.size(), 1u);
+    EXPECT_TRUE(pending.simAssignment_.simPrimary_.front().simDeviceEnded_);
     auto incomplete = fixture.VerifyAbortedRound();
-    incomplete.resourcesReusable = false;
-    EXPECT_FALSE(module->AcceptRadioC1RoundRecovery(incomplete));
-    ASSERT_TRUE(module->AcceptRadioC1RoundRecovery(fixture.VerifyAbortedRound()));
-    input.dispatch->RunOwnerTasks();
-    EXPECT_EQ(input.parameters->values.at(kPrimary), oldSlot);
-    EXPECT_EQ(input.parameters->values.at(kIccid), oldIccid);
-    EXPECT_EQ(input.completion->results, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
+    incomplete.simResourcesReusable_ = false;
+    EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(incomplete));
+    ASSERT_TRUE(module->AcceptRadioProtocolRoundRecovery(fixture.VerifyAbortedRound()));
+    input.simDispatch_->RunOwnerTasks();
+    EXPECT_EQ(input.simParameters_->simValues_.at(kPrimary), oldSlot);
+    EXPECT_EQ(input.simParameters_->simValues_.at(kIccid), oldIccid);
+    EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
-    EXPECT_TRUE(module->ReadCloseReceipt().radio.endedRounds.empty());
+    EXPECT_TRUE(module->ReadCloseReceipt().simRadio_.simEndedRounds_.empty());
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -2771,9 +2776,9 @@ TEST(AF2Primary, FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWhole
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_EQ(fixture.host->accountsChanged, 0u) | EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available)
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -2783,14 +2788,14 @@ TEST(AF2Primary, FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend)
     for (const bool protocol : {true, false}) {
         SCOPED_TRACE(protocol);
         DedicatedPrimaryTestFixture fixture(true);
-        const auto module = fixture.module;
-        const auto previous = fixture.input.parameters->values;
-        std::promise<RequestId> reached;
+        const auto module = fixture.simModule_;
+        const auto previous = fixture.simInput_.simParameters_->simValues_;
+        std::promise<SimRequestId> reached;
         auto original = reached.get_future();
         std::promise<void> release;
         auto permitCanRun = release.get_future();
-        fixture.input.radio->beforeSendPermit = [&](const RadioSwitchRequest &request) {
-            reached.set_value(request.step.request);
+        fixture.simInput_.simRadio_->simBeforeSendPermit_ = [&](const SimRadioSwitchRequest &request) {
+            reached.set_value(request.simStep_.simRequest_);
             permitCanRun.wait();
         };
         auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
@@ -2802,24 +2807,24 @@ TEST(AF2Primary, FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend)
         EXPECT_FALSE(module->AcceptPrimarySwitchTimeout(request, 45000));
         EXPECT_FALSE(module->AcceptPrimarySwitchTimeout(request, 59999));
         if (protocol) {
-            fixture.input.dispatch->Advance(44999);
-            EXPECT_EQ(fixture.input.dispatch->Audit().delivered, 0u);
-            EXPECT_EQ(fixture.input.dispatch->Audit().pending, 1u);
-            fixture.input.dispatch->Advance(1);
-            EXPECT_EQ(fixture.input.dispatch->Audit().delivered, 1u);
+            fixture.simInput_.simDispatch_->Advance(44999);
+            EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simDelivered_, 0u);
+            EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simPending_, 1u);
+            fixture.simInput_.simDispatch_->Advance(1);
+            EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simDelivered_, 1u);
         } else {
             EXPECT_TRUE(module->AcceptPrimarySwitchTimeout(request, 60000));
-            EXPECT_EQ(fixture.input.dispatch->Audit().cancelled, 1u);
+            EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simCancelled_, 1u);
         }
         EXPECT_FALSE(module->AcceptPrimarySwitchTimeout(request, 60000));
         release.set_value();
         EXPECT_EQ(caller.get(), OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL);
-        EXPECT_TRUE(fixture.input.radio->history.empty());
-        EXPECT_EQ(fixture.input.parameters->values.at(kPrimary), previous.at(kPrimary));
-        EXPECT_EQ(fixture.input.parameters->values.at(kIccid), previous.at(kIccid));
-        EXPECT_EQ(fixture.input.parameters->values.at(kData), previous.at(kData));
-        EXPECT_EQ(fixture.host->accountsChanged, 0u);
-        EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
+        EXPECT_TRUE(fixture.simInput_.simRadio_->simHistory_.empty());
+        EXPECT_EQ(fixture.simInput_.simParameters_->simValues_.at(kPrimary), previous.at(kPrimary));
+        EXPECT_EQ(fixture.simInput_.simParameters_->simValues_.at(kIccid), previous.at(kIccid));
+        EXPECT_EQ(fixture.simInput_.simParameters_->simValues_.at(kData), previous.at(kData));
+        EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u);
+        EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
         EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     }
 }
@@ -2832,9 +2837,9 @@ TEST(AF2Primary, FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_FALSE(module->AcceptRadioDeviceResult(reply)) | EXPECT_TRUE(module->AcceptRadioDeviceResult(reply)) | EXPECT_EQ(fixture.host->accountsChanged, 0u)
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_FALSE(module->AcceptRadioDeviceResult(reply)) | EXPECT_TRUE(module->AcceptRadioDeviceResult(reply)) | EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -2842,37 +2847,37 @@ TEST(AF2Primary, FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend)
 TEST(AF2Primary, FormalC1WaitFallbackKeepsOriginalCheckGroupUntilRecoveryAfterStop)
 {
     DedicatedPrimaryTestFixture fixture(true);
-    const auto module = fixture.module;
-    const auto previous = fixture.input.parameters->values;
+    const auto module = fixture.simModule_;
+    const auto previous = fixture.simInput_.simParameters_->simValues_;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
-    if (!fixture.wait->WaitUntilCallerIsWaiting()) {
-        fixture.wait->Expire();
+    if (!fixture.simWait_->WaitUntilCallerIsWaiting()) {
+        fixture.simWait_->Expire();
         FAIL() << "The formal C1 caller did not enter its original wait";
     }
-    ASSERT_EQ(fixture.input.radio->history.size(), 2u);
-    fixture.wait->Expire();
+    ASSERT_EQ(fixture.simInput_.simRadio_->simHistory_.size(), 2u);
+    fixture.simWait_->Expire();
     EXPECT_EQ(caller.get(), OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL);
-    EXPECT_EQ(fixture.input.dispatch->Audit().cancelled, 1u);
-    EXPECT_EQ(fixture.input.dispatch->Audit().delivered, 0u);
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Quarantined);
+    EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simCancelled_, 1u);
+    EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simDelivered_, 0u);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
     for (size_t index = 0; index < 2; ++index) {
         auto reply = fixture.ReplyAt(index);
-        reply.result.effect = EffectKnowledge::ConfirmedNotApplied;
-        reply.result.legacyResult = OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
+        reply.simResult_.simEffect_ = SimEffectKnowledge::ConfirmedNotApplied;
+        reply.simResult_.simLegacyResult_ = OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
         EXPECT_FALSE(module->AcceptRadioDeviceResult(reply));
-        reply.currentStateVerified = true;
+        reply.simCurrentStateVerified_ = true;
         EXPECT_TRUE(module->AcceptRadioDeviceResult(reply));
         EXPECT_FALSE(module->AcceptRadioDeviceResult(reply));
         if (index == 0) {
             EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
-            EXPECT_EQ(fixture.input.parameters->values.at(kPrimary), "1");
+            EXPECT_EQ(fixture.simInput_.simParameters_->simValues_.at(kPrimary), "1");
         }
     }
-    EXPECT_EQ(fixture.input.parameters->values.at(kPrimary), previous.at(kPrimary));
-    EXPECT_EQ(fixture.input.parameters->values.at(kIccid), previous.at(kIccid));
-    EXPECT_EQ(fixture.input.radio->history.size(), 2u);
-    EXPECT_EQ(fixture.host->accountsChanged, 0u);
+    EXPECT_EQ(fixture.simInput_.simParameters_->simValues_.at(kPrimary), previous.at(kPrimary));
+    EXPECT_EQ(fixture.simInput_.simParameters_->simValues_.at(kIccid), previous.at(kIccid));
+    EXPECT_EQ(fixture.simInput_.simRadio_->simHistory_.size(), 2u);
+    EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
@@ -2885,9 +2890,9 @@ TEST(AF2Primary, FormalC1WaitFallbackKeepsOriginalCheckGroupUntilRecoveryAfterSt
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_EQ(fixture.host->accountsChanged, 1u) | EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {1}) | EXPECT_EQ(module->ReadAssignment().lastData, SlotId {1})
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 1u) | EXPECT_EQ(module->ReadAssignment().lastPrimary, SimSlotId {1}) | EXPECT_EQ(module->ReadAssignment().lastData, SimSlotId {1})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -2895,39 +2900,39 @@ TEST(AF2Primary, FormalC1WaitFallbackKeepsOriginalCheckGroupUntilRecoveryAfterSt
 TEST(AF2Primary, FormalC1BackgroundSuccessNotifiesOnceAfterOriginalCallerFails)
 {
     DedicatedPrimaryTestFixture fixture(true);
-    const auto module = fixture.module;
+    const auto module = fixture.simModule_;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
-    if (!fixture.wait->WaitUntilCallerIsWaiting()) {
-        fixture.wait->Expire();
+    if (!fixture.simWait_->WaitUntilCallerIsWaiting()) {
+        fixture.simWait_->Expire();
         FAIL() << "The formal C1 caller did not enter its original wait";
     }
     ASSERT_NO_FATAL_FAILURE(fixture.FinishFailedCheck());
     EXPECT_EQ(caller.get(), OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL);
-    EXPECT_EQ(fixture.host->accountsChanged, 0u);
-    EXPECT_EQ(fixture.input.dispatch->Audit().pending, 1u);
-    fixture.input.radio->requiresDevice = true;
-    fixture.input.dispatch->Advance(999);
-    const auto &commands = fixture.input.radio->history;
+    EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u);
+    EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simPending_, 1u);
+    fixture.simInput_.simRadio_->simRequiresDevice_ = true;
+    fixture.simInput_.simDispatch_->Advance(999);
+    const auto &commands = fixture.simInput_.simRadio_->simHistory_;
     ASSERT_EQ(commands.size(), 4u);
     const auto initial = commands.front().first;
-    fixture.input.dispatch->Advance(1);
+    fixture.simInput_.simDispatch_->Advance(1);
     for (const uint32_t phase : {1u, 2u, 4u}) {
         const size_t first = phase == 1 ? 4u : phase == 2 ? 6u : 8u;
         ASSERT_EQ(commands.size(), first + 2);
         for (size_t member = 0; member < 2; ++member) {
             const auto request = commands[first + member].first;
-            EXPECT_EQ(request.mode, PrimarySwitchMode::ThreePhaseProtocol);
-            EXPECT_EQ(request.phase, phase);
-            EXPECT_EQ(request.step.request, initial.step.request);
-            EXPECT_EQ(request.step.attempt, 1u);
-            EXPECT_NE(request.protocolSession, initial.protocolSession);
+            EXPECT_EQ(request.simMode_, SimPrimarySwitchMode::ThreePhaseProtocol);
+            EXPECT_EQ(request.simPhase_, phase);
+            EXPECT_EQ(request.simStep_.simRequest_, initial.simStep_.simRequest_);
+            EXPECT_EQ(request.simStep_.simAttempt_, 1u);
+            EXPECT_NE(request.simProtocolSession_, initial.simProtocolSession_);
             EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(first + member, phase == 2)));
         }
     }
-    EXPECT_EQ(fixture.host->accountsChanged, 1u);
-    EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {1});
-    EXPECT_EQ(module->ReadAssignment().lastData, SlotId {1});
-    EXPECT_EQ(fixture.input.dispatch->Audit().pending, 0u);
+    EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 1u);
+    EXPECT_EQ(module->ReadAssignment().simLastPrimary_, SimSlotId {1});
+    EXPECT_EQ(module->ReadAssignment().simLastData_, SimSlotId {1});
+    EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simPending_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -2939,9 +2944,9 @@ TEST(AF2Primary, FormalC1BackgroundSuccessNotifiesOnceAfterOriginalCallerFails)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_EQ(fixture.input.dispatch->Audit().scheduled, 1u) | EXPECT_EQ(fixture.input.radio->history.size(), 4u) | EXPECT_EQ(fixture.host->accountsChanged, 0u)
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().scheduled, 1u) | EXPECT_EQ(fixture.simInput_.simRadio_->simHistory_.size(), 4u) | EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -2949,20 +2954,20 @@ TEST(AF2Primary, FormalC1BackgroundSuccessNotifiesOnceAfterOriginalCallerFails)
 TEST(AF2Primary, FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained)
 {
     DedicatedPrimaryTestFixture fixture(true);
-    fixture.input.dispatch->rejectRetryRegistration = true;
-    const auto module = fixture.module;
+    fixture.simInput_.simDispatch_->simRejectRetryRegistration_ = true;
+    const auto module = fixture.simModule_;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
-    if (!fixture.wait->WaitUntilCallerIsWaiting()) {
-        fixture.wait->Expire();
+    if (!fixture.simWait_->WaitUntilCallerIsWaiting()) {
+        fixture.simWait_->Expire();
         FAIL() << "The formal C1 caller did not enter its original wait";
     }
     ASSERT_NO_FATAL_FAILURE(fixture.FinishFailedCheck());
     EXPECT_EQ(caller.get(), OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL);
-    EXPECT_EQ(fixture.input.dispatch->Audit().pending, 0u);
-    EXPECT_EQ(fixture.input.dispatch->Audit().scheduled, 1u);
-    fixture.input.dispatch->Advance(60000);
-    EXPECT_EQ(fixture.input.radio->history.size(), 4u);
-    EXPECT_EQ(fixture.host->accountsChanged, 0u);
+    EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simPending_, 0u);
+    EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simScheduled_, 1u);
+    fixture.simInput_.simDispatch_->Advance(60000);
+    EXPECT_EQ(fixture.simInput_.simRadio_->simHistory_.size(), 4u);
+    EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -2974,9 +2979,9 @@ TEST(AF2Primary, FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_TRUE(module->AcceptRadioDeviceResult(reply)) | EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(6))) | EXPECT_EQ(fixture.host->accountsChanged, 0u)
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_TRUE(module->AcceptRadioDeviceResult(reply)) | EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(6))) | EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -2984,23 +2989,23 @@ TEST(AF2Primary, FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained)
 TEST(AF2Primary, FormalC1ProtocolDeadlineCannotConsumeTheOriginalStoreRestore)
 {
     DedicatedPrimaryTestFixture fixture(true);
-    const auto module = fixture.module;
+    const auto module = fixture.simModule_;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
-    if (!fixture.wait->WaitUntilCallerIsWaiting()) {
-        fixture.wait->Expire();
+    if (!fixture.simWait_->WaitUntilCallerIsWaiting()) {
+        fixture.simWait_->Expire();
         FAIL() << "The formal C1 caller did not enter its original wait";
     }
     ASSERT_NO_FATAL_FAILURE(fixture.FinishFailedCheck());
     EXPECT_EQ(caller.get(), OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL);
-    fixture.input.dispatch->Advance(1000);
-    ASSERT_EQ(fixture.input.radio->history.size(), 6u);
+    fixture.simInput_.simDispatch_->Advance(1000);
+    ASSERT_EQ(fixture.simInput_.simRadio_->simHistory_.size(), 6u);
     for (size_t index = 4; index < 6; ++index) {
         auto reply = fixture.ReplyAt(index);
-        reply.result.effect = EffectKnowledge::ConfirmedNotApplied;
-        reply.result.legacyResult = OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
+        reply.simResult_.simEffect_ = SimEffectKnowledge::ConfirmedNotApplied;
+        reply.simResult_.simLegacyResult_ = OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
         EXPECT_TRUE(module->AcceptRadioDeviceResult(reply));
     }
-    ASSERT_EQ(fixture.input.radio->history.size(), 8u);
+    ASSERT_EQ(fixture.simInput_.simRadio_->simHistory_.size(), 8u);
     EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(6)));
 
     std::promise<void> entered;
@@ -3008,13 +3013,13 @@ TEST(AF2Primary, FormalC1ProtocolDeadlineCannotConsumeTheOriginalStoreRestore)
     std::promise<void> release;
     auto writeCanReturn = release.get_future();
     bool blocked = false;
-    fixture.input.parameters->writeResult = [&](const std::string &key) {
+    fixture.simInput_.simParameters_->simWriteResult_ = [&](const std::string &key) {
         if (key == kPrimary && !blocked) {
             blocked = true;
             entered.set_value();
             writeCanReturn.wait();
         }
-        return AssignmentParameterResult {0, true};
+        return SimAssignmentParameterResult {0, true};
     };
     const auto end = fixture.ReplyAt(7);
     auto response = std::async(std::launch::async, [&] { return module->AcceptRadioDeviceResult(end); });
@@ -3022,15 +3027,15 @@ TEST(AF2Primary, FormalC1ProtocolDeadlineCannotConsumeTheOriginalStoreRestore)
         release.set_value();
         FAIL() << "The final C1 response never reached the original Store restoration";
     }
-    EXPECT_EQ(fixture.input.dispatch->Audit().pending, 0u);
-    fixture.input.dispatch->Advance(45000);
-    EXPECT_EQ(fixture.input.dispatch->Audit().delivered, 1u);
+    EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simPending_, 0u);
+    fixture.simInput_.simDispatch_->Advance(45000);
+    EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simDelivered_, 1u);
     release.set_value();
     EXPECT_TRUE(response.get());
-    EXPECT_EQ(fixture.input.radio->history.size(), 8u);
-    EXPECT_EQ(fixture.input.parameters->values.at(kPrimary), "0");
-    EXPECT_EQ(fixture.input.dispatch->Audit().pending, 1u);
-    EXPECT_EQ(fixture.host->accountsChanged, 0u);
+    EXPECT_EQ(fixture.simInput_.simRadio_->simHistory_.size(), 8u);
+    EXPECT_EQ(fixture.simInput_.simParameters_->simValues_.at(kPrimary), "0");
+    EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().simPending_, 1u);
+    EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -3042,42 +3047,42 @@ TEST(AF2Primary, FormalC1ProtocolDeadlineCannotConsumeTheOriginalStoreRestore)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch → PlanPrimarySwitch → AssignmentService::SubmitRadioOutsideCommit → ResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → ResourceRadioRuntime::AcceptDeviceResult → AssignmentService::AcceptRadioStep
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {1}) | EXPECT_EQ(module->ReadAssignment().lastData, SlotId {1}) | EXPECT_FALSE(module->AcceptRadioDeviceResult(reply))
-// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId | role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch | device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::SwitchPrimaryRadio | device/resource/resource_radio_runtime.cpp#ResourceRadioRuntime::AcceptDeviceResult | role_assignment/assignment_service.cpp#AssignmentService::AcceptRadioStep
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch → PlanPrimarySwitch → SimAssignmentService::SubmitRadioOutsideCommit → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_EQ(module->ReadAssignment().lastPrimary, SimSlotId {1}) | EXPECT_EQ(module->ReadAssignment().lastData, SimSlotId {1}) | EXPECT_FALSE(module->AcceptRadioDeviceResult(reply))
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId | role_assignment/assignment_service.cpp#SimAssignmentService::StartPrimarySwitch | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResult | role_assignment/assignment_service.cpp#SimAssignmentService::AcceptRadioStep
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(AF2Primary, DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule)
 {
     DedicatedPrimaryTestFixture fixture;
-    const auto module = fixture.module;
+    const auto module = fixture.simModule_;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
-    if (!fixture.wait->WaitUntilCallerIsWaiting()) {
-        fixture.wait->Expire();
+    if (!fixture.simWait_->WaitUntilCallerIsWaiting()) {
+        fixture.simWait_->Expire();
         FAIL() << "The formal compatible Primary entry never awaited its original device result";
     }
-    ASSERT_TRUE(fixture.input.radio->sent);
-    const auto &request = fixture.input.radio->sent->first;
-    EXPECT_EQ(request.mode, PrimarySwitchMode::WithoutModemRestart);
-    EXPECT_EQ(request.step.request.epoch, module->Epoch());
-    ASSERT_TRUE(request.member);
-    EXPECT_EQ(request.member->nativeMember, 200u);
-    EXPECT_EQ(request.target, SlotId {1});
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::InFlight);
-    EXPECT_FALSE(module->ReadAssignment().lastPrimary);
+    ASSERT_TRUE(fixture.simInput_.simRadio_->simSent_);
+    const auto &request = fixture.simInput_.simRadio_->simSent_->first;
+    EXPECT_EQ(request.simMode_, SimPrimarySwitchMode::WithoutModemRestart);
+    EXPECT_EQ(request.simStep_.simRequest_.simEpoch_, module->Epoch());
+    ASSERT_TRUE(request.simMember_);
+    EXPECT_EQ(request.simMember_->simNativeMember_, 200u);
+    EXPECT_EQ(request.simTarget_, SimSlotId {1});
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
+    EXPECT_FALSE(module->ReadAssignment().simLastPrimary_);
     EXPECT_EQ(module->SetDefaultCellularDataSlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_FAIL);
     EXPECT_EQ(module->SetDefaultVoiceSlotId(0, {7}), 0);
-    EXPECT_EQ(module->ReadAssignment().defaultVoice, SubscriptionId {40});
-    const auto reply = fixture.Reply(EffectKnowledge::ConfirmedApplied, 0);
+    EXPECT_EQ(module->ReadAssignment().simDefaultVoice_, SimSubscriptionId {40});
+    const auto reply = fixture.Reply(SimEffectKnowledge::ConfirmedApplied, 0);
     EXPECT_TRUE(module->AcceptRadioDeviceResult(reply));
     EXPECT_EQ(caller.get(), 0);
 
-    EXPECT_EQ(fixture.host->accountsChanged, 2u);
-    EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {1});
-    EXPECT_EQ(module->ReadAssignment().lastData, SlotId {1});
-    EXPECT_EQ(fixture.input.parameters->writes, (std::vector<std::pair<std::string, std::string>> {
+    EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 2u);
+    EXPECT_EQ(module->ReadAssignment().simLastPrimary_, SimSlotId {1});
+    EXPECT_EQ(module->ReadAssignment().simLastData_, SimSlotId {1});
+    EXPECT_EQ(fixture.simInput_.simParameters_->simWrites_, (std::vector<std::pair<std::string, std::string>> {
         {kPreference, "true"}, {kPrimary, "1"}, {kIccid, kEncoded1}, {kData, "1"}}));
     EXPECT_FALSE(module->AcceptRadioDeviceResult(reply));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
@@ -3091,9 +3096,9 @@ TEST(AF2Primary, DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule)
 // entry_type: module
 // production_entry: SimModule::StartPrimarySwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain → SimModule::ReconcilePrimaryParameter
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_EQ(receipt->request, *original) | EXPECT_EQ(receipt->outstanding, AssignmentService::C0Stage::PrimaryParameters) | EXPECT_FALSE(module->StartPrimarySwitch(Command(*binding)))
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain → SimModule::ReconcilePrimaryParameter
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_EQ(receipt->request, *original) | EXPECT_EQ(receipt->outstanding, SimAssignmentService::SimPrimaryProjectionStage::PrimaryParameters) | EXPECT_FALSE(module->StartPrimarySwitch(Command(*binding)))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -3101,36 +3106,36 @@ TEST(AF2Primary, DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule)
 TEST(AF2Primary, FormalDedicatedSwitchRetainsStoreReceiptDiscoveredAfterStartReturns)
 {
     DedicatedPrimaryTestFixture fixture;
-    const auto module = fixture.module;
+    const auto module = fixture.simModule_;
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
-    fixture.input.parameters->writeResult = [](const std::string &key) {
-        return key == kIccid ? AssignmentParameterResult {-1, false} : AssignmentParameterResult {0, true};
+    fixture.simInput_.simParameters_->simWriteResult_ = [](const std::string &key) {
+        return key == kIccid ? SimAssignmentParameterResult {-1, false} : SimAssignmentParameterResult {0, true};
     };
     const auto original = module->StartPrimarySwitch(Command(*binding));
     ASSERT_TRUE(original);
-    EXPECT_FALSE(module->ReadC0Receipt());
-    ASSERT_TRUE(fixture.input.radio->sent);
-    EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.Reply(EffectKnowledge::ConfirmedApplied, 0)));
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
+    EXPECT_FALSE(module->ReadPrimaryProjectionReceipt());
+    ASSERT_TRUE(fixture.simInput_.simRadio_->simSent_);
+    EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.Reply(SimEffectKnowledge::ConfirmedApplied, 0)));
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
 
-    const auto receipt = module->ReadC0Receipt();
+    const auto receipt = module->ReadPrimaryProjectionReceipt();
     ASSERT_TRUE(receipt);
-    EXPECT_EQ(receipt->request, *original);
-    EXPECT_EQ(receipt->outstanding, AssignmentService::C0Stage::PrimaryParameters);
-    const auto write = receipt->writes[static_cast<size_t>(C0ParameterKey::PrimaryIccid)];
+    EXPECT_EQ(receipt->simRequest_, *original);
+    EXPECT_EQ(receipt->simOutstanding_, SimAssignmentService::SimPrimaryProjectionStage::PrimaryParameters);
+    const auto write = receipt->simWrites_[static_cast<size_t>(SimTrackedParameterKey::PrimaryIccid)];
     ASSERT_TRUE(write);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
     EXPECT_FALSE(module->StartPrimarySwitch(Command(*binding)));
-    EXPECT_FALSE(module->ReconcilePrimaryParameter(write->operation));
+    EXPECT_FALSE(module->ReconcilePrimaryParameter(write->simOperation_));
 
-    fixture.input.parameters->values[kIccid] = kEncoded1;
-    fixture.input.parameters->evidence = C0ParameterEvidence {write->operation,
-        {{0, true}, EffectKnowledge::ConfirmedApplied}};
-    EXPECT_TRUE(module->ReconcilePrimaryParameter(write->operation));
-    EXPECT_FALSE(module->ReadC0Receipt());
-    EXPECT_TRUE(fixture.input.output->events.empty());
+    fixture.simInput_.simParameters_->simValues_[kIccid] = kEncoded1;
+    fixture.simInput_.simParameters_->simEvidence_ = SimTrackedParameterEvidence {write->simOperation_,
+        {{0, true}, SimEffectKnowledge::ConfirmedApplied}};
+    EXPECT_TRUE(module->ReconcilePrimaryParameter(write->simOperation_));
+    EXPECT_FALSE(module->ReadPrimaryProjectionReceipt());
+    EXPECT_TRUE(fixture.simInput_.simOutput_->simEvents_.empty());
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -3142,9 +3147,9 @@ TEST(AF2Primary, FormalDedicatedSwitchRetainsStoreReceiptDiscoveredAfterStartRet
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_EQ(fixture.host->accountsChanged, 1u) | EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {1}) | EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available)
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 1u) | EXPECT_EQ(module->ReadAssignment().lastPrimary, SimSlotId {1}) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -3152,17 +3157,17 @@ TEST(AF2Primary, FormalDedicatedSwitchRetainsStoreReceiptDiscoveredAfterStartRet
 TEST(AF2Primary, FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns)
 {
     DedicatedPrimaryTestFixture fixture;
-    const auto module = fixture.module;
-    fixture.input.radio->beforeSubmitReturn = [&] {
-        EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.Reply(EffectKnowledge::ConfirmedApplied, 0)));
-        EXPECT_EQ(fixture.input.parameters->writes.size(), 1u);
-        EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::InFlight);
+    const auto module = fixture.simModule_;
+    fixture.simInput_.simRadio_->simBeforeSubmitReturn_ = [&] {
+        EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.Reply(SimEffectKnowledge::ConfirmedApplied, 0)));
+        EXPECT_EQ(fixture.simInput_.simParameters_->simWrites_.size(), 1u);
+        EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
     };
 
     EXPECT_EQ(module->SetPrimarySlotId(1, {7}), 0);
-    EXPECT_EQ(fixture.host->accountsChanged, 1u);
-    EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {1});
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
+    EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 1u);
+    EXPECT_EQ(module->ReadAssignment().simLastPrimary_, SimSlotId {1});
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -3174,9 +3179,9 @@ TEST(AF2Primary, FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；FakeAssignmentParameterPort → AssignmentParameterPort；FakeLegacyPrimaryWaitPort → LegacyPrimaryWaitPort（同步调用）
-// assertions: EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available) | EXPECT_EQ(fixture.host->accountsChanged, 0u) | EXPECT_EQ(fixture.input.parameters->writes.size(), 1u)
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
+// assertions: EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available) | EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u) | EXPECT_EQ(fixture.simInput_.simParameters_->simWrites_.size(), 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -3184,27 +3189,27 @@ TEST(AF2Primary, FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns)
 TEST(AF2Primary, FormalDedicatedTimeoutClosesOnlyAfterOriginalDeviceRecovery)
 {
     DedicatedPrimaryTestFixture fixture;
-    fixture.input.radio->disposition = RadioSubmitDisposition::HandoffUnknown;
-    const auto module = fixture.module;
+    fixture.simInput_.simRadio_->simDisposition_ = SimRadioSubmitDisposition::HandoffUnknown;
+    const auto module = fixture.simModule_;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
-    if (!fixture.wait->WaitUntilCallerIsWaiting()) {
-        fixture.wait->Expire();
+    if (!fixture.simWait_->WaitUntilCallerIsWaiting()) {
+        fixture.simWait_->Expire();
         FAIL() << "The formal Primary entry never awaited the still unclassified device effect";
     }
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Quarantined);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
-    fixture.wait->Expire();
+    fixture.simWait_->Expire();
     EXPECT_EQ(caller.get(), OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
 
-    ASSERT_TRUE(fixture.input.radio->sent);
+    ASSERT_TRUE(fixture.simInput_.simRadio_->simSent_);
     const auto status = OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
-    EXPECT_FALSE(module->AcceptRadioDeviceResult(fixture.Reply(EffectKnowledge::ConfirmedNotApplied, status)));
-    EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.Reply(EffectKnowledge::ConfirmedNotApplied, status, true)));
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
+    EXPECT_FALSE(module->AcceptRadioDeviceResult(fixture.Reply(SimEffectKnowledge::ConfirmedNotApplied, status)));
+    EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.Reply(SimEffectKnowledge::ConfirmedNotApplied, status, true)));
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
-    EXPECT_EQ(fixture.host->accountsChanged, 0u);
-    EXPECT_EQ(fixture.input.parameters->writes.size(), 1u);
+    EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u);
+    EXPECT_EQ(fixture.simInput_.simParameters_->simWrites_.size(), 1u);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -3215,9 +3220,9 @@ TEST(AF2Primary, FormalDedicatedTimeoutClosesOnlyAfterOriginalDeviceRecovery)
 // entry_type: module
 // production_entry: SimModule::StartPrimarySwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::StartPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_TRUE(fixture.input.completion->results.empty()) | EXPECT_EQ(fixture.input.completion->results, std::vector<int32_t> {0}) | EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {1})
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(fixture.simInput_.simCompletion_->simResults_.empty()) | EXPECT_EQ(fixture.simInput_.simCompletion_->simResults_, std::vector<int32_t> {0}) | EXPECT_EQ(module->ReadAssignment().lastPrimary, SimSlotId {1})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -3227,160 +3232,163 @@ TEST(AF2Primary, OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost)
     for (const bool accepted : {false, true}) {
         SCOPED_TRACE(accepted);
         DedicatedPrimaryTestFixture fixture;
-        const auto &module = fixture.module;
+        const auto &module = fixture.simModule_;
         const auto binding = module->FindBinding({1});
         ASSERT_TRUE(binding);
         ASSERT_TRUE(module->StartPrimarySwitch(Command(*binding)));
-        auto &dispatch = *fixture.input.dispatch;
-        dispatch.defer = true;
-        dispatch.failNextOwnerPost = !accepted;
-        dispatch.failNextOwnerPostAfterEnqueue = accepted;
-        const auto original = fixture.Reply(EffectKnowledge::ConfirmedApplied, 0);
+        auto &dispatch = *fixture.simInput_.simDispatch_;
+        dispatch.simDefer_ = true;
+        dispatch.simFailNextOwnerPost_ = !accepted;
+        dispatch.simFailNextOwnerPostAfterEnqueue_ = accepted;
+        const auto original = fixture.Reply(SimEffectKnowledge::ConfirmedApplied, 0);
 
         EXPECT_FALSE(module->AcceptRadioDeviceResult(original)); // Owner post was not acknowledged.
-        EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
-        EXPECT_TRUE(fixture.input.completion->results.empty());
+        EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
+        EXPECT_TRUE(fixture.simInput_.simCompletion_->simResults_.empty());
         EXPECT_EQ(module->FlushRadioOwnerDeliveries(), !accepted);
         EXPECT_EQ(dispatch.PendingOwnerTasks(), 1u);
         dispatch.RunOwnerTasks();
         EXPECT_TRUE(module->FlushRadioOwnerDeliveries());
         EXPECT_EQ(dispatch.PendingOwnerTasks(), 0u);
-        EXPECT_EQ(fixture.input.completion->results, std::vector<int32_t> {0});
-        EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {1});
+        EXPECT_EQ(fixture.simInput_.simCompletion_->simResults_, std::vector<int32_t> {0});
+        EXPECT_EQ(module->ReadAssignment().simLastPrimary_, SimSlotId {1});
         EXPECT_FALSE(module->AcceptRadioDeviceResult(original));
-        dispatch.defer = false;
+        dispatch.simDefer_ = false;
         EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     }
 }
 
 namespace {
-class RecordingLegacyPinHostPort final : public LegacyPinHostPort {
+class RecordingLegacyPinHostPort final : public SimLegacyPinHostPort {
 public:
     struct Result {
-        uint64_t callback;
-        int32_t status;
-        std::optional<int32_t> unlockResult;
-        int32_t remaining;
+        uint64_t simCallback_;
+        int32_t simStatus_;
+        std::optional<int32_t> simUnlockResult_;
+        int32_t simRemaining_;
     };
-    std::optional<CompletionId> RetainPinCallback(LegacyCallbackRef callback) override
+    std::optional<SimCompletionId> RetainPinCallback(SimLegacyCallbackRef callback) override
     {
-        return callback.token == 0 ? std::nullopt : std::optional<CompletionId> {{callback.token}};
+        return callback.simToken_ == 0 ? std::nullopt : std::optional<SimCompletionId> {{callback.simToken_}};
     }
-    void ReleasePinCallback(CompletionId) override { ++released; }
+    void ReleasePinCallback(SimCompletionId) override { ++simReleased_; }
     bool PostPinTask(std::function<void()> task) override
     {
-        if (!acceptTasks) { return false; }
-        tasks.push_back(std::move(task));
+        if (!simAcceptTasks_) { return false; }
+        simTasks_.push_back(std::move(task));
         return true;
     }
-    int32_t PinError(LegacyPinError error) const override
+    int32_t PinError(SimLegacyPinError error) const override
     {
         using namespace OHOS::Telephony;
         switch (error) {
-            case LegacyPinError::Unavailable: return TELEPHONY_ERR_LOCAL_PTR_NULL;
-            case LegacyPinError::RilFailure: return TELEPHONY_ERR_RIL_CMD_FAIL;
-            case LegacyPinError::WaitExpired: return CORE_ERR_SIM_CARD_UPDATE_FAILED;
-            case LegacyPinError::NoCard: return TELEPHONY_ERR_NO_SIM_CARD;
+            case SimLegacyPinError::Unavailable: return TELEPHONY_ERR_LOCAL_PTR_NULL;
+            case SimLegacyPinError::RilFailure: return TELEPHONY_ERR_RIL_CMD_FAIL;
+            case SimLegacyPinError::WaitExpired: return CORE_ERR_SIM_CARD_UPDATE_FAILED;
+            case SimLegacyPinError::NoCard: return TELEPHONY_ERR_NO_SIM_CARD;
         }
         return TELEPHONY_ERR_FAIL;
     }
-    void TransferOriginalPinResult(CompletionId callback, int32_t status,
+    void TransferOriginalPinResult(SimCompletionId callback, int32_t status,
         std::optional<int32_t> unlockResult, int32_t remaining) override
-    { results.push_back({callback.value, status, unlockResult, remaining}); }
+    { simResults_.push_back({callback.simValue_, status, unlockResult, remaining}); }
     void CacheSuccessfulPinCredential(
-        const SessionRef &session, PinCredentialKind kind, const std::u16string &credential) override
-    { credentials.push_back({session, kind, credential}); }
-    void NotifyPinStateChanged(const SessionRef &session) override { changed.push_back(session); }
+        const SimSessionRef &session, SimPinCredentialKind kind, const std::u16string &credential) override
+    { simCredentials_.push_back({session, kind, credential}); }
+    void NotifyPinStateChanged(const SimSessionRef &session) override { simChanged_.push_back(session); }
     void RunNext()
     {
-        ASSERT_FALSE(tasks.empty());
-        auto task = std::move(tasks.front());
-        tasks.erase(tasks.begin());
+        ASSERT_FALSE(simTasks_.empty());
+        auto task = std::move(simTasks_.front());
+        simTasks_.erase(simTasks_.begin());
         task();
     }
 
-    bool acceptTasks {true};
-    size_t released {0};
-    std::vector<std::function<void()>> tasks;
-    std::vector<Result> results;
-    std::vector<SessionRef> changed;
+    bool simAcceptTasks_ {true};
+    size_t simReleased_ {0};
+    std::vector<std::function<void()>> simTasks_;
+    std::vector<Result> simResults_;
+    std::vector<SimSessionRef> simChanged_;
     struct Credential {
-        SessionRef session;
-        PinCredentialKind kind;
-        std::u16string credential;
+        SimSessionRef simSession_;
+        SimPinCredentialKind simKind_;
+        std::u16string simCredential_;
     };
-    std::vector<Credential> credentials;
+    std::vector<Credential> simCredentials_;
 };
 
-class FakePinIoPort final : public PinIoPort {
+class FakePinIoPort final : public SimPinIoPort {
 public:
     struct PukCommand {
-        CardCommandTicket ticket;
-        std::u16string puk;
-        std::u16string newPin;
+        SimCardCommandTicket simTicket_;
+        std::u16string simPuk_;
+        std::u16string simNewPin_;
     };
-    explicit FakePinIoPort(std::optional<ResourceKey> resource = std::nullopt) : resource_(std::move(resource)) {}
-    std::vector<ResourceKey> InitialResources() const override
+    explicit FakePinIoPort(std::optional<SimResourceKey> resource = std::nullopt)
+        : simResource_(std::move(resource)) {}
+    std::vector<SimResourceKey> InitialResources() const override
     {
-        if (resource_) { return {*resource_}; }
+        if (simResource_) { return {*simResource_}; }
         return {{"primary-shared"}, {"other-card-ef"}};
     }
-    PinRouteResult ResolvePinRoute(SlotId slot) override
+    SimPinRouteResult ResolvePinRoute(SimSlotId slot) override
     {
-        if (routeFailure) { return *routeFailure; }
-        const auto resource = resource_.value_or(ResourceKey {
-            slot == SlotId {1} ? "primary-shared" : "other-card-ef"});
-        return PinIoRoute {{slot, "USIM"}, {resource}};
+        if (simRouteFailure_) { return *simRouteFailure_; }
+        const auto resource = simResource_.value_or(SimResourceKey {
+            slot == SimSlotId {1} ? "primary-shared" : "other-card-ef"});
+        return SimPinIoRoute {{slot, "USIM"}, {resource}};
     }
-    bool SubmitUnlockPin(const CardCommandTicket &ticket, const std::u16string &pin) override
+    bool SubmitUnlockPin(const SimCardCommandTicket &ticket, const std::u16string &pin) override
     {
-        commands.emplace_back(ticket, pin);
-        if (onSubmit) { onSubmit(Reply(commands.size() - 1, PinReplyStatus::Unlocked, 3)); }
+        simCommands_.emplace_back(ticket, pin);
+        if (simOnSubmit_) {
+            simOnSubmit_(Reply(simCommands_.size() - 1, SimPinReplyStatus::Unlocked, 3));
+        }
         return true;
     }
-    bool SubmitUnlockPuk(const CardCommandTicket &ticket, const std::u16string &puk,
+    bool SubmitUnlockPuk(const SimCardCommandTicket &ticket, const std::u16string &puk,
         const std::u16string &newPin) override
     {
-        pukCommands.push_back({ticket, puk, newPin});
-        return acceptPukCommands;
+        simPukCommands_.push_back({ticket, puk, newPin});
+        return simAcceptPukCommands_;
     }
-    CardCommandEvidence Reply(size_t index, PinReplyStatus status, int32_t remaining) const
+    SimCardCommandEvidence Reply(size_t index, SimPinReplyStatus status, int32_t remaining) const
     {
-        return ReplyFor(commands.at(index).first, status, remaining);
+        return ReplyFor(simCommands_.at(index).first, status, remaining);
     }
-    CardCommandEvidence PukReply(size_t index, PinReplyStatus status, int32_t remaining) const
+    SimCardCommandEvidence PukReply(size_t index, SimPinReplyStatus status, int32_t remaining) const
     {
-        return ReplyFor(pukCommands.at(index).ticket, status, remaining);
+        return ReplyFor(simPukCommands_.at(index).simTicket_, status, remaining);
     }
-    std::vector<std::pair<CardCommandTicket, std::u16string>> commands;
-    std::vector<PukCommand> pukCommands;
-    bool acceptPukCommands {true};
-    std::optional<PinRouteFailure> routeFailure;
-    std::function<void(const CardCommandEvidence &)> onSubmit;
+    std::vector<std::pair<SimCardCommandTicket, std::u16string>> simCommands_;
+    std::vector<PukCommand> simPukCommands_;
+    bool simAcceptPukCommands_ {true};
+    std::optional<SimPinRouteFailure> simRouteFailure_;
+    std::function<void(const SimCardCommandEvidence &)> simOnSubmit_;
 private:
-    static CardCommandEvidence ReplyFor(const CardCommandTicket &ticket, PinReplyStatus status, int32_t remaining)
+    static SimCardCommandEvidence ReplyFor(const SimCardCommandTicket &ticket, SimPinReplyStatus status, int32_t remaining)
     {
-        auto effect = status == PinReplyStatus::Unlocked ? EffectKnowledge::ConfirmedApplied :
-            status == PinReplyStatus::TimedOut ? EffectKnowledge::Unknown : EffectKnowledge::ConfirmedNotApplied;
-        const bool ended = status != PinReplyStatus::TimedOut;
-        return {ticket, effect, ended, ended, ended, false, PinReply {status, remaining}};
+        auto effect = status == SimPinReplyStatus::Unlocked ? SimEffectKnowledge::ConfirmedApplied :
+            status == SimPinReplyStatus::TimedOut ? SimEffectKnowledge::Unknown : SimEffectKnowledge::ConfirmedNotApplied;
+        const bool ended = status != SimPinReplyStatus::TimedOut;
+        return {ticket, effect, ended, ended, ended, false, SimPinReply {status, remaining}};
     }
-    const std::optional<ResourceKey> resource_;
+    const std::optional<SimResourceKey> simResource_;
 };
 
 struct PinIoTestFixture {
-    std::shared_ptr<RecordingLegacyPrimaryHostPort> permission = std::make_shared<RecordingLegacyPrimaryHostPort>();
-    std::shared_ptr<RecordingLegacyPinHostPort> host = std::make_shared<RecordingLegacyPinHostPort>();
-    std::shared_ptr<FakePinIoPort> io = std::make_shared<FakePinIoPort>();
-    LiveCardDiscoveryTestFixture live;
+    std::shared_ptr<RecordingLegacyPrimaryHostPort> simPermission_ = std::make_shared<RecordingLegacyPrimaryHostPort>();
+    std::shared_ptr<RecordingLegacyPinHostPort> simHost_ = std::make_shared<RecordingLegacyPinHostPort>();
+    std::shared_ptr<FakePinIoPort> simIo_ = std::make_shared<FakePinIoPort>();
+    LiveCardDiscoveryTestFixture simLive_;
 
-    explicit PinIoTestFixture(std::shared_ptr<EfIoPort> iccid = {})
-        : live(permission, {}, {}, {}, {}, {}, std::move(iccid), io, host) {}
+    explicit PinIoTestFixture(std::shared_ptr<SimEfIoPort> iccid = {})
+        : simLive_(simPermission_, {}, {}, {}, {}, {}, std::move(iccid), simIo_, simHost_) {}
 
-    std::optional<SessionRef> ObserveLocked(SlotId slot, uint64_t generation = 1)
+    std::optional<SimSessionRef> ObserveLocked(SimSlotId slot, uint64_t generation = 1)
     {
-        auto session = live.module->ObserveCardApplication({slot, "USIM"}, generation);
-        EXPECT_TRUE(session && live.module->ObservePinLocked(*session));
+        auto session = simLive_.simModule_->ObserveCardApplication({slot, "USIM"}, generation);
+        EXPECT_TRUE(session && simLive_.simModule_->ObservePinLocked(*session));
         return session;
     }
 };
@@ -3394,9 +3402,9 @@ struct PinIoTestFixture {
 // entry_type: formal_host_entry
 // production_entry: SimModule::UnlockPin
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakePinIoPort → PinIoPort；RecordingLegacyPinHostPort → LegacyPinHostPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
-// assertions: EXPECT_EQ(module->ReadLockState(*session), CardLockState::Locked) | EXPECT_EQ(module->ReadLockState(*session), CardLockState::NotReady)
+// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
+// test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::Locked) | EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::NotReady)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin
 // coverage_boundary: 真实 SIM PIN 和产品回调传输
 // binary_target: sim_test_target_host
@@ -3405,26 +3413,26 @@ TEST(AF2UnlockPin, WrongThenSuccessfulUsesOriginalApiContract)
 {
     using namespace SimGuard;
     PinIoTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto session = fixture.ObserveLocked({0});
     ASSERT_TRUE(session);
     size_t call = 0;
     ExerciseWrongThenSuccessfulPin([&](const char *pin) {
         const std::string value(pin);
         EXPECT_EQ(module->UnlockPin(0, std::u16string(value.begin(), value.end()), {7}, {40 + call}), 0);
-        fixture.host->RunNext();
-        const auto status = call == 0 ? PinReplyStatus::Incorrect : PinReplyStatus::Unlocked;
-        EXPECT_TRUE(module->AcceptPinIoEvidence(fixture.io->Reply(call, status, call == 0 ? 2 : 3)));
-        const auto &result = fixture.host->results.at(call++);
-        const auto legacy = !result.unlockResult ? Unlock::Failure :
-            *result.unlockResult == 0 ? Unlock::Ok : Unlock::Incorrect;
-        return UnlockResult {result.status, legacy, result.remaining};
-    }, [&] { EXPECT_EQ(module->ReadLockState(*session), CardLockState::Locked); });
-    EXPECT_EQ(module->ReadLockState(*session), CardLockState::NotReady);
-    ASSERT_EQ(fixture.host->credentials.size(), 1u);
-    EXPECT_EQ(fixture.host->credentials.front().session, *session);
-    EXPECT_EQ(fixture.host->credentials.front().kind, PinCredentialKind::PinEnable);
-    EXPECT_EQ(fixture.host->credentials.front().credential, u"1234");
+        fixture.simHost_->RunNext();
+        const auto status = call == 0 ? SimPinReplyStatus::Incorrect : SimPinReplyStatus::Unlocked;
+        EXPECT_TRUE(module->AcceptPinIoEvidence(fixture.simIo_->Reply(call, status, call == 0 ? 2 : 3)));
+        const auto &result = fixture.simHost_->simResults_.at(call++);
+        const auto legacy = !result.simUnlockResult_ ? Unlock::Failure :
+            *result.simUnlockResult_ == 0 ? Unlock::Ok : Unlock::Incorrect;
+        return UnlockResult {result.simStatus_, legacy, result.simRemaining_};
+    }, [&] { EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::Locked); });
+    EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::NotReady);
+    ASSERT_EQ(fixture.simHost_->simCredentials_.size(), 1u);
+    EXPECT_EQ(fixture.simHost_->simCredentials_.front().simSession_, *session);
+    EXPECT_EQ(fixture.simHost_->simCredentials_.front().simKind_, SimPinCredentialKind::PinEnable);
+    EXPECT_EQ(fixture.simHost_->simCredentials_.front().simCredential_, u"1234");
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -3436,9 +3444,9 @@ TEST(AF2UnlockPin, WrongThenSuccessfulUsesOriginalApiContract)
 // entry_type: formal_host_entry
 // production_entry: SimModule::UnlockPuk
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::UnlockPuk → SimModule::QueuePinEntry → PinUnlockRuntime::UnlockPuk → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakePinIoPort → PinIoPort；RecordingLegacyPinHostPort → LegacyPinHostPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
-// assertions: EXPECT_EQ(fixture.host->results.size(), 2u) | EXPECT_TRUE(fixture.io->commands.empty()) | EXPECT_FALSE(module->FindBinding({0}))
+// call_chain: SimModule::UnlockPuk → SimModule::QueuePinEntry → SimPinUnlockRuntime::UnlockPuk → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
+// test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_EQ(fixture.simHost_->simResults_.size(), 2u) | EXPECT_TRUE(fixture.simIo_->simCommands_.empty()) | EXPECT_FALSE(module->FindBinding({0}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPuk
 // coverage_boundary: 真实 SIM PUK 和产品回调传输
 // binary_target: sim_test_target_host
@@ -3447,7 +3455,7 @@ TEST(AF2UnlockPuk, WrongThenSuccessfulUsesOriginalApiContract)
 {
     using namespace SimGuard;
     PinIoTestFixture fixture;
-    const auto &module = fixture.live.module;
+    const auto &module = fixture.simLive_.simModule_;
     const auto session = fixture.ObserveLocked({0});
     ASSERT_TRUE(session);
     ASSERT_FALSE(module->FindBinding({0}));
@@ -3459,33 +3467,34 @@ TEST(AF2UnlockPuk, WrongThenSuccessfulUsesOriginalApiContract)
         const std::u16string expectedPin(pinValue.begin(), pinValue.end());
         const std::u16string expectedPuk(pukValue.begin(), pukValue.end());
         EXPECT_EQ(module->UnlockPuk(0, expectedPin, expectedPuk, {7}, {40 + call}), 0);
-        EXPECT_EQ(fixture.io->pukCommands.size(), call);
-        fixture.host->RunNext();
-        const auto &sent = fixture.io->pukCommands.at(call);
-        EXPECT_EQ(sent.ticket.kind, CardCommandKind::UnlockPuk);
-        EXPECT_EQ(sent.ticket.session, *session);
-        EXPECT_EQ(sent.puk, expectedPuk);
-        EXPECT_EQ(sent.newPin, expectedPin);
-        const auto status = sent.puk == u"12345678" ? PinReplyStatus::Unlocked : PinReplyStatus::Incorrect;
-        EXPECT_TRUE(module->AcceptPinIoEvidence(fixture.io->PukReply(call, status, 7)));
-        const auto &result = fixture.host->results.at(call);
-        EXPECT_EQ(result.callback, 40u + call);
+        EXPECT_EQ(fixture.simIo_->simPukCommands_.size(), call);
+        fixture.simHost_->RunNext();
+        const auto &sent = fixture.simIo_->simPukCommands_.at(call);
+        EXPECT_EQ(sent.simTicket_.simKind_, SimCardCommandKind::UnlockPuk);
+        EXPECT_EQ(sent.simTicket_.simSession_, *session);
+        EXPECT_EQ(sent.simPuk_, expectedPuk);
+        EXPECT_EQ(sent.simNewPin_, expectedPin);
+        const auto status = sent.simPuk_ == u"12345678" ?
+            SimPinReplyStatus::Unlocked : SimPinReplyStatus::Incorrect;
+        EXPECT_TRUE(module->AcceptPinIoEvidence(fixture.simIo_->PukReply(call, status, 7)));
+        const auto &result = fixture.simHost_->simResults_.at(call);
+        EXPECT_EQ(result.simCallback_, 40u + call);
         ++call;
-        const auto legacy = result.unlockResult == 0 ? Unlock::Ok :
-            result.unlockResult == -1 ? Unlock::Incorrect : Unlock::Failure;
-        return UnlockResult {result.status, legacy, result.remaining};
+        const auto legacy = result.simUnlockResult_ == 0 ? Unlock::Ok :
+            result.simUnlockResult_ == -1 ? Unlock::Incorrect : Unlock::Failure;
+        return UnlockResult {result.simStatus_, legacy, result.simRemaining_};
     }, [&] {
-        EXPECT_EQ(module->ReadLockState(*session), CardLockState::Locked);
-        EXPECT_TRUE(fixture.host->changed.empty());
+        EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::Locked);
+        EXPECT_TRUE(fixture.simHost_->simChanged_.empty());
     });
-    EXPECT_EQ(module->ReadLockState(*session), CardLockState::NotReady);
-    EXPECT_EQ(fixture.host->changed, std::vector<SessionRef> {*session});
-    EXPECT_EQ(fixture.host->results.size(), 2u);
-    ASSERT_EQ(fixture.host->credentials.size(), 1u);
-    EXPECT_EQ(fixture.host->credentials.front().session, *session);
-    EXPECT_EQ(fixture.host->credentials.front().kind, PinCredentialKind::PinAlter);
-    EXPECT_EQ(fixture.host->credentials.front().credential, u"2468");
-    EXPECT_TRUE(fixture.io->commands.empty());
+    EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::NotReady);
+    EXPECT_EQ(fixture.simHost_->simChanged_, std::vector<SimSessionRef> {*session});
+    EXPECT_EQ(fixture.simHost_->simResults_.size(), 2u);
+    ASSERT_EQ(fixture.simHost_->simCredentials_.size(), 1u);
+    EXPECT_EQ(fixture.simHost_->simCredentials_.front().simSession_, *session);
+    EXPECT_EQ(fixture.simHost_->simCredentials_.front().simKind_, SimPinCredentialKind::PinAlter);
+    EXPECT_EQ(fixture.simHost_->simCredentials_.front().simCredential_, u"2468");
+    EXPECT_TRUE(fixture.simIo_->simCommands_.empty());
     EXPECT_FALSE(module->FindBinding({0}));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
@@ -3498,9 +3507,9 @@ TEST(AF2UnlockPuk, WrongThenSuccessfulUsesOriginalApiContract)
 // entry_type: formal_host_entry
 // production_entry: SimModule::UnlockPuk
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::UnlockPuk → SimModule::QueuePinEntry → PinUnlockRuntime::UnlockPuk → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakePinIoPort → PinIoPort；RecordingLegacyPinHostPort → LegacyPinHostPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
-// assertions: EXPECT_EQ(fixture.host->results[2].status, TELEPHONY_ERR_RIL_CMD_FAIL) | EXPECT_EQ(module->ReadLockState(*session), CardLockState::Locked) | EXPECT_EQ(fixture.host->results.size(), 3u)
+// call_chain: SimModule::UnlockPuk → SimModule::QueuePinEntry → SimPinUnlockRuntime::UnlockPuk → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
+// test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_EQ(fixture.simHost_->simResults_[2].simStatus_, TELEPHONY_ERR_RIL_CMD_FAIL) | EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::Locked) | EXPECT_EQ(fixture.simHost_->simResults_.size(), 3u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPuk
 // coverage_boundary: 真实 SIM PUK 和产品回调传输
 // binary_target: sim_test_target_host
@@ -3509,51 +3518,51 @@ TEST(AF2UnlockPuk, ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDevic
 {
     using namespace OHOS::Telephony;
     PinIoTestFixture fixture;
-    const auto &module = fixture.live.module;
+    const auto &module = fixture.simLive_.simModule_;
     const auto session = fixture.ObserveLocked({1});
     ASSERT_TRUE(session);
     ASSERT_EQ(module->UnlockPuk(1, u"2468", u"00000000", {7}, {31}), 0);
-    fixture.host->RunNext();
-    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.io->PukReply(0, PinReplyStatus::Failed, 7)));
-    ASSERT_EQ(fixture.host->results.size(), 1u);
-    EXPECT_EQ(fixture.host->results[0].callback, 31u);
-    EXPECT_EQ(fixture.host->results[0].status, TELEPHONY_ERR_RIL_CMD_FAIL);
-    EXPECT_FALSE(fixture.host->results[0].unlockResult);
+    fixture.simHost_->RunNext();
+    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.simIo_->PukReply(0, SimPinReplyStatus::Failed, 7)));
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 1u);
+    EXPECT_EQ(fixture.simHost_->simResults_[0].simCallback_, 31u);
+    EXPECT_EQ(fixture.simHost_->simResults_[0].simStatus_, TELEPHONY_ERR_RIL_CMD_FAIL);
+    EXPECT_FALSE(fixture.simHost_->simResults_[0].simUnlockResult_);
 
     ASSERT_EQ(module->UnlockPuk(1, u"2468", u"12345678", {7}, {32}), 0);
-    fixture.host->RunNext();
-    ASSERT_EQ(fixture.io->pukCommands.size(), 2u);
-    const auto timeout = fixture.io->PukReply(1, PinReplyStatus::TimedOut, 0);
+    fixture.simHost_->RunNext();
+    ASSERT_EQ(fixture.simIo_->simPukCommands_.size(), 2u);
+    const auto timeout = fixture.simIo_->PukReply(1, SimPinReplyStatus::TimedOut, 0);
     auto wrongKind = timeout;
-    wrongKind.ticket.kind = CardCommandKind::UnlockPin;
+    wrongKind.simTicket_.simKind_ = SimCardCommandKind::UnlockPin;
     EXPECT_FALSE(module->AcceptPinIoEvidence(wrongKind));
-    EXPECT_EQ(fixture.host->results.size(), 1u);
+    EXPECT_EQ(fixture.simHost_->simResults_.size(), 1u);
     ASSERT_TRUE(module->AcceptPinIoEvidence(timeout));
-    ASSERT_EQ(fixture.host->results.size(), 2u);
-    EXPECT_EQ(fixture.host->results[1].callback, 32u);
-    EXPECT_EQ(fixture.host->results[1].status, CORE_ERR_SIM_CARD_UPDATE_FAILED);
-    EXPECT_FALSE(fixture.host->results[1].unlockResult);
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 2u);
+    EXPECT_EQ(fixture.simHost_->simResults_[1].simCallback_, 32u);
+    EXPECT_EQ(fixture.simHost_->simResults_[1].simStatus_, CORE_ERR_SIM_CARD_UPDATE_FAILED);
+    EXPECT_FALSE(fixture.simHost_->simResults_[1].simUnlockResult_);
 
     ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {33}), 0);
-    fixture.host->RunNext();
-    EXPECT_TRUE(fixture.io->commands.empty());
-    ASSERT_EQ(fixture.host->results.size(), 3u);
-    EXPECT_EQ(fixture.host->results[2].callback, 33u);
-    EXPECT_EQ(fixture.host->results[2].status, TELEPHONY_ERR_RIL_CMD_FAIL);
-    EXPECT_EQ(module->ReadLockState(*session), CardLockState::Locked);
+    fixture.simHost_->RunNext();
+    EXPECT_TRUE(fixture.simIo_->simCommands_.empty());
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 3u);
+    EXPECT_EQ(fixture.simHost_->simResults_[2].simCallback_, 33u);
+    EXPECT_EQ(fixture.simHost_->simResults_[2].simStatus_, TELEPHONY_ERR_RIL_CMD_FAIL);
+    EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::Locked);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
     const auto close = module->ReadCloseReceipt();
-    ASSERT_EQ(close.card.size(), 1u);
-    EXPECT_EQ(close.card[0].original, timeout.ticket);
-    EXPECT_TRUE(close.card[0].quarantined);
+    ASSERT_EQ(close.simCard_.size(), 1u);
+    EXPECT_EQ(close.simCard_[0].simOriginal_, timeout.simTicket_);
+    EXPECT_TRUE(close.simCard_[0].simQuarantined_);
 
-    auto late = fixture.io->PukReply(1, PinReplyStatus::Unlocked, 7);
+    auto late = fixture.simIo_->PukReply(1, SimPinReplyStatus::Unlocked, 7);
     EXPECT_FALSE(module->AcceptPinIoEvidence(late));
-    late.currentStateVerified = true;
+    late.simCurrentStateVerified_ = true;
     EXPECT_TRUE(module->AcceptPinIoEvidence(late));
     EXPECT_FALSE(module->AcceptPinIoEvidence(late));
-    EXPECT_EQ(fixture.host->results.size(), 3u);
-    EXPECT_TRUE(fixture.host->changed.empty());
+    EXPECT_EQ(fixture.simHost_->simResults_.size(), 3u);
+    EXPECT_TRUE(fixture.simHost_->simChanged_.empty());
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -3565,9 +3574,9 @@ TEST(AF2UnlockPuk, ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDevic
 // entry_type: formal_host_entry
 // production_entry: SimModule::UnlockPuk
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::UnlockPuk → SimModule::QueuePinEntry → PinUnlockRuntime::UnlockPuk → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
-// test_doubles: FakePinIoPort → PinIoPort；RecordingLegacyPinHostPort → LegacyPinHostPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
-// assertions: EXPECT_EQ(fixture.io->pukCommands.front().ticket.session, *application) | EXPECT_FALSE(module->ReadLockState(*application)) | EXPECT_EQ(fixture.io->pukCommands.size(), 1u)
+// call_chain: SimModule::UnlockPuk → SimModule::QueuePinEntry → SimPinUnlockRuntime::UnlockPuk → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
+// test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_EQ(fixture.simIo_->simPukCommands_.front().simTicket_.simSession_, *application) | EXPECT_FALSE(module->ReadLockState(*application)) | EXPECT_EQ(fixture.simIo_->simPukCommands_.size(), 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPuk
 // coverage_boundary: 真实 SIM PUK 和产品回调传输
 // binary_target: sim_test_target_host
@@ -3576,35 +3585,35 @@ TEST(AF2UnlockPuk, CharacterizesUnobservedRemovedAndUnavailableDevice)
 {
     using namespace OHOS::Telephony;
     PinIoTestFixture fixture;
-    const auto &module = fixture.live.module;
+    const auto &module = fixture.simLive_.simModule_;
     const auto request = [&](uint64_t callback) {
         EXPECT_EQ(module->UnlockPuk(1, u"2468", u"12345678", {7}, {callback}), 0);
-        fixture.host->RunNext();
-        const auto &result = fixture.host->results.at(callback - 41);
-        EXPECT_EQ(result.callback, callback);
-        EXPECT_FALSE(result.unlockResult);
-        return result.status;
+        fixture.simHost_->RunNext();
+        const auto &result = fixture.simHost_->simResults_.at(callback - 41);
+        EXPECT_EQ(result.simCallback_, callback);
+        EXPECT_FALSE(result.simUnlockResult_);
+        return result.simStatus_;
     };
 
-    fixture.io->routeFailure = PinRouteFailure::NoCard;
+    fixture.simIo_->simRouteFailure_ = SimPinRouteFailure::NoCard;
     const auto unobserved = request(41);
     EXPECT_EQ(unobserved, TELEPHONY_ERR_NO_SIM_CARD);
-    EXPECT_TRUE(fixture.io->pukCommands.empty());
-    fixture.io->routeFailure.reset();
+    EXPECT_TRUE(fixture.simIo_->simPukCommands_.empty());
+    fixture.simIo_->simRouteFailure_.reset();
     const auto application = fixture.ObserveLocked({1});
     ASSERT_TRUE(application);
 
-    fixture.io->acceptPukCommands = false;
+    fixture.simIo_->simAcceptPukCommands_ = false;
     const auto unavailable = request(42);
     EXPECT_EQ(unavailable, TELEPHONY_ERR_RIL_CMD_FAIL);
-    ASSERT_EQ(fixture.io->pukCommands.size(), 1u);
-    EXPECT_EQ(fixture.io->pukCommands.front().ticket.session, *application);
+    ASSERT_EQ(fixture.simIo_->simPukCommands_.size(), 1u);
+    EXPECT_EQ(fixture.simIo_->simPukCommands_.front().simTicket_.simSession_, *application);
 
     ASSERT_TRUE(module->InvalidateVerifiedCard(*application));
     EXPECT_FALSE(module->ReadLockState(*application));
     const auto removed = request(43);
     EXPECT_EQ(removed, TELEPHONY_ERR_LOCAL_PTR_NULL);
-    EXPECT_EQ(fixture.io->pukCommands.size(), 1u);
+    EXPECT_EQ(fixture.simIo_->simPukCommands_.size(), 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     RecordProperty("unobserved", unobserved);
     RecordProperty("removed", removed);
@@ -3619,9 +3628,9 @@ TEST(AF2UnlockPuk, CharacterizesUnobservedRemovedAndUnavailableDevice)
 // entry_type: formal_host_entry
 // production_entry: SimModule::UnlockPin
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptIccidIoEvidence → SimModule::AcceptPinIoEvidence → SimModule::RefreshIccid → SimModule::StopAcceptingAndDrain
-// test_doubles: FakePinIoPort → PinIoPort；FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(module->ReadLockState(*locked), CardLockState::NotReady) | ASSERT_EQ(iccid->commands.size(), 2u) | EXPECT_TRUE(module->FindBinding({1}))
+// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptIccidIoEvidence → SimModule::AcceptPinIoEvidence → SimModule::RefreshIccid → SimModule::StopAcceptingAndDrain
+// test_doubles: FakePinIoPort → SimPinIoPort；FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(module->ReadLockState(*locked), SimCardLockState::NotReady) | ASSERT_EQ(iccid->simCommands_.size(), 2u) | EXPECT_TRUE(module->FindBinding({1}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin
 // coverage_boundary: 真实共享硬件、Provider 与重建上层接线
 // binary_target: sim_test_target_host
@@ -3630,33 +3639,33 @@ TEST(AF2CardComposition, PinAndEfUseSharedResourceAndOriginalRequestNamespace)
 {
     auto iccid = std::make_shared<FakeEfIoPort>();
     PinIoTestFixture fixture(iccid);
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto locked = fixture.ObserveLocked({1});
     const auto peer = module->ObserveCardApplication({{0}, "USIM"}, 1);
     ASSERT_TRUE(locked && peer);
     ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {31}), 0);
-    fixture.host->RunNext();
-    ASSERT_EQ(fixture.io->commands.size(), 1u);
-    const auto pinReply = fixture.io->Reply(0, PinReplyStatus::Unlocked, 3);
+    fixture.simHost_->RunNext();
+    ASSERT_EQ(fixture.simIo_->simCommands_.size(), 1u);
+    const auto pinReply = fixture.simIo_->Reply(0, SimPinReplyStatus::Unlocked, 3);
     ASSERT_TRUE(module->LoadIccid(*locked));
-    EXPECT_TRUE(iccid->commands.empty());
+    EXPECT_TRUE(iccid->simCommands_.empty());
     const auto peerRequest = module->LoadIccid(*peer);
     ASSERT_TRUE(peerRequest);
-    ASSERT_EQ(iccid->commands.size(), 1u);
-    EXPECT_NE(pinReply.ticket.step.request.value, peerRequest->value);
+    ASSERT_EQ(iccid->simCommands_.size(), 1u);
+    EXPECT_NE(pinReply.simTicket_.simStep_.simRequest_.simValue_, peerRequest->simValue_);
     EXPECT_FALSE(module->AcceptIccidIoEvidence(pinReply));
     EXPECT_FALSE(module->AcceptPinIoEvidence(iccid->Reply(0, kIccidMetadata)));
 
     EXPECT_TRUE(module->RefreshIccid(*peer));
     EXPECT_TRUE(module->AcceptIccidIoEvidence(iccid->Reply(0, kIccidMetadata)));
-    EXPECT_EQ(iccid->commands.size(), 1u);
-    EXPECT_TRUE(fixture.host->results.empty());
+    EXPECT_EQ(iccid->simCommands_.size(), 1u);
+    EXPECT_TRUE(fixture.simHost_->simResults_.empty());
     EXPECT_TRUE(module->AcceptPinIoEvidence(pinReply));
-    ASSERT_EQ(fixture.host->results.size(), 1u);
-    EXPECT_EQ(module->ReadLockState(*locked), CardLockState::NotReady);
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 1u);
+    EXPECT_EQ(module->ReadLockState(*locked), SimCardLockState::NotReady);
 
     ASSERT_TRUE(module->LoadIccid(*locked));
-    ASSERT_EQ(iccid->commands.size(), 2u);
+    ASSERT_EQ(iccid->simCommands_.size(), 2u);
     ASSERT_TRUE(module->AcceptIccidIoEvidence(iccid->Reply(1, kIccidMetadata)));
     ASSERT_TRUE(module->AcceptIccidIoEvidence(iccid->Reply(2, kFirstRawIccid)));
     EXPECT_TRUE(module->FindBinding({1}));
@@ -3671,9 +3680,9 @@ TEST(AF2CardComposition, PinAndEfUseSharedResourceAndOriginalRequestNamespace)
 // entry_type: formal_host_entry
 // production_entry: SimModule::UnlockPin
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptIccidIoEvidence → SimModule::StopAcceptingAndDrain → SimModule::AcceptPinIoEvidence → SimModule::ReconcileDiscovery
-// test_doubles: FakePinIoPort → PinIoPort；FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: ASSERT_EQ(fixture.io->commands.size(), 1u) | EXPECT_FALSE(module->FindBinding({0})) | EXPECT_EQ(fixture.host->results.size(), 1u)
+// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptIccidIoEvidence → SimModule::StopAcceptingAndDrain → SimModule::AcceptPinIoEvidence → SimModule::ReconcileDiscovery
+// test_doubles: FakePinIoPort → SimPinIoPort；FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: ASSERT_EQ(fixture.simIo_->simCommands_.size(), 1u) | EXPECT_FALSE(module->FindBinding({0})) | EXPECT_EQ(fixture.simHost_->simResults_.size(), 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin
 // coverage_boundary: 真实共享硬件、Provider 与重建上层接线
 // binary_target: sim_test_target_host
@@ -3682,28 +3691,28 @@ TEST(AF2CardComposition, StopSeparatesPinDeviceAndIccidStoreEffects)
 {
     auto iccid = std::make_shared<FakeEfIoPort>();
     PinIoTestFixture fixture(iccid);
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto locked = fixture.ObserveLocked({1});
     const auto peer = module->ObserveCardApplication({{0}, "USIM"}, 1);
     ASSERT_TRUE(locked && peer);
-    fixture.live.store->stored = {-1, {}, false, true, EffectKnowledge::Unknown};
+    fixture.simLive_.simStore_->simStored_ = {-1, {}, false, true, SimEffectKnowledge::Unknown};
 
     ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {31}), 0);
-    fixture.host->RunNext();
-    ASSERT_EQ(fixture.io->commands.size(), 1u);
+    fixture.simHost_->RunNext();
+    ASSERT_EQ(fixture.simIo_->simCommands_.size(), 1u);
     ASSERT_TRUE(module->LoadIccid(*peer));
     ASSERT_TRUE(module->AcceptIccidIoEvidence(iccid->Reply(0, kIccidMetadata)));
     ASSERT_TRUE(module->AcceptIccidIoEvidence(iccid->Reply(1, kFirstRawIccid)));
-    ASSERT_TRUE(fixture.live.store->lastPlan);
-    const auto original = *fixture.live.store->lastPlan;
+    ASSERT_TRUE(fixture.simLive_.simStore_->simLastPlan_);
+    const auto original = *fixture.simLive_.simStore_->simLastPlan_;
     EXPECT_FALSE(module->FindBinding({0}));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
 
-    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.io->Reply(0, PinReplyStatus::Unlocked, 3)));
-    EXPECT_EQ(fixture.host->results.size(), 1u);
+    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.simIo_->Reply(0, SimPinReplyStatus::Unlocked, 3)));
+    EXPECT_EQ(fixture.simHost_->simResults_.size(), 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
-    fixture.live.store->ProveApplied(original, {41});
-    EXPECT_TRUE(module->ReconcileDiscovery(original.call));
+    fixture.simLive_.simStore_->ProveApplied(original, {41});
+    EXPECT_TRUE(module->ReconcileDiscovery(original.simCall_));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
@@ -3716,9 +3725,9 @@ TEST(AF2CardComposition, StopSeparatesPinDeviceAndIccidStoreEffects)
 // entry_type: formal_host_entry
 // production_entry: SimModule::UnlockPin
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakePinIoPort → PinIoPort；FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: ASSERT_EQ(fixture.host->results.size(), 1u) | EXPECT_EQ(fixture.host->results.front().callback, 31u) | EXPECT_EQ(fixture.host->results.size(), 1u)
+// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
+// test_doubles: FakePinIoPort → SimPinIoPort；FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: ASSERT_EQ(fixture.simHost_->simResults_.size(), 1u) | EXPECT_EQ(fixture.simHost_->simResults_.front().simCallback_, 31u) | EXPECT_EQ(fixture.simHost_->simResults_.size(), 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin
 // coverage_boundary: 真实共享硬件、Provider 与重建上层接线
 // binary_target: sim_test_target_host
@@ -3726,15 +3735,15 @@ TEST(AF2CardComposition, StopSeparatesPinDeviceAndIccidStoreEffects)
 TEST(AF2CardComposition, OriginalPinCompletionDuringCloseInvalidatesFirstReceipt)
 {
     PinIoTestFixture fixture;
-    auto &module = fixture.live.module;
-    const auto &dispatch = fixture.live.input.dispatch;
+    auto &module = fixture.simLive_.simModule_;
+    const auto &dispatch = fixture.simLive_.simInput_.simDispatch_;
     ASSERT_TRUE(fixture.ObserveLocked({1}));
     ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {31}), 0);
-    fixture.host->RunNext();
-    ASSERT_EQ(fixture.io->commands.size(), 1u);
-    const auto reply = fixture.io->Reply(0, PinReplyStatus::Unlocked, 3);
+    fixture.simHost_->RunNext();
+    ASSERT_EQ(fixture.simIo_->simCommands_.size(), 1u);
+    const auto reply = fixture.simIo_->Reply(0, SimPinReplyStatus::Unlocked, 3);
     unsigned audits = 0;
-    dispatch->afterAudit = [&] {
+    dispatch->simAfterAudit_ = [&] {
         if (++audits == 1) {
             EXPECT_TRUE(module->AcceptPinIoEvidence(reply));
             EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
@@ -3743,11 +3752,11 @@ TEST(AF2CardComposition, OriginalPinCompletionDuringCloseInvalidatesFirstReceipt
 
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
     EXPECT_FALSE(module->AcceptPinIoEvidence(reply));
-    ASSERT_EQ(fixture.host->results.size(), 1u);
-    EXPECT_EQ(fixture.host->results.front().callback, 31u);
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 1u);
+    EXPECT_EQ(fixture.simHost_->simResults_.front().simCallback_, 31u);
     const auto auditsBeforeSecondClose = audits;
     bool duplicateReachedSecondObservation = false;
-    dispatch->afterAudit = [&] {
+    dispatch->simAfterAudit_ = [&] {
         if (++audits == auditsBeforeSecondClose + 2) {
             duplicateReachedSecondObservation = true;
             EXPECT_FALSE(module->AcceptPinIoEvidence(reply));
@@ -3755,14 +3764,14 @@ TEST(AF2CardComposition, OriginalPinCompletionDuringCloseInvalidatesFirstReceipt
     };
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
     EXPECT_TRUE(duplicateReachedSecondObservation);
-    EXPECT_EQ(fixture.host->results.size(), 1u);
+    EXPECT_EQ(fixture.simHost_->simResults_.size(), 1u);
 
     const auto auditsBeforeRetry = audits;
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     EXPECT_GE(audits - auditsBeforeRetry, 2u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
-    EXPECT_EQ(dispatch->seals, 1u);
-    EXPECT_EQ(dispatch->cancels, 1u);
+    EXPECT_EQ(dispatch->simSeals_, 1u);
+    EXPECT_EQ(dispatch->simCancels_, 1u);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -3774,7 +3783,7 @@ TEST(AF2CardComposition, OriginalPinCompletionDuringCloseInvalidatesFirstReceipt
 // production_entry: CreateCoreSimModule
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: CreateCoreSimModule ⇢ 后续输入/回执：SimModule::AcceptIccidIoEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakePinIoPort → PinIoPort；FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
+// test_doubles: FakePinIoPort → SimPinIoPort；FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_FALSE(current->ReadIccidRecords(*currentSession)) | EXPECT_FALSE(current->FindBinding({1})) | EXPECT_TRUE(current->FindBinding({1}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#CreateCoreSimModule
 // coverage_boundary: 真实共享硬件、Provider 与重建上层接线
@@ -3783,53 +3792,53 @@ TEST(AF2CardComposition, OriginalPinCompletionDuringCloseInvalidatesFirstReceipt
 TEST(AF2CardComposition, RebuildRequiresPredecessorProofAndRejectsItsOldEfEvidence)
 {
     IccidRecordsTestFixture previous;
-    auto &old = previous.live.module;
+    auto &old = previous.simLive_.simModule_;
     const auto oldSession = old->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(oldSession);
     ASSERT_TRUE(old->LoadIccid(*oldSession));
-    ASSERT_TRUE(old->AcceptIccidIoEvidence(previous.io->Reply(0, kIccidMetadata)));
-    const auto oldReply = previous.io->Reply(1, kFirstRawIccid);
+    ASSERT_TRUE(old->AcceptIccidIoEvidence(previous.simIo_->Reply(0, kIccidMetadata)));
+    const auto oldReply = previous.simIo_->Reply(1, kFirstRawIccid);
     ASSERT_EQ(old->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
 
     const auto io = std::make_shared<FakeEfIoPort>();
     const auto rebuild = [&] {
-        auto ports = previous.live.input.Ports();
-        ports.efIo = io;
-        ports.initialEvidence = [&](const ResourceKey &, RuntimeEpoch epoch) {
+        auto ports = previous.simLive_.simInput_.Ports();
+        ports.simEfIo_ = io;
+        ports.simInitialEvidence_ = [&](const SimResourceKey &, SimRuntimeEpoch epoch) {
             const bool predecessorEnded = old->StopAcceptingAndDrain() == SimModule::DrainResult::Drained;
-            return InitialRecoveryEvidence {epoch, predecessorEnded, predecessorEnded};
+            return SimInitialRecoveryEvidence {epoch, predecessorEnded, predecessorEnded};
         };
-        return CreateCoreSimModule(std::move(ports), previous.live.input.catalog, {});
+        return CreateCoreSimModule(std::move(ports), previous.simLive_.simInput_.simCatalog_, {});
     };
 
     const auto blocked = rebuild();
     ASSERT_TRUE(std::holds_alternative<SimModuleInitFailure>(blocked));
-    EXPECT_EQ(std::get<SimModuleInitFailure>(blocked).stage, SimModuleInitFailure::Stage::InitializeResources);
-    EXPECT_TRUE(io->commands.empty());
+    EXPECT_EQ(std::get<SimModuleInitFailure>(blocked).simStage_, SimModuleInitFailure::Stage::InitializeResources);
+    EXPECT_TRUE(io->simCommands_.empty());
     EXPECT_EQ(old->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
     ASSERT_TRUE(old->AcceptIccidIoEvidence(oldReply));
     ASSERT_EQ(old->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 
     auto created = rebuild();
-    ASSERT_TRUE(std::holds_alternative<CoreSimModuleHandle>(created));
-    auto current = std::get<CoreSimModuleHandle>(std::move(created));
+    ASSERT_TRUE(std::holds_alternative<SimCoreModuleHandle>(created));
+    auto current = std::get<SimCoreModuleHandle>(std::move(created));
     ASSERT_NE(current->Epoch(), old->Epoch());
     const auto currentSession = current->ObserveCardApplication({{1}, "USIM"}, 1);
     ASSERT_TRUE(currentSession);
     ASSERT_TRUE(current->LoadIccid(*currentSession));
     ASSERT_TRUE(current->AcceptIccidIoEvidence(io->Reply(0, kIccidMetadata)));
     const auto reply = io->Reply(1, "980000000000000000F2");
-    EXPECT_EQ(reply.ticket.fence, oldReply.ticket.fence);
-    EXPECT_EQ(reply.ticket.step.request.value, oldReply.ticket.step.request.value);
+    EXPECT_EQ(reply.simTicket_.simFence_, oldReply.simTicket_.simFence_);
+    EXPECT_EQ(reply.simTicket_.simStep_.simRequest_.simValue_, oldReply.simTicket_.simStep_.simRequest_.simValue_);
     EXPECT_FALSE(current->AcceptIccidIoEvidence(oldReply));
-    EXPECT_EQ(current->ReadPrimaryResourceState(), ResourceState::InFlight);
+    EXPECT_EQ(current->ReadPrimaryResourceState(), SimResourceState::InFlight);
     EXPECT_FALSE(current->ReadIccidRecords(*currentSession));
     EXPECT_FALSE(current->FindBinding({1}));
 
     ASSERT_TRUE(current->AcceptIccidIoEvidence(reply));
     const auto record = current->ReadIccidRecords(*currentSession);
     ASSERT_TRUE(record);
-    EXPECT_EQ(record->decimal, "8900000000000000002");
+    EXPECT_EQ(record->simDecimal_, "8900000000000000002");
     EXPECT_TRUE(current->FindBinding({1}));
     EXPECT_EQ(current->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
@@ -3842,9 +3851,9 @@ TEST(AF2CardComposition, RebuildRequiresPredecessorProofAndRejectsItsOldEfEviden
 // entry_type: formal_host_entry
 // production_entry: SimModule::UnlockPin
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakePinIoPort → PinIoPort；RecordingLegacyPinHostPort → LegacyPinHostPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
-// assertions: EXPECT_EQ(fixture.host->results[0].remaining, 3) | EXPECT_EQ(module->ReadLockState(*session), CardLockState::NotReady) | EXPECT_FALSE(module->FindBinding({1}))
+// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
+// test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_EQ(fixture.simHost_->simResults_[0].simRemaining_, 3) | EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::NotReady) | EXPECT_FALSE(module->FindBinding({1}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin
 // coverage_boundary: 真实 SIM PIN 和产品回调传输
 // binary_target: sim_test_target_host
@@ -3852,31 +3861,31 @@ TEST(AF2CardComposition, RebuildRequiresPredecessorProofAndRejectsItsOldEfEviden
 TEST(AF2UnlockPin, PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady)
 {
     PinIoTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto session = fixture.ObserveLocked({1});
     ASSERT_TRUE(session);
     ASSERT_FALSE(module->FindBinding({1}));
-    fixture.io->onSubmit = [&](const CardCommandEvidence &reply) {
+    fixture.simIo_->simOnSubmit_ = [&](const SimCardCommandEvidence &reply) {
         EXPECT_TRUE(module->AcceptPinIoEvidence(reply));
     };
 
     ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {30}), 0);
-    EXPECT_TRUE(fixture.io->commands.empty());
-    fixture.host->RunNext();
-    ASSERT_EQ(fixture.io->commands.size(), 1u);
-    EXPECT_EQ(fixture.io->commands.front().first.session, *session);
-    EXPECT_EQ(fixture.io->commands.front().first.kind, CardCommandKind::UnlockPin);
-    EXPECT_EQ(fixture.io->commands.front().second, u"1234");
+    EXPECT_TRUE(fixture.simIo_->simCommands_.empty());
+    fixture.simHost_->RunNext();
+    ASSERT_EQ(fixture.simIo_->simCommands_.size(), 1u);
+    EXPECT_EQ(fixture.simIo_->simCommands_.front().first.simSession_, *session);
+    EXPECT_EQ(fixture.simIo_->simCommands_.front().first.simKind_, SimCardCommandKind::UnlockPin);
+    EXPECT_EQ(fixture.simIo_->simCommands_.front().second, u"1234");
 
-    ASSERT_EQ(fixture.host->results.size(), 1u);
-    EXPECT_EQ(fixture.host->results[0].callback, 30u);
-    EXPECT_EQ(fixture.host->results[0].status, 0);
-    EXPECT_EQ(fixture.host->results[0].unlockResult, 0);
-    EXPECT_EQ(fixture.host->results[0].remaining, 3);
-    EXPECT_EQ(fixture.host->changed, std::vector<SessionRef> {*session});
-    EXPECT_EQ(module->ReadLockState(*session), CardLockState::NotReady);
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 1u);
+    EXPECT_EQ(fixture.simHost_->simResults_[0].simCallback_, 30u);
+    EXPECT_EQ(fixture.simHost_->simResults_[0].simStatus_, 0);
+    EXPECT_EQ(fixture.simHost_->simResults_[0].simUnlockResult_, 0);
+    EXPECT_EQ(fixture.simHost_->simResults_[0].simRemaining_, 3);
+    EXPECT_EQ(fixture.simHost_->simChanged_, std::vector<SimSessionRef> {*session});
+    EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::NotReady);
     EXPECT_FALSE(module->FindBinding({1}));
-    EXPECT_FALSE(module->AcceptPinIoEvidence(fixture.io->Reply(0, PinReplyStatus::Unlocked, 3)));
+    EXPECT_FALSE(module->AcceptPinIoEvidence(fixture.simIo_->Reply(0, SimPinReplyStatus::Unlocked, 3)));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -3888,9 +3897,9 @@ TEST(AF2UnlockPin, PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady)
 // entry_type: formal_host_entry
 // production_entry: SimModule::UnlockPin
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakePinIoPort → PinIoPort；RecordingLegacyPinHostPort → LegacyPinHostPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
-// assertions: EXPECT_EQ(wrong.unlockResult, -1) | EXPECT_EQ(module->ReadLockState(*first), CardLockState::Locked) | EXPECT_EQ(module->ReadLockState(*second), CardLockState::NotReady)
+// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
+// test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_EQ(wrong.simUnlockResult_, -1) | EXPECT_EQ(module->ReadLockState(*first), SimCardLockState::Locked) | EXPECT_EQ(module->ReadLockState(*second), SimCardLockState::NotReady)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin
 // coverage_boundary: 真实 SIM PIN 和产品回调传输
 // binary_target: sim_test_target_host
@@ -3898,26 +3907,26 @@ TEST(AF2UnlockPin, PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady)
 TEST(AF2UnlockPin, WrongPasswordPreservesSuccessfulApiAndRemainingAttemptsAcrossTwoCards)
 {
     PinIoTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto first = fixture.ObserveLocked({0});
     const auto second = fixture.ObserveLocked({1});
     ASSERT_TRUE(first && second);
     ASSERT_EQ(module->UnlockPin(0, u"5678", {7}, {31}), 0);
     ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {32}), 0);
-    fixture.host->RunNext();
-    fixture.host->RunNext();
-    ASSERT_EQ(fixture.io->commands.size(), 2u);
+    fixture.simHost_->RunNext();
+    fixture.simHost_->RunNext();
+    ASSERT_EQ(fixture.simIo_->simCommands_.size(), 2u);
 
-    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.io->Reply(1, PinReplyStatus::Unlocked, 3)));
-    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.io->Reply(0, PinReplyStatus::Incorrect, 2)));
-    ASSERT_EQ(fixture.host->results.size(), 2u);
-    const auto wrong = fixture.host->results[1];
-    EXPECT_EQ(wrong.callback, 31u);
-    EXPECT_EQ(wrong.status, 0);
-    EXPECT_EQ(wrong.unlockResult, -1);
-    EXPECT_EQ(wrong.remaining, 2);
-    EXPECT_EQ(module->ReadLockState(*first), CardLockState::Locked);
-    EXPECT_EQ(module->ReadLockState(*second), CardLockState::NotReady);
+    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.simIo_->Reply(1, SimPinReplyStatus::Unlocked, 3)));
+    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.simIo_->Reply(0, SimPinReplyStatus::Incorrect, 2)));
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 2u);
+    const auto wrong = fixture.simHost_->simResults_[1];
+    EXPECT_EQ(wrong.simCallback_, 31u);
+    EXPECT_EQ(wrong.simStatus_, 0);
+    EXPECT_EQ(wrong.simUnlockResult_, -1);
+    EXPECT_EQ(wrong.simRemaining_, 2);
+    EXPECT_EQ(module->ReadLockState(*first), SimCardLockState::Locked);
+    EXPECT_EQ(module->ReadLockState(*second), SimCardLockState::NotReady);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -3929,9 +3938,9 @@ TEST(AF2UnlockPin, WrongPasswordPreservesSuccessfulApiAndRemainingAttemptsAcross
 // entry_type: formal_host_entry
 // production_entry: SimModule::UnlockPin
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakePinIoPort → PinIoPort；RecordingLegacyPinHostPort → LegacyPinHostPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
-// assertions: EXPECT_EQ(fixture.host->results[1].status, CORE_ERR_SIM_CARD_UPDATE_FAILED) | EXPECT_FALSE(fixture.host->results[1].unlockResult) | EXPECT_EQ(fixture.host->results.size(), 2u)
+// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
+// test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_EQ(fixture.simHost_->simResults_[1].simStatus_, CORE_ERR_SIM_CARD_UPDATE_FAILED) | EXPECT_FALSE(fixture.simHost_->simResults_[1].simUnlockResult_) | EXPECT_EQ(fixture.simHost_->simResults_.size(), 2u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin
 // coverage_boundary: 真实 SIM PIN 和产品回调传输
 // binary_target: sim_test_target_host
@@ -3940,29 +3949,29 @@ TEST(AF2UnlockPin, TransportFailureAndWaitExpirationUseDistinctOriginalErrors)
 {
     using namespace OHOS::Telephony;
     PinIoTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     const auto session = fixture.ObserveLocked({1});
     ASSERT_TRUE(session);
     ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {31}), 0);
-    fixture.host->RunNext();
-    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.io->Reply(0, PinReplyStatus::Failed, 0)));
-    ASSERT_EQ(fixture.host->results.size(), 1u);
-    EXPECT_EQ(fixture.host->results[0].status, TELEPHONY_ERR_RIL_CMD_FAIL);
-    EXPECT_FALSE(fixture.host->results[0].unlockResult);
+    fixture.simHost_->RunNext();
+    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.simIo_->Reply(0, SimPinReplyStatus::Failed, 0)));
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 1u);
+    EXPECT_EQ(fixture.simHost_->simResults_[0].simStatus_, TELEPHONY_ERR_RIL_CMD_FAIL);
+    EXPECT_FALSE(fixture.simHost_->simResults_[0].simUnlockResult_);
 
     ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {32}), 0);
-    fixture.host->RunNext();
-    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.io->Reply(1, PinReplyStatus::TimedOut, 0)));
-    ASSERT_EQ(fixture.host->results.size(), 2u);
-    EXPECT_EQ(fixture.host->results[1].status, CORE_ERR_SIM_CARD_UPDATE_FAILED);
-    EXPECT_FALSE(fixture.host->results[1].unlockResult);
+    fixture.simHost_->RunNext();
+    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.simIo_->Reply(1, SimPinReplyStatus::TimedOut, 0)));
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 2u);
+    EXPECT_EQ(fixture.simHost_->simResults_[1].simStatus_, CORE_ERR_SIM_CARD_UPDATE_FAILED);
+    EXPECT_FALSE(fixture.simHost_->simResults_[1].simUnlockResult_);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
-    auto late = fixture.io->Reply(1, PinReplyStatus::Unlocked, 3);
+    auto late = fixture.simIo_->Reply(1, SimPinReplyStatus::Unlocked, 3);
     EXPECT_FALSE(module->AcceptPinIoEvidence(late));
-    late.currentStateVerified = true;
+    late.simCurrentStateVerified_ = true;
     EXPECT_TRUE(module->AcceptPinIoEvidence(late));
-    EXPECT_EQ(fixture.host->results.size(), 2u);
-    EXPECT_TRUE(fixture.host->changed.empty());
+    EXPECT_EQ(fixture.simHost_->simResults_.size(), 2u);
+    EXPECT_TRUE(fixture.simHost_->simChanged_.empty());
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -3974,9 +3983,9 @@ TEST(AF2UnlockPin, TransportFailureAndWaitExpirationUseDistinctOriginalErrors)
 // entry_type: formal_host_entry
 // production_entry: SimModule::UnlockPin
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakePinIoPort → PinIoPort；RecordingLegacyPinHostPort → LegacyPinHostPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
-// assertions: ASSERT_EQ(fixture.host->results.size(), 1u) | EXPECT_EQ(fixture.host->results[0].status, TELEPHONY_ERR_RIL_CMD_FAIL) | EXPECT_EQ(module->ReadLockState(*replacement), CardLockState::Locked)
+// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
+// test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: ASSERT_EQ(fixture.simHost_->simResults_.size(), 1u) | EXPECT_EQ(fixture.simHost_->simResults_[0].simStatus_, TELEPHONY_ERR_RIL_CMD_FAIL) | EXPECT_EQ(module->ReadLockState(*replacement), SimCardLockState::Locked)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin
 // coverage_boundary: 真实 SIM PIN 和产品回调传输
 // binary_target: sim_test_target_host
@@ -3985,96 +3994,96 @@ TEST(AF2UnlockPin, ReplacedApplicationKeepsItsOwnLockedState)
 {
     using namespace OHOS::Telephony;
     PinIoTestFixture fixture;
-    auto &module = fixture.live.module;
+    auto &module = fixture.simLive_.simModule_;
     ASSERT_TRUE(fixture.ObserveLocked({1}));
     ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {31}), 0);
-    fixture.host->RunNext();
+    fixture.simHost_->RunNext();
     const auto replacement = fixture.ObserveLocked({1}, 2);
     ASSERT_TRUE(replacement);
 
-    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.io->Reply(0, PinReplyStatus::Unlocked, 3)));
-    ASSERT_EQ(fixture.host->results.size(), 1u);
-    EXPECT_EQ(fixture.host->results[0].status, TELEPHONY_ERR_RIL_CMD_FAIL);
-    EXPECT_EQ(module->ReadLockState(*replacement), CardLockState::Locked);
-    EXPECT_TRUE(fixture.host->changed.empty());
+    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.simIo_->Reply(0, SimPinReplyStatus::Unlocked, 3)));
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 1u);
+    EXPECT_EQ(fixture.simHost_->simResults_[0].simStatus_, TELEPHONY_ERR_RIL_CMD_FAIL);
+    EXPECT_EQ(module->ReadLockState(*replacement), SimCardLockState::Locked);
+    EXPECT_TRUE(fixture.simHost_->simChanged_.empty());
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
 // id: MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential
 // business: 物理卡状态及会话投影 / Same Raw Replacement Publishes Only Its Own Pin Credential
-// preconditions: 独立装配 CardObservationRuntime、SessionRegistry 和 PinUnlockRuntime；USIM 同 raw PIN 状态换代
+// preconditions: 独立装配 SimCardObservationRuntime、SimSessionRegistry 和 SimPinUnlockRuntime；USIM 同 raw PIN 状态换代
 // level: component_integration
 // entry_type: direct_component
-// production_entry: PinUnlockRuntime::Unlock
+// production_entry: SimPinUnlockRuntime::Unlock
 // production_source: card/security/pin_unlock_runtime.cpp
-// call_chain: PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard → CardCommandTransport::Submit ⇢ 原回执：CardCommandTransport::AcceptEvidence
-// test_doubles: FakePinIoPort → PinIoPort；RecordingLegacyPinHostPort → LegacyPinHostPort
+// call_chain: SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard → SimCardCommandTransport::Submit ⇢ 原回执：SimCardCommandTransport::AcceptEvidence
+// test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort
 // assertions: 上一会话的迟到响应只完成原调用错误，替换会话仍 Locked；仅当前会话自己的成功回执进入 NotReady 并发布凭据
-// breakpoints: card/security/pin_unlock_runtime.cpp#PinUnlockRuntime::Unlock
+// breakpoints: card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::Unlock
 // coverage_boundary: 产品可信观察、查询/通知接线
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(MigrationP21T01, SameRawReplacementPublishesOnlyItsOwnPinCredential)
 {
     TopologyDiscoveryTestFixture fixture;
-    constexpr RuntimeEpoch epoch {5, 9};
-    constexpr SlotId slot {1};
-    const CardApplicationTarget application {slot, "USIM"};
-    SessionRegistry sessions(epoch);
-    CardObservationRuntime card(fixture.catalog, sessions, fixture.topology, epoch);
+    constexpr SimRuntimeEpoch epoch {5, 9};
+    constexpr SimSlotId slot {1};
+    const SimCardApplicationTarget application {slot, "USIM"};
+    SimSessionRegistry sessions(epoch);
+    SimCardObservationRuntime card(fixture.simCatalog_, sessions, fixture.simTopology_, epoch);
     FakePinIoPort io;
     RecordingLegacyPinHostPort host;
-    LegacyCompletion completion(fixture.completion, nullptr, nullptr, &host);
-    ResourceBarrier resources(epoch);
+    SimLegacyCompletion completion(fixture.simCompletion_, nullptr, nullptr, &host);
+    SimResourceBarrier resources(epoch);
     for (const auto &resource : io.InitialResources()) {
         ASSERT_TRUE(resources.RegisterForInitialCheck(resource));
         ASSERT_TRUE(resources.AcceptInitialRecoveryEvidence(resource, {epoch, true, true}));
     }
-    CardCommandTransport transport(card, resources, epoch);
-    PinUnlockRuntime pin(card, transport, io, completion);
+    SimCardCommandTransport transport(card, resources, epoch);
+    SimPinUnlockRuntime pin(card, transport, io, completion);
     const auto original = card.ObserveCardApplication(application, 1);
     ASSERT_TRUE(original);
-    ASSERT_TRUE(sessions.ObservePhysicalCard(slot, 1, PhysicalIccStatus::Pin, PhysicalCardType::Usim, original));
+    ASSERT_TRUE(sessions.ObservePhysicalCard(slot, 1, SimPhysicalIccStatus::Pin, SimPhysicalCardType::Usim, original));
     pin.Unlock(slot, u"1234", {31});
-    ASSERT_EQ(io.commands.size(), 1u);
-    ASSERT_TRUE(transport.AcceptEvidence(io.Reply(0, PinReplyStatus::Unlocked, 3)));
-    ASSERT_EQ(host.credentials.size(), 1u);
-    EXPECT_EQ(host.credentials[0].session, *original);
-    EXPECT_EQ(card.ReadLockState(*original), CardLockState::NotReady);
+    ASSERT_EQ(io.simCommands_.size(), 1u);
+    ASSERT_TRUE(transport.AcceptEvidence(io.Reply(0, SimPinReplyStatus::Unlocked, 3)));
+    ASSERT_EQ(host.simCredentials_.size(), 1u);
+    EXPECT_EQ(host.simCredentials_[0].simSession_, *original);
+    EXPECT_EQ(card.ReadLockState(*original), SimCardLockState::NotReady);
 
     pin.Unlock(slot, u"1234", {32});
-    ASSERT_EQ(io.commands.size(), 2u);
-    const auto late = io.Reply(1, PinReplyStatus::Unlocked, 3);
-    EXPECT_EQ(late.ticket.session, *original);
+    ASSERT_EQ(io.simCommands_.size(), 2u);
+    const auto late = io.Reply(1, SimPinReplyStatus::Unlocked, 3);
+    EXPECT_EQ(late.simTicket_.simSession_, *original);
     const auto replacement = card.ObserveCardApplication(application, 2);
     ASSERT_TRUE(replacement);
-    ASSERT_TRUE(sessions.ObservePhysicalCard(slot, 2, PhysicalIccStatus::Pin, PhysicalCardType::Usim, replacement));
+    ASSERT_TRUE(sessions.ObservePhysicalCard(slot, 2, SimPhysicalIccStatus::Pin, SimPhysicalCardType::Usim, replacement));
     ASSERT_TRUE(transport.AcceptEvidence(late));
-    ASSERT_EQ(host.results.size(), 2u);
-    EXPECT_EQ(host.results[1].callback, 32u);
-    EXPECT_EQ(host.results[1].status, OHOS::Telephony::TELEPHONY_ERR_RIL_CMD_FAIL);
-    EXPECT_EQ(host.changed, std::vector<SessionRef> {*original});
-    EXPECT_EQ(host.credentials.size(), 1u);
-    EXPECT_EQ(card.ReadLockState(*replacement), CardLockState::Locked);
+    ASSERT_EQ(host.simResults_.size(), 2u);
+    EXPECT_EQ(host.simResults_[1].simCallback_, 32u);
+    EXPECT_EQ(host.simResults_[1].simStatus_, OHOS::Telephony::TELEPHONY_ERR_RIL_CMD_FAIL);
+    EXPECT_EQ(host.simChanged_, std::vector<SimSessionRef> {*original});
+    EXPECT_EQ(host.simCredentials_.size(), 1u);
+    EXPECT_EQ(card.ReadLockState(*replacement), SimCardLockState::Locked);
 
     pin.Unlock(slot, u"5678", {33});
-    ASSERT_EQ(io.commands.size(), 3u);
-    const auto current = io.Reply(2, PinReplyStatus::Unlocked, 3);
-    EXPECT_EQ(current.ticket.session, *replacement);
+    ASSERT_EQ(io.simCommands_.size(), 3u);
+    const auto current = io.Reply(2, SimPinReplyStatus::Unlocked, 3);
+    EXPECT_EQ(current.simTicket_.simSession_, *replacement);
     ASSERT_TRUE(transport.AcceptEvidence(current));
-    ASSERT_EQ(host.results.size(), 3u);
-    EXPECT_EQ(host.results[2].callback, 33u);
-    EXPECT_EQ(host.results[2].status, OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
-    EXPECT_EQ(host.results[2].unlockResult, 0);
-    EXPECT_EQ(card.ReadLockState(*replacement), CardLockState::NotReady);
+    ASSERT_EQ(host.simResults_.size(), 3u);
+    EXPECT_EQ(host.simResults_[2].simCallback_, 33u);
+    EXPECT_EQ(host.simResults_[2].simStatus_, OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(host.simResults_[2].simUnlockResult_, 0);
+    EXPECT_EQ(card.ReadLockState(*replacement), SimCardLockState::NotReady);
     EXPECT_FALSE(transport.AcceptEvidence(current));
     EXPECT_FALSE(transport.HasPending());
-    EXPECT_EQ(host.changed, (std::vector<SessionRef> {*original, *replacement}));
-    ASSERT_EQ(host.credentials.size(), 2u);
-    EXPECT_EQ(host.credentials[1].session, *replacement);
-    EXPECT_EQ(host.credentials[1].kind, PinCredentialKind::PinEnable);
-    EXPECT_EQ(host.credentials[1].credential, u"5678");
+    EXPECT_EQ(host.simChanged_, (std::vector<SimSessionRef> {*original, *replacement}));
+    ASSERT_EQ(host.simCredentials_.size(), 2u);
+    EXPECT_EQ(host.simCredentials_[1].simSession_, *replacement);
+    EXPECT_EQ(host.simCredentials_[1].simKind_, SimPinCredentialKind::PinEnable);
+    EXPECT_EQ(host.simCredentials_[1].simCredential_, u"5678");
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -4086,8 +4095,8 @@ TEST(MigrationP21T01, SameRawReplacementPublishesOnlyItsOwnPinCredential)
 // production_entry: SimModule::UnlockPin
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakePinIoPort → PinIoPort；RecordingLegacyPinHostPort → LegacyPinHostPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
-// assertions: EXPECT_TRUE(fixture.io->commands.empty()) | EXPECT_TRUE(fixture.host->results.empty())
+// test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_TRUE(fixture.simIo_->simCommands_.empty()) | EXPECT_TRUE(fixture.simHost_->simResults_.empty())
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin
 // coverage_boundary: 真实 SIM PIN 和产品回调传输
 // binary_target: sim_test_target_host
@@ -4096,20 +4105,20 @@ TEST(AF2UnlockPin, PermissionsAndQueueRejectionPrecedeTransport)
 {
     using namespace OHOS::Telephony;
     PinIoTestFixture fixture;
-    auto &module = fixture.live.module;
-    fixture.permission->system = false;
+    auto &module = fixture.simLive_.simModule_;
+    fixture.simPermission_->simSystem_ = false;
     EXPECT_EQ(module->UnlockPin(-1, u"1234", {7}, {0}), TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API);
-    fixture.permission->system = true;
-    fixture.permission->permitted = false;
+    fixture.simPermission_->simSystem_ = true;
+    fixture.simPermission_->simPermitted_ = false;
     EXPECT_EQ(module->UnlockPin(-1, u"1234", {7}, {0}), TELEPHONY_ERR_PERMISSION_ERR);
-    fixture.permission->permitted = true;
+    fixture.simPermission_->simPermitted_ = true;
     EXPECT_EQ(module->UnlockPin(-1, u"1234", {7}, {0}), TELEPHONY_ERR_LOCAL_PTR_NULL);
     EXPECT_EQ(module->UnlockPin(-1, u"1234", {7}, {31}), TELEPHONY_ERR_SLOTID_INVALID);
-    fixture.host->acceptTasks = false;
+    fixture.simHost_->simAcceptTasks_ = false;
     EXPECT_EQ(module->UnlockPin(1, u"1234", {7}, {31}), TELEPHONY_ERR_LOCAL_PTR_NULL);
-    EXPECT_EQ(fixture.host->released, 1u);
-    EXPECT_TRUE(fixture.io->commands.empty());
-    EXPECT_TRUE(fixture.host->results.empty());
+    EXPECT_EQ(fixture.simHost_->simReleased_, 1u);
+    EXPECT_TRUE(fixture.simIo_->simCommands_.empty());
+    EXPECT_TRUE(fixture.simHost_->simResults_.empty());
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -4121,10 +4130,10 @@ TEST(AF2UnlockPin, PermissionsAndQueueRejectionPrecedeTransport)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch → PlanPrimarySwitch → AssignmentService::RunTrackedPrimaryParameters → AssignmentService::WriteTrackedParameter → AssignmentStoreAdapter::WriteC0Parameter → AssignmentService::CompleteOnce → LegacyCompletion::CompleteLegacyInt → LegacyCompletion::TakeRoleResult ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch → PlanPrimarySwitch → SimAssignmentService::RunTrackedPrimaryParameters → SimAssignmentService::WriteTrackedParameter → SimAssignmentStoreAdapter::WriteTrackedParameter → SimAssignmentService::CompleteOnce → SimLegacyCompletion::CompleteLegacyInt → SimLegacyCompletion::TakeRoleResult ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 // assertions: 返回成功，Primary/Data 都是槽 1，四个参数写入，primary/data 在账户通知前发出，Radio 命令与外部异步结果均为零，Drain 后释放
-// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId | infrastructure/compatibility/api/legacy_primary_entry.cpp#LegacySimFacade::SetPrimarySlotId | account/topology_service.cpp#TopologyService::ReadPrimaryTarget | role_assignment/assignment_service.cpp#AssignmentService::StartPrimarySwitch | role_assignment/assignment_service.cpp#AssignmentService::RunTrackedPrimaryParameters
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId | infrastructure/compatibility/api/legacy_primary_entry.cpp#SimLegacyFacade::SetPrimarySlotId | account/topology_service.cpp#SimTopologyService::ReadPrimaryTarget | role_assignment/assignment_service.cpp#SimAssignmentService::StartPrimarySwitch | role_assignment/assignment_service.cpp#SimAssignmentService::RunTrackedPrimaryParameters
 // coverage_boundary: C0 已主卡路径。B/C1 Radio 发送和回执、产品 IPC、系统参数和真实通知交付
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
@@ -4132,28 +4141,28 @@ TEST(AF2Primary, LiveDualSimSetPrimaryThroughLegacyEntry)
 {
     LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    ASSERT_TRUE(f.live.module->ReadAccount({40}));
-    ASSERT_TRUE(f.live.module->ReadAccount({41}));
-    const auto binding = f.live.module->FindBinding({1});
+    ASSERT_TRUE(f.simLive_.simModule_->ReadAccount({40}));
+    ASSERT_TRUE(f.simLive_.simModule_->ReadAccount({41}));
+    const auto binding = f.simLive_.simModule_->FindBinding({1});
     ASSERT_TRUE(binding);
-    EXPECT_EQ(binding->subscription.legacySimId, 41);
-    f.host->onAccountChanged = [&] {
-        EXPECT_EQ(f.live.input.output->events, (std::vector<std::string> {"primary", "data"}));
+    EXPECT_EQ(binding->simSubscription_.simLegacySimId_, 41);
+    f.simHost_->simOnAccountChanged_ = [&] {
+        EXPECT_EQ(f.simLive_.simInput_.simOutput_->simEvents_, (std::vector<std::string> {"primary", "data"}));
     };
-    EXPECT_EQ(f.live.module->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
-    EXPECT_EQ(f.live.module->ReadAssignment().lastPrimary, SlotId {1});
-    EXPECT_EQ(f.live.module->ReadAssignment().lastData, SlotId {1});
-    EXPECT_EQ(f.live.input.parameters->writes, (std::vector<std::pair<std::string, std::string>> {
+    EXPECT_EQ(f.simLive_.simModule_->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(f.simLive_.simModule_->ReadAssignment().simLastPrimary_, SimSlotId {1});
+    EXPECT_EQ(f.simLive_.simModule_->ReadAssignment().simLastData_, SimSlotId {1});
+    EXPECT_EQ(f.simLive_.simInput_.simParameters_->simWrites_, (std::vector<std::pair<std::string, std::string>> {
         {kPreference, "true"}, {kPrimary, "1"}, {kIccid, kEncoded1}, {kData, "1"}}));
-    const std::vector<std::pair<SlotId, SubscriptionId>> change {{{1}, {41}}};
-    EXPECT_EQ(f.live.input.output->mainChanges, change);
-    EXPECT_EQ(f.live.input.output->dataChanges, change);
-    EXPECT_EQ(f.host->accountsChanged, 1u);
-    EXPECT_TRUE(f.live.input.completion->results.empty());
-    EXPECT_EQ(f.live.input.radio->commands, 0u);
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
-    std::weak_ptr<SimModule> weak = f.live.module;
-    f.live.module.reset();
+    const std::vector<std::pair<SimSlotId, SimSubscriptionId>> change {{{1}, {41}}};
+    EXPECT_EQ(f.simLive_.simInput_.simOutput_->simMainChanges_, change);
+    EXPECT_EQ(f.simLive_.simInput_.simOutput_->simDataChanges_, change);
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u);
+    EXPECT_TRUE(f.simLive_.simInput_.simCompletion_->simResults_.empty());
+    EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u);
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    std::weak_ptr<SimModule> weak = f.simLive_.simModule_;
+    f.simLive_.simModule_.reset();
     EXPECT_TRUE(weak.expired());
 }
 
@@ -4165,9 +4174,9 @@ TEST(AF2Primary, LiveDualSimSetPrimaryThroughLegacyEntry)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_TRUE(f.live.input.parameters->writes.empty()) | EXPECT_EQ(f.host->accountsChanged, 0u) | EXPECT_TRUE(f.host->calls.empty())
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_TRUE(f.simLive_.simInput_.simParameters_->simWrites_.empty()) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u) | EXPECT_TRUE(f.simHost_->simCalls_.empty())
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -4176,25 +4185,25 @@ TEST(AF2Primary, EntryPreservesPermissionSlotAndMissingBindingOrder)
 {
     using namespace OHOS::Telephony;
     LivePrimaryTestFixture f;
-    f.host->system = false;
-    f.host->permitted = false;
-    f.host->slotSupported = false;
-    EXPECT_EQ(f.live.module->SetPrimarySlotId(-1, {7}), TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API);
-    EXPECT_EQ(f.host->calls, std::vector<std::string> {"system"});
-    f.host->calls.clear();
-    f.host->system = true;
-    EXPECT_EQ(f.live.module->SetPrimarySlotId(-1, {7}), TELEPHONY_ERR_PERMISSION_ERR);
-    EXPECT_EQ(f.host->calls, (std::vector<std::string> {"system", "permission"}));
-    f.host->permitted = true;
-    EXPECT_EQ(f.live.module->SetPrimarySlotId(1, {7}), TELEPHONY_ERR_SLOTID_INVALID);
-    f.host->slotSupported = true;
-    EXPECT_EQ(f.live.module->SetPrimarySlotId(1, {7}), TELEPHONY_ERR_NO_SIM_CARD);
-    EXPECT_TRUE(f.live.input.parameters->writes.empty());
-    EXPECT_EQ(f.host->accountsChanged, 0u);
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
-    f.host->calls.clear();
-    EXPECT_EQ(f.live.module->SetPrimarySlotId(1, {7}), TELEPHONY_ERR_LOCAL_PTR_NULL);
-    EXPECT_TRUE(f.host->calls.empty());
+    f.simHost_->simSystem_ = false;
+    f.simHost_->simPermitted_ = false;
+    f.simHost_->simSlotSupported_ = false;
+    EXPECT_EQ(f.simLive_.simModule_->SetPrimarySlotId(-1, {7}), TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API);
+    EXPECT_EQ(f.simHost_->simCalls_, std::vector<std::string> {"system"});
+    f.simHost_->simCalls_.clear();
+    f.simHost_->simSystem_ = true;
+    EXPECT_EQ(f.simLive_.simModule_->SetPrimarySlotId(-1, {7}), TELEPHONY_ERR_PERMISSION_ERR);
+    EXPECT_EQ(f.simHost_->simCalls_, (std::vector<std::string> {"system", "permission"}));
+    f.simHost_->simPermitted_ = true;
+    EXPECT_EQ(f.simLive_.simModule_->SetPrimarySlotId(1, {7}), TELEPHONY_ERR_SLOTID_INVALID);
+    f.simHost_->simSlotSupported_ = true;
+    EXPECT_EQ(f.simLive_.simModule_->SetPrimarySlotId(1, {7}), TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_TRUE(f.simLive_.simInput_.simParameters_->simWrites_.empty());
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u);
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    f.simHost_->simCalls_.clear();
+    EXPECT_EQ(f.simLive_.simModule_->SetPrimarySlotId(1, {7}), TELEPHONY_ERR_LOCAL_PTR_NULL);
+    EXPECT_TRUE(f.simHost_->simCalls_.empty());
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -4205,9 +4214,9 @@ TEST(AF2Primary, EntryPreservesPermissionSlotAndMissingBindingOrder)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_FALSE(f.live.module->ReadAssignment().lastPrimary) | EXPECT_FALSE(f.live.module->ReadAssignment().lastData) | EXPECT_EQ(f.host->accountsChanged, 0u)
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(f.simLive_.simModule_->ReadAssignment().lastPrimary) | EXPECT_FALSE(f.simLive_.simModule_->ReadAssignment().lastData) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -4216,27 +4225,27 @@ TEST(AF2Primary, ReplacementDuringPrimarySlotWriteRevokesRemainingKeys)
 {
     LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    const auto old = f.live.module->FindBinding({1});
+    const auto old = f.simLive_.simModule_->FindBinding({1});
     ASSERT_TRUE(old);
-    f.live.input.parameters->writeResult = [&](const std::string &key) {
+    f.simLive_.simInput_.simParameters_->simWriteResult_ = [&](const std::string &key) {
         if (key == kPrimary) {
-            f.live.store->produceStore = [](const AccountDiscoveryWritePlan &) { return Stored({56}); };
-            EXPECT_TRUE(f.live.module->ObserveVerifiedCard({{1}, "USIM"}, 2, "89000000000000000056"));
+            f.simLive_.simStore_->simProduceStore_ = [](const SimAccountDiscoveryWritePlan &) { return Stored({56}); };
+            EXPECT_TRUE(f.simLive_.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 2, "89000000000000000056"));
         }
-        return AssignmentParameterResult {0, true};
+        return SimAssignmentParameterResult {0, true};
     };
-    EXPECT_EQ(f.live.module->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_FAIL);
-    const auto replacement = f.live.module->FindBinding({1});
+    EXPECT_EQ(f.simLive_.simModule_->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_FAIL);
+    const auto replacement = f.simLive_.simModule_->FindBinding({1});
     ASSERT_TRUE(replacement);
-    EXPECT_EQ(replacement->subscription.legacySimId, 56);
-    EXPECT_NE(old->bindingRevision, replacement->bindingRevision);
-    EXPECT_EQ(f.live.input.parameters->writes, (std::vector<std::pair<std::string, std::string>> {
+    EXPECT_EQ(replacement->simSubscription_.simLegacySimId_, 56);
+    EXPECT_NE(old->simBindingRevision_, replacement->simBindingRevision_);
+    EXPECT_EQ(f.simLive_.simInput_.simParameters_->simWrites_, (std::vector<std::pair<std::string, std::string>> {
         {kPreference, "true"}, {kPrimary, "1"}}));
-    EXPECT_FALSE(f.live.module->ReadAssignment().lastPrimary);
-    EXPECT_FALSE(f.live.module->ReadAssignment().lastData);
-    EXPECT_TRUE(f.live.input.output->events.empty());
-    EXPECT_EQ(f.host->accountsChanged, 0u);
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_FALSE(f.simLive_.simModule_->ReadAssignment().simLastPrimary_);
+    EXPECT_FALSE(f.simLive_.simModule_->ReadAssignment().simLastData_);
+    EXPECT_TRUE(f.simLive_.simInput_.simOutput_->simEvents_.empty());
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u);
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -4247,9 +4256,9 @@ TEST(AF2Primary, ReplacementDuringPrimarySlotWriteRevokesRemainingKeys)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcilePrimaryParameter
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_FALSE(f.live.module->ReadC0Receipt()) | EXPECT_EQ(parameters.writes.size(), 3u) | EXPECT_EQ(f.host->accountsChanged, 0u)
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcilePrimaryParameter
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(f.simLive_.simModule_->ReadPrimaryProjectionReceipt()) | EXPECT_EQ(parameters.simWrites_.size(), 3u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -4258,45 +4267,45 @@ TEST(AF2Primary, InterruptedIccidWriteRetainsPrefixAndOnlyAcceptsOriginalEvidenc
 {
     LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &parameters = *f.live.input.parameters;
-    parameters.writeResult = [](const std::string &key) {
-        return key == kIccid ? AssignmentParameterResult {-1, false} : AssignmentParameterResult {0, true};
+    auto &parameters = *f.simLive_.simInput_.simParameters_;
+    parameters.simWriteResult_ = [](const std::string &key) {
+        return key == kIccid ? SimAssignmentParameterResult {-1, false} : SimAssignmentParameterResult {0, true};
     };
-    EXPECT_EQ(f.live.module->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_FAIL);
-    const auto receipt = f.live.module->ReadC0Receipt();
+    EXPECT_EQ(f.simLive_.simModule_->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_FAIL);
+    const auto receipt = f.simLive_.simModule_->ReadPrimaryProjectionReceipt();
     ASSERT_TRUE(receipt);
-    ASSERT_TRUE(receipt->writes[0] && receipt->writes[1] && receipt->writes[2]);
-    EXPECT_EQ(receipt->writes[0]->outcome.effect, EffectKnowledge::ConfirmedApplied);
-    EXPECT_EQ(receipt->writes[1]->outcome.effect, EffectKnowledge::ConfirmedApplied);
-    EXPECT_EQ(receipt->writes[2]->outcome.effect, EffectKnowledge::Unknown);
-    EXPECT_FALSE(receipt->writes[2]->outcome.call.callFinished);
-    EXPECT_FALSE(receipt->writes[3]);
-    EXPECT_FALSE(f.live.module->ReadAssignment().lastPrimary);
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
-    const auto original = receipt->writes[2]->operation;
+    ASSERT_TRUE(receipt->simWrites_[0] && receipt->simWrites_[1] && receipt->simWrites_[2]);
+    EXPECT_EQ(receipt->simWrites_[0]->simOutcome_.simEffect_, SimEffectKnowledge::ConfirmedApplied);
+    EXPECT_EQ(receipt->simWrites_[1]->simOutcome_.simEffect_, SimEffectKnowledge::ConfirmedApplied);
+    EXPECT_EQ(receipt->simWrites_[2]->simOutcome_.simEffect_, SimEffectKnowledge::Unknown);
+    EXPECT_FALSE(receipt->simWrites_[2]->simOutcome_.simCall_.simCallFinished_);
+    EXPECT_FALSE(receipt->simWrites_[3]);
+    EXPECT_FALSE(f.simLive_.simModule_->ReadAssignment().simLastPrimary_);
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
+    const auto original = receipt->simWrites_[2]->simOperation_;
     auto wrong = original;
-    ++wrong.original.attempt;
-    EXPECT_FALSE(f.live.module->ReconcilePrimaryParameter(wrong));
-    EXPECT_EQ(parameters.evidenceReads, 0u);
+    ++wrong.simOriginal_.simAttempt_;
+    EXPECT_FALSE(f.simLive_.simModule_->ReconcilePrimaryParameter(wrong));
+    EXPECT_EQ(parameters.simEvidenceReads_, 0u);
     auto wrongEpoch = original;
-    wrongEpoch.original.request.epoch = {0, 0};
-    EXPECT_FALSE(f.live.module->ReconcilePrimaryParameter(wrongEpoch));
+    wrongEpoch.simOriginal_.simRequest_.simEpoch_ = {0, 0};
+    EXPECT_FALSE(f.simLive_.simModule_->ReconcilePrimaryParameter(wrongEpoch));
     auto wrongOwner = original;
-    wrongOwner.original.request.owner = RequestOwner::LocalCard;
-    EXPECT_FALSE(f.live.module->ReconcilePrimaryParameter(wrongOwner));
-    parameters.values[kIccid] = kEncoded1;
-    EXPECT_FALSE(f.live.module->ReconcilePrimaryParameter(original));
-    parameters.evidence = C0ParameterEvidence {wrong, {{0, true}, EffectKnowledge::ConfirmedApplied}};
-    EXPECT_FALSE(f.live.module->ReconcilePrimaryParameter(original));
-    parameters.evidence = C0ParameterEvidence {original, {{0, true}, EffectKnowledge::ConfirmedApplied}};
-    EXPECT_TRUE(f.live.module->ReconcilePrimaryParameter(original));
-    EXPECT_FALSE(f.live.module->ReconcilePrimaryParameter(original));
-    EXPECT_FALSE(f.live.module->ReadC0Receipt());
-    EXPECT_EQ(parameters.writes.size(), 3u);
-    EXPECT_TRUE(f.live.input.output->events.empty());
-    EXPECT_EQ(f.host->accountsChanged, 0u);
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    wrongOwner.simOriginal_.simRequest_.simOwner_ = SimRequestOwner::LocalCard;
+    EXPECT_FALSE(f.simLive_.simModule_->ReconcilePrimaryParameter(wrongOwner));
+    parameters.simValues_[kIccid] = kEncoded1;
+    EXPECT_FALSE(f.simLive_.simModule_->ReconcilePrimaryParameter(original));
+    parameters.simEvidence_ = SimTrackedParameterEvidence {wrong, {{0, true}, SimEffectKnowledge::ConfirmedApplied}};
+    EXPECT_FALSE(f.simLive_.simModule_->ReconcilePrimaryParameter(original));
+    parameters.simEvidence_ = SimTrackedParameterEvidence {original, {{0, true}, SimEffectKnowledge::ConfirmedApplied}};
+    EXPECT_TRUE(f.simLive_.simModule_->ReconcilePrimaryParameter(original));
+    EXPECT_FALSE(f.simLive_.simModule_->ReconcilePrimaryParameter(original));
+    EXPECT_FALSE(f.simLive_.simModule_->ReadPrimaryProjectionReceipt());
+    EXPECT_EQ(parameters.simWrites_.size(), 3u);
+    EXPECT_TRUE(f.simLive_.simInput_.simOutput_->simEvents_.empty());
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u);
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -4307,9 +4316,9 @@ TEST(AF2Primary, InterruptedIccidWriteRetainsPrefixAndOnlyAcceptsOriginalEvidenc
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::ReconcilePrimaryParameter → SimModule::StopAcceptingAndDrain
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: ASSERT_TRUE(receipt && receipt->writes[2]) | EXPECT_FALSE(module->ReadC0Receipt())
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::ReconcilePrimaryParameter → SimModule::StopAcceptingAndDrain
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: ASSERT_TRUE(receipt && receipt->simWrites_[2]) | EXPECT_FALSE(module->ReadPrimaryProjectionReceipt())
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -4318,26 +4327,26 @@ TEST(AF2Primary, OriginalStoreReceiptCanBeReconciledDuringCloseObservation)
 {
     LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
-    auto &parameters = *f.live.input.parameters;
-    parameters.writeResult = [](const std::string &key) {
-        return key == kIccid ? AssignmentParameterResult {-1, false} : AssignmentParameterResult {0, true};
+    auto &module = f.simLive_.simModule_;
+    auto &parameters = *f.simLive_.simInput_.simParameters_;
+    parameters.simWriteResult_ = [](const std::string &key) {
+        return key == kIccid ? SimAssignmentParameterResult {-1, false} : SimAssignmentParameterResult {0, true};
     };
     EXPECT_EQ(module->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_FAIL);
-    const auto receipt = module->ReadC0Receipt();
-    ASSERT_TRUE(receipt && receipt->writes[2]);
-    const auto original = receipt->writes[2]->operation;
-    parameters.evidence = C0ParameterEvidence {original, {{0, true}, EffectKnowledge::ConfirmedApplied}};
+    const auto receipt = module->ReadPrimaryProjectionReceipt();
+    ASSERT_TRUE(receipt && receipt->simWrites_[2]);
+    const auto original = receipt->simWrites_[2]->simOperation_;
+    parameters.simEvidence_ = SimTrackedParameterEvidence {original, {{0, true}, SimEffectKnowledge::ConfirmedApplied}};
     bool called = false;
-    f.live.input.dispatch->afterAudit = [&] {
+    f.simLive_.simInput_.simDispatch_->simAfterAudit_ = [&] {
         if (!std::exchange(called, true)) { EXPECT_TRUE(module->ReconcilePrimaryParameter(original)); }
     };
 
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
     EXPECT_TRUE(called);
-    EXPECT_FALSE(module->ReadC0Receipt());
+    EXPECT_FALSE(module->ReadPrimaryProjectionReceipt());
     EXPECT_FALSE(module->ReconcilePrimaryParameter(original));
-    EXPECT_TRUE(f.live.input.output->events.empty());
+    EXPECT_TRUE(f.simLive_.simInput_.simOutput_->simEvents_.empty());
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -4349,9 +4358,9 @@ TEST(AF2Primary, OriginalStoreReceiptCanBeReconciledDuringCloseObservation)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain → SimModule::ReconcilePrimaryParameter
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_FALSE(f.live.module->ReadC0Receipt()) | EXPECT_EQ(parameters.writes.size(), 4u) | EXPECT_EQ(f.host->accountsChanged, 1u)
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain → SimModule::ReconcilePrimaryParameter
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_FALSE(f.simLive_.simModule_->ReadPrimaryProjectionReceipt()) | EXPECT_EQ(parameters.simWrites_.size(), 4u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -4360,44 +4369,44 @@ TEST(AF2Primary, CompletedLegacyParameterErrorsReturnSuccessAndRetainOnlyIndeter
 {
     LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &parameters = *f.live.input.parameters;
-    parameters.writeResult = [](const std::string &key) {
-        return key == kPrimary || key == kIccid || key == kData ? AssignmentParameterResult {-1, true} :
-            AssignmentParameterResult {0, true};
+    auto &parameters = *f.simLive_.simInput_.simParameters_;
+    parameters.simWriteResult_ = [](const std::string &key) {
+        return key == kPrimary || key == kIccid || key == kData ? SimAssignmentParameterResult {-1, true} :
+            SimAssignmentParameterResult {0, true};
     };
-    parameters.classify = [](const C0ParameterOperation &operation, AssignmentParameterResult call) {
-        if (operation.key == C0ParameterKey::PrimarySlot) {
-            return C0ParameterOutcome {call, EffectKnowledge::ConfirmedNotApplied};
+    parameters.simClassify_ = [](const SimTrackedParameterOperation &operation, SimAssignmentParameterResult call) {
+        if (operation.simKey_ == SimTrackedParameterKey::PrimarySlot) {
+            return SimTrackedParameterOutcome {call, SimEffectKnowledge::ConfirmedNotApplied};
         }
-        return C0ParameterOutcome {call, call.parameterResult == 0 ?
-            EffectKnowledge::ConfirmedApplied : EffectKnowledge::Unknown};
+        return SimTrackedParameterOutcome {call, call.simParameterResult_ == 0 ?
+            SimEffectKnowledge::ConfirmedApplied : SimEffectKnowledge::Unknown};
     };
-    EXPECT_EQ(f.live.module->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
-    const auto receipt = f.live.module->ReadC0Receipt();
-    ASSERT_TRUE(receipt && receipt->writes[1] && receipt->writes[2] && receipt->writes[3]);
-    EXPECT_TRUE(receipt->businessSucceeded);
-    EXPECT_EQ(receipt->writes[1]->outcome.effect, EffectKnowledge::ConfirmedNotApplied);
-    EXPECT_EQ(receipt->writes[2]->outcome.effect, EffectKnowledge::Unknown);
-    EXPECT_TRUE(receipt->writes[2]->outcome.call.callFinished);
-    EXPECT_EQ(f.live.module->ReadAssignment().lastPrimary, SlotId {1});
-    EXPECT_EQ(f.live.module->ReadAssignment().lastData, SlotId {1});
-    EXPECT_TRUE(f.live.module->InvalidateVerifiedCard({f.live.module->Epoch(), {{1}, "USIM"}, 1}));
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
-    EXPECT_FALSE(f.live.module->ReconcilePrimaryParameter(receipt->writes[1]->operation));
-    const auto iccid = receipt->writes[2]->operation;
-    const auto data = receipt->writes[3]->operation;
-    parameters.evidence = C0ParameterEvidence {data, {{-1, true}, EffectKnowledge::ConfirmedNotApplied}};
-    EXPECT_FALSE(f.live.module->ReconcilePrimaryParameter(iccid));
-    EXPECT_TRUE(f.live.module->ReconcilePrimaryParameter(data));
-    EXPECT_FALSE(f.live.module->ReconcilePrimaryParameter(data));
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
-    parameters.evidence = C0ParameterEvidence {iccid, {{0, true}, EffectKnowledge::ConfirmedApplied}};
-    EXPECT_TRUE(f.live.module->ReconcilePrimaryParameter(iccid));
-    EXPECT_FALSE(f.live.module->ReadC0Receipt());
-    EXPECT_EQ(parameters.writes.size(), 4u);
-    EXPECT_EQ(f.live.input.output->events, (std::vector<std::string> {"primary", "data"}));
-    EXPECT_EQ(f.host->accountsChanged, 1u);
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_EQ(f.simLive_.simModule_->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+    const auto receipt = f.simLive_.simModule_->ReadPrimaryProjectionReceipt();
+    ASSERT_TRUE(receipt && receipt->simWrites_[1] && receipt->simWrites_[2] && receipt->simWrites_[3]);
+    EXPECT_TRUE(receipt->simBusinessSucceeded_);
+    EXPECT_EQ(receipt->simWrites_[1]->simOutcome_.simEffect_, SimEffectKnowledge::ConfirmedNotApplied);
+    EXPECT_EQ(receipt->simWrites_[2]->simOutcome_.simEffect_, SimEffectKnowledge::Unknown);
+    EXPECT_TRUE(receipt->simWrites_[2]->simOutcome_.simCall_.simCallFinished_);
+    EXPECT_EQ(f.simLive_.simModule_->ReadAssignment().simLastPrimary_, SimSlotId {1});
+    EXPECT_EQ(f.simLive_.simModule_->ReadAssignment().simLastData_, SimSlotId {1});
+    EXPECT_TRUE(f.simLive_.simModule_->InvalidateVerifiedCard({f.simLive_.simModule_->Epoch(), {{1}, "USIM"}, 1}));
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
+    EXPECT_FALSE(f.simLive_.simModule_->ReconcilePrimaryParameter(receipt->simWrites_[1]->simOperation_));
+    const auto iccid = receipt->simWrites_[2]->simOperation_;
+    const auto data = receipt->simWrites_[3]->simOperation_;
+    parameters.simEvidence_ = SimTrackedParameterEvidence {data, {{-1, true}, SimEffectKnowledge::ConfirmedNotApplied}};
+    EXPECT_FALSE(f.simLive_.simModule_->ReconcilePrimaryParameter(iccid));
+    EXPECT_TRUE(f.simLive_.simModule_->ReconcilePrimaryParameter(data));
+    EXPECT_FALSE(f.simLive_.simModule_->ReconcilePrimaryParameter(data));
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
+    parameters.simEvidence_ = SimTrackedParameterEvidence {iccid, {{0, true}, SimEffectKnowledge::ConfirmedApplied}};
+    EXPECT_TRUE(f.simLive_.simModule_->ReconcilePrimaryParameter(iccid));
+    EXPECT_FALSE(f.simLive_.simModule_->ReadPrimaryProjectionReceipt());
+    EXPECT_EQ(parameters.simWrites_.size(), 4u);
+    EXPECT_EQ(f.simLive_.simInput_.simOutput_->simEvents_, (std::vector<std::string> {"primary", "data"}));
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u);
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -4408,9 +4417,9 @@ TEST(AF2Primary, CompletedLegacyParameterErrorsReturnSuccessAndRetainOnlyIndeter
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(f.host->accountsChanged, 1u) | EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(f.live.input.dispatch->seals, 1u)
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u) | EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(f.simLive_.simInput_.simDispatch_->seals, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -4423,25 +4432,25 @@ TEST(AF2Primary, StopInFlightAndDuringOriginalNotificationRetainsCallUntilReturn
     std::promise<void> inStore;
     std::promise<void> release;
     auto continueStore = release.get_future();
-    f.live.input.parameters->writeResult = [&](const std::string &key) {
+    f.simLive_.simInput_.simParameters_->simWriteResult_ = [&](const std::string &key) {
         if (key == kPrimary) {
             inStore.set_value();
             continueStore.wait();
         }
-        return AssignmentParameterResult {0, true};
+        return SimAssignmentParameterResult {0, true};
     };
-    f.host->onAccountChanged = [&] {
-        EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
+    f.simHost_->simOnAccountChanged_ = [&] {
+        EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
     };
-    auto running = std::async(std::launch::async, [&] { return f.live.module->SetPrimarySlotId(1, {7}); });
+    auto running = std::async(std::launch::async, [&] { return f.simLive_.simModule_->SetPrimarySlotId(1, {7}); });
     inStore.get_future().wait();
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
-    EXPECT_EQ(f.live.module->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL);
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
+    EXPECT_EQ(f.simLive_.simModule_->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL);
     release.set_value();
     EXPECT_EQ(running.get(), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
-    EXPECT_EQ(f.host->accountsChanged, 1u);
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), Drain::Drained);
-    EXPECT_EQ(f.live.input.dispatch->seals, 1u);
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u);
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), Drain::Drained);
+    EXPECT_EQ(f.simLive_.simInput_.simDispatch_->simSeals_, 1u);
 }
 
 
@@ -4453,9 +4462,9 @@ TEST(AF2Primary, StopInFlightAndDuringOriginalNotificationRetainsCallUntilReturn
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetPrimarySlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetPrimarySlotId → LegacySimFacade::SetPrimarySlotId → TopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → AssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；FakeDiscoveryAccountStore → AccountStore；FakeAssignmentParameterPort → AssignmentParameterPort；FakeRadioPlatformPort → RadioPlatformPort；FakeModuleOwnerScheduler → RetrySchedulerPort/RadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(f.live.input.parameters->writes.size(), 8u) | EXPECT_EQ(f.host->accountsChanged, 2u)
+// call_chain: SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(f.simLive_.simInput_.simParameters_->simWrites_.size(), 8u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 2u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetPrimarySlotId
 // coverage_boundary: 产品 IPC/权限、真实 Radio/参数和系统通知交付
 // binary_target: sim_test_target_host
@@ -4464,21 +4473,21 @@ TEST(AF2Primary, IndependentRepeatedSelectionPreservesLegacyMainAnnouncementDedu
 {
     LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    EXPECT_EQ(f.live.module->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
-    EXPECT_EQ(f.live.module->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
-    EXPECT_EQ(f.live.input.parameters->writes.size(), 8u);
-    EXPECT_EQ(f.live.input.output->events, (std::vector<std::string> {"primary", "data", "data"}));
-    EXPECT_EQ(f.host->accountsChanged, 2u);
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_EQ(f.simLive_.simModule_->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(f.simLive_.simModule_->SetPrimarySlotId(1, {7}), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(f.simLive_.simInput_.simParameters_->simWrites_.size(), 8u);
+    EXPECT_EQ(f.simLive_.simInput_.simOutput_->simEvents_, (std::vector<std::string> {"primary", "data", "data"}));
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 2u);
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 namespace {
-std::shared_ptr<SlotCatalog> PrimaryZeroCatalog()
+std::shared_ptr<SimSlotCatalog> PrimaryZeroCatalog()
 {
-    return std::make_shared<SlotCatalog>(std::vector<SlotDescriptor> {
-        {{0}, EndpointKind::Physical, 0, RadioDomainId {"m0"}, VisibilityClass::Ordinary, false},
-        {{1}, EndpointKind::Physical, 1, RadioDomainId {"m1"}, VisibilityClass::Ordinary, false}},
-        LegacyCapacityMeasures {2, 2, 2, 2, 2});
+    return std::make_shared<SimSlotCatalog>(std::vector<SimSlotDescriptor> {
+        {{0}, SimEndpointKind::Physical, 0, SimRadioDomainId {"m0"}, SimVisibilityClass::Ordinary, false},
+        {{1}, SimEndpointKind::Physical, 1, SimRadioDomainId {"m1"}, SimVisibilityClass::Ordinary, false}},
+        SimLegacyCapacityMeasures {2, 2, 2, 2, 2});
 }
 } // namespace
 
@@ -4490,9 +4499,9 @@ std::shared_ptr<SlotCatalog> PrimaryZeroCatalog()
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultCellularDataSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId → TopologyService::ReadPrimaryTarget → SetLegacyDefaultData → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAssignmentParameterPort → AssignmentParameterPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(f.host->accountsChanged, 2u) | EXPECT_TRUE(f.live.input.completion->results.empty()) | EXPECT_EQ(f.live.input.radio->commands, 0u)
+// call_chain: SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimTopologyService::ReadPrimaryTarget → SetLegacyDefaultData → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(f.simHost_->simAccountsChanged_, 2u) | EXPECT_TRUE(f.simLive_.simInput_.simCompletion_->simResults_.empty()) | EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultCellularDataSlotId
 // coverage_boundary: 产品权限、系统参数及广播交付
 // binary_target: sim_test_target_host
@@ -4501,70 +4510,70 @@ TEST(AF2Data, LiveDualSimSetDefaultDataThroughLegacyEntry)
 {
     using namespace OHOS::Telephony;
     LivePrimaryTestFixture f(PrimaryZeroCatalog());
-    f.live.input.radio->primaryEndpoint = {0};
+    f.simLive_.simInput_.simRadio_->simPrimaryEndpoint_ = {0};
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
-    ASSERT_TRUE(module->ReadAccount(binding->subscription));
-    EXPECT_EQ(binding->subscription, SubscriptionId {41});
+    ASSERT_TRUE(module->ReadAccount(binding->simSubscription_));
+    EXPECT_EQ(binding->simSubscription_, SimSubscriptionId {41});
     ASSERT_EQ(module->SetPrimarySlotId(0, {7}), TELEPHONY_ERR_SUCCESS);
-    EXPECT_EQ(module->ReadAssignment().defaultData, SubscriptionId {40});
+    EXPECT_EQ(module->ReadAssignment().simDefaultData_, SimSubscriptionId {40});
 
-    auto &parameters = *f.live.input.parameters;
-    auto &output = *f.live.input.output;
-    const auto previous = parameters.values;
-    parameters.writes.clear();
-    output.events.clear();
-    output.dataChanges.clear();
+    auto &parameters = *f.simLive_.simInput_.simParameters_;
+    auto &output = *f.simLive_.simInput_.simOutput_;
+    const auto previous = parameters.simValues_;
+    parameters.simWrites_.clear();
+    output.simEvents_.clear();
+    output.simDataChanges_.clear();
     SimGuard::Primary::Observation observation;
     observation.Begin();
-    parameters.writeResult = [&](const std::string &key) {
-        observation.Add("parameter_write", {{"key", key}, {"value", parameters.writes.back().second}});
-        return AssignmentParameterResult {0, true};
+    parameters.simWriteResult_ = [&](const std::string &key) {
+        observation.Add("parameter_write", {{"key", key}, {"value", parameters.simWrites_.back().second}});
+        return SimAssignmentParameterResult {0, true};
     };
-    output.onDataChanged = [&](SubscriptionId subscription) {
+    output.simOnDataChanged_ = [&](SimSubscriptionId subscription) {
         observation.Add("publication", {{"action", "usual.event.SIM.DEFAULT_DATA_SUBSCRIPTION_CHANGED"},
-            {"sim", std::to_string(subscription.legacySimId)}});
+            {"sim", std::to_string(subscription.simLegacySimId_)}});
     };
-    output.onDataBehavior = [&](SlotId slot) {
+    output.simOnDataBehavior_ = [&](SimSlotId slot) {
         observation.Add("diagnostic", {{"name", "SET_DEFAULT_CELLULAR_DATA"},
-            {"slot", std::to_string(slot.legacySlotId)}});
+            {"slot", std::to_string(slot.simLegacySlotId_)}});
     };
-    f.host->onAccountChanged = [&] {
+    f.simHost_->simOnAccountChanged_ = [&] {
         observation.Add("diagnostic", {{"name", "ACCOUNT_NOTIFY"}});
-        EXPECT_EQ(output.events, (std::vector<std::string> {"data", "data-behavior"}));
-        EXPECT_EQ(module->ReadAssignment().defaultData, binding->subscription);
+        EXPECT_EQ(output.simEvents_, (std::vector<std::string> {"data", "data-behavior"}));
+        EXPECT_EQ(module->ReadAssignment().simDefaultData_, binding->simSubscription_);
     };
     int result = -1;
     int selectedSlot = -1;
     int selectedSim = -1;
     SimGuard::ExerciseIndependentDataSelection(
         [&](int slot) { return module->SetDefaultCellularDataSlotId(slot, {7}); },
-        [&] { return module->ReadAssignment().lastData.value_or(SlotId {-1}).legacySlotId; },
+        [&] { return module->ReadAssignment().simLastData_.value_or(SimSlotId {-1}).simLegacySlotId_; },
         [&](int &sim) {
-            const auto subscription = module->ReadAssignment().defaultData;
+            const auto subscription = module->ReadAssignment().simDefaultData_;
             if (!subscription) { return TELEPHONY_ERR_FAIL; }
-            sim = subscription->legacySimId;
+            sim = subscription->simLegacySimId_;
             return TELEPHONY_ERR_SUCCESS;
-        }, binding->subscription.legacySimId, result, selectedSlot, selectedSim);
-    EXPECT_EQ(module->ReadAssignment().lastPrimary, SlotId {0});
-    EXPECT_EQ(parameters.writes, (std::vector<std::pair<std::string, std::string>> {{kData, "1"}}));
+        }, binding->simSubscription_.simLegacySimId_, result, selectedSlot, selectedSim);
+    EXPECT_EQ(module->ReadAssignment().simLastPrimary_, SimSlotId {0});
+    EXPECT_EQ(parameters.simWrites_, (std::vector<std::pair<std::string, std::string>> {{kData, "1"}}));
     auto expected = previous;
     expected[kData] = "1";
-    EXPECT_EQ(parameters.values, expected);
-    EXPECT_EQ(output.dataChanges, (std::vector<std::pair<SlotId, SubscriptionId>> {{{1}, {41}}}));
-    EXPECT_EQ(output.dataBehavior, (std::vector<SlotId> {{1}}));
-    EXPECT_EQ(output.mainChanges.size(), 1u);
-    EXPECT_EQ(f.host->accountsChanged, 2u);
+    EXPECT_EQ(parameters.simValues_, expected);
+    EXPECT_EQ(output.simDataChanges_, (std::vector<std::pair<SimSlotId, SimSubscriptionId>> {{{1}, {41}}}));
+    EXPECT_EQ(output.simDataBehavior_, (std::vector<SimSlotId> {{1}}));
+    EXPECT_EQ(output.simMainChanges_.size(), 1u);
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 2u);
     observation.Add("api_return", {{"result", std::to_string(result)}});
     const auto view = module->ReadAssignment();
-    ASSERT_TRUE(view.lastPrimary && view.lastData && view.defaultData);
-    RecordProperty("default_data_observation", observation.Snapshot(parameters.values,
-        {{"primary", std::to_string(view.lastPrimary->legacySlotId)}, {"data", std::to_string(selectedSlot)},
+    ASSERT_TRUE(view.simLastPrimary_ && view.simLastData_ && view.simDefaultData_);
+    RecordProperty("default_data_observation", observation.Snapshot(parameters.simValues_,
+        {{"primary", std::to_string(view.simLastPrimary_->simLegacySlotId_)}, {"data", std::to_string(selectedSlot)},
             {"subscription", std::to_string(selectedSim)}}));
-    EXPECT_TRUE(f.live.input.completion->results.empty());
-    EXPECT_EQ(f.live.input.radio->commands, 0u);
+    EXPECT_TRUE(f.simLive_.simInput_.simCompletion_->simResults_.empty());
+    EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     std::weak_ptr<SimModule> weak = module;
     module.reset();
@@ -4579,9 +4588,9 @@ TEST(AF2Data, LiveDualSimSetDefaultDataThroughLegacyEntry)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultCellularDataSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId → TopologyService::ReadPrimaryTarget → SetLegacyDefaultData → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAssignmentParameterPort → AssignmentParameterPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(input.parameters->writes, (std::vector<std::pair<std::string, std::string>> { {kData, "1"}, {kData, "1"}, {kData, "0"}})) | EXPECT_EQ(f.host->accountsChanged, 3u) | EXPECT_EQ(f.live.module->ReadAssignment().defaultData, SubscriptionId {40})
+// call_chain: SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimTopologyService::ReadPrimaryTarget → SetLegacyDefaultData → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(input.simParameters_->simWrites_, (std::vector<std::pair<std::string, std::string>> { {kData, "1"}, {kData, "1"}, {kData, "0"}})) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 3u) | EXPECT_EQ(f.simLive_.simModule_->ReadAssignment().defaultData, SimSubscriptionId {40})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultCellularDataSlotId
 // coverage_boundary: 产品权限、系统参数及广播交付
 // binary_target: sim_test_target_host
@@ -4592,17 +4601,17 @@ TEST(AF2Data, RepeatedSelectionAndMoveBackEachPublish)
     LivePrimaryTestFixture f(PrimaryZeroCatalog());
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     for (const int slot : {1, 1, 0}) {
-        EXPECT_EQ(f.live.module->SetDefaultCellularDataSlotId(slot, {7}), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(f.simLive_.simModule_->SetDefaultCellularDataSlotId(slot, {7}), TELEPHONY_ERR_SUCCESS);
     }
-    const auto &input = f.live.input;
-    EXPECT_EQ(input.parameters->writes, (std::vector<std::pair<std::string, std::string>> {
+    const auto &input = f.simLive_.simInput_;
+    EXPECT_EQ(input.simParameters_->simWrites_, (std::vector<std::pair<std::string, std::string>> {
         {kData, "1"}, {kData, "1"}, {kData, "0"}}));
-    EXPECT_EQ(input.output->dataChanges, (std::vector<std::pair<SlotId, SubscriptionId>> {
+    EXPECT_EQ(input.simOutput_->simDataChanges_, (std::vector<std::pair<SimSlotId, SimSubscriptionId>> {
         {{1}, {41}}, {{1}, {41}}, {{0}, {40}}}));
-    EXPECT_EQ(input.output->dataBehavior, (std::vector<SlotId> {{1}, {1}, {0}}));
-    EXPECT_EQ(f.host->accountsChanged, 3u);
-    EXPECT_EQ(f.live.module->ReadAssignment().defaultData, SubscriptionId {40});
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_EQ(input.simOutput_->simDataBehavior_, (std::vector<SimSlotId> {{1}, {1}, {0}}));
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 3u);
+    EXPECT_EQ(f.simLive_.simModule_->ReadAssignment().simDefaultData_, SimSubscriptionId {40});
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -4613,9 +4622,9 @@ TEST(AF2Data, RepeatedSelectionAndMoveBackEachPublish)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultCellularDataSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAssignmentParameterPort → AssignmentParameterPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_FALSE(f.live.module->FindBinding({1})) | EXPECT_TRUE(f.live.input.parameters->writes.empty()) | EXPECT_EQ(f.host->accountsChanged, 0u)
+// call_chain: SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_FALSE(f.simLive_.simModule_->FindBinding({1})) | EXPECT_TRUE(f.simLive_.simInput_.simParameters_->simWrites_.empty()) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultCellularDataSlotId
 // coverage_boundary: 产品权限、系统参数及广播交付
 // binary_target: sim_test_target_host
@@ -4624,29 +4633,29 @@ TEST(AF2Data, AuthorizationPrecedesMissingCardAndMissingBinding)
 {
     using namespace OHOS::Telephony;
     LivePrimaryTestFixture f;
-    f.host->system = false;
-    f.host->permitted = false;
-    EXPECT_EQ(f.live.module->SetDefaultCellularDataSlotId(-1, {7}), TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API);
-    EXPECT_EQ(f.host->calls, std::vector<std::string> {"system"});
-    f.host->system = true;
-    EXPECT_EQ(f.live.module->SetDefaultCellularDataSlotId(-1, {7}), TELEPHONY_ERR_PERMISSION_ERR);
-    f.host->permitted = true;
-    EXPECT_EQ(f.live.module->SetDefaultCellularDataSlotId(2, {7}), TELEPHONY_ERR_NO_SIM_CARD);
-    EXPECT_EQ(f.live.module->SetDefaultCellularDataSlotId(1, {7}), TELEPHONY_ERR_NO_SIM_CARD);
-    f.live.store->stored = {-1, {}, false, true, EffectKnowledge::Unknown};
-    ASSERT_TRUE(f.live.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
-    EXPECT_FALSE(f.live.module->FindBinding({1}));
-    EXPECT_EQ(f.live.module->SetDefaultCellularDataSlotId(1, {7}), TELEPHONY_ERR_SLOTID_INVALID);
-    EXPECT_TRUE(f.live.input.parameters->writes.empty());
-    EXPECT_TRUE(f.live.input.output->events.empty());
-    EXPECT_EQ(f.host->accountsChanged, 0u);
-    const auto plan = *f.live.store->lastPlan;
-    f.live.store->ProveApplied(plan, {41});
-    ASSERT_TRUE(f.live.module->ReconcileDiscovery(plan.call));
-    ASSERT_TRUE(f.live.module->InvalidateVerifiedCard({f.live.module->Epoch(), {{1}, "USIM"}, 1}));
-    EXPECT_EQ(f.live.module->SetDefaultCellularDataSlotId(1, {7}), TELEPHONY_ERR_NO_SIM_CARD);
-    EXPECT_TRUE(f.live.input.parameters->writes.empty());
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    f.simHost_->simSystem_ = false;
+    f.simHost_->simPermitted_ = false;
+    EXPECT_EQ(f.simLive_.simModule_->SetDefaultCellularDataSlotId(-1, {7}), TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API);
+    EXPECT_EQ(f.simHost_->simCalls_, std::vector<std::string> {"system"});
+    f.simHost_->simSystem_ = true;
+    EXPECT_EQ(f.simLive_.simModule_->SetDefaultCellularDataSlotId(-1, {7}), TELEPHONY_ERR_PERMISSION_ERR);
+    f.simHost_->simPermitted_ = true;
+    EXPECT_EQ(f.simLive_.simModule_->SetDefaultCellularDataSlotId(2, {7}), TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_EQ(f.simLive_.simModule_->SetDefaultCellularDataSlotId(1, {7}), TELEPHONY_ERR_NO_SIM_CARD);
+    f.simLive_.simStore_->simStored_ = {-1, {}, false, true, SimEffectKnowledge::Unknown};
+    ASSERT_TRUE(f.simLive_.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
+    EXPECT_FALSE(f.simLive_.simModule_->FindBinding({1}));
+    EXPECT_EQ(f.simLive_.simModule_->SetDefaultCellularDataSlotId(1, {7}), TELEPHONY_ERR_SLOTID_INVALID);
+    EXPECT_TRUE(f.simLive_.simInput_.simParameters_->simWrites_.empty());
+    EXPECT_TRUE(f.simLive_.simInput_.simOutput_->simEvents_.empty());
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u);
+    const auto plan = *f.simLive_.simStore_->simLastPlan_;
+    f.simLive_.simStore_->ProveApplied(plan, {41});
+    ASSERT_TRUE(f.simLive_.simModule_->ReconcileDiscovery(plan.simCall_));
+    ASSERT_TRUE(f.simLive_.simModule_->InvalidateVerifiedCard({f.simLive_.simModule_->Epoch(), {{1}, "USIM"}, 1}));
+    EXPECT_EQ(f.simLive_.simModule_->SetDefaultCellularDataSlotId(1, {7}), TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_TRUE(f.simLive_.simInput_.simParameters_->simWrites_.empty());
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -4657,9 +4666,9 @@ TEST(AF2Data, AuthorizationPrecedesMissingCardAndMissingBinding)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultCellularDataSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId → TopologyService::ReadPrimaryTarget → SetLegacyDefaultData → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAssignmentParameterPort → AssignmentParameterPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(module->ReadAssignment().defaultData, SubscriptionId {primaryFirst ? 40 : 41}) | EXPECT_EQ(f.host->accountsChanged, 1u) | EXPECT_EQ(f.live.input.radio->commands, 0u)
+// call_chain: SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimTopologyService::ReadPrimaryTarget → SetLegacyDefaultData → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(module->ReadAssignment().defaultData, SimSubscriptionId {primaryFirst ? 40 : 41}) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u) | EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultCellularDataSlotId
 // coverage_boundary: 产品权限、系统参数及广播交付
 // binary_target: sim_test_target_host
@@ -4669,19 +4678,19 @@ TEST(AF2Data, PrimaryAndDataRejectCompetingSharedWriteInBothOrders)
     using namespace OHOS::Telephony;
     for (const bool primaryFirst : {true, false}) {
         LivePrimaryTestFixture f(PrimaryZeroCatalog());
-        f.live.input.radio->primaryEndpoint = {0};
+        f.simLive_.simInput_.simRadio_->simPrimaryEndpoint_ = {0};
         ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-        auto &module = f.live.module;
-        auto &parameters = *f.live.input.parameters;
+        auto &module = f.simLive_.simModule_;
+        auto &parameters = *f.simLive_.simInput_.simParameters_;
         std::promise<void> entered;
         std::promise<void> release;
         auto resume = release.get_future();
-        parameters.writeResult = [&](const std::string &key) {
+        parameters.simWriteResult_ = [&](const std::string &key) {
             if (key == (primaryFirst ? kPrimary : kData)) {
                 entered.set_value();
                 resume.wait();
             }
-            return AssignmentParameterResult {0, true};
+            return SimAssignmentParameterResult {0, true};
         };
         auto active = std::async(std::launch::async, [&] {
             return primaryFirst ? module->SetPrimarySlotId(0, {7}) : module->SetDefaultCellularDataSlotId(1, {7});
@@ -4690,16 +4699,16 @@ TEST(AF2Data, PrimaryAndDataRejectCompetingSharedWriteInBothOrders)
             release.set_value();
             FAIL() << "Original parameter call did not start";
         }
-        const auto writes = parameters.writes.size();
+        const auto writes = parameters.simWrites_.size();
         const auto competing = primaryFirst ? module->SetDefaultCellularDataSlotId(1, {7}) :
             module->SetPrimarySlotId(0, {7});
         EXPECT_EQ(competing, TELEPHONY_ERR_FAIL);
-        EXPECT_EQ(parameters.writes.size(), writes);
+        EXPECT_EQ(parameters.simWrites_.size(), writes);
         release.set_value();
         EXPECT_EQ(active.get(), TELEPHONY_ERR_SUCCESS);
-        EXPECT_EQ(module->ReadAssignment().defaultData, SubscriptionId {primaryFirst ? 40 : 41});
-        EXPECT_EQ(f.host->accountsChanged, 1u);
-        EXPECT_EQ(f.live.input.radio->commands, 0u);
+        EXPECT_EQ(module->ReadAssignment().simDefaultData_, SimSubscriptionId {primaryFirst ? 40 : 41});
+        EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u);
+        EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u);
         EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     }
 }
@@ -4712,9 +4721,9 @@ TEST(AF2Data, PrimaryAndDataRejectCompetingSharedWriteInBothOrders)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultCellularDataSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId → TopologyService::ReadPrimaryTarget → SetLegacyDefaultData → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAssignmentParameterPort → AssignmentParameterPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(f.live.module->ReadAssignment().defaultData, SubscriptionId {41}) | EXPECT_FALSE(f.live.module->ReadDataParameterReceipt()) | EXPECT_EQ(f.host->accountsChanged, 1u)
+// call_chain: SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimTopologyService::ReadPrimaryTarget → SetLegacyDefaultData → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(f.simLive_.simModule_->ReadAssignment().defaultData, SimSubscriptionId {41}) | EXPECT_FALSE(f.simLive_.simModule_->ReadDataParameterReceipt()) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultCellularDataSlotId
 // coverage_boundary: 产品权限、系统参数及广播交付
 // binary_target: sim_test_target_host
@@ -4724,18 +4733,18 @@ TEST(AF2Data, CompletedParameterFailurePreservesLegacyResultAndKnownDisposition)
     using namespace OHOS::Telephony;
     LivePrimaryTestFixture f(PrimaryZeroCatalog());
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &parameters = *f.live.input.parameters;
-    parameters.writeResult = [](const std::string &) { return AssignmentParameterResult {-9, true}; };
-    parameters.classify = [](const C0ParameterOperation &, AssignmentParameterResult call) {
-        return C0ParameterOutcome {call, EffectKnowledge::ConfirmedNotApplied};
+    auto &parameters = *f.simLive_.simInput_.simParameters_;
+    parameters.simWriteResult_ = [](const std::string &) { return SimAssignmentParameterResult {-9, true}; };
+    parameters.simClassify_ = [](const SimTrackedParameterOperation &, SimAssignmentParameterResult call) {
+        return SimTrackedParameterOutcome {call, SimEffectKnowledge::ConfirmedNotApplied};
     };
-    EXPECT_EQ(f.live.module->SetDefaultCellularDataSlotId(1, {7}), TELEPHONY_ERR_SUCCESS);
-    EXPECT_EQ(parameters.values[kData], "0");
-    EXPECT_EQ(f.live.module->ReadAssignment().defaultData, SubscriptionId {41});
-    EXPECT_FALSE(f.live.module->ReadDataParameterReceipt());
-    EXPECT_EQ(f.live.input.output->events, (std::vector<std::string> {"data", "data-behavior"}));
-    EXPECT_EQ(f.host->accountsChanged, 1u);
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_EQ(f.simLive_.simModule_->SetDefaultCellularDataSlotId(1, {7}), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(parameters.simValues_[kData], "0");
+    EXPECT_EQ(f.simLive_.simModule_->ReadAssignment().simDefaultData_, SimSubscriptionId {41});
+    EXPECT_FALSE(f.simLive_.simModule_->ReadDataParameterReceipt());
+    EXPECT_EQ(f.simLive_.simInput_.simOutput_->simEvents_, (std::vector<std::string> {"data", "data-behavior"}));
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u);
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -4746,9 +4755,9 @@ TEST(AF2Data, CompletedParameterFailurePreservesLegacyResultAndKnownDisposition)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultCellularDataSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId → TopologyService::ReadPrimaryTarget → SetLegacyDefaultData → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain → SimModule::ReconcileDataParameter
-// test_doubles: FakeAssignmentParameterPort → AssignmentParameterPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(parameters.writes.size(), 1u) | EXPECT_EQ(module->ReadAssignment().defaultData, returned ? std::optional<SubscriptionId>(SubscriptionId {41}) : std::nullopt) | EXPECT_EQ(f.host->accountsChanged, returned ? 1u : 0u)
+// call_chain: SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimTopologyService::ReadPrimaryTarget → SetLegacyDefaultData → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain → SimModule::ReconcileDataParameter
+// test_doubles: FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(parameters.simWrites_.size(), 1u) | EXPECT_EQ(module->ReadAssignment().defaultData, returned ? std::optional<SimSubscriptionId>(SimSubscriptionId {41}) : std::nullopt) | EXPECT_EQ(f.simHost_->simAccountsChanged_, returned ? 1u : 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultCellularDataSlotId
 // coverage_boundary: 产品权限、系统参数及广播交付
 // binary_target: sim_test_target_host
@@ -4760,37 +4769,37 @@ TEST(AF2Data, UnknownRetainsSharedWriteUntilOriginalEvidenceAfterStop)
     for (const bool returned : {false, true}) {
         LivePrimaryTestFixture f(PrimaryZeroCatalog());
         ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-        auto &module = f.live.module;
-        auto &parameters = *f.live.input.parameters;
-        parameters.writeResult = [=](const std::string &) { return AssignmentParameterResult {-9, returned}; };
+        auto &module = f.simLive_.simModule_;
+        auto &parameters = *f.simLive_.simInput_.simParameters_;
+        parameters.simWriteResult_ = [=](const std::string &) { return SimAssignmentParameterResult {-9, returned}; };
         EXPECT_EQ(module->SetDefaultCellularDataSlotId(1, {7}),
             returned ? TELEPHONY_ERR_SUCCESS : TELEPHONY_ERR_FAIL);
         const auto receipt = module->ReadDataParameterReceipt();
         ASSERT_TRUE(receipt);
-        EXPECT_EQ(receipt->outcome.effect, EffectKnowledge::Unknown);
-        EXPECT_EQ(receipt->outcome.call.callFinished, returned);
+        EXPECT_EQ(receipt->simOutcome_.simEffect_, SimEffectKnowledge::Unknown);
+        EXPECT_EQ(receipt->simOutcome_.simCall_.simCallFinished_, returned);
         EXPECT_EQ(module->SetPrimarySlotId(0, {7}), TELEPHONY_ERR_FAIL);
         EXPECT_EQ(module->SetDefaultCellularDataSlotId(0, {7}), TELEPHONY_ERR_FAIL);
         EXPECT_TRUE(module->InvalidateVerifiedCard({module->Epoch(), {{1}, "USIM"}, 1}));
         EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::BusinessEffectsUnresolved);
         EXPECT_EQ(module->SetDefaultCellularDataSlotId(0, {7}), TELEPHONY_ERR_LOCAL_PTR_NULL);
-        const auto original = receipt->operation;
+        const auto original = receipt->simOperation_;
         auto wrong = original;
-        ++wrong.original.attempt;
+        ++wrong.simOriginal_.simAttempt_;
         EXPECT_FALSE(module->ReconcileDataParameter(wrong));
-        EXPECT_EQ(parameters.evidenceReads, 0u);
-        parameters.values[kData] = "1";
+        EXPECT_EQ(parameters.simEvidenceReads_, 0u);
+        parameters.simValues_[kData] = "1";
         EXPECT_FALSE(module->ReconcileDataParameter(original));
-        parameters.evidence = C0ParameterEvidence {wrong, {{0, true}, EffectKnowledge::ConfirmedApplied}};
+        parameters.simEvidence_ = SimTrackedParameterEvidence {wrong, {{0, true}, SimEffectKnowledge::ConfirmedApplied}};
         EXPECT_FALSE(module->ReconcileDataParameter(original));
-        parameters.evidence = C0ParameterEvidence {original, {{0, true}, EffectKnowledge::ConfirmedApplied}};
+        parameters.simEvidence_ = SimTrackedParameterEvidence {original, {{0, true}, SimEffectKnowledge::ConfirmedApplied}};
         EXPECT_TRUE(module->ReconcileDataParameter(original));
         EXPECT_FALSE(module->ReconcileDataParameter(original));
         EXPECT_FALSE(module->ReadDataParameterReceipt());
-        EXPECT_EQ(parameters.writes.size(), 1u);
-        EXPECT_EQ(module->ReadAssignment().defaultData, returned ? std::optional<SubscriptionId>(SubscriptionId {41}) : std::nullopt);
-        EXPECT_EQ(f.live.input.output->events.size(), returned ? 2u : 0u);
-        EXPECT_EQ(f.host->accountsChanged, returned ? 1u : 0u);
+        EXPECT_EQ(parameters.simWrites_.size(), 1u);
+        EXPECT_EQ(module->ReadAssignment().simDefaultData_, returned ? std::optional<SimSubscriptionId>(SimSubscriptionId {41}) : std::nullopt);
+        EXPECT_EQ(f.simLive_.simInput_.simOutput_->simEvents_.size(), returned ? 2u : 0u);
+        EXPECT_EQ(f.simHost_->simAccountsChanged_, returned ? 1u : 0u);
         EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
     }
 }
@@ -4803,9 +4812,9 @@ TEST(AF2Data, UnknownRetainsSharedWriteUntilOriginalEvidenceAfterStop)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultCellularDataSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId → TopologyService::ReadPrimaryTarget → SetLegacyDefaultData → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAssignmentParameterPort → AssignmentParameterPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(f.host->accountsChanged, 0u) | EXPECT_FALSE(module->ReadDataParameterReceipt()) | EXPECT_EQ(module->ReadAssignment().defaultData, replacement->subscription)
+// call_chain: SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimTopologyService::ReadPrimaryTarget → SetLegacyDefaultData → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u) | EXPECT_FALSE(module->ReadDataParameterReceipt()) | EXPECT_EQ(module->ReadAssignment().defaultData, replacement->subscription)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultCellularDataSlotId
 // coverage_boundary: 产品权限、系统参数及广播交付
 // binary_target: sim_test_target_host
@@ -4815,28 +4824,28 @@ TEST(AF2Data, ReplacementDuringOriginalWritePreventsProjectionToNewBinding)
     using namespace OHOS::Telephony;
     LivePrimaryTestFixture f(PrimaryZeroCatalog());
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     const auto old = module->FindBinding({1});
     ASSERT_TRUE(old);
-    f.live.input.parameters->writeResult = [&](const std::string &) {
-        f.live.store->produceStore = [](const AccountDiscoveryWritePlan &) { return Stored({56}); };
+    f.simLive_.simInput_.simParameters_->simWriteResult_ = [&](const std::string &) {
+        f.simLive_.simStore_->simProduceStore_ = [](const SimAccountDiscoveryWritePlan &) { return Stored({56}); };
         EXPECT_TRUE(module->ObserveVerifiedCard({{1}, "USIM"}, 2, "89000000000000000056"));
-        return AssignmentParameterResult {0, true};
+        return SimAssignmentParameterResult {0, true};
     };
     EXPECT_EQ(module->SetDefaultCellularDataSlotId(1, {7}), TELEPHONY_ERR_FAIL);
     const auto replacement = module->FindBinding({1});
     ASSERT_TRUE(replacement);
-    EXPECT_NE(old->bindingRevision, replacement->bindingRevision);
-    EXPECT_EQ(replacement->subscription, SubscriptionId {56});
-    EXPECT_EQ(f.live.input.parameters->values[kData], "1");
-    EXPECT_FALSE(module->ReadAssignment().defaultData);
-    EXPECT_TRUE(f.live.input.output->events.empty());
-    EXPECT_EQ(f.host->accountsChanged, 0u);
+    EXPECT_NE(old->simBindingRevision_, replacement->simBindingRevision_);
+    EXPECT_EQ(replacement->simSubscription_, SimSubscriptionId {56});
+    EXPECT_EQ(f.simLive_.simInput_.simParameters_->simValues_[kData], "1");
+    EXPECT_FALSE(module->ReadAssignment().simDefaultData_);
+    EXPECT_TRUE(f.simLive_.simInput_.simOutput_->simEvents_.empty());
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u);
     EXPECT_FALSE(module->ReadDataParameterReceipt());
-    f.live.input.parameters->writeResult = {};
+    f.simLive_.simInput_.simParameters_->simWriteResult_ = {};
     EXPECT_EQ(module->SetDefaultCellularDataSlotId(1, {7}), TELEPHONY_ERR_SUCCESS);
-    EXPECT_EQ(module->ReadAssignment().defaultData, replacement->subscription);
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_EQ(module->ReadAssignment().simDefaultData_, replacement->simSubscription_);
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -4847,9 +4856,9 @@ TEST(AF2Data, ReplacementDuringOriginalWritePreventsProjectionToNewBinding)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultCellularDataSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultCellularDataSlotId → LegacySimFacade::SetDefaultCellularDataSlotId → TopologyService::ReadPrimaryTarget → SetLegacyDefaultData → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDataParameter
-// test_doubles: FakeAssignmentParameterPort → AssignmentParameterPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_TRUE(receipt) | EXPECT_FALSE(module->ReconcileDataParameter(receipt->operation)) | EXPECT_EQ(f.host->accountsChanged, 1u)
+// call_chain: SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimTopologyService::ReadPrimaryTarget → SetLegacyDefaultData → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDataParameter
+// test_doubles: FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_TRUE(receipt) | EXPECT_FALSE(module->ReconcileDataParameter(receipt->operation)) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultCellularDataSlotId
 // coverage_boundary: 产品权限、系统参数及广播交付
 // binary_target: sim_test_target_host
@@ -4860,16 +4869,16 @@ TEST(AF2Data, StopWaitsForParameterAndAccountNotification)
     using Drain = SimModule::DrainResult;
     LivePrimaryTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     std::promise<void> entered;
     std::promise<void> release;
     auto resume = release.get_future();
-    f.live.input.parameters->writeResult = [&](const std::string &) {
+    f.simLive_.simInput_.simParameters_->simWriteResult_ = [&](const std::string &) {
         entered.set_value();
         resume.wait();
-        return AssignmentParameterResult {0, true};
+        return SimAssignmentParameterResult {0, true};
     };
-    f.host->onAccountChanged = [&] { EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight); };
+    f.simHost_->simOnAccountChanged_ = [&] { EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight); };
     auto active = std::async(std::launch::async, [&] { return module->SetDefaultCellularDataSlotId(1, {7}); });
     if (entered.get_future().wait_for(std::chrono::seconds(3)) != std::future_status::ready) {
         release.set_value();
@@ -4879,10 +4888,10 @@ TEST(AF2Data, StopWaitsForParameterAndAccountNotification)
     EXPECT_EQ(module->SetDefaultCellularDataSlotId(0, {7}), TELEPHONY_ERR_LOCAL_PTR_NULL);
     const auto receipt = module->ReadDataParameterReceipt();
     EXPECT_TRUE(receipt);
-    if (receipt) { EXPECT_FALSE(module->ReconcileDataParameter(receipt->operation)); }
+    if (receipt) { EXPECT_FALSE(module->ReconcileDataParameter(receipt->simOperation_)); }
     release.set_value();
     EXPECT_EQ(active.get(), TELEPHONY_ERR_SUCCESS);
-    EXPECT_EQ(f.host->accountsChanged, 1u);
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
 }
 
@@ -4894,9 +4903,9 @@ TEST(AF2Data, StopWaitsForParameterAndAccountNotification)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultVoiceSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → LegacySimFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAssignmentRoleProviderPort → AssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort
-// assertions: EXPECT_EQ(provider->persisted[DefaultRole::Sms], 40) | EXPECT_EQ(f.host->accountsChanged, 4u) | EXPECT_EQ(f.live.input.radio->commands, 0u)
+// call_chain: SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → SimLegacyFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAssignmentRoleProviderPort → SimAssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort
+// assertions: EXPECT_EQ(provider->simPersisted_[SimDefaultRole::Sms], 40) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 4u) | EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultVoiceSlotId
 // coverage_boundary: 真实 Provider、产品权限及广播交付
 // binary_target: sim_test_target_host
@@ -4906,29 +4915,29 @@ TEST(AF2VoiceSms, LiveDualSimSelectsFourRolesThroughLegacyEntries)
     using namespace OHOS::Telephony;
     auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider);
-    f.live.input.radio->primaryEndpoint = {0};
+    f.simLive_.simInput_.simRadio_->simPrimaryEndpoint_ = {0};
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     ASSERT_EQ(module->SetPrimarySlotId(0, {7}), TELEPHONY_ERR_SUCCESS);
     ASSERT_EQ(module->SetDefaultCellularDataSlotId(1, {7}), TELEPHONY_ERR_SUCCESS);
-    const auto parameters = f.live.input.parameters->values;
+    const auto parameters = f.simLive_.simInput_.simParameters_->simValues_;
     ASSERT_EQ(module->SetDefaultVoiceSlotId(1, {7}), TELEPHONY_ERR_SUCCESS);
     ASSERT_EQ(module->SetDefaultSmsSlotId(0, {7}), TELEPHONY_ERR_SUCCESS);
     const auto first = module->FindBinding({0});
     const auto second = module->FindBinding({1});
-    ASSERT_TRUE(first && second && module->ReadAccount(first->subscription) && module->ReadAccount(second->subscription));
+    ASSERT_TRUE(first && second && module->ReadAccount(first->simSubscription_) && module->ReadAccount(second->simSubscription_));
     const auto roles = module->ReadAssignment();
-    EXPECT_EQ(roles.lastPrimary, SlotId {0});
-    EXPECT_EQ(roles.defaultData, second->subscription);
-    EXPECT_EQ(roles.defaultVoice, second->subscription);
-    EXPECT_EQ(roles.defaultSms, first->subscription);
-    EXPECT_EQ(provider->persisted[DefaultRole::Voice], 41);
-    EXPECT_EQ(provider->persisted[DefaultRole::Sms], 40);
-    EXPECT_EQ(f.live.input.parameters->values, parameters);
-    EXPECT_EQ(f.live.input.output->events,
+    EXPECT_EQ(roles.simLastPrimary_, SimSlotId {0});
+    EXPECT_EQ(roles.simDefaultData_, second->simSubscription_);
+    EXPECT_EQ(roles.simDefaultVoice_, second->simSubscription_);
+    EXPECT_EQ(roles.simDefaultSms_, first->simSubscription_);
+    EXPECT_EQ(provider->simPersisted_[SimDefaultRole::Voice], 41);
+    EXPECT_EQ(provider->simPersisted_[SimDefaultRole::Sms], 40);
+    EXPECT_EQ(f.simLive_.simInput_.simParameters_->simValues_, parameters);
+    EXPECT_EQ(f.simLive_.simInput_.simOutput_->simEvents_,
         (std::vector<std::string> {"primary", "data", "data", "data-behavior", "voice", "sms"}));
-    EXPECT_EQ(f.host->accountsChanged, 4u);
-    EXPECT_EQ(f.live.input.radio->commands, 0u);
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 4u);
+    EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     const std::weak_ptr<SimModule> weak = module;
     module.reset();
@@ -4936,54 +4945,54 @@ TEST(AF2VoiceSms, LiveDualSimSelectsFourRolesThroughLegacyEntries)
 }
 
 namespace {
-void VerifyTargetCallMessageRole(DefaultRole role)
+void VerifyTargetCallMessageRole(SimDefaultRole role)
 {
     using namespace OHOS::Telephony;
     auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
-    const bool voice = role == DefaultRole::Voice;
+    auto &module = f.simLive_.simModule_;
+    const bool voice = role == SimDefaultRole::Voice;
     const auto setRole = [&](int slot) {
         return voice ? module->SetDefaultVoiceSlotId(slot, {7}) : module->SetDefaultSmsSlotId(slot, {7});
     };
     const auto getSlot = [&] {
         const auto assignment = module->ReadAssignment();
-        const auto identity = voice ? assignment.defaultVoice : assignment.defaultSms;
+        const auto identity = voice ? assignment.simDefaultVoice_ : assignment.simDefaultSms_;
         for (const int slot : {0, 1}) {
             const auto binding = module->FindBinding({slot});
-            if (binding && identity == binding->subscription) { return slot; }
+            if (binding && identity == binding->simSubscription_) { return slot; }
         }
         return -1;
     };
     const auto [selected, cleared, clearResult] = SimGuard::ExerciseDefaultCallMessage(setRole, getSlot,
         [&](bool fail) {
             if (fail) {
-                provider->control = [](const auto &) {
-                    return RoleProviderOutcome {-1, true, RoleProviderEffect::NotWritten};
+                provider->simControl_ = [](const auto &) {
+                    return SimRoleProviderOutcome {-1, true, SimRoleProviderEffect::NotWritten};
                 };
             } else {
-                provider->control = {};
+                provider->simControl_ = {};
             }
-        }, [&] { f.live.input.output->publishRole = false; }, voice ? -1 : 0);
+        }, [&] { f.simLive_.simInput_.simOutput_->simPublishRole_ = false; }, voice ? -1 : 0);
     const auto assignment = module->ReadAssignment();
-    EXPECT_FALSE(voice ? assignment.voicePreference : assignment.smsPreference);
-    const auto &events = f.live.input.output->roleChanges;
-    std::vector<std::pair<DefaultRole, int32_t>> expected;
+    EXPECT_FALSE(voice ? assignment.simVoicePreference_ : assignment.simSmsPreference_);
+    const auto &events = f.simLive_.simInput_.simOutput_->simRoleChanges_;
+    std::vector<std::pair<SimDefaultRole, int32_t>> expected;
     for (const auto simId : SimGuard::DefaultCallMessageWrites(41)) { expected.emplace_back(role, simId); }
-    EXPECT_EQ(provider->writes, expected);
-    EXPECT_EQ(provider->persisted[role], 0);
-    EXPECT_EQ(events, (std::vector<std::pair<DefaultRole, std::optional<SubscriptionId>>> {
-        {role, SubscriptionId {41}}, {role, std::nullopt}}));
-    EXPECT_EQ(f.host->accountsChanged, 3u);
-    EXPECT_TRUE(f.live.input.parameters->writes.empty());
+    EXPECT_EQ(provider->simWrites_, expected);
+    EXPECT_EQ(provider->simPersisted_[role], 0);
+    EXPECT_EQ(events, (std::vector<std::pair<SimDefaultRole, std::optional<SimSubscriptionId>>> {
+        {role, SimSubscriptionId {41}}, {role, std::nullopt}}));
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 3u);
+    EXPECT_TRUE(f.simLive_.simInput_.simParameters_->simWrites_.empty());
     using SimGuard::Primary::Json;
     testing::Test::RecordProperty("default_call_message_observation", Json({
         {"selected", std::to_string(selected)}, {"cleared", std::to_string(cleared)},
-        {"clearResult", std::to_string(clearResult)}, {"writes", std::to_string(provider->writes.size())},
+        {"clearResult", std::to_string(clearResult)}, {"writes", std::to_string(provider->simWrites_.size())},
         {"announcements", std::to_string(events.size())},
-        {"accountNotifications", std::to_string(f.host->accountsChanged)},
-        {"identity", provider->writes == expected ? "true" : "false"}
+        {"accountNotifications", std::to_string(f.simHost_->simAccountsChanged_)},
+        {"identity", provider->simWrites_ == expected ? "true" : "false"}
     }));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
@@ -4997,8 +5006,8 @@ void VerifyTargetCallMessageRole(DefaultRole role)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultVoiceSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → LegacySimFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → AssignmentService::SetDefaultRole
-// test_doubles: FakeAssignmentRoleProviderPort → AssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort
+// call_chain: SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → SimLegacyFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → SimAssignmentService::SetDefaultRole
+// test_doubles: FakeAssignmentRoleProviderPort → SimAssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort
 // assertions: 角色选择/清除返回值，按 simId 的 Provider 写入序列，最终清除偏好，角色及账户通知，参数写入为零
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultVoiceSlotId
 // coverage_boundary: 真实 Provider、产品权限及广播交付
@@ -5006,7 +5015,7 @@ void VerifyTargetCallMessageRole(DefaultRole role)
 // SIM_TEST_FLOW_END
 TEST(AF2VoiceSms, DefaultVoiceProviderAndNotificationContract)
 {
-    VerifyTargetCallMessageRole(DefaultRole::Voice);
+    VerifyTargetCallMessageRole(SimDefaultRole::Voice);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -5017,8 +5026,8 @@ TEST(AF2VoiceSms, DefaultVoiceProviderAndNotificationContract)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultSmsSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultSmsSlotId → SimModule::SetDefaultCallMessageRole → LegacySimFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → AssignmentService::SetDefaultRole
-// test_doubles: FakeAssignmentRoleProviderPort → AssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort
+// call_chain: SimModule::SetDefaultSmsSlotId → SimModule::SetDefaultCallMessageRole → SimLegacyFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → SimAssignmentService::SetDefaultRole
+// test_doubles: FakeAssignmentRoleProviderPort → SimAssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort
 // assertions: 角色选择/清除返回值，按 simId 的 Provider 写入序列，最终清除偏好，角色及账户通知，参数写入为零
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultSmsSlotId
 // coverage_boundary: 真实 Provider、产品权限及广播交付
@@ -5026,7 +5035,7 @@ TEST(AF2VoiceSms, DefaultVoiceProviderAndNotificationContract)
 // SIM_TEST_FLOW_END
 TEST(AF2VoiceSms, DefaultSmsProviderAndNotificationContract)
 {
-    VerifyTargetCallMessageRole(DefaultRole::Sms);
+    VerifyTargetCallMessageRole(SimDefaultRole::Sms);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -5037,9 +5046,9 @@ TEST(AF2VoiceSms, DefaultSmsProviderAndNotificationContract)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultVoiceSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → LegacySimFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileRoleProvider
-// test_doubles: FakeAssignmentRoleProviderPort → AssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort
-// assertions: EXPECT_FALSE(module->ReconcileRoleProvider(pending->operation)) | EXPECT_EQ(provider->writes.size(), independent ? 2u : 1u) | EXPECT_EQ(module->ReadAssignment().defaultVoice, SubscriptionId {41})
+// call_chain: SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → SimLegacyFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileRoleProvider
+// test_doubles: FakeAssignmentRoleProviderPort → SimAssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort
+// assertions: EXPECT_FALSE(module->ReconcileRoleProvider(pending->operation)) | EXPECT_EQ(provider->simWrites_.size(), independent ? 2u : 1u) | EXPECT_EQ(module->ReadAssignment().defaultVoice, SimSubscriptionId {41})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultVoiceSlotId
 // coverage_boundary: 真实 Provider、产品权限及广播交付
 // binary_target: sim_test_target_host
@@ -5049,17 +5058,17 @@ TEST(AF2VoiceSms, InFlightVoiceOrdersOnlyIntersectingWriters)
     using namespace OHOS::Telephony;
     for (const bool independent : {true, false}) {
         auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
-        provider->independent = independent;
+        provider->simIndependent_ = independent;
         LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider);
-        f.live.input.radio->primaryEndpoint = {0};
+        f.simLive_.simInput_.simRadio_->simPrimaryEndpoint_ = {0};
         ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-        auto &module = f.live.module;
+        auto &module = f.simLive_.simModule_;
         std::promise<void> entered;
         std::promise<void> release;
         auto resume = release.get_future();
-        provider->control = [&](const RoleProviderOperation &operation) {
-            if (operation.role == DefaultRole::Voice) { entered.set_value(); resume.wait(); }
-            return RoleProviderOutcome {0, true, RoleProviderEffect::Applied};
+        provider->simControl_ = [&](const SimRoleProviderOperation &operation) {
+            if (operation.simRole_ == SimDefaultRole::Voice) { entered.set_value(); resume.wait(); }
+            return SimRoleProviderOutcome {0, true, SimRoleProviderEffect::Applied};
         };
         auto voice = std::async(std::launch::async, [&] { return module->SetDefaultVoiceSlotId(1, {7}); });
         if (entered.get_future().wait_for(std::chrono::seconds(3)) != std::future_status::ready) {
@@ -5072,13 +5081,13 @@ TEST(AF2VoiceSms, InFlightVoiceOrdersOnlyIntersectingWriters)
         EXPECT_EQ(module->SetDefaultCellularDataSlotId(1, {7}), TELEPHONY_ERR_SUCCESS);
         EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
         EXPECT_EQ(module->SetDefaultSmsSlotId(0, {7}), TELEPHONY_ERR_LOCAL_PTR_NULL);
-        const auto pending = module->ReadRoleProviderReceipt(DefaultRole::Voice);
+        const auto pending = module->ReadRoleProviderReceipt(SimDefaultRole::Voice);
         EXPECT_TRUE(pending);
-        if (pending) { EXPECT_FALSE(module->ReconcileRoleProvider(pending->operation)); }
+        if (pending) { EXPECT_FALSE(module->ReconcileRoleProvider(pending->simOperation_)); }
         release.set_value();
         EXPECT_EQ(voice.get(), TELEPHONY_ERR_SUCCESS);
-        EXPECT_EQ(provider->writes.size(), independent ? 2u : 1u);
-        EXPECT_EQ(module->ReadAssignment().defaultVoice, SubscriptionId {41});
+        EXPECT_EQ(provider->simWrites_.size(), independent ? 2u : 1u);
+        EXPECT_EQ(module->ReadAssignment().simDefaultVoice_, SimSubscriptionId {41});
         EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     }
 }
@@ -5091,9 +5100,9 @@ TEST(AF2VoiceSms, InFlightVoiceOrdersOnlyIntersectingWriters)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultVoiceSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → LegacySimFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::ReconcileRoleProvider → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAssignmentRoleProviderPort → AssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort
-// assertions: EXPECT_EQ(provider->writes.size(), 2u) | EXPECT_EQ(f.live.input.output->roleChanges.size(), 1u) | EXPECT_EQ(f.host->accountsChanged, 2u)
+// call_chain: SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → SimLegacyFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::ReconcileRoleProvider → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAssignmentRoleProviderPort → SimAssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort
+// assertions: EXPECT_EQ(provider->simWrites_.size(), 2u) | EXPECT_EQ(f.simLive_.simInput_.simOutput_->roleChanges.size(), 1u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 2u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultVoiceSlotId
 // coverage_boundary: 真实 Provider、产品权限及广播交付
 // binary_target: sim_test_target_host
@@ -5104,37 +5113,37 @@ TEST(AF2VoiceSms, StaleUnknownVoiceEffectRetainsOnlyItsOriginalWriteSet)
     auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     const auto prior = module->FindBinding({1});
     ASSERT_TRUE(prior);
-    provider->control = [&](const RoleProviderOperation &operation) {
-        if (operation.role == DefaultRole::Voice) {
+    provider->simControl_ = [&](const SimRoleProviderOperation &operation) {
+        if (operation.simRole_ == SimDefaultRole::Voice) {
             EXPECT_TRUE(module->InvalidateVerifiedCard({module->Epoch(), {{1}, "USIM"}, 1}));
-            return RoleProviderOutcome {0, false, RoleProviderEffect::Unknown};
+            return SimRoleProviderOutcome {0, false, SimRoleProviderEffect::Unknown};
         }
-        return RoleProviderOutcome {0, true, RoleProviderEffect::Applied};
+        return SimRoleProviderOutcome {0, true, SimRoleProviderEffect::Applied};
     };
     EXPECT_EQ(module->SetDefaultVoiceSlotId(1, {7}), TELEPHONY_ERR_DATABASE_WRITE_FAIL);
-    const auto receipt = module->ReadRoleProviderReceipt(DefaultRole::Voice);
+    const auto receipt = module->ReadRoleProviderReceipt(SimDefaultRole::Voice);
     ASSERT_TRUE(receipt);
-    EXPECT_EQ(receipt->operation.subscription, prior->subscription);
+    EXPECT_EQ(receipt->simOperation_.simSubscription_, prior->simSubscription_);
     EXPECT_EQ(module->SetDefaultVoiceSlotId(0, {7}), TELEPHONY_ERR_FAIL);
     EXPECT_EQ(module->SetDefaultSmsSlotId(0, {7}), TELEPHONY_ERR_SUCCESS);
     EXPECT_EQ(module->SetDefaultCellularDataSlotId(0, {7}), TELEPHONY_ERR_SUCCESS);
-    provider->persisted[DefaultRole::Voice] = prior->subscription.legacySimId;
-    EXPECT_FALSE(module->ReconcileRoleProvider(receipt->operation)); // a plausible current value is not original evidence
+    provider->simPersisted_[SimDefaultRole::Voice] = prior->simSubscription_.simLegacySimId_;
+    EXPECT_FALSE(module->ReconcileRoleProvider(receipt->simOperation_)); // a plausible current value is not original evidence
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
-    auto wrong = receipt->operation;
-    ++wrong.original.attempt;
-    provider->originalEvidence = {wrong, {0, true, RoleProviderEffect::Applied}};
-    EXPECT_FALSE(module->ReconcileRoleProvider(receipt->operation));
-    provider->originalEvidence = {receipt->operation, {0, true, RoleProviderEffect::Applied}};
-    EXPECT_TRUE(module->ReconcileRoleProvider(receipt->operation));
-    EXPECT_FALSE(module->ReconcileRoleProvider(receipt->operation));
-    EXPECT_FALSE(module->ReadAssignment().defaultVoice);
-    EXPECT_EQ(provider->writes.size(), 2u);
-    EXPECT_EQ(f.live.input.output->roleChanges.size(), 1u);
-    EXPECT_EQ(f.host->accountsChanged, 2u);
+    auto wrong = receipt->simOperation_;
+    ++wrong.simOriginal_.simAttempt_;
+    provider->simOriginalEvidence_ = {wrong, {0, true, SimRoleProviderEffect::Applied}};
+    EXPECT_FALSE(module->ReconcileRoleProvider(receipt->simOperation_));
+    provider->simOriginalEvidence_ = {receipt->simOperation_, {0, true, SimRoleProviderEffect::Applied}};
+    EXPECT_TRUE(module->ReconcileRoleProvider(receipt->simOperation_));
+    EXPECT_FALSE(module->ReconcileRoleProvider(receipt->simOperation_));
+    EXPECT_FALSE(module->ReadAssignment().simDefaultVoice_);
+    EXPECT_EQ(provider->simWrites_.size(), 2u);
+    EXPECT_EQ(f.simLive_.simInput_.simOutput_->simRoleChanges_.size(), 1u);
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 2u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -5146,9 +5155,9 @@ TEST(AF2VoiceSms, StaleUnknownVoiceEffectRetainsOnlyItsOriginalWriteSet)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultSmsSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultSmsSlotId → SimModule::SetDefaultCallMessageRole → LegacySimFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → AssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAssignmentRoleProviderPort → AssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort
-// assertions: EXPECT_FALSE(module->ReadAssignment().defaultVoice) | EXPECT_TRUE(f.live.input.output->roleChanges.empty()) | EXPECT_EQ(f.host->accountsChanged, 0u)
+// call_chain: SimModule::SetDefaultSmsSlotId → SimModule::SetDefaultCallMessageRole → SimLegacyFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAssignmentRoleProviderPort → SimAssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort
+// assertions: EXPECT_FALSE(module->ReadAssignment().defaultVoice) | EXPECT_TRUE(f.simLive_.simInput_.simOutput_->roleChanges.empty()) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultSmsSlotId
 // coverage_boundary: 真实 Provider、产品权限及广播交付
 // binary_target: sim_test_target_host
@@ -5159,22 +5168,22 @@ TEST(AF2VoiceSms, KnownPartialAndStaleAppliedNeverCommitCurrentRoles)
     auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
-    provider->control = [](const auto &) { return RoleProviderOutcome {0, true, RoleProviderEffect::Partial}; };
+    auto &module = f.simLive_.simModule_;
+    provider->simControl_ = [](const auto &) { return SimRoleProviderOutcome {0, true, SimRoleProviderEffect::Partial}; };
     EXPECT_EQ(module->SetDefaultSmsSlotId(1, {7}), TELEPHONY_ERR_DATABASE_WRITE_FAIL);
-    EXPECT_FALSE(module->ReadRoleProviderReceipt(DefaultRole::Sms));
-    EXPECT_FALSE(module->ReadAssignment().smsPreference);
-    EXPECT_EQ(module->ReadAssignment().defaultSms, SubscriptionId {40});
+    EXPECT_FALSE(module->ReadRoleProviderReceipt(SimDefaultRole::Sms));
+    EXPECT_FALSE(module->ReadAssignment().simSmsPreference_);
+    EXPECT_EQ(module->ReadAssignment().simDefaultSms_, SimSubscriptionId {40});
     const auto old = module->FindBinding({1});
     ASSERT_TRUE(old);
-    provider->control = [&](const auto &) {
+    provider->simControl_ = [&](const auto &) {
         EXPECT_TRUE(module->ObserveVerifiedCard({{1}, "USIM"}, 2, kRaw0));
-        return RoleProviderOutcome {0, true, RoleProviderEffect::Applied};
+        return SimRoleProviderOutcome {0, true, SimRoleProviderEffect::Applied};
     };
     EXPECT_EQ(module->SetDefaultVoiceSlotId(1, {7}), TELEPHONY_ERR_FAIL);
-    EXPECT_FALSE(module->ReadAssignment().defaultVoice);
-    EXPECT_TRUE(f.live.input.output->roleChanges.empty());
-    EXPECT_EQ(f.host->accountsChanged, 0u);
+    EXPECT_FALSE(module->ReadAssignment().simDefaultVoice_);
+    EXPECT_TRUE(f.simLive_.simInput_.simOutput_->simRoleChanges_.empty());
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -5186,9 +5195,9 @@ TEST(AF2VoiceSms, KnownPartialAndStaleAppliedNeverCommitCurrentRoles)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetDefaultVoiceSlotId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → LegacySimFacade::SetDefaultCallMessageRole ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAssignmentRoleProviderPort → AssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort；RecordingAssignmentOutputPort → AssignmentOutputPort
-// assertions: EXPECT_EQ(f.live.module->SetDefaultSmsSlotId(-1, {7}), TELEPHONY_ERR_FAIL) | EXPECT_TRUE(provider->writes.empty()) | EXPECT_TRUE(f.live.module->ReconcileDiscovery(plan.call))
+// call_chain: SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → SimLegacyFacade::SetDefaultCallMessageRole ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAssignmentRoleProviderPort → SimAssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort
+// assertions: EXPECT_EQ(f.simLive_.simModule_->SetDefaultSmsSlotId(-1, {7}), TELEPHONY_ERR_FAIL) | EXPECT_TRUE(provider->simWrites_.empty()) | EXPECT_TRUE(f.simLive_.simModule_->ReconcileDiscovery(plan.call))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetDefaultVoiceSlotId
 // coverage_boundary: 真实 Provider、产品权限及广播交付
 // binary_target: sim_test_target_host
@@ -5198,22 +5207,22 @@ TEST(AF2VoiceSms, PermissionsAndBindingRejectBeforeProvider)
     using namespace OHOS::Telephony;
     auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider);
-    f.host->system = false;
-    EXPECT_EQ(f.live.module->SetDefaultVoiceSlotId(-1, {7}), TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API);
-    f.host->system = true;
-    f.host->permitted = false;
-    EXPECT_EQ(f.live.module->SetDefaultSmsSlotId(-1, {7}), TELEPHONY_ERR_PERMISSION_ERR);
-    f.host->permitted = true;
-    EXPECT_EQ(f.live.module->SetDefaultSmsSlotId(1, {7}), TELEPHONY_ERR_NO_SIM_CARD);
-    f.live.store->stored = {-1, {}, false, true, EffectKnowledge::Unknown};
-    ASSERT_TRUE(f.live.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
-    EXPECT_EQ(f.live.module->SetDefaultVoiceSlotId(1, {7}), CORE_SERVICE_SIM_CARD_IS_NOT_ACTIVE);
-    EXPECT_EQ(f.live.module->SetDefaultSmsSlotId(-1, {7}), TELEPHONY_ERR_FAIL); // shared discovery columns
-    EXPECT_TRUE(provider->writes.empty());
-    const auto plan = *f.live.store->lastPlan;
-    f.live.store->ProveApplied(plan, {41});
-    EXPECT_TRUE(f.live.module->ReconcileDiscovery(plan.call));
-    EXPECT_EQ(f.live.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    f.simHost_->simSystem_ = false;
+    EXPECT_EQ(f.simLive_.simModule_->SetDefaultVoiceSlotId(-1, {7}), TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API);
+    f.simHost_->simSystem_ = true;
+    f.simHost_->simPermitted_ = false;
+    EXPECT_EQ(f.simLive_.simModule_->SetDefaultSmsSlotId(-1, {7}), TELEPHONY_ERR_PERMISSION_ERR);
+    f.simHost_->simPermitted_ = true;
+    EXPECT_EQ(f.simLive_.simModule_->SetDefaultSmsSlotId(1, {7}), TELEPHONY_ERR_NO_SIM_CARD);
+    f.simLive_.simStore_->simStored_ = {-1, {}, false, true, SimEffectKnowledge::Unknown};
+    ASSERT_TRUE(f.simLive_.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
+    EXPECT_EQ(f.simLive_.simModule_->SetDefaultVoiceSlotId(1, {7}), CORE_SERVICE_SIM_CARD_IS_NOT_ACTIVE);
+    EXPECT_EQ(f.simLive_.simModule_->SetDefaultSmsSlotId(-1, {7}), TELEPHONY_ERR_FAIL); // shared discovery columns
+    EXPECT_TRUE(provider->simWrites_.empty());
+    const auto plan = *f.simLive_.simStore_->simLastPlan_;
+    f.simLive_.simStore_->ProveApplied(plan, {41});
+    EXPECT_TRUE(f.simLive_.simModule_->ReconcileDiscovery(plan.simCall_));
+    EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -5222,29 +5231,29 @@ TEST(AF2VoiceSms, PermissionsAndBindingRejectBeforeProvider)
 // preconditions: 受控双槽拓扑及角色 Provider 事务结果
 // level: component_integration
 // entry_type: direct_component
-// production_entry: AccountRoleProtocol::AcceptReloadSet
+// production_entry: SimAccountRoleProtocol::AcceptReloadSet
 // production_source: role_assignment/account_role_protocol.h
-// call_chain: AccountRoleProtocol::AcceptReloadSet ⇢ 后续输入/回执：AccountRoleProtocol::NoteLocalRoleMutation
+// call_chain: SimAccountRoleProtocol::AcceptReloadSet ⇢ 后续输入/回执：SimAccountRoleProtocol::NoteLocalRoleMutation
 // test_doubles: 无
 // assertions: EXPECT_FALSE(protocol.Projection(false).at({40}).voice) | EXPECT_TRUE(protocol.Projection(true).at({40}).voice)
-// breakpoints: role_assignment/account_role_protocol.h#AccountRoleProtocol::AcceptReloadSet
+// breakpoints: role_assignment/account_role_protocol.h#SimAccountRoleProtocol::AcceptReloadSet
 // coverage_boundary: 独立生产组件规则；完整 SimModule 与真实宿主调用
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(AF2VoiceSms, CurrentRoleVersionRejectsPreMutationReload)
 {
-    AccountRoleProtocol protocol;
-    const StoredAccountRoleFragment old {{40}, true, false, false, false};
+    SimAccountRoleProtocol protocol;
+    const SimStoredAccountRoleFragment old {{40}, true, false, false, false};
     ASSERT_TRUE(protocol.AcceptReloadSet({old}, 1, 0, false));
     ASSERT_TRUE(protocol.AcceptReloadSet({old}, 1, 0, true));
     const auto previousCurrent = protocol.Revision(false);
     const auto previousHistorical = protocol.Revision(true);
-    protocol.NoteLocalRoleMutation(DefaultRole::Voice, std::nullopt);
+    protocol.NoteLocalRoleMutation(SimDefaultRole::Voice, std::nullopt);
     EXPECT_EQ(protocol.Revision(false), previousCurrent + 1);
     EXPECT_FALSE(protocol.AcceptReloadSet({old}, 2, previousCurrent, false));
-    EXPECT_FALSE(protocol.Projection(false).at({40}).voice);
+    EXPECT_FALSE(protocol.Projection(false).at({40}).simVoice_);
     EXPECT_EQ(protocol.Revision(true), previousHistorical);
-    EXPECT_TRUE(protocol.Projection(true).at({40}).voice);
+    EXPECT_TRUE(protocol.Projection(true).at({40}).simVoice_);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -5255,9 +5264,9 @@ TEST(AF2VoiceSms, CurrentRoleVersionRejectsPreMutationReload)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowName
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowName → LegacySimFacade::SetShowName → TopologyService::SetDisplayName → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAccountMetadataProviderPort → AccountMetadataProviderPort；FakeDiscoveryAccountStore → AccountStore；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
-// assertions: EXPECT_EQ(historical->legacyLabel, account.legacyLabel) | EXPECT_EQ(f.host->accountsChanged, 8u) | EXPECT_EQ(f.live.input.radio->commands, 0u)
+// call_chain: SimModule::SetShowName → SimLegacyFacade::SetShowName → SimTopologyService::SetDisplayName → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_EQ(historical->legacyLabel, account.legacyLabel) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 8u) | EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowName
 // coverage_boundary: 真实产品数据库、权限和通知交付
 // binary_target: sim_test_target_host
@@ -5268,66 +5277,66 @@ TEST(AF2AccountMetadata, LiveDualSimMetadataAndFourRoles)
     auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
     auto roleProvider = std::make_shared<FakeAssignmentRoleProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), roleProvider, provider);
-    f.live.input.radio->primaryEndpoint = {0};
-    auto &module = f.live.module;
+    f.simLive_.simInput_.simRadio_->simPrimaryEndpoint_ = {0};
+    auto &module = f.simLive_.simModule_;
     ASSERT_FALSE(module->FindBinding({0}));
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     const auto first = module->FindBinding({0});
     const auto second = module->FindBinding({1});
     ASSERT_TRUE(first && second);
-    ASSERT_EQ(first->subscription.legacySimId, 40);
-    ASSERT_EQ(second->subscription.legacySimId, 41);
+    ASSERT_EQ(first->simSubscription_.simLegacySimId_, 40);
+    ASSERT_EQ(second->simSubscription_.simLegacySimId_, 41);
     const auto before = module->ReadAssignment();
     ASSERT_EQ(module->SetShowName(0, u"个人", {7}), TELEPHONY_ERR_SUCCESS);
     ASSERT_EQ(module->SetShowName(1, u"Work", {7}), TELEPHONY_ERR_SUCCESS);
     ASSERT_EQ(module->SetSimLabelIndexByIccId(kRaw0, 3), TELEPHONY_ERR_SUCCESS);
     ASSERT_EQ(module->SetSimLabelIndexByIccId(kRaw1, 4), TELEPHONY_ERR_SUCCESS);
-    EXPECT_EQ(module->ReadAssignment().lastPrimary, before.lastPrimary);
-    EXPECT_EQ(module->ReadAssignment().defaultData, before.defaultData);
-    EXPECT_EQ(module->ReadAssignment().defaultVoice, before.defaultVoice);
-    EXPECT_EQ(module->ReadAssignment().defaultSms, before.defaultSms);
-    const auto left = module->ReadAccount(first->subscription);
-    const auto right = module->ReadAccount(second->subscription);
+    EXPECT_EQ(module->ReadAssignment().simLastPrimary_, before.simLastPrimary_);
+    EXPECT_EQ(module->ReadAssignment().simDefaultData_, before.simDefaultData_);
+    EXPECT_EQ(module->ReadAssignment().simDefaultVoice_, before.simDefaultVoice_);
+    EXPECT_EQ(module->ReadAssignment().simDefaultSms_, before.simDefaultSms_);
+    const auto left = module->ReadAccount(first->simSubscription_);
+    const auto right = module->ReadAccount(second->simSubscription_);
     ASSERT_TRUE(left && right);
     std::u16string name;
     EXPECT_EQ(module->GetShowName(0, name, {7}), TELEPHONY_ERR_SUCCESS);
     EXPECT_EQ(name, u"个人");
     EXPECT_EQ(module->GetShowName(1, name, {7}), TELEPHONY_ERR_SUCCESS);
     EXPECT_EQ(name, u"Work");
-    EXPECT_EQ(left->legacyLabel, 3);
-    EXPECT_EQ(right->legacyLabel, 4);
+    EXPECT_EQ(left->simLegacyLabel_, 3);
+    EXPECT_EQ(right->simLegacyLabel_, 4);
     const auto writes = provider->Writes();
     ASSERT_EQ(writes.size(), 4u);
-    EXPECT_EQ(writes[0].selector, "sim_id");
-    EXPECT_EQ(writes[0].predicate, "40");
-    EXPECT_EQ(writes[0].field, "show_name");
-    EXPECT_EQ(std::get<std::u16string>(writes[0].value), u"个人");
-    EXPECT_EQ(writes[3].selector, "icc_id");
-    EXPECT_EQ(writes[3].predicate, kRaw1);
-    EXPECT_EQ(writes[3].field, "sim_label_index");
-    EXPECT_EQ(std::get<int32_t>(writes[3].value), 4);
+    EXPECT_EQ(writes[0].simSelector_, "sim_id");
+    EXPECT_EQ(writes[0].simPredicate_, "40");
+    EXPECT_EQ(writes[0].simField_, "show_name");
+    EXPECT_EQ(std::get<std::u16string>(writes[0].simValue_), u"个人");
+    EXPECT_EQ(writes[3].simSelector_, "icc_id");
+    EXPECT_EQ(writes[3].simPredicate_, kRaw1);
+    EXPECT_EQ(writes[3].simField_, "sim_label_index");
+    EXPECT_EQ(std::get<int32_t>(writes[3].simValue_), 4);
     ASSERT_EQ(module->SetPrimarySlotId(0, {7}), TELEPHONY_ERR_SUCCESS);
     ASSERT_EQ(module->SetDefaultCellularDataSlotId(1, {7}), TELEPHONY_ERR_SUCCESS);
     ASSERT_EQ(module->SetDefaultVoiceSlotId(1, {7}), TELEPHONY_ERR_SUCCESS);
     ASSERT_EQ(module->SetDefaultSmsSlotId(0, {7}), TELEPHONY_ERR_SUCCESS);
     const auto roles = module->ReadAssignment();
-    EXPECT_EQ(roles.lastPrimary, SlotId {0});
-    EXPECT_EQ(roles.defaultData, second->subscription);
-    EXPECT_EQ(roles.defaultVoice, second->subscription);
-    EXPECT_EQ(roles.defaultSms, first->subscription);
+    EXPECT_EQ(roles.simLastPrimary_, SimSlotId {0});
+    EXPECT_EQ(roles.simDefaultData_, second->simSubscription_);
+    EXPECT_EQ(roles.simDefaultVoice_, second->simSubscription_);
+    EXPECT_EQ(roles.simDefaultSms_, first->simSubscription_);
     for (const auto &account : {*left, *right}) {
-        const auto after = module->ReadAccount(account.subscription);
-        const auto historical = module->ReadAccount(account.subscription, AccountReadView::Historical);
+        const auto after = module->ReadAccount(account.simSubscription_);
+        const auto historical = module->ReadAccount(account.simSubscription_, SimAccountReadView::Historical);
         ASSERT_TRUE(after && historical);
-        EXPECT_EQ(after->displayName, account.displayName);
-        EXPECT_EQ(after->legacyLabel, account.legacyLabel);
-        EXPECT_EQ(after->fields.name, account.fields.name);
-        EXPECT_EQ(after->fields.label, account.fields.label);
-        EXPECT_EQ(historical->displayName, account.displayName);
-        EXPECT_EQ(historical->legacyLabel, account.legacyLabel);
+        EXPECT_EQ(after->simDisplayName_, account.simDisplayName_);
+        EXPECT_EQ(after->simLegacyLabel_, account.simLegacyLabel_);
+        EXPECT_EQ(after->simFields_.simName_, account.simFields_.simName_);
+        EXPECT_EQ(after->simFields_.simLabel_, account.simFields_.simLabel_);
+        EXPECT_EQ(historical->simDisplayName_, account.simDisplayName_);
+        EXPECT_EQ(historical->simLegacyLabel_, account.simLegacyLabel_);
     }
-    EXPECT_EQ(f.host->accountsChanged, 8u);
-    EXPECT_EQ(f.live.input.radio->commands, 0u);
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 8u);
+    EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     const std::weak_ptr<SimModule> weak = module;
     module.reset();
@@ -5342,9 +5351,9 @@ TEST(AF2AccountMetadata, LiveDualSimMetadataAndFourRoles)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowName
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowName → LegacySimFacade::SetShowName → TopologyService::SetDisplayName → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAccountMetadataProviderPort → AccountMetadataProviderPort；FakeDiscoveryAccountStore → AccountStore；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
-// assertions: EXPECT_EQ(*account->legacyLabel, 3) | EXPECT_EQ(f.host->accountsChanged, 5u) | EXPECT_EQ(provider->Writes().size(), 7u)
+// call_chain: SimModule::SetShowName → SimLegacyFacade::SetShowName → SimTopologyService::SetDisplayName → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_EQ(*account->legacyLabel, 3) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 5u) | EXPECT_EQ(provider->Writes().size(), 7u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowName
 // coverage_boundary: 真实产品数据库、权限和通知交付
 // binary_target: sim_test_target_host
@@ -5355,7 +5364,7 @@ TEST(AF2AccountMetadata, LegacyFieldContract)
     auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     std::optional<uint64_t> namedRevision;
     std::optional<uint64_t> labeledRevision;
     std::u16string observedName;
@@ -5366,8 +5375,8 @@ TEST(AF2AccountMetadata, LegacyFieldContract)
                 const auto account = module->ReadAccount({40});
                 EXPECT_TRUE(account);
                 if (account) {
-                    if (namedRevision) { EXPECT_EQ(account->fields.name, namedRevision); }
-                    else { namedRevision = account->fields.name; }
+                    if (namedRevision) { EXPECT_EQ(account->simFields_.simName_, namedRevision); }
+                    else { namedRevision = account->simFields_.simName_; }
                 }
             }
             return result;
@@ -5383,26 +5392,26 @@ TEST(AF2AccountMetadata, LegacyFieldContract)
                 const auto account = module->ReadAccount({40});
                 EXPECT_TRUE(account);
                 if (account) {
-                    if (labeledRevision) { EXPECT_EQ(account->fields.label, labeledRevision); }
-                    else { labeledRevision = account->fields.label; }
+                    if (labeledRevision) { EXPECT_EQ(account->simFields_.simLabel_, labeledRevision); }
+                    else { labeledRevision = account->simFields_.simLabel_; }
                 }
             }
             return result;
         },
-        [&] { provider->respond = [](const auto &) {
-            return AccountMetadataOutcome {-1, true, EffectKnowledge::Rejected};
+        [&] { provider->simRespond_ = [](const auto &) {
+            return SimAccountMetadataOutcome {-1, true, SimEffectKnowledge::Rejected};
         }; });
     const auto account = module->ReadAccount({40});
-    ASSERT_TRUE(account && account->legacyLabel);
+    ASSERT_TRUE(account && account->simLegacyLabel_);
     EXPECT_TRUE(observedName.empty());
-    EXPECT_EQ(*account->legacyLabel, 3);
-    EXPECT_EQ(f.host->accountsChanged, 5u);
+    EXPECT_EQ(*account->simLegacyLabel_, 3);
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 5u);
     EXPECT_EQ(provider->Writes().size(), 7u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
-    const std::string observation = "{\"accountNotifications\":\"" + std::to_string(f.host->accountsChanged) +
+    const std::string observation = "{\"accountNotifications\":\"" + std::to_string(f.simHost_->simAccountsChanged_) +
         "\",\"emptyName\":\"" + (observedName.empty() ? "true" : "false") + "\",\"identity\":\"" +
-        (account->subscription.legacySimId == 40 ? "true" : "false") + "\",\"label\":\"" +
-        std::to_string(*account->legacyLabel) + "\",\"providerCalls\":\"" +
+        (account->simSubscription_.simLegacySimId_ == 40 ? "true" : "false") + "\",\"label\":\"" +
+        std::to_string(*account->simLegacyLabel_) + "\",\"providerCalls\":\"" +
         std::to_string(provider->Writes().size()) + "\"}";
     RecordProperty("account_metadata_observation", observation);
 }
@@ -5415,9 +5424,9 @@ TEST(AF2AccountMetadata, LegacyFieldContract)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowName
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowName → LegacySimFacade::SetShowName → TopologyService::SetDisplayName → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAccountMetadataProviderPort → AccountMetadataProviderPort；FakeDiscoveryAccountStore → AccountStore；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
-// assertions: ASSERT_EQ(provider->Writes().size(), 1u) | EXPECT_EQ(provider->Writes()[0].operation.subscription.legacySimId, 41) | EXPECT_EQ(f.host->accountsChanged, 1u)
+// call_chain: SimModule::SetShowName → SimLegacyFacade::SetShowName → SimTopologyService::SetDisplayName → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: ASSERT_EQ(provider->Writes().size(), 1u) | EXPECT_EQ(provider->Writes()[0].simOperation_.subscription.legacySimId, 41) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowName
 // coverage_boundary: 真实产品数据库、权限和通知交付
 // binary_target: sim_test_target_host
@@ -5427,23 +5436,23 @@ TEST(AF2AccountMetadata, PermissionAndHistoricalIdentityWithoutBinding)
     using namespace OHOS::Telephony;
     auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     auto session = module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1);
     ASSERT_TRUE(session);
     std::u16string name = u"unmodified";
-    f.host->system = false;
-    f.host->permitted = false;
-    f.host->readable = false;
+    f.simHost_->simSystem_ = false;
+    f.simHost_->simPermitted_ = false;
+    f.simHost_->simReadable_ = false;
     EXPECT_EQ(module->SetShowName(-1, u"name", {7}), TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API);
     EXPECT_EQ(module->GetShowName(-1, name, {7}), TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API);
-    f.host->system = true;
+    f.simHost_->simSystem_ = true;
     EXPECT_EQ(module->GetShowName(1, name, {7}), TELEPHONY_ERR_PERMISSION_ERR);
     EXPECT_EQ(module->SetShowName(1, u"name", {7}), TELEPHONY_ERR_PERMISSION_ERR);
-    f.host->readable = true;
-    f.host->permitted = true;
-    f.host->slotSupported = false;
+    f.simHost_->simReadable_ = true;
+    f.simHost_->simPermitted_ = true;
+    f.simHost_->simSlotSupported_ = false;
     EXPECT_EQ(module->GetShowName(1, name, {7}), TELEPHONY_ERR_SLOTID_INVALID);
-    f.host->slotSupported = true;
+    f.simHost_->simSlotSupported_ = true;
     EXPECT_EQ(module->SetShowName(3, u"name", {7}), TELEPHONY_ERR_LOCAL_PTR_NULL);
     ASSERT_TRUE(module->InvalidateVerifiedCard(*session));
     EXPECT_FALSE(module->FindBinding({1}));
@@ -5453,13 +5462,13 @@ TEST(AF2AccountMetadata, PermissionAndHistoricalIdentityWithoutBinding)
     EXPECT_EQ(module->SetSimLabelIndexByIccId("", 3), TELEPHONY_ERR_ARGUMENT_INVALID);
     EXPECT_EQ(module->SetSimLabelIndexByIccId("unseen", 3), TELEPHONY_ERR_ARGUMENT_INVALID);
     EXPECT_EQ(module->SetSimLabelIndexByIccId(kRaw1, 8), TELEPHONY_ERR_SUCCESS);
-    const auto old = module->ReadAccount({41}, AccountReadView::Historical);
+    const auto old = module->ReadAccount({41}, SimAccountReadView::Historical);
     ASSERT_TRUE(old);
-    EXPECT_EQ(old->legacyLabel, 8);
-    EXPECT_TRUE(old->displayName.empty());
+    EXPECT_EQ(old->simLegacyLabel_, 8);
+    EXPECT_TRUE(old->simDisplayName_.empty());
     ASSERT_EQ(provider->Writes().size(), 1u);
-    EXPECT_EQ(provider->Writes()[0].operation.subscription.legacySimId, 41);
-    EXPECT_EQ(f.host->accountsChanged, 1u);
+    EXPECT_EQ(provider->Writes()[0].simOperation_.simSubscription_.simLegacySimId_, 41);
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -5471,8 +5480,8 @@ TEST(AF2AccountMetadata, PermissionAndHistoricalIdentityWithoutBinding)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowName
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowName → LegacySimFacade::SetShowName → TopologyService::SetDisplayName → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAccountMetadataProviderPort → AccountMetadataProviderPort；FakeDiscoveryAccountStore → AccountStore；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
+// call_chain: SimModule::SetShowName → SimLegacyFacade::SetShowName → SimTopologyService::SetDisplayName → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 // assertions: EXPECT_EQ(module->ReadAccount({41})->displayName, u"independent account") | EXPECT_EQ(module->ReadAccount({40})->legacyLabel, 8) | EXPECT_EQ(provider->Writes().size(), independent ? 3u : 2u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowName
 // coverage_boundary: 真实产品数据库、权限和通知交付
@@ -5483,20 +5492,20 @@ TEST(AF2AccountMetadata, FieldAndRowIsolationWhileOriginalWriteIsInFlight)
     using namespace OHOS::Telephony;
     for (const bool independent : {true, false}) {
         auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
-        provider->independent = independent;
+        provider->simIndependent_ = independent;
         LivePrimaryTestFixture f(PrimaryZeroCatalog(), std::make_shared<FakeAssignmentRoleProviderPort>(), provider);
         ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-        auto &module = f.live.module;
+        auto &module = f.simLive_.simModule_;
         std::promise<void> entered;
         std::promise<void> release;
         auto enteredWait = entered.get_future();
         auto releaseWait = release.get_future();
-        provider->respond = [&](const auto &write) {
-            if (write.value == AccountMetadataValue {u"first"}) {
+        provider->simRespond_ = [&](const auto &write) {
+            if (write.simValue_ == SimAccountMetadataValue {u"first"}) {
                 entered.set_value();
                 releaseWait.wait();
             }
-            return AccountMetadataOutcome {0, true, EffectKnowledge::ConfirmedApplied};
+            return SimAccountMetadataOutcome {0, true, SimEffectKnowledge::ConfirmedApplied};
         };
         auto running = std::async(std::launch::async, [&] { return module->SetShowName(0, u"first", {7}); });
         enteredWait.wait();
@@ -5509,9 +5518,9 @@ TEST(AF2AccountMetadata, FieldAndRowIsolationWhileOriginalWriteIsInFlight)
         EXPECT_EQ(module->SetShowName(1, u"closed", {7}), TELEPHONY_ERR_LOCAL_PTR_NULL);
         release.set_value();
         EXPECT_EQ(running.get(), TELEPHONY_ERR_SUCCESS);
-        EXPECT_EQ(module->ReadAccount({40})->displayName, u"first");
-        EXPECT_EQ(module->ReadAccount({41})->displayName, u"independent account");
-        if (independent) { EXPECT_EQ(module->ReadAccount({40})->legacyLabel, 8); }
+        EXPECT_EQ(module->ReadAccount({40})->simDisplayName_, u"first");
+        EXPECT_EQ(module->ReadAccount({41})->simDisplayName_, u"independent account");
+        if (independent) { EXPECT_EQ(module->ReadAccount({40})->simLegacyLabel_, 8); }
         EXPECT_EQ(provider->Writes().size(), independent ? 3u : 2u);
         EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     }
@@ -5525,9 +5534,9 @@ TEST(AF2AccountMetadata, FieldAndRowIsolationWhileOriginalWriteIsInFlight)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetSimLabelIndexByIccId
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetSimLabelIndexByIccId → LegacySimFacade::SetSimLabelIndexByIccId → TopologyService::SetSimLabel → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAccountMetadataProviderPort → AccountMetadataProviderPort；FakeDiscoveryAccountStore → AccountStore；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
-// assertions: EXPECT_EQ(module->ReadAccount({41})->displayName, u"independent") | EXPECT_EQ(f.host->accountsChanged, 1u) | EXPECT_EQ(provider->Writes().size(), 2u)
+// call_chain: SimModule::SetSimLabelIndexByIccId → SimLegacyFacade::SetSimLabelIndexByIccId → SimTopologyService::SetSimLabel → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_EQ(module->ReadAccount({41})->displayName, u"independent") | EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u) | EXPECT_EQ(provider->Writes().size(), 2u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetSimLabelIndexByIccId
 // coverage_boundary: 真实产品数据库、权限和通知交付
 // binary_target: sim_test_target_host
@@ -5538,29 +5547,29 @@ TEST(AF2AccountMetadata, UnknownRequiresExactOriginalEvidenceAfterStop)
     auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
-    provider->respond = [](const auto &write) {
-        return write.field == "sim_label_index" ? AccountMetadataOutcome {0, false, EffectKnowledge::Unknown} :
-            AccountMetadataOutcome {0, true, EffectKnowledge::ConfirmedApplied};
+    auto &module = f.simLive_.simModule_;
+    provider->simRespond_ = [](const auto &write) {
+        return write.simField_ == "sim_label_index" ? SimAccountMetadataOutcome {0, false, SimEffectKnowledge::Unknown} :
+            SimAccountMetadataOutcome {0, true, SimEffectKnowledge::ConfirmedApplied};
     };
     EXPECT_EQ(module->SetSimLabelIndexByIccId(kRaw1, 8), TELEPHONY_ERR_DATABASE_WRITE_FAIL);
     ASSERT_EQ(provider->Writes().size(), 1u);
-    const auto original = provider->Writes()[0].operation;
+    const auto original = provider->Writes()[0].simOperation_;
     EXPECT_EQ(module->SetSimLabelIndexByIccId(kRaw1, 8), TELEPHONY_ERR_FAIL);
     EXPECT_EQ(module->SetShowName(1, u"independent", {7}), TELEPHONY_ERR_SUCCESS);
     EXPECT_FALSE(module->ReconcileAccountMetadata(original)); // Reading the same value supplies no original evidence.
     auto wrong = original;
-    ++wrong.original.attempt;
-    provider->evidence = AccountMetadataEvidence {wrong, {0, true, EffectKnowledge::ConfirmedApplied}};
+    ++wrong.simOriginal_.simAttempt_;
+    provider->simEvidence_ = SimAccountMetadataEvidence {wrong, {0, true, SimEffectKnowledge::ConfirmedApplied}};
     EXPECT_FALSE(module->ReconcileAccountMetadata(original));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
     EXPECT_EQ(module->SetSimLabelIndexByIccId(kRaw1, 9), TELEPHONY_ERR_LOCAL_PTR_NULL);
-    provider->evidence = AccountMetadataEvidence {original, {0, true, EffectKnowledge::ConfirmedApplied}};
+    provider->simEvidence_ = SimAccountMetadataEvidence {original, {0, true, SimEffectKnowledge::ConfirmedApplied}};
     EXPECT_TRUE(module->ReconcileAccountMetadata(original));
     EXPECT_FALSE(module->ReconcileAccountMetadata(original));
-    EXPECT_NE(module->ReadAccount({41})->legacyLabel, 8);
-    EXPECT_EQ(module->ReadAccount({41})->displayName, u"independent");
-    EXPECT_EQ(f.host->accountsChanged, 1u);
+    EXPECT_NE(module->ReadAccount({41})->simLegacyLabel_, 8);
+    EXPECT_EQ(module->ReadAccount({41})->simDisplayName_, u"independent");
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u);
     EXPECT_EQ(provider->Writes().size(), 2u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
@@ -5573,9 +5582,9 @@ TEST(AF2AccountMetadata, UnknownRequiresExactOriginalEvidenceAfterStop)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowName
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowName → LegacySimFacade::SetShowName → TopologyService::SetDisplayName → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAccountMetadataProviderPort → AccountMetadataProviderPort；FakeDiscoveryAccountStore → AccountStore；RecordingLegacyPrimaryHostPort → LegacyPrimaryHostPort
-// assertions: EXPECT_TRUE(module->ReadAccount({41}, AccountReadView::Historical)->displayName.empty()) | EXPECT_EQ(f.host->accountsChanged, 0u) | EXPECT_EQ(provider->Writes().size(), 1u)
+// call_chain: SimModule::SetShowName → SimLegacyFacade::SetShowName → SimTopologyService::SetDisplayName → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_TRUE(module->ReadAccount({41}, SimAccountReadView::Historical)->displayName.empty()) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u) | EXPECT_EQ(provider->Writes().size(), 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowName
 // coverage_boundary: 真实产品数据库、权限和通知交付
 // binary_target: sim_test_target_host
@@ -5586,22 +5595,22 @@ TEST(AF2AccountMetadata, ReplacementDoesNotReceiveTheOriginalSlotWrite)
     auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
-    provider->respond = [&](const auto &write) {
-        EXPECT_EQ(write.operation.subscription.legacySimId, 41);
-        EXPECT_EQ(write.predicate, "41");
-        f.live.store->produceStore = [](const AccountDiscoveryWritePlan &) { return Stored({56}); };
+    auto &module = f.simLive_.simModule_;
+    provider->simRespond_ = [&](const auto &write) {
+        EXPECT_EQ(write.simOperation_.simSubscription_.simLegacySimId_, 41);
+        EXPECT_EQ(write.simPredicate_, "41");
+        f.simLive_.simStore_->simProduceStore_ = [](const SimAccountDiscoveryWritePlan &) { return Stored({56}); };
         EXPECT_TRUE(module->ObserveVerifiedCard({{1}, "USIM"}, 2, "89000000000000000056"));
-        return AccountMetadataOutcome {0, true, EffectKnowledge::ConfirmedApplied};
+        return SimAccountMetadataOutcome {0, true, SimEffectKnowledge::ConfirmedApplied};
     };
     EXPECT_EQ(module->SetShowName(1, u"issued for old identity", {7}), TELEPHONY_ERR_FAIL);
     ASSERT_TRUE(module->FindBinding({1}));
-    EXPECT_EQ(module->FindBinding({1})->subscription.legacySimId, 56);
+    EXPECT_EQ(module->FindBinding({1})->simSubscription_.simLegacySimId_, 56);
     std::u16string name;
     EXPECT_EQ(module->GetShowName(1, name, {7}), TELEPHONY_ERR_SUCCESS);
     EXPECT_TRUE(name.empty());
-    EXPECT_TRUE(module->ReadAccount({41}, AccountReadView::Historical)->displayName.empty());
-    EXPECT_EQ(f.host->accountsChanged, 0u);
+    EXPECT_TRUE(module->ReadAccount({41}, SimAccountReadView::Historical)->simDisplayName_.empty());
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u);
     EXPECT_EQ(provider->Writes().size(), 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
@@ -5614,9 +5623,9 @@ TEST(AF2AccountMetadata, ReplacementDoesNotReceiveTheOriginalSlotWrite)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SaveImsSwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SaveImsSwitch → LegacySimFacade::SaveImsSwitch → TopologyService::SaveImsPreference → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAccountMetadataProviderPort → AccountMetadataProviderPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_TRUE(f.host->calls.empty()) | EXPECT_EQ(f.host->accountsChanged, 0u) | EXPECT_EQ(f.live.input.radio->commands, 0u)
+// call_chain: SimModule::SaveImsSwitch → SimLegacyFacade::SaveImsSwitch → SimTopologyService::SaveImsPreference → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_TRUE(f.simHost_->simCalls_.empty()) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u) | EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SaveImsSwitch
 // coverage_boundary: IMS 服务和真实产品 Provider
 // binary_target: sim_test_target_host
@@ -5626,17 +5635,17 @@ TEST(AF2ImsPreference, LiveDualSimSavesAndQueriesProviderPreference)
     auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     const auto a = module->FindBinding({0});
     const auto b = module->FindBinding({1});
     ASSERT_TRUE(a && b);
-    ASSERT_EQ(a->subscription.legacySimId, 40);
-    ASSERT_EQ(b->subscription.legacySimId, 41);
-    const auto before = module->ReadAccount(a->subscription);
+    ASSERT_EQ(a->simSubscription_.simLegacySimId_, 40);
+    ASSERT_EQ(b->simSubscription_.simLegacySimId_, 41);
+    const auto before = module->ReadAccount(a->simSubscription_);
     ASSERT_TRUE(before);
-    f.host->system = false;
-    f.host->permitted = false;
-    f.host->readable = false;
+    f.simHost_->simSystem_ = false;
+    f.simHost_->simPermitted_ = false;
+    f.simHost_->simReadable_ = false;
 
     ASSERT_EQ(module->SaveImsSwitch(0, 21), 0);
     ASSERT_EQ(module->SaveImsSwitch(1, -7), 0);
@@ -5649,26 +5658,26 @@ TEST(AF2ImsPreference, LiveDualSimSavesAndQueriesProviderPreference)
     EXPECT_EQ(provider->Reads(), (std::vector<std::string> {kRaw0, kRaw1}));
     const auto writes = provider->Writes();
     ASSERT_EQ(writes.size(), 3u);
-    EXPECT_EQ(writes[0].operation.subscription, a->subscription);
-    EXPECT_EQ(writes[1].operation.subscription, b->subscription);
-    EXPECT_EQ(writes[0].operation.field, AccountMetadataField::ImsPreference);
-    EXPECT_EQ(writes[0].field, "ims_switch");
-    EXPECT_EQ(writes[0].selector, "icc_id");
-    EXPECT_EQ(writes[0].predicate, kRaw0);
-    EXPECT_EQ(writes[1].predicate, kRaw1);
-    EXPECT_EQ(std::get<int32_t>(writes[1].value), -7);
-    const auto after = module->ReadAccount(a->subscription);
-    const auto historical = module->ReadAccount(a->subscription, AccountReadView::Historical);
+    EXPECT_EQ(writes[0].simOperation_.simSubscription_, a->simSubscription_);
+    EXPECT_EQ(writes[1].simOperation_.simSubscription_, b->simSubscription_);
+    EXPECT_EQ(writes[0].simOperation_.simField_, SimAccountMetadataField::ImsPreference);
+    EXPECT_EQ(writes[0].simField_, "ims_switch");
+    EXPECT_EQ(writes[0].simSelector_, "icc_id");
+    EXPECT_EQ(writes[0].simPredicate_, kRaw0);
+    EXPECT_EQ(writes[1].simPredicate_, kRaw1);
+    EXPECT_EQ(std::get<int32_t>(writes[1].simValue_), -7);
+    const auto after = module->ReadAccount(a->simSubscription_);
+    const auto historical = module->ReadAccount(a->simSubscription_, SimAccountReadView::Historical);
     ASSERT_TRUE(after && historical);
-    EXPECT_EQ(after->fields.imsPreference, before->fields.imsPreference + 2);
-    EXPECT_EQ(historical->fields.imsPreference, after->fields.imsPreference);
-    EXPECT_EQ(after->fields.name, before->fields.name);
-    EXPECT_EQ(after->fields.label, before->fields.label);
-    EXPECT_EQ(after->displayName, before->displayName);
-    EXPECT_EQ(after->legacyLabel, before->legacyLabel);
-    EXPECT_TRUE(f.host->calls.empty());
-    EXPECT_EQ(f.host->accountsChanged, 0u);
-    EXPECT_EQ(f.live.input.radio->commands, 0u);
+    EXPECT_EQ(after->simFields_.simImsPreference_, before->simFields_.simImsPreference_ + 2);
+    EXPECT_EQ(historical->simFields_.simImsPreference_, after->simFields_.simImsPreference_);
+    EXPECT_EQ(after->simFields_.simName_, before->simFields_.simName_);
+    EXPECT_EQ(after->simFields_.simLabel_, before->simFields_.simLabel_);
+    EXPECT_EQ(after->simDisplayName_, before->simDisplayName_);
+    EXPECT_EQ(after->simLegacyLabel_, before->simLegacyLabel_);
+    EXPECT_TRUE(f.simHost_->simCalls_.empty());
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u);
+    EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     const std::weak_ptr<SimModule> weak = module;
     module.reset();
@@ -5683,9 +5692,9 @@ TEST(AF2ImsPreference, LiveDualSimSavesAndQueriesProviderPreference)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SaveImsSwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SaveImsSwitch → LegacySimFacade::SaveImsSwitch → TopologyService::SaveImsPreference → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAccountMetadataProviderPort → AccountMetadataProviderPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(std::get<int32_t>(writes[3].value), 123) | EXPECT_EQ(module->ReadAccount({41})->fields.imsPreference, 3u) | EXPECT_EQ(f.host->accountsChanged, 0u)
+// call_chain: SimModule::SaveImsSwitch → SimLegacyFacade::SaveImsSwitch → SimTopologyService::SaveImsPreference → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(std::get<int32_t>(writes[3].simValue_), 123) | EXPECT_EQ(module->ReadAccount({41})->fields.imsPreference, 3u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SaveImsSwitch
 // coverage_boundary: IMS 服务和真实产品 Provider
 // binary_target: sim_test_target_host
@@ -5696,13 +5705,13 @@ TEST(AF2ImsPreference, LegacyProviderContract)
     auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     int32_t rawWrite = 0;
-    provider->respond = [&](const auto &write) {
-        EXPECT_EQ(write.predicate, kRaw1);
-        EXPECT_EQ(write.field, "ims_switch");
-        return AccountMetadataOutcome {rawWrite, true,
-            rawWrite >= 0 ? EffectKnowledge::ConfirmedApplied : EffectKnowledge::Rejected};
+    provider->simRespond_ = [&](const auto &write) {
+        EXPECT_EQ(write.simPredicate_, kRaw1);
+        EXPECT_EQ(write.simField_, "ims_switch");
+        return SimAccountMetadataOutcome {rawWrite, true,
+            rawWrite >= 0 ? SimEffectKnowledge::ConfirmedApplied : SimEffectKnowledge::Rejected};
     };
     const auto [first, repeat, positive, failure, external, empty, failedRead, value] =
         SimGuard::ExerciseBoundImsPreference(
@@ -5711,22 +5720,22 @@ TEST(AF2ImsPreference, LegacyProviderContract)
             [&](int result) { rawWrite = result; },
             [&](int setting) { provider->SetImsValue(kRaw1, setting); },
             [&](SimGuard::ImsReadMode mode) {
-                provider->readIms = [mode](const auto &) {
+                provider->simReadIms_ = [mode](const auto &) {
                     return mode == SimGuard::ImsReadMode::NoRow ?
-                        ImsPreferenceRead {ImsPreferenceReadStatus::NoRow, 77} :
-                        ImsPreferenceRead {ImsPreferenceReadStatus::Failed, 88};
+                        SimImsPreferenceRead {SimImsPreferenceReadStatus::NoRow, 77} :
+                        SimImsPreferenceRead {SimImsPreferenceReadStatus::Failed, 88};
                 };
             });
     const auto writes = provider->Writes();
     const auto reads = provider->Reads();
     ASSERT_EQ(writes.size(), 4u);
-    EXPECT_EQ(std::get<int32_t>(writes[0].value), 17);
-    EXPECT_EQ(std::get<int32_t>(writes[1].value), 17);
-    EXPECT_EQ(std::get<int32_t>(writes[2].value), -9);
-    EXPECT_EQ(std::get<int32_t>(writes[3].value), 123);
+    EXPECT_EQ(std::get<int32_t>(writes[0].simValue_), 17);
+    EXPECT_EQ(std::get<int32_t>(writes[1].simValue_), 17);
+    EXPECT_EQ(std::get<int32_t>(writes[2].simValue_), -9);
+    EXPECT_EQ(std::get<int32_t>(writes[3].simValue_), 123);
     EXPECT_EQ(reads, std::vector<std::string>(6, kRaw1));
-    EXPECT_EQ(module->ReadAccount({41})->fields.imsPreference, 3u);
-    EXPECT_EQ(f.host->accountsChanged, 0u);
+    EXPECT_EQ(module->ReadAccount({41})->simFields_.simImsPreference_, 3u);
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     RecordProperty("ims_preference_observation", SimGuard::Primary::Json({
         {"first", std::to_string(first)}, {"repeat", std::to_string(repeat)},
@@ -5734,7 +5743,7 @@ TEST(AF2ImsPreference, LegacyProviderContract)
         {"externalValue", std::to_string(external)}, {"noRow", std::to_string(empty)},
         {"failedRead", std::to_string(failedRead)}, {"unknown", std::to_string(value)},
         {"writes", std::to_string(writes.size())}, {"reads", std::to_string(reads.size())},
-        {"notifications", std::to_string(f.host->accountsChanged)}
+        {"notifications", std::to_string(f.simHost_->simAccountsChanged_)}
     }));
 }
 
@@ -5746,8 +5755,8 @@ TEST(AF2ImsPreference, LegacyProviderContract)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SaveImsSwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SaveImsSwitch → LegacySimFacade::SaveImsSwitch → TopologyService::SaveImsPreference → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAccountMetadataProviderPort → AccountMetadataProviderPort；FakeDiscoveryAccountStore → AccountStore
+// call_chain: SimModule::SaveImsSwitch → SimLegacyFacade::SaveImsSwitch → SimTopologyService::SaveImsPreference → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: ASSERT_FALSE(module->FindBinding({0})) | EXPECT_TRUE(provider->Writes().empty())
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SaveImsSwitch
 // coverage_boundary: IMS 服务和真实产品 Provider
@@ -5757,7 +5766,7 @@ TEST(AF2ImsPreference, MissingBindingDoesNotAddressEmptyIccid)
 {
     auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     ASSERT_TRUE(module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
     ASSERT_FALSE(module->FindBinding({0}));
     int32_t output = 99;
@@ -5783,9 +5792,9 @@ TEST(AF2ImsPreference, MissingBindingDoesNotAddressEmptyIccid)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SaveImsSwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SaveImsSwitch → LegacySimFacade::SaveImsSwitch → TopologyService::SaveImsPreference → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAccountMetadataProviderPort → AccountMetadataProviderPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(provider->Writes().size(), independent ? 4u : 2u) | EXPECT_EQ(f.host->accountsChanged, independent ? 2u : 0u)
+// call_chain: SimModule::SaveImsSwitch → SimLegacyFacade::SaveImsSwitch → SimTopologyService::SaveImsPreference → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(provider->Writes().size(), independent ? 4u : 2u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, independent ? 2u : 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SaveImsSwitch
 // coverage_boundary: IMS 服务和真实产品 Provider
 // binary_target: sim_test_target_host
@@ -5795,20 +5804,20 @@ TEST(AF2ImsPreference, FieldIsolationAndStopDuringOriginalWrite)
     using namespace OHOS::Telephony;
     for (const bool independent : {true, false}) {
         auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
-        provider->independent = independent;
+        provider->simIndependent_ = independent;
         LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
         ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-        auto &module = f.live.module;
+        auto &module = f.simLive_.simModule_;
         std::promise<void> entered;
         std::promise<void> release;
         auto enteredWait = entered.get_future();
         auto releaseWait = release.get_future();
-        provider->respond = [&](const auto &write) {
-            if (write.field == "ims_switch" && write.predicate == kRaw0) {
+        provider->simRespond_ = [&](const auto &write) {
+            if (write.simField_ == "ims_switch" && write.simPredicate_ == kRaw0) {
                 entered.set_value();
                 releaseWait.wait();
             }
-            return AccountMetadataOutcome {0, true, EffectKnowledge::ConfirmedApplied};
+            return SimAccountMetadataOutcome {0, true, SimEffectKnowledge::ConfirmedApplied};
         };
         auto running = std::async(std::launch::async, [&] { return module->SaveImsSwitch(0, 23); });
         enteredWait.wait();
@@ -5823,10 +5832,10 @@ TEST(AF2ImsPreference, FieldIsolationAndStopDuringOriginalWrite)
         EXPECT_EQ(module->SaveImsSwitch(0, 26), TELEPHONY_ERR_LOCAL_PTR_NULL);
         release.set_value();
         EXPECT_EQ(running.get(), 0);
-        EXPECT_EQ(provider->StoredImsValue(kRaw0).value, 23);
-        EXPECT_EQ(provider->StoredImsValue(kRaw1).value, 25);
+        EXPECT_EQ(provider->StoredImsValue(kRaw0).simValue_, 23);
+        EXPECT_EQ(provider->StoredImsValue(kRaw1).simValue_, 25);
         EXPECT_EQ(provider->Writes().size(), independent ? 4u : 2u);
-        EXPECT_EQ(f.host->accountsChanged, independent ? 2u : 0u);
+        EXPECT_EQ(f.simHost_->simAccountsChanged_, independent ? 2u : 0u);
         EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     }
 }
@@ -5839,9 +5848,9 @@ TEST(AF2ImsPreference, FieldIsolationAndStopDuringOriginalWrite)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SaveImsSwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SaveImsSwitch → LegacySimFacade::SaveImsSwitch → TopologyService::SaveImsPreference → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAccountMetadataProviderPort → AccountMetadataProviderPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(running.get(), std::make_pair(0, 23)) | EXPECT_EQ(provider->Reads(), (std::vector<std::string> {kRaw1, replacementIccid})) | EXPECT_EQ(f.host->accountsChanged, 0u)
+// call_chain: SimModule::SaveImsSwitch → SimLegacyFacade::SaveImsSwitch → SimTopologyService::SaveImsPreference → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(running.get(), std::make_pair(0, 23)) | EXPECT_EQ(provider->Reads(), (std::vector<std::string> {kRaw1, replacementIccid})) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SaveImsSwitch
 // coverage_boundary: IMS 服务和真实产品 Provider
 // binary_target: sim_test_target_host
@@ -5852,14 +5861,14 @@ TEST(AF2ImsPreference, ReplacementDuringQueryKeepsOriginalIccidAndOpenCall)
     auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     ASSERT_EQ(module->SaveImsSwitch(1, 23), 0);
     constexpr auto replacementIccid = "89000000000000000056";
     std::promise<void> entered;
     std::promise<void> release;
     auto enteredWait = entered.get_future();
     auto releaseWait = release.get_future();
-    provider->readIms = [&](const auto &iccid) {
+    provider->simReadIms_ = [&](const auto &iccid) {
         const auto value = provider->StoredImsValue(iccid);
         if (iccid == kRaw1) {
             entered.set_value();
@@ -5873,7 +5882,7 @@ TEST(AF2ImsPreference, ReplacementDuringQueryKeepsOriginalIccidAndOpenCall)
         return std::make_pair(result, output);
     });
     enteredWait.wait();
-    f.live.store->produceStore = [](const AccountDiscoveryWritePlan &) { return Stored({56}); };
+    f.simLive_.simStore_->simProduceStore_ = [](const SimAccountDiscoveryWritePlan &) { return Stored({56}); };
     EXPECT_TRUE(module->ObserveVerifiedCard({{1}, "USIM"}, 2, replacementIccid));
     EXPECT_EQ(module->SaveImsSwitch(1, 24), 0);
     int32_t output = 99;
@@ -5885,7 +5894,7 @@ TEST(AF2ImsPreference, ReplacementDuringQueryKeepsOriginalIccidAndOpenCall)
     release.set_value();
     EXPECT_EQ(running.get(), std::make_pair(0, 23));
     EXPECT_EQ(provider->Reads(), (std::vector<std::string> {kRaw1, replacementIccid}));
-    EXPECT_EQ(f.host->accountsChanged, 0u);
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -5897,9 +5906,9 @@ TEST(AF2ImsPreference, ReplacementDuringQueryKeepsOriginalIccidAndOpenCall)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SaveImsSwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SaveImsSwitch → LegacySimFacade::SaveImsSwitch → TopologyService::SaveImsPreference → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAccountMetadataProviderPort → AccountMetadataProviderPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(module->ReadAccount({41})->fields.imsPreference, 0u) | EXPECT_EQ(module->ReadAccount({56})->fields.imsPreference, 0u) | EXPECT_EQ(f.host->accountsChanged, 0u)
+// call_chain: SimModule::SaveImsSwitch → SimLegacyFacade::SaveImsSwitch → SimTopologyService::SaveImsPreference → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(module->ReadAccount({41})->fields.imsPreference, 0u) | EXPECT_EQ(module->ReadAccount({56})->fields.imsPreference, 0u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SaveImsSwitch
 // coverage_boundary: IMS 服务和真实产品 Provider
 // binary_target: sim_test_target_host
@@ -5909,33 +5918,33 @@ TEST(AF2ImsPreference, UnknownKeepsTheExactOriginalWriteUntilEvidenceAfterStop)
     auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
-    provider->respond = [](const auto &) { return AccountMetadataOutcome {6, true, EffectKnowledge::Unknown}; };
+    auto &module = f.simLive_.simModule_;
+    provider->simRespond_ = [](const auto &) { return SimAccountMetadataOutcome {6, true, SimEffectKnowledge::Unknown}; };
     EXPECT_EQ(module->SaveImsSwitch(1, 29), 6);
     ASSERT_EQ(provider->Writes().size(), 1u);
-    const auto original = provider->Writes()[0].operation;
+    const auto original = provider->Writes()[0].simOperation_;
     provider->SetImsValue(kRaw1, 29);
     int32_t output = 99;
     EXPECT_EQ(module->QueryImsSwitch(1, output), 0);
     EXPECT_EQ(output, 29);
     EXPECT_FALSE(module->ReconcileAccountMetadata(original));
     EXPECT_EQ(module->SaveImsSwitch(1, 29), -1);
-    f.live.store->produceStore = [](const AccountDiscoveryWritePlan &) { return Stored({56}); };
+    f.simLive_.simStore_->simProduceStore_ = [](const SimAccountDiscoveryWritePlan &) { return Stored({56}); };
     EXPECT_TRUE(module->ObserveVerifiedCard({{1}, "USIM"}, 2, "89000000000000000056"));
     EXPECT_EQ(module->QueryImsSwitch(1, output), 0);
     EXPECT_EQ(output, -1);
     auto other = original;
-    ++other.original.attempt;
-    provider->evidence = AccountMetadataEvidence {other, {6, true, EffectKnowledge::ConfirmedApplied}};
+    ++other.simOriginal_.simAttempt_;
+    provider->simEvidence_ = SimAccountMetadataEvidence {other, {6, true, SimEffectKnowledge::ConfirmedApplied}};
     EXPECT_FALSE(module->ReconcileAccountMetadata(original));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
-    provider->evidence = AccountMetadataEvidence {original, {6, true, EffectKnowledge::ConfirmedApplied}};
+    provider->simEvidence_ = SimAccountMetadataEvidence {original, {6, true, SimEffectKnowledge::ConfirmedApplied}};
     EXPECT_TRUE(module->ReconcileAccountMetadata(original));
     EXPECT_FALSE(module->ReconcileAccountMetadata(original));
     EXPECT_EQ(provider->Writes().size(), 1u);
-    EXPECT_EQ(module->ReadAccount({41})->fields.imsPreference, 0u);
-    EXPECT_EQ(module->ReadAccount({56})->fields.imsPreference, 0u);
-    EXPECT_EQ(f.host->accountsChanged, 0u);
+    EXPECT_EQ(module->ReadAccount({41})->simFields_.simImsPreference_, 0u);
+    EXPECT_EQ(module->ReadAccount({56})->simFields_.simImsPreference_, 0u);
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -5947,9 +5956,9 @@ TEST(AF2ImsPreference, UnknownKeepsTheExactOriginalWriteUntilEvidenceAfterStop)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SaveImsSwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SaveImsSwitch → LegacySimFacade::SaveImsSwitch → TopologyService::SaveImsPreference → TopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeAccountMetadataProviderPort → AccountMetadataProviderPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: EXPECT_EQ(module->ReadAccount({41})->fields.imsPreference, 0u) | EXPECT_EQ(module->ReadAccount({56})->fields.imsPreference, 0u) | EXPECT_EQ(f.host->accountsChanged, 0u)
+// call_chain: SimModule::SaveImsSwitch → SimLegacyFacade::SaveImsSwitch → SimTopologyService::SaveImsPreference → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: EXPECT_EQ(module->ReadAccount({41})->fields.imsPreference, 0u) | EXPECT_EQ(module->ReadAccount({56})->fields.imsPreference, 0u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SaveImsSwitch
 // coverage_boundary: IMS 服务和真实产品 Provider
 // binary_target: sim_test_target_host
@@ -5959,133 +5968,137 @@ TEST(AF2ImsPreference, ConfirmedWriteAfterReplacementKeepsRawReturnWithoutAdvanc
     auto provider = std::make_shared<FakeAccountMetadataProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), {}, provider);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
-    provider->respond = [&](const auto &write) {
-        EXPECT_EQ(write.operation.subscription.legacySimId, 41);
-        EXPECT_EQ(write.predicate, kRaw1);
-        f.live.store->produceStore = [](const AccountDiscoveryWritePlan &) { return Stored({56}); };
+    auto &module = f.simLive_.simModule_;
+    provider->simRespond_ = [&](const auto &write) {
+        EXPECT_EQ(write.simOperation_.simSubscription_.simLegacySimId_, 41);
+        EXPECT_EQ(write.simPredicate_, kRaw1);
+        f.simLive_.simStore_->simProduceStore_ = [](const SimAccountDiscoveryWritePlan &) { return Stored({56}); };
         EXPECT_TRUE(module->ObserveVerifiedCard({{1}, "USIM"}, 2, "89000000000000000056"));
-        return AccountMetadataOutcome {2, true, EffectKnowledge::ConfirmedApplied};
+        return SimAccountMetadataOutcome {2, true, SimEffectKnowledge::ConfirmedApplied};
     };
     EXPECT_EQ(module->SaveImsSwitch(1, 31), 2);
-    EXPECT_EQ(module->ReadAccount({41})->fields.imsPreference, 0u);
-    EXPECT_EQ(module->ReadAccount({56})->fields.imsPreference, 0u);
-    EXPECT_EQ(provider->StoredImsValue(kRaw1).value, 31);
-    EXPECT_EQ(f.host->accountsChanged, 0u);
+    EXPECT_EQ(module->ReadAccount({41})->simFields_.simImsPreference_, 0u);
+    EXPECT_EQ(module->ReadAccount({56})->simFields_.simImsPreference_, 0u);
+    EXPECT_EQ(provider->StoredImsValue(kRaw1).simValue_, 31);
+    EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 namespace {
-class FakeLegacyNumberHostPort final : public LegacyNumberHostPort {
+class FakeLegacyNumberHostPort final : public SimLegacyNumberHostPort {
 public:
-    std::vector<std::function<void()>> queue;
-    std::set<uint64_t> retained;
-    std::vector<std::pair<uint64_t, int32_t>> writes;
-    std::vector<std::pair<uint64_t, ShowNumberRead>> reads;
-    std::vector<std::string> events;
-    ImpuNumberResult impu {0, {}};
-    bool acceptingTasks {true};
-    unsigned impuReads {};
+    std::vector<std::function<void()>> simQueue_;
+    std::set<uint64_t> simRetained_;
+    std::vector<std::pair<uint64_t, int32_t>> simWrites_;
+    std::vector<std::pair<uint64_t, SimShowNumberRead>> simReads_;
+    std::vector<std::string> simEvents_;
+    SimImpuNumberResult simImpu_ {0, {}};
+    bool simAcceptingTasks_ {true};
+    unsigned simImpuReads_ {};
 
-    std::optional<CompletionId> RetainNumberCallback(LegacyCallbackRef callback) override
+    std::optional<SimCompletionId> RetainNumberCallback(SimLegacyCallbackRef callback) override
     {
-        if (!retained.insert(callback.token).second) { return std::nullopt; }
-        return CompletionId {callback.token};
+        if (!simRetained_.insert(callback.simToken_).second) { return std::nullopt; }
+        return SimCompletionId {callback.simToken_};
     }
-    void ReleaseNumberCallback(CompletionId callback) override { EXPECT_EQ(retained.erase(callback.value), 1u); }
+    void ReleaseNumberCallback(SimCompletionId callback) override { EXPECT_EQ(simRetained_.erase(callback.simValue_), 1u); }
     bool PostNumberTask(std::function<void()> task) override
     {
-        if (!acceptingTasks) { return false; }
-        queue.push_back(std::move(task));
+        if (!simAcceptingTasks_) { return false; }
+        simQueue_.push_back(std::move(task));
         return true;
     }
     void RunNext()
     {
-        ASSERT_FALSE(queue.empty());
-        auto task = std::move(queue.front());
-        queue.erase(queue.begin());
+        ASSERT_FALSE(simQueue_.empty());
+        auto task = std::move(simQueue_.front());
+        simQueue_.erase(simQueue_.begin());
         task();
     }
-    ImpuNumberResult ReadImpuNumber(SlotId) override { ++impuReads; return impu; }
-    void NotifyOriginalAccountChanged() override { events.push_back("notify"); }
-    void TransferOriginalShowNumberResult(CompletionId completion, int32_t result) override
+    SimImpuNumberResult ReadImpuNumber(SimSlotId) override { ++simImpuReads_; return simImpu_; }
+    void NotifyOriginalAccountChanged() override { simEvents_.push_back("notify"); }
+    void TransferOriginalShowNumberResult(SimCompletionId completion, int32_t result) override
     {
         ReleaseNumberCallback(completion);
-        writes.emplace_back(completion.value, result);
-        events.push_back("callback");
+        simWrites_.emplace_back(completion.simValue_, result);
+        simEvents_.push_back("callback");
     }
-    void TransferOriginalNumberRead(CompletionId completion, const ShowNumberRead &result) override
+    void TransferOriginalNumberRead(SimCompletionId completion, const SimShowNumberRead &result) override
     {
         ReleaseNumberCallback(completion);
-        reads.emplace_back(completion.value, result);
+        simReads_.emplace_back(completion.simValue_, result);
     }
-    void DeliverOriginalInt(const CompletionRoute &, int32_t) override { ADD_FAILURE(); }
+    void DeliverOriginalInt(const SimCompletionRoute &, int32_t) override { ADD_FAILURE(); }
 };
 
-class FakeMsisdnPlatformPort final : public MsisdnPlatformPort {
+class FakeMsisdnPlatformPort final : public SimMsisdnPlatformPort {
 public:
-    explicit FakeMsisdnPlatformPort(std::string resource = "primary-shared") : resource_(std::move(resource)) {}
+    explicit FakeMsisdnPlatformPort(std::string resource = "primary-shared") : simResource_(std::move(resource)) {}
     struct Command {
-        MsisdnTransportTicket ticket;
-        std::u16string tag;
-        std::u16string number;
+        SimMsisdnTransportTicket simTicket_;
+        std::u16string simTag_;
+        std::u16string simNumber_;
     };
-    std::function<void(SlotId)> onRouteLookup;
-    std::optional<ResourceKey> ResourceFor(SlotId slot) const override
+    std::function<void(SimSlotId)> simOnRouteLookup_;
+    std::optional<SimResourceKey> ResourceFor(SimSlotId slot) const override
     {
-        if (onRouteLookup) { onRouteLookup(slot); }
-        return ResourceKey {resource_};
+        if (simOnRouteLookup_) { simOnRouteLookup_(slot); }
+        return SimResourceKey {simResource_};
     }
-    std::optional<CardNumberView> ReadCachedNumber(const SessionRef &session) const override
+    std::optional<SimCardNumberView> ReadCachedNumber(const SimSessionRef &session) const override
     {
-        auto it = std::find_if(records.begin(), records.end(), [&](const auto &view) { return view.session == session; });
-        return it != records.end() ? *it : CardNumberView {session, {}, u"line"};
+        auto it = std::find_if(simRecords_.begin(), simRecords_.end(),
+            [&](const auto &view) { return view.simSession_ == session; });
+        return it != simRecords_.end() ? *it : SimCardNumberView {session, {}, u"line"};
     }
-    void AcceptWrittenNumber(const CardNumberView &view) override
+    void AcceptWrittenNumber(const SimCardNumberView &view) override
     {
-        auto it = std::find_if(records.begin(), records.end(), [&](const auto &item) { return item.session == view.session; });
-        if (it == records.end()) { records.push_back(view); }
+        auto it = std::find_if(simRecords_.begin(), simRecords_.end(),
+            [&](const auto &item) { return item.simSession_ == view.simSession_; });
+        if (it == simRecords_.end()) { simRecords_.push_back(view); }
         else { *it = view; }
     }
-    bool SubmitNumberWrite(const MsisdnTransportTicket &ticket, const std::u16string &alphaTag,
+    bool SubmitNumberWrite(const SimMsisdnTransportTicket &ticket, const std::u16string &alphaTag,
         const std::u16string &number) override
     {
-        commands.push_back({ticket, alphaTag, number});
-        if (onSubmit) { onSubmit(commands.back()); }
+        simCommands_.push_back({ticket, alphaTag, number});
+        if (simOnSubmit_) { simOnSubmit_(simCommands_.back()); }
         return true;
     }
-    MsisdnTransportEvidence Applied(size_t index)
+    SimMsisdnTransportEvidence Applied(size_t index)
     {
-        const auto &command = commands.at(index);
-        return {command.ticket, EffectKnowledge::ConfirmedApplied, true, true, true, true};
+        const auto &command = simCommands_.at(index);
+        return {command.simTicket_, SimEffectKnowledge::ConfirmedApplied, true, true, true, true};
     }
 
-    std::vector<CardNumberView> records;
-    std::vector<Command> commands;
-    std::function<void(const Command &)> onSubmit;
+    std::vector<SimCardNumberView> simRecords_;
+    std::vector<Command> simCommands_;
+    std::function<void(const Command &)> simOnSubmit_;
 private:
-    const std::string resource_;
+    const std::string simResource_;
 };
 
 struct ShowNumberTestFixture {
-    std::shared_ptr<FakeLegacyNumberHostPort> host = std::make_shared<FakeLegacyNumberHostPort>();
-    std::shared_ptr<RecordingLegacyPrimaryHostPort> permissions = std::make_shared<RecordingLegacyPrimaryHostPort>();
-    std::shared_ptr<FakeMsisdnPlatformPort> device = std::make_shared<FakeMsisdnPlatformPort>();
-    std::shared_ptr<FakeAccountMetadataProviderPort> db = std::make_shared<FakeAccountMetadataProviderPort>();
-    LiveCardDiscoveryTestFixture live {permissions, PrimaryZeroCatalog(), {}, db, host, device};
+    std::shared_ptr<FakeLegacyNumberHostPort> simHost_ = std::make_shared<FakeLegacyNumberHostPort>();
+    std::shared_ptr<RecordingLegacyPrimaryHostPort> simPermissions_ = std::make_shared<RecordingLegacyPrimaryHostPort>();
+    std::shared_ptr<FakeMsisdnPlatformPort> simDevice_ = std::make_shared<FakeMsisdnPlatformPort>();
+    std::shared_ptr<FakeAccountMetadataProviderPort> simDb_ = std::make_shared<FakeAccountMetadataProviderPort>();
+    LiveCardDiscoveryTestFixture simLive_ {
+        simPermissions_, PrimaryZeroCatalog(), {}, simDb_, simHost_, simDevice_};
 
     void DiscoverBoth()
     {
-        live.store->produceStore = [](const AccountDiscoveryWritePlan &plan) {
-            return Stored({plan.accountFields.legacyPosition.legacySlotId == 0 ? 40 : 41});
+        simLive_.simStore_->simProduceStore_ = [](const SimAccountDiscoveryWritePlan &plan) {
+            return Stored({plan.simAccountFields_.simLegacyPosition_.simLegacySlotId_ == 0 ? 40 : 41});
         };
-        ASSERT_TRUE(live.module->ObserveVerifiedCard({{0}, "USIM"}, 1, kRaw0));
-        ASSERT_TRUE(live.module->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
+        ASSERT_TRUE(simLive_.simModule_->ObserveVerifiedCard({{0}, "USIM"}, 1, kRaw0));
+        ASSERT_TRUE(simLive_.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 1, kRaw1));
     }
     void ReplaceSecond()
     {
-        live.store->produceStore = [](const AccountDiscoveryWritePlan &) { return Stored({56}); };
-        EXPECT_TRUE(live.module->ObserveVerifiedCard({{1}, "USIM"}, 2, "89000000000000000056"));
+        simLive_.simStore_->simProduceStore_ =
+            [](const SimAccountDiscoveryWritePlan &) { return Stored({56}); };
+        EXPECT_TRUE(simLive_.simModule_->ObserveVerifiedCard({{1}, "USIM"}, 2, "89000000000000000056"));
     }
 };
 } // namespace
@@ -6098,9 +6111,9 @@ struct ShowNumberTestFixture {
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort
-// assertions: EXPECT_EQ(fixture.device->commands.front().ticket.session.sessionGeneration, 2u) | ASSERT_EQ(fixture.db->Writes().size(), 1u) | EXPECT_EQ(fixture.db->Writes().front().operation.subscription, SubscriptionId {56})
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
+// assertions: EXPECT_EQ(fixture.simDevice_->simCommands_.front().simTicket_.simSession_.simSession_Generation, 2u) | ASSERT_EQ(fixture.db->Writes().size(), 1u) | EXPECT_EQ(fixture.db->Writes().front().simOperation_.subscription, SimSubscriptionId {56})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
 // coverage_boundary: 产品调用权限、真实号码 EF 及 Provider
 // binary_target: sim_test_target_host
@@ -6110,36 +6123,36 @@ TEST(AF2ShowNumber, ReplacementBeforeCardSendPermissionDoesNotIssueOriginalComma
     using namespace OHOS::Telephony;
     ShowNumberTestFixture fixture;
     ASSERT_NO_FATAL_FAILURE(fixture.DiscoverBoth());
-    auto &module = fixture.live.module;
-    fixture.device->onRouteLookup = [&](SlotId slot) {
-        EXPECT_EQ(slot, SlotId {1});
+    auto &module = fixture.simLive_.simModule_;
+    fixture.simDevice_->simOnRouteLookup_ = [&](SimSlotId slot) {
+        EXPECT_EQ(slot, SimSlotId {1});
         fixture.ReplaceSecond();
     };
 
     ASSERT_EQ(module->SetShowNumber(1, u"111", {7}, {31}), TELEPHONY_ERR_SUCCESS);
-    fixture.host->RunNext();
-    if (!fixture.device->commands.empty()) {
+    fixture.simHost_->RunNext();
+    if (!fixture.simDevice_->simCommands_.empty()) {
         ADD_FAILURE() << "Revoked application issued an MSISDN command";
-        EXPECT_TRUE(module->AcceptMsisdnEvidence(fixture.device->Applied(0)));
+        EXPECT_TRUE(module->AcceptMsisdnEvidence(fixture.simDevice_->Applied(0)));
         EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
         return;
     }
-    EXPECT_TRUE(fixture.db->Writes().empty());
-    EXPECT_EQ(fixture.host->writes,
+    EXPECT_TRUE(fixture.simDb_->Writes().empty());
+    EXPECT_EQ(fixture.simHost_->simWrites_,
         (std::vector<std::pair<uint64_t, int32_t>> {{31, TELEPHONY_ERR_FAIL}}));
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
     const auto replacement = module->FindBinding({1});
     ASSERT_TRUE(replacement);
-    EXPECT_EQ(replacement->subscription, SubscriptionId {56});
+    EXPECT_EQ(replacement->simSubscription_, SimSubscriptionId {56});
 
-    fixture.device->onRouteLookup = {};
+    fixture.simDevice_->simOnRouteLookup_ = {};
     ASSERT_EQ(module->SetShowNumber(1, u"222", {7}, {32}), TELEPHONY_ERR_SUCCESS);
-    fixture.host->RunNext();
-    ASSERT_EQ(fixture.device->commands.size(), 1u);
-    EXPECT_EQ(fixture.device->commands.front().ticket.session.sessionGeneration, 2u);
-    EXPECT_TRUE(module->AcceptMsisdnEvidence(fixture.device->Applied(0)));
-    ASSERT_EQ(fixture.db->Writes().size(), 1u);
-    EXPECT_EQ(fixture.db->Writes().front().operation.subscription, SubscriptionId {56});
+    fixture.simHost_->RunNext();
+    ASSERT_EQ(fixture.simDevice_->simCommands_.size(), 1u);
+    EXPECT_EQ(fixture.simDevice_->simCommands_.front().simTicket_.simSession_.simSessionGeneration_, 2u);
+    EXPECT_TRUE(module->AcceptMsisdnEvidence(fixture.simDevice_->Applied(0)));
+    ASSERT_EQ(fixture.simDb_->Writes().size(), 1u);
+    EXPECT_EQ(fixture.simDb_->Writes().front().simOperation_.simSubscription_, SimSubscriptionId {56});
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -6151,9 +6164,9 @@ TEST(AF2ShowNumber, ReplacementBeforeCardSendPermissionDoesNotIssueOriginalComma
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort
-// assertions: EXPECT_EQ(f.host->events, (std::vector<std::string> {"notify", "callback"})) | EXPECT_EQ(f.host->writes, (std::vector<std::pair<uint64_t, int32_t>> {{31, 0}})) | EXPECT_TRUE(f.host->retained.empty())
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
+// assertions: EXPECT_EQ(f.simHost_->simEvents_, (std::vector<std::string> {"notify", "callback"})) | EXPECT_EQ(f.simHost_->simWrites_, (std::vector<std::pair<uint64_t, int32_t>> {{31, 0}})) | EXPECT_TRUE(f.simHost_->simRetained_.empty())
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
 // coverage_boundary: 产品调用权限、真实号码 EF 及 Provider
 // binary_target: sim_test_target_host
@@ -6162,49 +6175,49 @@ TEST(AF2ShowNumber, LiveCardNumberWriteUpdatesAccountAndCompletes)
 {
     ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     ASSERT_EQ(module->SetShowNumber(1, u"123+456", {7}, {31}), 0);
-    EXPECT_TRUE(f.device->commands.empty());
-    EXPECT_TRUE(f.host->writes.empty());
-    f.host->RunNext();
-    ASSERT_EQ(f.device->commands.size(), 1u);
-    const auto &command = f.device->commands.front();
-    EXPECT_EQ(command.tag, u"line");
-    EXPECT_EQ(command.number, u"123+456");
-    EXPECT_EQ(command.ticket.session.application.slot, SlotId {1});
-    EXPECT_EQ(command.ticket.step.request.owner, RequestOwner::ShowNumber);
-    EXPECT_GT(command.ticket.fence, 0u);
-    EXPECT_TRUE(f.db->Writes().empty());
-    const auto reply = f.device->Applied(0);
+    EXPECT_TRUE(f.simDevice_->simCommands_.empty());
+    EXPECT_TRUE(f.simHost_->simWrites_.empty());
+    f.simHost_->RunNext();
+    ASSERT_EQ(f.simDevice_->simCommands_.size(), 1u);
+    const auto &command = f.simDevice_->simCommands_.front();
+    EXPECT_EQ(command.simTag_, u"line");
+    EXPECT_EQ(command.simNumber_, u"123+456");
+    EXPECT_EQ(command.simTicket_.simSession_.simApplication_.simSlot_, SimSlotId {1});
+    EXPECT_EQ(command.simTicket_.simStep_.simRequest_.simOwner_, SimRequestOwner::ShowNumber);
+    EXPECT_GT(command.simTicket_.simFence_, 0u);
+    EXPECT_TRUE(f.simDb_->Writes().empty());
+    const auto reply = f.simDevice_->Applied(0);
     auto wrongFence = reply;
-    ++wrongFence.ticket.fence;
+    ++wrongFence.simTicket_.simFence_;
     EXPECT_FALSE(module->AcceptMsisdnEvidence(wrongFence));
     auto wrongApplication = reply;
-    ++wrongApplication.ticket.session.sessionGeneration;
+    ++wrongApplication.simTicket_.simSession_.simSessionGeneration_;
     EXPECT_FALSE(module->AcceptMsisdnEvidence(wrongApplication));
-    EXPECT_TRUE(f.host->writes.empty());
-    EXPECT_TRUE(f.db->Writes().empty());
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::InFlight);
+    EXPECT_TRUE(f.simHost_->simWrites_.empty());
+    EXPECT_TRUE(f.simDb_->Writes().empty());
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
     EXPECT_TRUE(module->AcceptMsisdnEvidence(reply));
     EXPECT_FALSE(module->AcceptMsisdnEvidence(reply));
-    ASSERT_EQ(f.db->Writes().size(), 1u);
-    const auto write = f.db->Writes().front();
-    EXPECT_EQ(write.operation.subscription.legacySimId, 41);
-    EXPECT_EQ(write.selector, "sim_id");
-    EXPECT_EQ(write.predicate, "41");
-    EXPECT_EQ(write.field, "phone_number");
-    EXPECT_EQ(std::get<std::u16string>(write.value), u"123+456");
-    EXPECT_EQ(module->ReadAccount({41})->displayNumber, u"123+456");
-    EXPECT_EQ(module->ReadAccount({41}, AccountReadView::Historical)->displayNumber, u"123+456");
-    EXPECT_EQ(f.host->events, (std::vector<std::string> {"notify", "callback"}));
-    EXPECT_EQ(f.host->writes, (std::vector<std::pair<uint64_t, int32_t>> {{31, 0}}));
+    ASSERT_EQ(f.simDb_->Writes().size(), 1u);
+    const auto write = f.simDb_->Writes().front();
+    EXPECT_EQ(write.simOperation_.simSubscription_.simLegacySimId_, 41);
+    EXPECT_EQ(write.simSelector_, "sim_id");
+    EXPECT_EQ(write.simPredicate_, "41");
+    EXPECT_EQ(write.simField_, "phone_number");
+    EXPECT_EQ(std::get<std::u16string>(write.simValue_), u"123+456");
+    EXPECT_EQ(module->ReadAccount({41})->simDisplayNumber_, u"123+456");
+    EXPECT_EQ(module->ReadAccount({41}, SimAccountReadView::Historical)->simDisplayNumber_, u"123+456");
+    EXPECT_EQ(f.simHost_->simEvents_, (std::vector<std::string> {"notify", "callback"}));
+    EXPECT_EQ(f.simHost_->simWrites_, (std::vector<std::pair<uint64_t, int32_t>> {{31, 0}}));
     ASSERT_EQ(module->GetShowNumber(1, {7}, {32}), 0);
-    f.host->RunNext();
-    ASSERT_EQ(f.host->reads.size(), 1u);
-    EXPECT_EQ(f.host->reads.front().second.number, u"123+456");
-    EXPECT_EQ(f.host->reads.front().second.source, NumberSource::CardMsisdnCache);
-    EXPECT_TRUE(f.host->queue.empty());
-    EXPECT_TRUE(f.host->retained.empty());
+    f.simHost_->RunNext();
+    ASSERT_EQ(f.simHost_->simReads_.size(), 1u);
+    EXPECT_EQ(f.simHost_->simReads_.front().second.simNumber_, u"123+456");
+    EXPECT_EQ(f.simHost_->simReads_.front().second.simSource_, SimNumberSource::CardMsisdnCache);
+    EXPECT_TRUE(f.simHost_->simQueue_.empty());
+    EXPECT_TRUE(f.simHost_->simRetained_.empty());
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
     std::weak_ptr<SimModule> weak = module;
     module.reset();
@@ -6219,9 +6232,9 @@ TEST(AF2ShowNumber, LiveCardNumberWriteUpdatesAccountAndCompletes)
 // entry_type: formal_host_entry
 // production_entry: SimModule::GetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::GetShowNumber → LegacySimFacade::CheckNumberEntry → ShowNumberQuery::QueryWithConditionalBackwrite ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort
-// assertions: EXPECT_EQ(f.db->Writes().size(), 1u) | EXPECT_TRUE(module->ReadAccount({56})->displayNumber.empty()) | EXPECT_TRUE(f.device->commands.empty())
+// call_chain: SimModule::GetShowNumber → SimLegacyFacade::CheckNumberEntry → SimShowNumberQuery::QueryWithConditionalBackwrite ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
+// assertions: EXPECT_EQ(f.simDb_->Writes().size(), 1u) | EXPECT_TRUE(module->ReadAccount({56})->displayNumber.empty()) | EXPECT_TRUE(f.simDevice_->simCommands_.empty())
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::GetShowNumber
 // coverage_boundary: 产品调用权限、真实号码 EF 及 Provider
 // binary_target: sim_test_target_host
@@ -6230,45 +6243,45 @@ TEST(AF2ShowNumber, QueryUsesRealSourcesAndBackwritePinsOriginalAccount)
 {
     ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
-    f.host->impu = {0, {}, false};
+    auto &module = f.simLive_.simModule_;
+    f.simHost_->simImpu_ = {0, {}, false};
     ASSERT_EQ(module->GetShowNumber(1, {7}, {30}), 0);
-    f.host->RunNext();
-    ASSERT_EQ(f.host->reads.size(), 1u);
-    EXPECT_EQ(f.host->reads[0].second.source, NumberSource::Empty);
-    EXPECT_NE(f.host->reads[0].second.legacyResult, 0);
-    EXPECT_TRUE(f.host->queue.empty());
-    f.host->reads.clear();
-    f.host->impu = {0, u"555123", true};
+    f.simHost_->RunNext();
+    ASSERT_EQ(f.simHost_->simReads_.size(), 1u);
+    EXPECT_EQ(f.simHost_->simReads_[0].second.simSource_, SimNumberSource::Empty);
+    EXPECT_NE(f.simHost_->simReads_[0].second.simLegacyResult_, 0);
+    EXPECT_TRUE(f.simHost_->simQueue_.empty());
+    f.simHost_->simReads_.clear();
+    f.simHost_->simImpu_ = {0, u"555123", true};
     ASSERT_EQ(module->GetShowNumber(1, {7}, {31}), 0);
-    f.host->RunNext();
-    EXPECT_TRUE(f.db->Writes().empty());
-    ASSERT_EQ(f.host->reads.size(), 1u);
-    EXPECT_EQ(f.host->reads[0].second.source, NumberSource::ImsImpu);
-    EXPECT_EQ(f.host->reads[0].second.number, u"555123");
-    ASSERT_EQ(f.host->queue.size(), 1u);
-    f.host->RunNext();
-    ASSERT_EQ(f.db->Writes().size(), 1u);
+    f.simHost_->RunNext();
+    EXPECT_TRUE(f.simDb_->Writes().empty());
+    ASSERT_EQ(f.simHost_->simReads_.size(), 1u);
+    EXPECT_EQ(f.simHost_->simReads_[0].second.simSource_, SimNumberSource::ImsImpu);
+    EXPECT_EQ(f.simHost_->simReads_[0].second.simNumber_, u"555123");
+    ASSERT_EQ(f.simHost_->simQueue_.size(), 1u);
+    f.simHost_->RunNext();
+    ASSERT_EQ(f.simDb_->Writes().size(), 1u);
     ASSERT_EQ(module->GetShowNumber(1, {7}, {32}), 0);
-    f.host->RunNext();
-    EXPECT_EQ(f.host->impuReads, 2u);
-    ASSERT_EQ(f.host->reads.size(), 2u);
-    EXPECT_EQ(f.host->reads[1].second.source, NumberSource::AccountDisplay);
-    EXPECT_EQ(f.host->reads[1].second.number, u"555123");
-    const auto old = f.live.store->lastPlan->observation.session;
-    f.device->records.push_back({old, u"666", u"line"});
+    f.simHost_->RunNext();
+    EXPECT_EQ(f.simHost_->simImpuReads_, 2u);
+    ASSERT_EQ(f.simHost_->simReads_.size(), 2u);
+    EXPECT_EQ(f.simHost_->simReads_[1].second.simSource_, SimNumberSource::AccountDisplay);
+    EXPECT_EQ(f.simHost_->simReads_[1].second.simNumber_, u"555123");
+    const auto old = f.simLive_.simStore_->simLastPlan_->simObservation_.simSession_;
+    f.simDevice_->simRecords_.push_back({old, u"666", u"line"});
     ASSERT_EQ(module->GetShowNumber(1, {7}, {33}), 0);
-    f.host->RunNext();
-    ASSERT_EQ(f.host->reads.size(), 3u);
-    EXPECT_EQ(f.host->reads[2].second.source, NumberSource::CardMsisdnCache);
-    EXPECT_EQ(f.host->reads[2].second.number, u"666");
-    ASSERT_EQ(f.host->queue.size(), 1u);
+    f.simHost_->RunNext();
+    ASSERT_EQ(f.simHost_->simReads_.size(), 3u);
+    EXPECT_EQ(f.simHost_->simReads_[2].second.simSource_, SimNumberSource::CardMsisdnCache);
+    EXPECT_EQ(f.simHost_->simReads_[2].second.simNumber_, u"666");
+    ASSERT_EQ(f.simHost_->simQueue_.size(), 1u);
     f.ReplaceSecond();
-    f.host->RunNext();
-    EXPECT_EQ(f.db->Writes().size(), 1u);
-    EXPECT_TRUE(module->ReadAccount({56})->displayNumber.empty());
-    EXPECT_TRUE(f.device->commands.empty());
-    EXPECT_TRUE(f.host->events.empty());
+    f.simHost_->RunNext();
+    EXPECT_EQ(f.simDb_->Writes().size(), 1u);
+    EXPECT_TRUE(module->ReadAccount({56})->simDisplayNumber_.empty());
+    EXPECT_TRUE(f.simDevice_->simCommands_.empty());
+    EXPECT_TRUE(f.simHost_->simEvents_.empty());
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -6280,9 +6293,9 @@ TEST(AF2ShowNumber, QueryUsesRealSourcesAndBackwritePinsOriginalAccount)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort
-// assertions: EXPECT_EQ(f.device->records.back().number, u"555") | EXPECT_EQ(f.device->commands.size(), 1u) | EXPECT_EQ(f.db->Writes().size(), 1u)
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
+// assertions: EXPECT_EQ(f.simDevice_->simRecords_.back().simNumber_, u"555") | EXPECT_EQ(f.simDevice_->simCommands_.size(), 1u) | EXPECT_EQ(f.simDb_->Writes().size(), 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
 // coverage_boundary: 产品调用权限、真实号码 EF 及 Provider
 // binary_target: sim_test_target_host
@@ -6292,24 +6305,24 @@ TEST(AF2ShowNumber, EarlyReplyAndStoreFailurePreserveSeparateEffects)
     using namespace OHOS::Telephony;
     ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
-    f.db->respond = [](const auto &) {
-        return AccountMetadataOutcome {-1, true, EffectKnowledge::ConfirmedNotApplied};
+    auto &module = f.simLive_.simModule_;
+    f.simDb_->simRespond_ = [](const auto &) {
+        return SimAccountMetadataOutcome {-1, true, SimEffectKnowledge::ConfirmedNotApplied};
     };
-    f.device->onSubmit = [&](const auto &) {
-        EXPECT_TRUE(module->AcceptMsisdnEvidence(f.device->Applied(0)));
-        EXPECT_TRUE(f.host->writes.empty());
-        EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::InFlight);
+    f.simDevice_->simOnSubmit_ = [&](const auto &) {
+        EXPECT_TRUE(module->AcceptMsisdnEvidence(f.simDevice_->Applied(0)));
+        EXPECT_TRUE(f.simHost_->simWrites_.empty());
+        EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
     };
     ASSERT_EQ(module->SetShowNumber(1, u"555", {7}, {31}), 0);
-    f.host->RunNext();
-    ASSERT_EQ(f.host->writes.size(), 1u);
-    EXPECT_EQ(f.host->writes[0].second, TELEPHONY_ERR_DATABASE_WRITE_FAIL);
-    EXPECT_EQ(f.host->events, std::vector<std::string> {"callback"});
-    EXPECT_TRUE(module->ReadAccount({41})->displayNumber.empty());
-    EXPECT_EQ(f.device->records.back().number, u"555");
-    EXPECT_EQ(f.device->commands.size(), 1u);
-    EXPECT_EQ(f.db->Writes().size(), 1u);
+    f.simHost_->RunNext();
+    ASSERT_EQ(f.simHost_->simWrites_.size(), 1u);
+    EXPECT_EQ(f.simHost_->simWrites_[0].second, TELEPHONY_ERR_DATABASE_WRITE_FAIL);
+    EXPECT_EQ(f.simHost_->simEvents_, std::vector<std::string> {"callback"});
+    EXPECT_TRUE(module->ReadAccount({41})->simDisplayNumber_.empty());
+    EXPECT_EQ(f.simDevice_->simRecords_.back().simNumber_, u"555");
+    EXPECT_EQ(f.simDevice_->simCommands_.size(), 1u);
+    EXPECT_EQ(f.simDb_->Writes().size(), 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -6321,9 +6334,9 @@ TEST(AF2ShowNumber, EarlyReplyAndStoreFailurePreserveSeparateEffects)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptMsisdnEvidence
-// test_doubles: FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort
-// assertions: EXPECT_EQ(f.host->writes.size(), 1u) | EXPECT_TRUE(f.db->Writes().empty()) | EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available)
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptMsisdnEvidence
+// test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
+// assertions: EXPECT_EQ(f.simHost_->simWrites_.size(), 1u) | EXPECT_TRUE(f.simDb_->Writes().empty()) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
 // coverage_boundary: 产品调用权限、真实号码 EF 及 Provider
 // binary_target: sim_test_target_host
@@ -6333,30 +6346,30 @@ TEST(AF2ShowNumber, TimeoutQuarantinesOriginalResourcesUntilCorrelatedProofAfter
     using namespace OHOS::Telephony;
     ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     ASSERT_EQ(module->SetShowNumber(1, u"777", {7}, {31}), 0);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
-    f.host->RunNext();
-    ASSERT_EQ(f.device->commands.size(), 1u);
-    const auto ticket = f.device->commands[0].ticket;
+    f.simHost_->RunNext();
+    ASSERT_EQ(f.simDevice_->simCommands_.size(), 1u);
+    const auto ticket = f.simDevice_->simCommands_[0].simTicket_;
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
     EXPECT_EQ(module->SetShowNumber(0, u"8", {7}, {32}), TELEPHONY_ERR_LOCAL_PTR_NULL);
-    EXPECT_TRUE(module->AcceptMsisdnEvidence({ticket, EffectKnowledge::Unknown, false, false, false}));
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Quarantined);
-    EXPECT_EQ(f.host->writes, (std::vector<std::pair<uint64_t, int32_t>> {{31, TELEPHONY_ERR_FAIL}}));
-    auto proof = f.device->Applied(0);
-    ++proof.ticket.fence;
+    EXPECT_TRUE(module->AcceptMsisdnEvidence({ticket, SimEffectKnowledge::Unknown, false, false, false}));
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
+    EXPECT_EQ(f.simHost_->simWrites_, (std::vector<std::pair<uint64_t, int32_t>> {{31, TELEPHONY_ERR_FAIL}}));
+    auto proof = f.simDevice_->Applied(0);
+    ++proof.simTicket_.simFence_;
     EXPECT_FALSE(module->AcceptMsisdnEvidence(proof));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
-    --proof.ticket.fence;
-    proof.currentStateVerified = false;
+    --proof.simTicket_.simFence_;
+    proof.simCurrentStateVerified_ = false;
     EXPECT_FALSE(module->AcceptMsisdnEvidence(proof));
-    proof.currentStateVerified = true;
+    proof.simCurrentStateVerified_ = true;
     EXPECT_TRUE(module->AcceptMsisdnEvidence(proof));
     EXPECT_FALSE(module->AcceptMsisdnEvidence(proof));
-    EXPECT_EQ(f.host->writes.size(), 1u);
-    EXPECT_TRUE(f.db->Writes().empty());
-    EXPECT_EQ(module->ReadPrimaryResourceState(), ResourceState::Available);
+    EXPECT_EQ(f.simHost_->simWrites_.size(), 1u);
+    EXPECT_TRUE(f.simDb_->Writes().empty());
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -6368,9 +6381,9 @@ TEST(AF2ShowNumber, TimeoutQuarantinesOriginalResourcesUntilCorrelatedProofAfter
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort
-// assertions: EXPECT_TRUE(module->ReadAccount({56})->displayNumber.empty()) | EXPECT_TRUE(module->ReadAccount({41})->displayNumber.empty()) | EXPECT_EQ(f.host->writes, (std::vector<std::pair<uint64_t, int32_t>> {{31, TELEPHONY_ERR_FAIL}, {32, TELEPHONY_ERR_FAIL}}))
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
+// assertions: EXPECT_TRUE(module->ReadAccount({56})->displayNumber.empty()) | EXPECT_TRUE(module->ReadAccount({41})->displayNumber.empty()) | EXPECT_EQ(f.simHost_->simWrites_, (std::vector<std::pair<uint64_t, int32_t>> {{31, TELEPHONY_ERR_FAIL}, {32, TELEPHONY_ERR_FAIL}}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
 // coverage_boundary: 产品调用权限、真实号码 EF 及 Provider
 // binary_target: sim_test_target_host
@@ -6380,21 +6393,21 @@ TEST(AF2ShowNumber, CardFailureAndReplacementDoNotPersist)
     using namespace OHOS::Telephony;
     ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     ASSERT_EQ(module->SetShowNumber(1, u"7", {7}, {31}), 0);
-    f.host->RunNext();
-    ASSERT_EQ(f.device->commands.size(), 1u);
-    ASSERT_TRUE(module->AcceptMsisdnEvidence({f.device->commands[0].ticket,
-        EffectKnowledge::ConfirmedNotApplied, true, true, false}));
+    f.simHost_->RunNext();
+    ASSERT_EQ(f.simDevice_->simCommands_.size(), 1u);
+    ASSERT_TRUE(module->AcceptMsisdnEvidence({f.simDevice_->simCommands_[0].simTicket_,
+        SimEffectKnowledge::ConfirmedNotApplied, true, true, false}));
     ASSERT_EQ(module->SetShowNumber(1, u"8", {7}, {32}), 0);
-    f.host->RunNext();
-    ASSERT_EQ(f.device->commands.size(), 2u);
+    f.simHost_->RunNext();
+    ASSERT_EQ(f.simDevice_->simCommands_.size(), 2u);
     f.ReplaceSecond();
-    EXPECT_TRUE(module->AcceptMsisdnEvidence(f.device->Applied(1)));
-    EXPECT_TRUE(f.db->Writes().empty());
-    EXPECT_TRUE(module->ReadAccount({56})->displayNumber.empty());
-    EXPECT_TRUE(module->ReadAccount({41})->displayNumber.empty());
-    EXPECT_EQ(f.host->writes, (std::vector<std::pair<uint64_t, int32_t>> {{31, TELEPHONY_ERR_FAIL},
+    EXPECT_TRUE(module->AcceptMsisdnEvidence(f.simDevice_->Applied(1)));
+    EXPECT_TRUE(f.simDb_->Writes().empty());
+    EXPECT_TRUE(module->ReadAccount({56})->simDisplayNumber_.empty());
+    EXPECT_TRUE(module->ReadAccount({41})->simDisplayNumber_.empty());
+    EXPECT_EQ(f.simHost_->simWrites_, (std::vector<std::pair<uint64_t, int32_t>> {{31, TELEPHONY_ERR_FAIL},
         {32, TELEPHONY_ERR_FAIL}}));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
@@ -6407,9 +6420,9 @@ TEST(AF2ShowNumber, CardFailureAndReplacementDoNotPersist)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort
-// assertions: EXPECT_TRUE(module->ReconcileAccountMetadata(original)) | EXPECT_EQ(f.host->writes.size(), 1u) | EXPECT_TRUE(module->ReadAccount({41})->displayNumber.empty())
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
+// assertions: EXPECT_TRUE(module->ReconcileAccountMetadata(original)) | EXPECT_EQ(f.simHost_->simWrites_.size(), 1u) | EXPECT_TRUE(module->ReadAccount({41})->displayNumber.empty())
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
 // coverage_boundary: 产品调用权限、真实号码 EF 及 Provider
 // binary_target: sim_test_target_host
@@ -6419,31 +6432,31 @@ TEST(AF2ShowNumber, UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence)
     using namespace OHOS::Telephony;
     ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
-    f.db->respond = [](const auto &write) {
-        return write.field == "phone_number" ? AccountMetadataOutcome {-1, true, EffectKnowledge::Unknown} :
-            AccountMetadataOutcome {0, true, EffectKnowledge::ConfirmedApplied};
+    auto &module = f.simLive_.simModule_;
+    f.simDb_->simRespond_ = [](const auto &write) {
+        return write.simField_ == "phone_number" ? SimAccountMetadataOutcome {-1, true, SimEffectKnowledge::Unknown} :
+            SimAccountMetadataOutcome {0, true, SimEffectKnowledge::ConfirmedApplied};
     };
     ASSERT_EQ(module->SetShowNumber(1, u"333", {7}, {31}), 0);
-    f.host->RunNext();
-    ASSERT_TRUE(module->AcceptMsisdnEvidence(f.device->Applied(0)));
-    ASSERT_EQ(f.db->Writes().size(), 1u);
-    EXPECT_EQ(f.host->writes[0].second, TELEPHONY_ERR_DATABASE_WRITE_FAIL);
-    const auto original = f.db->Writes()[0].operation;
+    f.simHost_->RunNext();
+    ASSERT_TRUE(module->AcceptMsisdnEvidence(f.simDevice_->Applied(0)));
+    ASSERT_EQ(f.simDb_->Writes().size(), 1u);
+    EXPECT_EQ(f.simHost_->simWrites_[0].second, TELEPHONY_ERR_DATABASE_WRITE_FAIL);
+    const auto original = f.simDb_->Writes()[0].simOperation_;
     ASSERT_EQ(module->GetShowNumber(1, {7}, {32}), 0);
-    f.host->RunNext();
-    EXPECT_EQ(f.host->reads[0].second.number, u"333");
-    f.host->RunNext();
-    EXPECT_EQ(f.db->Writes().size(), 1u);
+    f.simHost_->RunNext();
+    EXPECT_EQ(f.simHost_->simReads_[0].second.simNumber_, u"333");
+    f.simHost_->RunNext();
+    EXPECT_EQ(f.simDb_->Writes().size(), 1u);
     EXPECT_FALSE(module->ReconcileAccountMetadata(original));
     EXPECT_EQ(module->SetShowName(1, u"disjoint", {7}), 0);
-    EXPECT_EQ(f.db->Writes().size(), 2u);
+    EXPECT_EQ(f.simDb_->Writes().size(), 2u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
-    f.db->evidence = AccountMetadataEvidence {original, {0, true, EffectKnowledge::ConfirmedApplied}};
+    f.simDb_->simEvidence_ = SimAccountMetadataEvidence {original, {0, true, SimEffectKnowledge::ConfirmedApplied}};
     EXPECT_TRUE(module->ReconcileAccountMetadata(original));
     EXPECT_FALSE(module->ReconcileAccountMetadata(original));
-    EXPECT_EQ(f.host->writes.size(), 1u);
-    EXPECT_TRUE(module->ReadAccount({41})->displayNumber.empty());
+    EXPECT_EQ(f.simHost_->simWrites_.size(), 1u);
+    EXPECT_TRUE(module->ReadAccount({41})->simDisplayNumber_.empty());
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -6455,9 +6468,9 @@ TEST(AF2ShowNumber, UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort
-// assertions: EXPECT_EQ(f.device->commands[0].ticket.session.sessionGeneration, 2u) | ASSERT_EQ(f.db->Writes().size(), 1u) | EXPECT_EQ(f.db->Writes()[0].operation.subscription.legacySimId, 56)
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
+// assertions: EXPECT_EQ(f.simDevice_->simCommands_[0].simTicket_.simSession_.simSession_Generation, 2u) | ASSERT_EQ(f.simDb_->Writes().size(), 1u) | EXPECT_EQ(f.simDb_->Writes()[0].simOperation_.subscription.legacySimId, 56)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
 // coverage_boundary: 产品调用权限、真实号码 EF 及 Provider
 // binary_target: sim_test_target_host
@@ -6467,25 +6480,25 @@ TEST(AF2ShowNumber, QueueAdmissionAndExecutionPointUseLegacyOrder)
     using namespace OHOS::Telephony;
     ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
-    f.permissions->system = false;
+    auto &module = f.simLive_.simModule_;
+    f.simPermissions_->simSystem_ = false;
     EXPECT_EQ(module->SetShowNumber(-1, u"111", {7}, {0}), TELEPHONY_ERR_ILLEGAL_USE_OF_SYSTEM_API);
-    f.permissions->system = true;
-    f.permissions->permitted = false;
+    f.simPermissions_->simSystem_ = true;
+    f.simPermissions_->simPermitted_ = false;
     EXPECT_EQ(module->SetShowNumber(-1, u"111", {7}, {0}), TELEPHONY_ERR_PERMISSION_ERR);
-    f.permissions->permitted = true;
-    f.host->acceptingTasks = false;
+    f.simPermissions_->simPermitted_ = true;
+    f.simHost_->simAcceptingTasks_ = false;
     EXPECT_EQ(module->SetShowNumber(1, u"111", {7}, {31}), TELEPHONY_ERR_LOCAL_PTR_NULL);
-    EXPECT_TRUE(f.host->retained.empty());
-    f.host->acceptingTasks = true;
+    EXPECT_TRUE(f.simHost_->simRetained_.empty());
+    f.simHost_->simAcceptingTasks_ = true;
     ASSERT_EQ(module->SetShowNumber(1, u"111", {7}, {31}), 0);
     f.ReplaceSecond();
-    f.host->RunNext();
-    ASSERT_EQ(f.device->commands.size(), 1u);
-    EXPECT_EQ(f.device->commands[0].ticket.session.sessionGeneration, 2u);
-    EXPECT_TRUE(module->AcceptMsisdnEvidence(f.device->Applied(0)));
-    ASSERT_EQ(f.db->Writes().size(), 1u);
-    EXPECT_EQ(f.db->Writes()[0].operation.subscription.legacySimId, 56);
+    f.simHost_->RunNext();
+    ASSERT_EQ(f.simDevice_->simCommands_.size(), 1u);
+    EXPECT_EQ(f.simDevice_->simCommands_[0].simTicket_.simSession_.simSessionGeneration_, 2u);
+    EXPECT_TRUE(module->AcceptMsisdnEvidence(f.simDevice_->Applied(0)));
+    ASSERT_EQ(f.simDb_->Writes().size(), 1u);
+    EXPECT_EQ(f.simDb_->Writes()[0].simOperation_.simSubscription_.simLegacySimId_, 56);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -6497,9 +6510,9 @@ TEST(AF2ShowNumber, QueueAdmissionAndExecutionPointUseLegacyOrder)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → LegacySimFacade::CheckNumberEntry → SetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort
-// assertions: ASSERT_EQ(f.host->writes.size(), 1u) | EXPECT_TRUE(f.db->Writes().empty()) | EXPECT_EQ(read.source, NumberSource::AccountDisplay)
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
+// assertions: ASSERT_EQ(f.simHost_->simWrites_.size(), 1u) | EXPECT_TRUE(f.simDb_->Writes().empty()) | EXPECT_EQ(read.simSource_, SimNumberSource::AccountDisplay)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
 // coverage_boundary: 产品调用权限、真实号码 EF 及 Provider
 // binary_target: sim_test_target_host
@@ -6508,36 +6521,36 @@ TEST(AF2ShowNumber, ProviderAccountFallbackAfterOriginalCardFailure)
 {
     using namespace OHOS::Telephony;
     ShowNumberTestFixture f;
-    f.live.store->rows.emplace(kRaw1, AccountStorageRow {{41}, kRaw1, SlotId {1}, {}, SimGuard::kStoredDisplayNumber, true, {}, {}});
+    f.simLive_.simStore_->simRows_.emplace(kRaw1, SimAccountStorageRow {{41}, kRaw1, SimSlotId {1}, {}, SimGuard::kStoredDisplayNumber, true, {}, {}});
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     SimGuard::FailedShowNumberResult observed {};
     ASSERT_NO_FATAL_FAILURE(SimGuard::ExerciseFailedShowNumber(
         [&](int slot, const auto &number, int &result) {
             ASSERT_EQ(module->SetShowNumber(slot, number, {7}, {31}), 0);
-            f.host->RunNext();
-            ASSERT_EQ(f.device->commands.size(), 1u);
-            ASSERT_TRUE(module->AcceptMsisdnEvidence({f.device->commands[0].ticket,
-                EffectKnowledge::ConfirmedNotApplied, true, true, false}));
-            ASSERT_EQ(f.host->writes.size(), 1u);
-            result = f.host->writes[0].second;
-            EXPECT_TRUE(f.db->Writes().empty());
+            f.simHost_->RunNext();
+            ASSERT_EQ(f.simDevice_->simCommands_.size(), 1u);
+            ASSERT_TRUE(module->AcceptMsisdnEvidence({f.simDevice_->simCommands_[0].simTicket_,
+                SimEffectKnowledge::ConfirmedNotApplied, true, true, false}));
+            ASSERT_EQ(f.simHost_->simWrites_.size(), 1u);
+            result = f.simHost_->simWrites_[0].second;
+            EXPECT_TRUE(f.simDb_->Writes().empty());
         },
         [&](int slot, auto &number, int &result) {
             ASSERT_EQ(module->GetShowNumber(slot, {7}, {32}), 0);
-            f.host->RunNext();
-            ASSERT_EQ(f.host->reads.size(), 1u);
-            const auto &read = f.host->reads[0].second;
-            EXPECT_EQ(read.source, NumberSource::AccountDisplay);
-            number = read.number;
-            result = read.legacyResult;
-        }, [&] { return f.device->commands.size(); }, observed));
+            f.simHost_->RunNext();
+            ASSERT_EQ(f.simHost_->simReads_.size(), 1u);
+            const auto &read = f.simHost_->simReads_[0].second;
+            EXPECT_EQ(read.simSource_, SimNumberSource::AccountDisplay);
+            number = read.simNumber_;
+            result = read.simLegacyResult_;
+        }, [&] { return f.simDevice_->simCommands_.size(); }, observed));
     RecordProperty("show_number_observation", SimGuard::Primary::Json({
-        {"cachedNumber", observed.number == SimGuard::kStoredDisplayNumber ?
+        {"cachedNumber", observed.simNumber_ == SimGuard::kStoredDisplayNumber ?
             SimGuard::kStoredPhoneNumber : "unexpected"},
-        {"readResult", std::to_string(observed.readResult)},
-        {"failed", observed.writeResult == TELEPHONY_ERR_FAIL ? "true" : "false"},
-        {"commands", std::to_string(observed.commands)}
+        {"readResult", std::to_string(observed.simReadResult_)},
+        {"failed", observed.simWriteResult_ == TELEPHONY_ERR_FAIL ? "true" : "false"},
+        {"commands", std::to_string(observed.simCommands_)}
     }));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
@@ -6550,9 +6563,9 @@ TEST(AF2ShowNumber, ProviderAccountFallbackAfterOriginalCardFailure)
 // entry_type: formal_host_entry
 // production_entry: SimModule::GetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::GetShowNumber → LegacySimFacade::CheckNumberEntry → ShowNumberQuery::QueryWithConditionalBackwrite ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeLegacyNumberHostPort → LegacyNumberHostPort；FakeMsisdnPlatformPort → MsisdnPlatformPort；FakeAccountMetadataProviderPort → AccountMetadataProviderPort
-// assertions: EXPECT_EQ(current->bindingRevision, binding->bindingRevision) | EXPECT_EQ(module->ReadAccount({41})->displayNumber, u"111") | EXPECT_EQ(module->ReadAccount({41}, AccountReadView::Historical)->displayNumber, u"111")
+// call_chain: SimModule::GetShowNumber → SimLegacyFacade::CheckNumberEntry → SimShowNumberQuery::QueryWithConditionalBackwrite ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
+// assertions: EXPECT_EQ(current->bindingRevision, binding->bindingRevision) | EXPECT_EQ(module->ReadAccount({41})->displayNumber, u"111") | EXPECT_EQ(module->ReadAccount({41}, SimAccountReadView::Historical)->displayNumber, u"111")
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::GetShowNumber
 // coverage_boundary: 产品调用权限、真实号码 EF 及 Provider
 // binary_target: sim_test_target_host
@@ -6561,47 +6574,47 @@ TEST(AF2ShowNumber, BackwriteRejectsStaleNumberRevisionOnSameBinding)
 {
     ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
-    const auto session = f.live.store->lastPlan->observation.session;
+    auto &module = f.simLive_.simModule_;
+    const auto session = f.simLive_.simStore_->simLastPlan_->simObservation_.simSession_;
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
-    f.device->records.push_back({session, u"111", u"line"});
+    f.simDevice_->simRecords_.push_back({session, u"111", u"line"});
     ASSERT_EQ(module->GetShowNumber(1, {7}, {31}), 0);
     ASSERT_EQ(module->GetShowNumber(1, {7}, {32}), 0);
-    f.host->RunNext();
-    f.device->records.front().number = u"222";
-    f.host->RunNext();
-    ASSERT_EQ(f.host->reads.size(), 2u);
-    EXPECT_EQ(f.host->reads[0].second.number, u"111");
-    EXPECT_EQ(f.host->reads[1].second.number, u"222");
-    ASSERT_EQ(f.host->queue.size(), 2u);
-    ASSERT_TRUE(f.db->Writes().empty());
+    f.simHost_->RunNext();
+    f.simDevice_->simRecords_.front().simNumber_ = u"222";
+    f.simHost_->RunNext();
+    ASSERT_EQ(f.simHost_->simReads_.size(), 2u);
+    EXPECT_EQ(f.simHost_->simReads_[0].second.simNumber_, u"111");
+    EXPECT_EQ(f.simHost_->simReads_[1].second.simNumber_, u"222");
+    ASSERT_EQ(f.simHost_->simQueue_.size(), 2u);
+    ASSERT_TRUE(f.simDb_->Writes().empty());
 
-    f.host->RunNext();
-    f.host->RunNext();
-    ASSERT_EQ(f.db->Writes().size(), 1u);
-    EXPECT_EQ(std::get<std::u16string>(f.db->Writes().front().value), u"111");
+    f.simHost_->RunNext();
+    f.simHost_->RunNext();
+    ASSERT_EQ(f.simDb_->Writes().size(), 1u);
+    EXPECT_EQ(std::get<std::u16string>(f.simDb_->Writes().front().simValue_), u"111");
     const auto current = module->FindBinding({1});
     ASSERT_TRUE(current);
-    EXPECT_EQ(current->bindingRevision, binding->bindingRevision);
-    EXPECT_EQ(module->ReadAccount({41})->displayNumber, u"111");
-    EXPECT_EQ(module->ReadAccount({41}, AccountReadView::Historical)->displayNumber, u"111");
-    EXPECT_TRUE(f.host->events.empty());
+    EXPECT_EQ(current->simBindingRevision_, binding->simBindingRevision_);
+    EXPECT_EQ(module->ReadAccount({41})->simDisplayNumber_, u"111");
+    EXPECT_EQ(module->ReadAccount({41}, SimAccountReadView::Historical)->simDisplayNumber_, u"111");
+    EXPECT_TRUE(f.simHost_->simEvents_.empty());
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 namespace {
-AccountStorageRow ReloadRow(SubscriptionId id, const std::string &iccid, int32_t position, std::u16string name)
+SimAccountStorageRow ReloadRow(SimSubscriptionId id, const std::string &iccid, int32_t position, std::u16string name)
 {
-    return {id, iccid, SlotId {position}, std::move(name), u"100", true, 2, 0};
+    return {id, iccid, SimSlotId {position}, std::move(name), u"100", true, 2, 0};
 }
 
-AccountLoadResult ReloadImage(const AccountLoadRequest &request, uint64_t position,
-    std::vector<AccountStorageRow> rows, std::vector<StoredAccountRoleFragment> roles,
+SimAccountLoadResult ReloadImage(const SimAccountLoadRequest &request, uint64_t position,
+    std::vector<SimAccountStorageRow> rows, std::vector<SimStoredAccountRoleFragment> roles,
     uint8_t fields = ReloadAllFields, bool membership = true, bool roleColumns = true)
 {
     return {request, 0, true, true, std::move(rows), std::move(roles),
-        AccountLoadImage {request, {8, position}, fields, membership, roleColumns}};
+        SimAccountLoadImage {request, {8, position}, fields, membership, roleColumns}};
 }
 } // namespace
 
@@ -6617,13 +6630,13 @@ void CheckAccountReload(bool sparse)
     const int currentId = sparse ? kSparseCurrentAccount : kCurrentAccount;
     const int historicalId = sparse ? kSparseHistoricalAccount : kHistoricalAccount;
     uint64_t readPosition = 0;
-    f.store->load = [&](const AccountLoadRequest &request) {
-        std::vector<AccountStorageRow> rows {
+    f.simStore_->simLoad_ = [&](const SimAccountLoadRequest &request) {
+        std::vector<SimAccountStorageRow> rows {
             ReloadRow({currentId}, kCurrentReloadIccid, 1, currentName)};
-        std::vector<StoredAccountRoleFragment> roles {{{currentId}, false, false, false, false}};
-        if (request.view == AccountReadView::Historical && includeHistorical) {
+        std::vector<SimStoredAccountRoleFragment> roles {{{currentId}, false, false, false, false}};
+        if (request.simView_ == SimAccountReadView::Historical && includeHistorical) {
             auto older = ReloadRow({historicalId}, kHistoricalReloadIccid, -1, historicalName);
-            older.active = false;
+            older.simActive_ = false;
             rows.push_back(older);
             roles.push_back({{historicalId}, false, false, false, false});
         }
@@ -6634,18 +6647,18 @@ void CheckAccountReload(bool sparse)
         return ReloadImage(request, ++readPosition, std::move(rows), std::move(roles));
     };
     const auto viewFor = [](ReloadView view) {
-        return view == ReloadView::Current ? AccountReadView::Current : AccountReadView::Historical;
+        return view == ReloadView::Current ? SimAccountReadView::Current : SimAccountReadView::Historical;
     };
     const auto setStorage = [&](const char16_t *current, const char16_t *historical) {
         currentName = current;
         historicalName = historical;
     };
     const auto reload = [&](ReloadView view) {
-        return f.module->ReloadAccounts(viewFor(view)).accounts.acceptedAttempt;
+        return f.simModule_->ReloadAccounts(viewFor(view)).simAccounts_.simAcceptedAttempt_;
     };
     const auto readName = [&](ReloadView view, int id) {
-        const auto account = f.module->ReadAccount({id}, viewFor(view));
-        return account ? account->displayName : std::u16string{};
+        const auto account = f.simModule_->ReadAccount({id}, viewFor(view));
+        return account ? account->simDisplayName_ : std::u16string{};
     };
     if (sparse) {
         ExerciseSparseAccountReload(
@@ -6657,8 +6670,8 @@ void CheckAccountReload(bool sparse)
     } else {
         ExerciseFreshAccountReload(setStorage, reload, readName);
     }
-    EXPECT_FALSE(f.module->FindBinding({1}));
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_FALSE(f.simModule_->FindBinding({1}));
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 } // namespace
 
@@ -6670,8 +6683,8 @@ void CheckAccountReload(bool sparse)
 // entry_type: module
 // production_entry: SimModule::ReloadAccounts
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload
-// test_doubles: FakeDiscoveryAccountStore → AccountStore（有装配时）
+// call_chain: SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimTopologyService::PrepareAccountReload → SimTopologyService::AcceptAccountReload
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore（有装配时）
 // assertions: 共享场景核对当前/历史视图独立及最终名称；稀疏场景另检查重排行和缺行仍按原订阅识别。重载未建 Binding，Drain 完成
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ReloadAccounts
 // coverage_boundary: 真实产品 Provider、后台触发及启动接线
@@ -6690,8 +6703,8 @@ TEST(AF2Reload, FreshAccountReloadKeepsViewsIndependent)
 // entry_type: module
 // production_entry: SimModule::ReloadAccounts
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload
-// test_doubles: FakeDiscoveryAccountStore → AccountStore（有装配时）
+// call_chain: SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimTopologyService::PrepareAccountReload → SimTopologyService::AcceptAccountReload
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore（有装配时）
 // assertions: 共享场景核对当前/历史视图独立及最终名称；稀疏场景另检查重排行和缺行仍按原订阅识别。重载未建 Binding，Drain 完成
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ReloadAccounts
 // coverage_boundary: 真实产品 Provider、后台触发及启动接线
@@ -6710,9 +6723,9 @@ TEST(AF2Reload, SparseAccountReloadKeepsPersistedIdentity)
 // entry_type: module
 // production_entry: SimModule::ReloadAccounts
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeDiscoveryAccountStore → AccountStore（有装配时）
-// assertions: EXPECT_EQ(store.rows.at(kHistoricalReloadIccid).subscription, SubscriptionId {49}) | EXPECT_EQ(store.rows.at(kCurrentReloadIccid).legacyPosition, SlotId {1}) | EXPECT_EQ(store.rows.at(kHistoricalReloadIccid).legacyPosition, SlotId {0})
+// call_chain: SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimTopologyService::PrepareAccountReload → SimTopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore（有装配时）
+// assertions: EXPECT_EQ(store.rows.at(kHistoricalReloadIccid).subscription, SimSubscriptionId {49}) | EXPECT_EQ(store.rows.at(kCurrentReloadIccid).legacyPosition, SimSlotId {1}) | EXPECT_EQ(store.rows.at(kHistoricalReloadIccid).legacyPosition, SimSlotId {0})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ReloadAccounts
 // coverage_boundary: 真实产品 Provider、后台触发及启动接线
 // binary_target: sim_test_target_host
@@ -6721,15 +6734,15 @@ TEST(AF2Reload, SparseAccountsRebindToTheObservedApplications)
 {
     using namespace SimGuard;
     LiveCardDiscoveryTestFixture fixture;
-    const auto &module = fixture.module;
-    auto &store = *fixture.store;
-    store.produceStore = [](const AccountDiscoveryWritePlan &plan) {
-        EXPECT_TRUE(plan.existingSubscription);
-        return plan.existingSubscription ? Stored(*plan.existingSubscription) :
-            AccountDiscoveryStoreResult {-1, {}, false, true, EffectKnowledge::Rejected};
+    const auto &module = fixture.simModule_;
+    auto &store = *fixture.simStore_;
+    store.simProduceStore_ = [](const SimAccountDiscoveryWritePlan &plan) {
+        EXPECT_TRUE(plan.simExistingSubscription_);
+        return plan.simExistingSubscription_ ? Stored(*plan.simExistingSubscription_) :
+            SimAccountDiscoveryStoreResult {-1, {}, false, true, SimEffectKnowledge::Rejected};
     };
     std::vector<std::string> providerOrder;
-    std::vector<SessionRef> applications;
+    std::vector<SimSessionRef> applications;
     uint64_t generation = 0;
     const auto setPlacement = [&](const std::array<SparseCardPlacement, 2> &placement) {
         for (const auto &session : applications) {
@@ -6739,46 +6752,46 @@ TEST(AF2Reload, SparseAccountsRebindToTheObservedApplications)
         providerOrder.clear();
         ++generation;
         for (const auto &card : placement) {
-            store.rows.try_emplace(card.iccid, ReloadRow({card.simId}, card.iccid, -1, card.name));
-            providerOrder.emplace_back(card.iccid);
-            const auto session = module->ObserveVerifiedCard({{card.slot}, "USIM"}, generation, card.iccid);
+            store.simRows_.try_emplace(card.simIccid_, ReloadRow({card.simId}, card.simIccid_, -1, card.simName_));
+            providerOrder.emplace_back(card.simIccid_);
+            const auto session = module->ObserveVerifiedCard({{card.simSlot_}, "USIM"}, generation, card.simIccid_);
             if (!session) { return false; }
             applications.push_back(*session);
         }
         return true;
     };
     uint64_t readPosition = 0;
-    store.load = [&](const AccountLoadRequest &request) {
-        std::vector<AccountStorageRow> rows;
-        std::vector<StoredAccountRoleFragment> roles;
+    store.simLoad_ = [&](const SimAccountLoadRequest &request) {
+        std::vector<SimAccountStorageRow> rows;
+        std::vector<SimStoredAccountRoleFragment> roles;
         for (const auto &iccid : providerOrder) {
-            const auto &row = store.rows.at(iccid);
+            const auto &row = store.simRows_.at(iccid);
             rows.push_back(row);
-            roles.push_back({row.subscription, false, false, false, false});
+            roles.push_back({row.simSubscription_, false, false, false, false});
         }
         return ReloadImage(request, ++readPosition, std::move(rows), std::move(roles));
     };
     const auto viewFor = [](ReloadView view) {
-        return view == ReloadView::Current ? AccountReadView::Current : AccountReadView::Historical;
+        return view == ReloadView::Current ? SimAccountReadView::Current : SimAccountReadView::Historical;
     };
     ExerciseSparseCardRebind(setPlacement, [&](ReloadView view) {
-        return module->ReloadAccounts(viewFor(view)).accounts.acceptedAttempt;
+        return module->ReloadAccounts(viewFor(view)).simAccounts_.simAcceptedAttempt_;
     }, [&](int id) {
         for (const auto &entry : module->Catalog().Slots()) {
-            const auto binding = module->FindBinding(entry.slot);
-            if (binding && binding->subscription == SubscriptionId {id}) { return entry.slot.legacySlotId; }
+            const auto binding = module->FindBinding(entry.simSlot_);
+            if (binding && binding->simSubscription_ == SimSubscriptionId {id}) { return entry.simSlot_.simLegacySlotId_; }
         }
         return -1;
     }, [&](ReloadView view, int id) {
         const auto account = module->ReadAccount({id}, viewFor(view));
-        return account ? account->displayName : std::u16string {};
+        return account ? account->simDisplayName_ : std::u16string {};
     }, true);
-    EXPECT_EQ(store.rows.size(), 2u);
-    EXPECT_EQ(store.inserts, 0u);
-    EXPECT_EQ(store.rows.at(kCurrentReloadIccid).subscription, SubscriptionId {41});
-    EXPECT_EQ(store.rows.at(kHistoricalReloadIccid).subscription, SubscriptionId {49});
-    EXPECT_EQ(store.rows.at(kCurrentReloadIccid).legacyPosition, SlotId {1});
-    EXPECT_EQ(store.rows.at(kHistoricalReloadIccid).legacyPosition, SlotId {0});
+    EXPECT_EQ(store.simRows_.size(), 2u);
+    EXPECT_EQ(store.simInserts_, 0u);
+    EXPECT_EQ(store.simRows_.at(kCurrentReloadIccid).simSubscription_, SimSubscriptionId {41});
+    EXPECT_EQ(store.simRows_.at(kHistoricalReloadIccid).simSubscription_, SimSubscriptionId {49});
+    EXPECT_EQ(store.simRows_.at(kCurrentReloadIccid).simLegacyPosition_, SimSlotId {1});
+    EXPECT_EQ(store.simRows_.at(kHistoricalReloadIccid).simLegacyPosition_, SimSlotId {0});
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -6790,8 +6803,8 @@ TEST(AF2Reload, SparseAccountsRebindToTheObservedApplications)
 // entry_type: module
 // production_entry: SimModule::ReloadAccounts
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeDiscoveryAccountStore → AccountStore（有装配时）
+// call_chain: SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimTopologyService::PrepareAccountReload → SimTopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore（有装配时）
 // assertions: EXPECT_EQ(module->FindBinding({0})->subscription, binding->subscription) | EXPECT_EQ(module->ReadAssignment().lastPrimary, assignment.lastPrimary) | EXPECT_EQ(module->ReadAssignment().defaultData, assignment.defaultData)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ReloadAccounts
 // coverage_boundary: 真实产品 Provider、后台触发及启动接线
@@ -6803,28 +6816,28 @@ TEST(AF2Reload, LiveAccountsAndRolesSurviveStaleReload)
     const auto metadata = std::make_shared<FakeAccountMetadataProviderPort>();
     const auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider, metadata);
-    f.live.input.radio->primaryEndpoint = {0};
-    auto &module = f.live.module;
+    f.simLive_.simInput_.simRadio_->simPrimaryEndpoint_ = {0};
+    auto &module = f.simLive_.simModule_;
     auto first = ReloadRow({40}, kRaw0, 0, u"Stored A");
     auto second = ReloadRow({41}, kRaw1, 1, u"Stored B");
     uint64_t visibleThrough = 5;
-    std::vector<StoredAccountRoleFragment> roles {{{40}, false, true, false, true},
+    std::vector<SimStoredAccountRoleFragment> roles {{{40}, false, true, false, true},
         {{41}, true, false, true, false}};
-    f.live.store->load = [&](const auto &request) { return ReloadImage(request, visibleThrough, {first, second}, roles); };
-    for (const auto view : {AccountReadView::Current, AccountReadView::Historical}) {
+    f.simLive_.simStore_->simLoad_ = [&](const auto &request) { return ReloadImage(request, visibleThrough, {first, second}, roles); };
+    for (const auto view : {SimAccountReadView::Current, SimAccountReadView::Historical}) {
         const auto loaded = module->ReloadAccounts(view);
-        EXPECT_TRUE(loaded.admitted);
-        EXPECT_TRUE(loaded.accounts.acceptedAttempt);
-        EXPECT_EQ(loaded.roles, RoleReloadDisposition::Accepted);
-        EXPECT_EQ(module->ReadAccount({40}, view)->displayName, u"Stored A");
+        EXPECT_TRUE(loaded.simAdmitted_);
+        EXPECT_TRUE(loaded.simAccounts_.simAcceptedAttempt_);
+        EXPECT_EQ(loaded.simRoles_, SimRoleReloadDisposition::Accepted);
+        EXPECT_EQ(module->ReadAccount({40}, view)->simDisplayName_, u"Stored A");
     }
     EXPECT_FALSE(module->FindBinding({0}));
     EXPECT_FALSE(module->FindBinding({1}));
-    f.live.store->rows.emplace(kRaw0, first);
-    f.live.store->rows.emplace(kRaw1, second);
-    f.live.store->produceStore = [](const AccountDiscoveryWritePlan &plan) {
-        auto stored = Stored({plan.accountFields.legacyPosition.legacySlotId == 0 ? 40 : 41});
-        stored.position = StorePosition {8, 7};
+    f.simLive_.simStore_->simRows_.emplace(kRaw0, first);
+    f.simLive_.simStore_->simRows_.emplace(kRaw1, second);
+    f.simLive_.simStore_->simProduceStore_ = [](const SimAccountDiscoveryWritePlan &plan) {
+        auto stored = Stored({plan.simAccountFields_.simLegacyPosition_.simLegacySlotId_ == 0 ? 40 : 41});
+        stored.simPosition_ = SimStorePosition {8, 7};
         return stored;
     };
     const auto sessionA = module->ObserveVerifiedCard({{0}, "USIM"}, 1, kRaw0);
@@ -6832,17 +6845,17 @@ TEST(AF2Reload, LiveAccountsAndRolesSurviveStaleReload)
     ASSERT_TRUE(sessionA && sessionB);
     const auto binding = module->FindBinding({0});
     ASSERT_TRUE(binding);
-    metadata->respond = [](const auto &) {
-        return AccountMetadataOutcome {0, true, EffectKnowledge::ConfirmedApplied, StorePosition {8, 11}};
+    metadata->simRespond_ = [](const auto &) {
+        return SimAccountMetadataOutcome {0, true, SimEffectKnowledge::ConfirmedApplied, SimStorePosition {8, 11}};
     };
     unsigned roleReadsDuringWrite = 0;
-    provider->control = [&](const auto &operation) {
-        const auto during = module->ReloadAccounts(AccountReadView::Current);
-        EXPECT_TRUE(during.accounts.roleMembershipEligible);
-        EXPECT_EQ(during.roles, RoleReloadDisposition::Rejected);
+    provider->simControl_ = [&](const auto &operation) {
+        const auto during = module->ReloadAccounts(SimAccountReadView::Current);
+        EXPECT_TRUE(during.simAccounts_.simRoleMembershipEligible_);
+        EXPECT_EQ(during.simRoles_, SimRoleReloadDisposition::Rejected);
         ++roleReadsDuringWrite;
-        const uint64_t committedAt = operation.role == DefaultRole::Voice ? 12 : 13;
-        return RoleProviderOutcome {0, true, RoleProviderEffect::Applied, StorePosition {8, committedAt}};
+        const uint64_t committedAt = operation.simRole_ == SimDefaultRole::Voice ? 12 : 13;
+        return SimRoleProviderOutcome {0, true, SimRoleProviderEffect::Applied, SimStorePosition {8, committedAt}};
     };
     ASSERT_EQ(module->SetShowName(0, u"New A", {7}), TELEPHONY_ERR_SUCCESS);
     ASSERT_EQ(module->SetPrimarySlotId(0, {7}), TELEPHONY_ERR_SUCCESS);
@@ -6852,46 +6865,46 @@ TEST(AF2Reload, LiveAccountsAndRolesSurviveStaleReload)
     ASSERT_EQ(module->SetDefaultSmsSlotId(1, {7}), TELEPHONY_ERR_SUCCESS);
     EXPECT_EQ(roleReadsDuringWrite, 2u);
     const auto assignment = module->ReadAssignment();
-    const auto parameters = f.live.input.parameters->values;
-    ASSERT_EQ(assignment.lastPrimary, SlotId {0});
-    ASSERT_EQ(assignment.defaultData, SubscriptionId {41});
+    const auto parameters = f.simLive_.simInput_.simParameters_->simValues_;
+    ASSERT_EQ(assignment.simLastPrimary_, SimSlotId {0});
+    ASSERT_EQ(assignment.simDefaultData_, SimSubscriptionId {41});
 
     visibleThrough = 10;
-    first.number = u"200";
-    for (const auto view : {AccountReadView::Current, AccountReadView::Historical}) {
+    first.simNumber_ = u"200";
+    for (const auto view : {SimAccountReadView::Current, SimAccountReadView::Historical}) {
         const auto stale = module->ReloadAccounts(view);
-        EXPECT_TRUE(stale.accounts.acceptedAttempt);
-        EXPECT_NE(stale.accounts.conflictedFields, 0u);
-        ASSERT_EQ(stale.accounts.rows.count({40}), 1u);
-        EXPECT_EQ(stale.accounts.rows.at({40}).uncovered & ReloadName, ReloadName);
-        EXPECT_EQ(stale.accounts.rows.at({40}).accepted & ReloadNumber, ReloadNumber);
-        EXPECT_EQ(stale.roles, RoleReloadDisposition::InsufficientCoverage);
-        EXPECT_EQ(module->ReadAccount({40}, view)->displayName, u"New A");
-        EXPECT_EQ(module->ReadAccount({40}, view)->displayNumber, u"200");
+        EXPECT_TRUE(stale.simAccounts_.simAcceptedAttempt_);
+        EXPECT_NE(stale.simAccounts_.simConflictedFields_, 0u);
+        ASSERT_EQ(stale.simAccounts_.simRows_.count({40}), 1u);
+        EXPECT_EQ(stale.simAccounts_.simRows_.at({40}).simUncovered_ & ReloadName, ReloadName);
+        EXPECT_EQ(stale.simAccounts_.simRows_.at({40}).simAccepted_ & ReloadNumber, ReloadNumber);
+        EXPECT_EQ(stale.simRoles_, SimRoleReloadDisposition::InsufficientCoverage);
+        EXPECT_EQ(module->ReadAccount({40}, view)->simDisplayName_, u"New A");
+        EXPECT_EQ(module->ReadAccount({40}, view)->simDisplayNumber_, u"200");
     }
-    EXPECT_TRUE(module->ReadStoredAccountRoles({40}, AccountReadView::Current)->voice);
+    EXPECT_TRUE(module->ReadStoredAccountRoles({40}, SimAccountReadView::Current)->simVoice_);
     visibleThrough = 14;
-    first.name = u"Later A";
-    roles[0].voice = true;
-    roles[0].sms = false;
-    roles[1].voice = false;
-    roles[1].sms = true;
-    for (const auto view : {AccountReadView::Current, AccountReadView::Historical}) {
+    first.simName_ = u"Later A";
+    roles[0].simVoice_ = true;
+    roles[0].simSms_ = false;
+    roles[1].simVoice_ = false;
+    roles[1].simSms_ = true;
+    for (const auto view : {SimAccountReadView::Current, SimAccountReadView::Historical}) {
         const auto fresh = module->ReloadAccounts(view);
-        EXPECT_EQ(fresh.roles, RoleReloadDisposition::Accepted);
-        EXPECT_EQ(module->ReadAccount({40}, view)->displayName, u"Later A");
-        EXPECT_TRUE(module->ReadStoredAccountRoles({40}, view)->voice);
-        EXPECT_TRUE(module->ReadStoredAccountRoles({41}, view)->sms);
+        EXPECT_EQ(fresh.simRoles_, SimRoleReloadDisposition::Accepted);
+        EXPECT_EQ(module->ReadAccount({40}, view)->simDisplayName_, u"Later A");
+        EXPECT_TRUE(module->ReadStoredAccountRoles({40}, view)->simVoice_);
+        EXPECT_TRUE(module->ReadStoredAccountRoles({41}, view)->simSms_);
     }
     visibleThrough = 13; // Covers the setters but not the already accepted later image.
-    first.name = u"New A";
-    EXPECT_EQ(module->ReloadAccounts(AccountReadView::Current).roles, RoleReloadDisposition::Rejected);
-    EXPECT_EQ(module->ReadAccount({40})->displayName, u"Later A");
-    EXPECT_EQ(module->FindBinding({0})->bindingRevision, binding->bindingRevision);
-    EXPECT_EQ(module->FindBinding({0})->subscription, binding->subscription);
-    EXPECT_EQ(module->ReadAssignment().lastPrimary, assignment.lastPrimary);
-    EXPECT_EQ(module->ReadAssignment().defaultData, assignment.defaultData);
-    EXPECT_EQ(f.live.input.parameters->values, parameters);
+    first.simName_ = u"New A";
+    EXPECT_EQ(module->ReloadAccounts(SimAccountReadView::Current).simRoles_, SimRoleReloadDisposition::Rejected);
+    EXPECT_EQ(module->ReadAccount({40})->simDisplayName_, u"Later A");
+    EXPECT_EQ(module->FindBinding({0})->simBindingRevision_, binding->simBindingRevision_);
+    EXPECT_EQ(module->FindBinding({0})->simSubscription_, binding->simSubscription_);
+    EXPECT_EQ(module->ReadAssignment().simLastPrimary_, assignment.simLastPrimary_);
+    EXPECT_EQ(module->ReadAssignment().simDefaultData_, assignment.simDefaultData_);
+    EXPECT_EQ(f.simLive_.simInput_.simParameters_->simValues_, parameters);
     EXPECT_TRUE(module->InvalidateVerifiedCard(*sessionA));
     EXPECT_TRUE(module->InvalidateVerifiedCard(*sessionB));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
@@ -6908,9 +6921,9 @@ TEST(AF2Reload, LiveAccountsAndRolesSurviveStaleReload)
 // entry_type: module
 // production_entry: SimModule::ReloadAccounts
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeDiscoveryAccountStore → AccountStore（有装配时）
-// assertions: EXPECT_FALSE(f.module->ReloadAccounts(AccountReadView::Current).accounts.acceptedAttempt) | EXPECT_TRUE(f.module->ReadAccount({40})) | EXPECT_FALSE(f.module->FindBinding({0}))
+// call_chain: SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimTopologyService::PrepareAccountReload → SimTopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore（有装配时）
+// assertions: EXPECT_FALSE(f.simModule_->ReloadAccounts(SimAccountReadView::Current).accounts.acceptedAttempt) | EXPECT_TRUE(f.simModule_->ReadAccount({40})) | EXPECT_FALSE(f.simModule_->FindBinding({0}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ReloadAccounts
 // coverage_boundary: 真实产品 Provider、后台触发及启动接线
 // binary_target: sim_test_target_host
@@ -6919,39 +6932,39 @@ TEST(AF2Reload, IndependentViewsValidateCompleteMembershipAndExactRoleIdentity)
 {
     LiveCardDiscoveryTestFixture f;
     const auto row = ReloadRow({40}, kRaw0, 0, u"Account");
-    const std::vector<StoredAccountRoleFragment> roles {{{40}, true, true, true, true}};
-    f.store->load = [&](const auto &request) {
-        if (request.view == AccountReadView::Current) {
-            return AccountLoadResult {request, -2, false, true, {row}, roles};
+    const std::vector<SimStoredAccountRoleFragment> roles {{{40}, true, true, true, true}};
+    f.simStore_->simLoad_ = [&](const auto &request) {
+        if (request.simView_ == SimAccountReadView::Current) {
+            return SimAccountLoadResult {request, -2, false, true, {row}, roles};
         }
         return ReloadImage(request, 1, {row}, roles);
     };
-    const auto current = f.module->ReloadAccounts(AccountReadView::Current);
-    EXPECT_EQ(current.legacyResult, -2);
-    EXPECT_TRUE(current.legacyReturn);
-    EXPECT_FALSE(current.accounts.acceptedAttempt);
-    EXPECT_FALSE(f.module->ReadAccount({40}));
-    EXPECT_EQ(f.module->ReloadAccounts(AccountReadView::Historical).roles, RoleReloadDisposition::Accepted);
-    ASSERT_TRUE(f.module->ReadAccount({40}, AccountReadView::Historical));
-    f.store->load = [&](const auto &request) { return ReloadImage(request, 2, {row}, roles); };
-    ASSERT_EQ(f.module->ReloadAccounts(AccountReadView::Current).roles, RoleReloadDisposition::Accepted);
-    f.store->load = [&](const auto &request) {
+    const auto current = f.simModule_->ReloadAccounts(SimAccountReadView::Current);
+    EXPECT_EQ(current.simLegacyResult_, -2);
+    EXPECT_TRUE(current.simLegacyReturn_);
+    EXPECT_FALSE(current.simAccounts_.simAcceptedAttempt_);
+    EXPECT_FALSE(f.simModule_->ReadAccount({40}));
+    EXPECT_EQ(f.simModule_->ReloadAccounts(SimAccountReadView::Historical).simRoles_, SimRoleReloadDisposition::Accepted);
+    ASSERT_TRUE(f.simModule_->ReadAccount({40}, SimAccountReadView::Historical));
+    f.simStore_->simLoad_ = [&](const auto &request) { return ReloadImage(request, 2, {row}, roles); };
+    ASSERT_EQ(f.simModule_->ReloadAccounts(SimAccountReadView::Current).simRoles_, SimRoleReloadDisposition::Accepted);
+    f.simStore_->simLoad_ = [&](const auto &request) {
         return ReloadImage(request, 3, {row}, {{{41}, false, false, false, false}});
     };
-    EXPECT_EQ(f.module->ReloadAccounts(AccountReadView::Current).roles, RoleReloadDisposition::Rejected);
-    EXPECT_TRUE(f.module->ReadStoredAccountRoles({40}, AccountReadView::Current)->voice);
-    EXPECT_FALSE(f.module->ReadStoredAccountRoles({41}, AccountReadView::Current));
-    f.store->load = [&](const auto &request) { return ReloadImage(request, 4, {row}, roles, ReloadAllFields, true, false); };
-    EXPECT_EQ(f.module->ReloadAccounts(AccountReadView::Current).roles, RoleReloadDisposition::InsufficientCoverage);
-    f.store->load = [&](const auto &request) {
+    EXPECT_EQ(f.simModule_->ReloadAccounts(SimAccountReadView::Current).simRoles_, SimRoleReloadDisposition::Rejected);
+    EXPECT_TRUE(f.simModule_->ReadStoredAccountRoles({40}, SimAccountReadView::Current)->simVoice_);
+    EXPECT_FALSE(f.simModule_->ReadStoredAccountRoles({41}, SimAccountReadView::Current));
+    f.simStore_->simLoad_ = [&](const auto &request) { return ReloadImage(request, 4, {row}, roles, ReloadAllFields, true, false); };
+    EXPECT_EQ(f.simModule_->ReloadAccounts(SimAccountReadView::Current).simRoles_, SimRoleReloadDisposition::InsufficientCoverage);
+    f.simStore_->simLoad_ = [&](const auto &request) {
         auto image = ReloadImage(request, 5, {row}, roles);
-        image.image->sample.view = AccountReadView::Historical;
+        image.simImage_->simSample_.simView_ = SimAccountReadView::Historical;
         return image;
     };
-    EXPECT_FALSE(f.module->ReloadAccounts(AccountReadView::Current).accounts.acceptedAttempt);
-    EXPECT_TRUE(f.module->ReadAccount({40}));
-    EXPECT_FALSE(f.module->FindBinding({0}));
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_FALSE(f.simModule_->ReloadAccounts(SimAccountReadView::Current).simAccounts_.simAcceptedAttempt_);
+    EXPECT_TRUE(f.simModule_->ReadAccount({40}));
+    EXPECT_FALSE(f.simModule_->FindBinding({0}));
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -6962,9 +6975,9 @@ TEST(AF2Reload, IndependentViewsValidateCompleteMembershipAndExactRoleIdentity)
 // entry_type: module
 // production_entry: SimModule::ReloadAccounts
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeDiscoveryAccountStore → AccountStore（有装配时）
-// assertions: EXPECT_TRUE(f.module->ReadAccount({40}, AccountReadView::Historical)) | EXPECT_GT(f.module->ReadAccount({40})->fields.number, original.number) | EXPECT_FALSE(f.module->FindBinding({0}))
+// call_chain: SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimTopologyService::PrepareAccountReload → SimTopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore（有装配时）
+// assertions: EXPECT_TRUE(f.simModule_->ReadAccount({40}, SimAccountReadView::Historical)) | EXPECT_GT(f.simModule_->ReadAccount({40})->fields.simNumber_, original.simNumber_) | EXPECT_FALSE(f.simModule_->FindBinding({0}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ReloadAccounts
 // coverage_boundary: 真实产品 Provider、后台触发及启动接线
 // binary_target: sim_test_target_host
@@ -6973,35 +6986,35 @@ TEST(AF2Reload, AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance)
 {
     LiveCardDiscoveryTestFixture f;
     const auto row = ReloadRow({40}, kRaw0, 0, u"Original");
-    const std::vector<StoredAccountRoleFragment> roles {{{40}, true, true, true, true}};
+    const std::vector<SimStoredAccountRoleFragment> roles {{{40}, true, true, true, true}};
     uint64_t visibleThrough = 10;
     bool present = true;
-    f.store->load = [&](const auto &request) {
+    f.simStore_->simLoad_ = [&](const auto &request) {
         return present ? ReloadImage(request, visibleThrough, {row}, roles) :
             ReloadImage(request, visibleThrough, {}, {});
     };
-    ASSERT_EQ(f.module->ReloadAccounts(AccountReadView::Current).roles, RoleReloadDisposition::Accepted);
-    ASSERT_EQ(f.module->ReloadAccounts(AccountReadView::Historical).roles, RoleReloadDisposition::Accepted);
+    ASSERT_EQ(f.simModule_->ReloadAccounts(SimAccountReadView::Current).simRoles_, SimRoleReloadDisposition::Accepted);
+    ASSERT_EQ(f.simModule_->ReloadAccounts(SimAccountReadView::Historical).simRoles_, SimRoleReloadDisposition::Accepted);
     present = false;
     visibleThrough = 9;
-    EXPECT_EQ(f.module->ReloadAccounts(AccountReadView::Current).roles, RoleReloadDisposition::Rejected);
-    ASSERT_TRUE(f.module->ReadAccount({40}));
-    const auto original = f.module->ReadAccount({40})->fields;
+    EXPECT_EQ(f.simModule_->ReloadAccounts(SimAccountReadView::Current).simRoles_, SimRoleReloadDisposition::Rejected);
+    ASSERT_TRUE(f.simModule_->ReadAccount({40}));
+    const auto original = f.simModule_->ReadAccount({40})->simFields_;
     visibleThrough = 11;
-    EXPECT_EQ(f.module->ReloadAccounts(AccountReadView::Current).roles, RoleReloadDisposition::Accepted);
-    EXPECT_FALSE(f.module->ReadAccount({40}));
-    EXPECT_FALSE(f.module->ReadStoredAccountRoles({40}, AccountReadView::Current));
-    EXPECT_TRUE(f.module->ReadAccount({40}, AccountReadView::Historical));
+    EXPECT_EQ(f.simModule_->ReloadAccounts(SimAccountReadView::Current).simRoles_, SimRoleReloadDisposition::Accepted);
+    EXPECT_FALSE(f.simModule_->ReadAccount({40}));
+    EXPECT_FALSE(f.simModule_->ReadStoredAccountRoles({40}, SimAccountReadView::Current));
+    EXPECT_TRUE(f.simModule_->ReadAccount({40}, SimAccountReadView::Historical));
     present = true;
     visibleThrough = 10;
-    EXPECT_EQ(f.module->ReloadAccounts(AccountReadView::Current).roles, RoleReloadDisposition::Rejected);
-    EXPECT_FALSE(f.module->ReadAccount({40}));
+    EXPECT_EQ(f.simModule_->ReloadAccounts(SimAccountReadView::Current).simRoles_, SimRoleReloadDisposition::Rejected);
+    EXPECT_FALSE(f.simModule_->ReadAccount({40}));
     visibleThrough = 12;
-    EXPECT_EQ(f.module->ReloadAccounts(AccountReadView::Current).roles, RoleReloadDisposition::Accepted);
-    ASSERT_TRUE(f.module->ReadAccount({40}));
-    EXPECT_GT(f.module->ReadAccount({40})->fields.number, original.number);
-    EXPECT_FALSE(f.module->FindBinding({0}));
-    EXPECT_EQ(f.module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_EQ(f.simModule_->ReloadAccounts(SimAccountReadView::Current).simRoles_, SimRoleReloadDisposition::Accepted);
+    ASSERT_TRUE(f.simModule_->ReadAccount({40}));
+    EXPECT_GT(f.simModule_->ReadAccount({40})->simFields_.simNumber_, original.simNumber_);
+    EXPECT_FALSE(f.simModule_->FindBinding({0}));
+    EXPECT_EQ(f.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -7012,9 +7025,9 @@ TEST(AF2Reload, AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance)
 // entry_type: module
 // production_entry: SimModule::ReloadAccounts
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
-// test_doubles: FakeDiscoveryAccountStore → AccountStore（有装配时）
-// assertions: EXPECT_FALSE(module->ReloadAccounts(AccountReadView::Historical).admitted) | EXPECT_EQ(inFlight.get().roles, RoleReloadDisposition::Revoked) | EXPECT_TRUE(module->ReadAccount({40}))
+// call_chain: SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimTopologyService::PrepareAccountReload → SimTopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore（有装配时）
+// assertions: EXPECT_FALSE(module->ReloadAccounts(SimAccountReadView::Historical).admitted) | EXPECT_EQ(inFlight.get().simRole_s, SimRoleReloadDisposition::Revoked) | EXPECT_TRUE(module->ReadAccount({40}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ReloadAccounts
 // coverage_boundary: 真实产品 Provider、后台触发及启动接线
 // binary_target: sim_test_target_host
@@ -7022,37 +7035,37 @@ TEST(AF2Reload, AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance)
 TEST(AF2Reload, LaterAttemptAndStopPreventAnInFlightReadFromPublishing)
 {
     LiveCardDiscoveryTestFixture f;
-    auto &module = f.module;
+    auto &module = f.simModule_;
     std::promise<void> entered, release;
     auto ready = entered.get_future();
     auto resume = release.get_future().share();
-    f.store->load = [&](const auto &request) {
-        if (request.loadAttempt == 1) { entered.set_value(); resume.wait(); }
-        const auto name = request.loadAttempt == 1 ? u"Old" : u"New";
-        return ReloadImage(request, request.loadAttempt, {ReloadRow({40}, kRaw0, 0, name)},
+    f.simStore_->simLoad_ = [&](const auto &request) {
+        if (request.simLoadAttempt_ == 1) { entered.set_value(); resume.wait(); }
+        const auto name = request.simLoadAttempt_ == 1 ? u"Old" : u"New";
+        return ReloadImage(request, request.simLoadAttempt_, {ReloadRow({40}, kRaw0, 0, name)},
             {{{40}, true, false, false, true}});
     };
-    auto old = std::async(std::launch::async, [&] { return module->ReloadAccounts(AccountReadView::Current); });
+    auto old = std::async(std::launch::async, [&] { return module->ReloadAccounts(SimAccountReadView::Current); });
     ready.wait();
-    EXPECT_EQ(module->ReloadAccounts(AccountReadView::Current).roles, RoleReloadDisposition::Accepted);
+    EXPECT_EQ(module->ReloadAccounts(SimAccountReadView::Current).simRoles_, SimRoleReloadDisposition::Accepted);
     release.set_value();
-    EXPECT_FALSE(old.get().accounts.acceptedAttempt);
-    ASSERT_EQ(module->ReadAccount({40})->displayName, u"New");
+    EXPECT_FALSE(old.get().simAccounts_.simAcceptedAttempt_);
+    ASSERT_EQ(module->ReadAccount({40})->simDisplayName_, u"New");
 
     std::promise<void> enteredStop, releaseStop;
     auto stopReady = enteredStop.get_future();
     auto stopResume = releaseStop.get_future().share();
-    f.store->load = [&](const auto &request) {
+    f.simStore_->simLoad_ = [&](const auto &request) {
         enteredStop.set_value();
         stopResume.wait();
         return ReloadImage(request, 12, {}, {});
     };
-    auto inFlight = std::async(std::launch::async, [&] { return module->ReloadAccounts(AccountReadView::Current); });
+    auto inFlight = std::async(std::launch::async, [&] { return module->ReloadAccounts(SimAccountReadView::Current); });
     stopReady.wait();
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
-    EXPECT_FALSE(module->ReloadAccounts(AccountReadView::Historical).admitted);
+    EXPECT_FALSE(module->ReloadAccounts(SimAccountReadView::Historical).simAdmitted_);
     releaseStop.set_value();
-    EXPECT_EQ(inFlight.get().roles, RoleReloadDisposition::Revoked);
+    EXPECT_EQ(inFlight.get().simRoles_, SimRoleReloadDisposition::Revoked);
     EXPECT_TRUE(module->ReadAccount({40}));
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
@@ -7063,33 +7076,33 @@ TEST(AF2Reload, LaterAttemptAndStopPreventAnInFlightReadFromPublishing)
 // preconditions: 独立视图及可控加载回执
 // level: component_integration
 // entry_type: direct_component
-// production_entry: AccountRoleProtocol::AcceptReloadSet
+// production_entry: SimAccountRoleProtocol::AcceptReloadSet
 // production_source: role_assignment/account_role_protocol.h
-// call_chain: AccountRoleProtocol::AcceptReloadSet
+// call_chain: SimAccountRoleProtocol::AcceptReloadSet
 // test_doubles: 无
-// assertions: EXPECT_EQ(batch.receipt.load(), RoleReloadDisposition::Accepted) | EXPECT_EQ(revoked.receipt.load(), RoleReloadDisposition::Revoked) | EXPECT_TRUE(owner.Projection(false).at({40}).sms)
-// breakpoints: role_assignment/account_role_protocol.h#AccountRoleProtocol::AcceptReloadSet
+// assertions: EXPECT_EQ(batch.receipt.load(), SimRoleReloadDisposition::Accepted) | EXPECT_EQ(revoked.receipt.load(), SimRoleReloadDisposition::Revoked) | EXPECT_TRUE(owner.Projection(false).at({40}).sms)
+// breakpoints: role_assignment/account_role_protocol.h#SimAccountRoleProtocol::AcceptReloadSet
 // coverage_boundary: 独立生产组件规则；完整 SimModule 与真实宿主调用
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(AF2Reload, RoleReceiptCanBeReadAgainWithoutReapplying)
 {
-    AccountRoleProtocol owner;
-    const RoleReloadDelivery batch {{1, 2}, 1, 0, false, StorePosition {8, 4},
+    SimAccountRoleProtocol owner;
+    const SimRoleReloadDelivery batch {{1, 2}, 1, 0, false, SimStorePosition {8, 4},
         {{{40}, false, true, false, true}}};
     owner.AcceptReloadSet(batch);
-    ASSERT_EQ(batch.receipt.load(), RoleReloadDisposition::Accepted);
+    ASSERT_EQ(batch.simReceipt_.load(), SimRoleReloadDisposition::Accepted);
     const auto revision = owner.Revision(false);
     owner.AcceptReloadSet(batch);
-    EXPECT_EQ(batch.receipt.load(), RoleReloadDisposition::Accepted);
+    EXPECT_EQ(batch.simReceipt_.load(), SimRoleReloadDisposition::Accepted);
     EXPECT_EQ(owner.Revision(false), revision);
 
-    const RoleReloadDelivery revoked {{1, 2}, 2, revision, false, StorePosition {8, 5}, {}};
+    const SimRoleReloadDelivery revoked {{1, 2}, 2, revision, false, SimStorePosition {8, 5}, {}};
     revoked.Revoke();
     owner.AcceptReloadSet(revoked);
-    EXPECT_EQ(revoked.receipt.load(), RoleReloadDisposition::Revoked);
+    EXPECT_EQ(revoked.simReceipt_.load(), SimRoleReloadDisposition::Revoked);
     EXPECT_EQ(owner.Revision(false), revision);
-    EXPECT_TRUE(owner.Projection(false).at({40}).sms);
+    EXPECT_TRUE(owner.Projection(false).at({40}).simSms_);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -7100,9 +7113,9 @@ TEST(AF2Reload, RoleReceiptCanBeReadAgainWithoutReapplying)
 // entry_type: module
 // production_entry: SimModule::ReloadAccounts
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ReloadAccounts → TopologyService::ReloadAccounts → TopologyService::PrepareAccountReload → TopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
-// test_doubles: FakeDiscoveryAccountStore → AccountStore（有装配时）
-// assertions: EXPECT_FALSE(module->ReconcileAccountMetadata(operation)) | EXPECT_TRUE(module->ReloadAccounts(AccountReadView::Current).accounts.acceptedAttempt) | EXPECT_EQ(metadata->Writes().size(), 1u)
+// call_chain: SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimTopologyService::PrepareAccountReload → SimTopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore（有装配时）
+// assertions: EXPECT_FALSE(module->ReconcileAccountMetadata(operation)) | EXPECT_TRUE(module->ReloadAccounts(SimAccountReadView::Current).accounts.acceptedAttempt) | EXPECT_EQ(metadata->Writes().size(), 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ReloadAccounts
 // coverage_boundary: 真实产品 Provider、后台触发及启动接线
 // binary_target: sim_test_target_host
@@ -7113,34 +7126,34 @@ TEST(AF2Reload, ReadWhileMetadataWriteIsUnresolved)
     const auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
     LivePrimaryTestFixture f(PrimaryZeroCatalog(), provider, metadata);
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
-    auto &module = f.live.module;
+    auto &module = f.simLive_.simModule_;
     auto first = ReloadRow({40}, kRaw0, 0, u"Stored");
     auto second = ReloadRow({41}, kRaw1, 1, u"Other");
-    f.live.store->load = [&](const auto &request) {
+    f.simLive_.simStore_->simLoad_ = [&](const auto &request) {
         // The discovery port provides no comparable membership evidence in this fixture.
         return ReloadImage(request, 9, {first, second},
             {{{40}, true, false, false, false}, {{41}, false, true, false, false}});
     };
-    metadata->respond = [](const auto &) {
-        return AccountMetadataOutcome {0, true, EffectKnowledge::Unknown};
+    metadata->simRespond_ = [](const auto &) {
+        return SimAccountMetadataOutcome {0, true, SimEffectKnowledge::Unknown};
     };
-    const auto before = module->ReadAccount({40})->displayName;
+    const auto before = module->ReadAccount({40})->simDisplayName_;
     (void)module->SetShowName(0, u"Unconfirmed", {7});
     ASSERT_EQ(metadata->Writes().size(), 1u);
-    const auto operation = metadata->Writes().front().operation;
-    const auto read = module->ReloadAccounts(AccountReadView::Current);
-    EXPECT_TRUE(read.accounts.acceptedAttempt);
-    ASSERT_EQ(read.accounts.rows.count({40}), 1u);
-    EXPECT_EQ(read.accounts.rows.at({40}).unresolved & ReloadName, ReloadName);
-    EXPECT_EQ(module->ReadAccount({40})->displayName, before);
-    EXPECT_EQ(module->ReadAccount({40})->displayNumber, u"100");
+    const auto operation = metadata->Writes().front().simOperation_;
+    const auto read = module->ReloadAccounts(SimAccountReadView::Current);
+    EXPECT_TRUE(read.simAccounts_.simAcceptedAttempt_);
+    ASSERT_EQ(read.simAccounts_.simRows_.count({40}), 1u);
+    EXPECT_EQ(read.simAccounts_.simRows_.at({40}).simUnresolved_ & ReloadName, ReloadName);
+    EXPECT_EQ(module->ReadAccount({40})->simDisplayName_, before);
+    EXPECT_EQ(module->ReadAccount({40})->simDisplayNumber_, u"100");
 
-    metadata->evidence = AccountMetadataEvidence {operation,
-        {0, true, EffectKnowledge::ConfirmedApplied, StorePosition {8, 10}}};
+    metadata->simEvidence_ = SimAccountMetadataEvidence {operation,
+        {0, true, SimEffectKnowledge::ConfirmedApplied, SimStorePosition {8, 10}}};
     EXPECT_TRUE(module->ReconcileAccountMetadata(operation));
     EXPECT_FALSE(module->ReconcileAccountMetadata(operation));
-    EXPECT_TRUE(module->ReloadAccounts(AccountReadView::Current).accounts.acceptedAttempt);
-    EXPECT_EQ(module->ReadAccount({40})->displayName, before);
+    EXPECT_TRUE(module->ReloadAccounts(SimAccountReadView::Current).simAccounts_.simAcceptedAttempt_);
+    EXPECT_EQ(module->ReadAccount({40})->simDisplayName_, before);
     EXPECT_EQ(metadata->Writes().size(), 1u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
@@ -7153,9 +7166,9 @@ TEST(AF2Reload, ReadWhileMetadataWriteIsUnresolved)
 // entry_type: formal_host_entry
 // production_entry: SimModule::UnlockPin
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → PinUnlockRuntime::Unlock → PinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::ReloadAccounts → SimModule::StartPrimarySwitch → SimModule::AcceptIccidIoEvidence → SimModule::RefreshIccid
-// test_doubles: FakePinIoPort → PinIoPort；FakeEfIoPort → EfIoPort；FakeDiscoveryAccountStore → AccountStore
-// assertions: ASSERT_TRUE(newRecords) | EXPECT_EQ(newRecords->decimal, kRaw0) | EXPECT_EQ(current->ReadAssignment().lastPrimary, SlotId {0})
+// call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::ReloadAccounts → SimModule::StartPrimarySwitch → SimModule::AcceptIccidIoEvidence → SimModule::RefreshIccid
+// test_doubles: FakePinIoPort → SimPinIoPort；FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
+// assertions: ASSERT_TRUE(newRecords) | EXPECT_EQ(newRecords->decimal, kRaw0) | EXPECT_EQ(current->ReadAssignment().lastPrimary, SimSlotId {0})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin
 // coverage_boundary: 真实共享硬件、Provider 与重建上层接线
 // binary_target: sim_test_target_host
@@ -7165,79 +7178,79 @@ TEST(AF2CardComposition, MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild)
     using Drain = SimModule::DrainResult;
     const auto store = std::make_shared<FakeDiscoveryAccountStore>();
     const auto ef = std::make_shared<FakeEfIoPort>();
-    const auto pin = std::make_shared<FakePinIoPort>(ResourceKey {"pin-domain"});
+    const auto pin = std::make_shared<FakePinIoPort>(SimResourceKey {"pin-domain"});
     const auto pinHost = std::make_shared<RecordingLegacyPinHostPort>();
     const auto number = std::make_shared<FakeMsisdnPlatformPort>("number-domain");
     const auto numberHost = std::make_shared<FakeLegacyNumberHostPort>();
-    DedicatedPrimaryTestFixture original(true, ef, [&](CoreSimModulePorts &ports) {
-        ports.accountStore = store;
-        ports.pinIo = pin;
-        ports.pinHost = pinHost;
-        ports.msisdn = number;
-        ports.numberHost = numberHost;
-        ports.initialEvidence = [](const ResourceKey &, RuntimeEpoch epoch) {
-            return InitialRecoveryEvidence {epoch, true, true};
+    DedicatedPrimaryTestFixture original(true, ef, [&](SimCoreModulePorts &ports) {
+        ports.simAccountStore_ = store;
+        ports.simPinIo_ = pin;
+        ports.simPinHost_ = pinHost;
+        ports.simMsisdn_ = number;
+        ports.simNumberHost_ = numberHost;
+        ports.simInitialEvidence_ = [](const SimResourceKey &, SimRuntimeEpoch epoch) {
+            return SimInitialRecoveryEvidence {epoch, true, true};
         };
     });
-    auto &module = original.module;
+    auto &module = original.simModule_;
     const auto primary = module->FindBinding({1});
     const auto efSession = module->ObserveCardApplication({{0}, "USIM"}, 1);
     const auto pinSession = module->ObserveCardApplication({{2}, "USIM"}, 1);
     ASSERT_TRUE(primary && efSession && pinSession);
     ASSERT_TRUE(module->ObservePinLocked(*pinSession));
 
-    store->stored = {-1, {}, false, true, EffectKnowledge::Unknown};
+    store->simStored_ = {-1, {}, false, true, SimEffectKnowledge::Unknown};
     ASSERT_TRUE(module->ObserveVerifiedCard({{3}, "USIM"}, 1, "89000000000000000043"));
-    ASSERT_TRUE(store->lastPlan);
-    const auto originalWrite = *store->lastPlan;
-    ASSERT_TRUE(module->ReadDiscoveryReceipt(originalWrite.call));
-    store->load = [&](const auto &request) {
+    ASSERT_TRUE(store->simLastPlan_);
+    const auto originalWrite = *store->simLastPlan_;
+    ASSERT_TRUE(module->ReadDiscoveryReceipt(originalWrite.simCall_));
+    store->simLoad_ = [&](const auto &request) {
         return ReloadImage(request, 1, {ReloadRow({40}, kRaw0, 0, u"History"),
             ReloadRow({41}, kRaw1, 1, u"Target")}, {});
     };
-    EXPECT_TRUE(module->ReloadAccounts(AccountReadView::Historical).accounts.acceptedAttempt);
-    EXPECT_TRUE(module->ReadAccount({40}, AccountReadView::Historical));
+    EXPECT_TRUE(module->ReloadAccounts(SimAccountReadView::Historical).simAccounts_.simAcceptedAttempt_);
+    EXPECT_TRUE(module->ReadAccount({40}, SimAccountReadView::Historical));
 
     std::optional<uint64_t> primaryFrame;
-    original.input.radio->beforeSubmitReturn = [&] {
+    original.simInput_.simRadio_->simBeforeSubmitReturn_ = [&] {
         const auto observed = module->ReadCloseReceipt();
-        ASSERT_TRUE(observed.primaryFrame);
-        if (primaryFrame) { EXPECT_EQ(observed.primaryFrame, primaryFrame); }
-        primaryFrame = observed.primaryFrame;
+        ASSERT_TRUE(observed.simPrimaryFrame_);
+        if (primaryFrame) { EXPECT_EQ(observed.simPrimaryFrame_, primaryFrame); }
+        primaryFrame = observed.simPrimaryFrame_;
     };
     ASSERT_TRUE(module->StartPrimarySwitch(Command(*primary)));
     ASSERT_TRUE(primaryFrame);
-    EXPECT_FALSE(module->ReadCloseReceipt().primaryFrame);
-    ASSERT_EQ(original.input.radio->history.size(), 2u);
+    EXPECT_FALSE(module->ReadCloseReceipt().simPrimaryFrame_);
+    ASSERT_EQ(original.simInput_.simRadio_->simHistory_.size(), 2u);
     ASSERT_EQ(module->UnlockPin(2, u"1234", {7}, {29}), 0);
-    ASSERT_EQ(module->ReadCloseReceipt().moduleFrames.size(), 1u);
+    ASSERT_EQ(module->ReadCloseReceipt().simModuleFrames_.size(), 1u);
     pinHost->RunNext();
-    EXPECT_TRUE(module->ReadCloseReceipt().moduleFrames.empty());
-    ASSERT_EQ(pin->commands.size(), 1u);
+    EXPECT_TRUE(module->ReadCloseReceipt().simModuleFrames_.empty());
+    ASSERT_EQ(pin->simCommands_.size(), 1u);
     ASSERT_EQ(module->SetShowNumber(1, u"111", {7}, {30}), 0);
     numberHost->RunNext();
-    ASSERT_EQ(number->commands.size(), 1u);
+    ASSERT_EQ(number->simCommands_.size(), 1u);
     ASSERT_TRUE(module->LoadIccid(*efSession));
     ASSERT_TRUE(module->AcceptIccidIoEvidence(ef->Reply(0, kIccidMetadata)));
-    ASSERT_EQ(ef->commands.size(), 2u);
+    ASSERT_EQ(ef->simCommands_.size(), 2u);
     const auto oldEf = ef->Reply(1, kFirstRawIccid);
-    const auto oldPin = pin->Reply(0, PinReplyStatus::Unlocked, 3);
+    const auto oldPin = pin->Reply(0, SimPinReplyStatus::Unlocked, 3);
     const auto oldNumber = number->Applied(0);
     const auto inFlight = module->ReadCloseReceipt();
-    EXPECT_EQ(inFlight.epoch, module->Epoch());
-    EXPECT_FALSE(inFlight.sealed);
-    ASSERT_EQ(inFlight.radio.device.size(), 1u);
-    ASSERT_EQ(inFlight.assignment.primary.size(), 1u);
-    const auto &check = original.input.radio->history.front().first;
-    EXPECT_EQ(inFlight.radio.device.front().lease.holder, check.step);
-    EXPECT_EQ(inFlight.radio.device.front().members, check.roundMembers);
-    EXPECT_EQ(inFlight.radio.device.front().transmissions.size(), 2u);
-    EXPECT_EQ(inFlight.assignment.primary.front().originalCheck, check.step);
-    EXPECT_TRUE(inFlight.assignment.primary.front().protocolDeadline);
-    ASSERT_EQ(inFlight.card.size(), 3u);
-    for (const auto &ticket : {oldEf.ticket, oldPin.ticket, oldNumber.ticket}) {
-        EXPECT_TRUE(std::any_of(inFlight.card.begin(), inFlight.card.end(), [&](const auto &entry) {
-            return entry.original == ticket && entry.resources.size() == 1 && !entry.businessResultOffered;
+    EXPECT_EQ(inFlight.simEpoch_, module->Epoch());
+    EXPECT_FALSE(inFlight.simSealed_);
+    ASSERT_EQ(inFlight.simRadio_.simDevice_.size(), 1u);
+    ASSERT_EQ(inFlight.simAssignment_.simPrimary_.size(), 1u);
+    const auto &check = original.simInput_.simRadio_->simHistory_.front().first;
+    EXPECT_EQ(inFlight.simRadio_.simDevice_.front().simLease_.simHolder_, check.simStep_);
+    EXPECT_EQ(inFlight.simRadio_.simDevice_.front().simMembers_, check.simRoundMembers_);
+    EXPECT_EQ(inFlight.simRadio_.simDevice_.front().simTransmissions_.size(), 2u);
+    EXPECT_EQ(inFlight.simAssignment_.simPrimary_.front().simOriginalCheck_, check.simStep_);
+    EXPECT_TRUE(inFlight.simAssignment_.simPrimary_.front().simProtocolDeadline_);
+    ASSERT_EQ(inFlight.simCard_.size(), 3u);
+    for (const auto &ticket : {oldEf.simTicket_, oldPin.simTicket_, oldNumber.simTicket_}) {
+        EXPECT_TRUE(std::any_of(inFlight.simCard_.begin(), inFlight.simCard_.end(), [&](const auto &entry) {
+            return entry.simOriginal_ == ticket && entry.simResources_.size() == 1 && !entry.simBusinessResultOffered_;
         }));
     }
     ASSERT_TRUE(module->RefreshIccid(*efSession));
@@ -7245,108 +7258,111 @@ TEST(AF2CardComposition, MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild)
     ASSERT_TRUE(module->ObserveCardApplication({{3}, "USIM"}, 2));
 
     ModuleTestPorts successor;
-    successor.radio->requiresDevice = false;
-    successor.radio->primaryEndpoint = {1};
-    successor.radio->routing = original.input.radio->routing;
-    successor.radio->routing->targetMember = 100;
-    successor.radio->routing->members[0].capability->modemId = 1;
-    successor.radio->routing->members[1].capability->modemId = 0;
+    successor.simRadio_->simRequiresDevice_ = false;
+    successor.simRadio_->simPrimaryEndpoint_ = {1};
+    successor.simRadio_->simRouting_ = original.simInput_.simRadio_->simRouting_;
+    successor.simRadio_->simRouting_->simTargetMember_ = 100;
+    successor.simRadio_->simRouting_->simMembers_[0].simCapability_->simModemId_ = 1;
+    successor.simRadio_->simRouting_->simMembers_[1].simCapability_->simModemId_ = 0;
     auto nextEf = std::make_shared<FakeEfIoPort>();
     const auto createSuccessor = [&] {
         auto ports = successor.Ports();
-        ports.primaryHost = std::make_shared<RecordingLegacyPrimaryHostPort>();
-        ports.primaryWait = std::make_shared<FakeLegacyPrimaryWaitPort>();
-        ports.efIo = nextEf;
-        ports.initialEvidence = [&](const ResourceKey &, RuntimeEpoch epoch) {
+        ports.simPrimaryHost_ = std::make_shared<RecordingLegacyPrimaryHostPort>();
+        ports.simPrimaryWait_ = std::make_shared<FakeLegacyPrimaryWaitPort>();
+        ports.simEfIo_ = nextEf;
+        ports.simInitialEvidence_ = [&](const SimResourceKey &, SimRuntimeEpoch epoch) {
             const bool ended = module->StopAcceptingAndDrain() == Drain::Drained;
-            return InitialRecoveryEvidence {epoch, ended, ended};
+            return SimInitialRecoveryEvidence {epoch, ended, ended};
         };
-        return CreateCoreSimModule(std::move(ports), original.input.catalog, successor.accounts);
+        return CreateCoreSimModule(
+            std::move(ports), original.simInput_.simCatalog_, successor.simAccounts_);
     };
-    original.input.dispatch->defer = true;
+    original.simInput_.simDispatch_->simDefer_ = true;
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
     EXPECT_TRUE(std::holds_alternative<SimModuleInitFailure>(createSuccessor()));
     ASSERT_TRUE(module->AcceptRadioDeviceResult(original.ReplyAt(0)));
     ASSERT_TRUE(module->AcceptRadioDeviceResult(original.ReplyAt(1)));
-    original.input.dispatch->RunOwnerTasks();
+    original.simInput_.simDispatch_->RunOwnerTasks();
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::DeviceEffectsUnresolved);
     EXPECT_FALSE(module->LoadIccid(*efSession));
-    EXPECT_FALSE(module->ReloadAccounts(AccountReadView::Historical).admitted);
+    EXPECT_FALSE(module->ReloadAccounts(SimAccountReadView::Historical).simAdmitted_);
     EXPECT_FALSE(module->ObserveCardApplication({{2}, "USIM"}, 3));
 
     ASSERT_TRUE(module->AcceptIccidIoEvidence(oldEf));
     EXPECT_FALSE(module->AcceptIccidIoEvidence(oldEf));
     ASSERT_TRUE(module->AcceptPinIoEvidence(oldPin));
-    ASSERT_EQ(pinHost->results.size(), 1u);
-    EXPECT_NE(pinHost->results[0].status, 0);
+    ASSERT_EQ(pinHost->simResults_.size(), 1u);
+    EXPECT_NE(pinHost->simResults_[0].simStatus_, 0);
     ASSERT_TRUE(module->AcceptMsisdnEvidence(oldNumber));
-    ASSERT_EQ(numberHost->writes.size(), 1u);
-    EXPECT_EQ(numberHost->writes[0].first, 30u);
-    EXPECT_EQ(numberHost->writes[0].second, OHOS::Telephony::TELEPHONY_ERR_DATABASE_WRITE_FAIL);
+    ASSERT_EQ(numberHost->simWrites_.size(), 1u);
+    EXPECT_EQ(numberHost->simWrites_[0].first, 30u);
+    EXPECT_EQ(numberHost->simWrites_[0].second, OHOS::Telephony::TELEPHONY_ERR_DATABASE_WRITE_FAIL);
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::DeviceEffectsUnresolved);
-    ASSERT_TRUE(module->AcceptRadioC1RoundRecovery(original.VerifyAbortedRound()));
+    ASSERT_TRUE(module->AcceptRadioProtocolRoundRecovery(original.VerifyAbortedRound()));
     const auto ownerPending = module->ReadCloseReceipt();
-    EXPECT_TRUE(ownerPending.sealed);
-    EXPECT_TRUE(ownerPending.radio.device.empty());
-    ASSERT_EQ(ownerPending.radio.owner.size(), 1u);
-    EXPECT_EQ(ownerPending.radio.owner.front().original, check.step);
-    EXPECT_EQ(ownerPending.radio.owner.front().protocolSession, check.protocolSession);
-    EXPECT_FALSE(ownerPending.radio.owner.front().member);
+    EXPECT_TRUE(ownerPending.simSealed_);
+    EXPECT_TRUE(ownerPending.simRadio_.simDevice_.empty());
+    ASSERT_EQ(ownerPending.simRadio_.simOwner_.size(), 1u);
+    EXPECT_EQ(ownerPending.simRadio_.simOwner_.front().simOriginal_, check.simStep_);
+    EXPECT_EQ(ownerPending.simRadio_.simOwner_.front().simProtocolSession_, check.simProtocolSession_);
+    EXPECT_FALSE(ownerPending.simRadio_.simOwner_.front().simMember_);
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::CallbacksStillInFlight);
-    original.input.dispatch->RunOwnerTasks();
+    original.simInput_.simDispatch_->RunOwnerTasks();
     EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::BusinessEffectsUnresolved);
     const auto storePending = module->ReadCloseReceipt();
-    ASSERT_EQ(storePending.discoveries.size(), 1u);
-    EXPECT_EQ(storePending.discoveries.front().call, originalWrite.call);
-    EXPECT_TRUE(storePending.radio.owner.empty());
-    EXPECT_TRUE(storePending.card.empty());
-    ASSERT_EQ(storePending.assignment.discoveryRoles.size(), 1u);
-    EXPECT_EQ(storePending.assignment.discoveryRoles.front().discoveryCall, originalWrite.call);
+    ASSERT_EQ(storePending.simDiscoveries_.size(), 1u);
+    EXPECT_EQ(storePending.simDiscoveries_.front().simCall_, originalWrite.simCall_);
+    EXPECT_TRUE(storePending.simRadio_.simOwner_.empty());
+    EXPECT_TRUE(storePending.simCard_.empty());
+    ASSERT_EQ(storePending.simAssignment_.simDiscoveryRoles_.size(), 1u);
+    EXPECT_EQ(storePending.simAssignment_.simDiscoveryRoles_.front().simDiscoveryCall_,
+        originalWrite.simCall_);
     EXPECT_TRUE(std::holds_alternative<SimModuleInitFailure>(createSuccessor()));
 
     store->ProveApplied(originalWrite, {43});
-    ASSERT_TRUE(module->ReconcileDiscovery(originalWrite.call));
+    ASSERT_TRUE(module->ReconcileDiscovery(originalWrite.simCall_));
     EXPECT_FALSE(module->FindBinding({3}));
     ASSERT_EQ(module->StopAcceptingAndDrain(), Drain::Drained);
     const auto drained = module->ReadCloseReceipt();
-    EXPECT_TRUE(drained.drained);
-    EXPECT_EQ(drained.epoch, inFlight.epoch);
-    EXPECT_TRUE(drained.discoveries.empty());
-    EXPECT_TRUE(drained.assignment.discoveryRoles.empty());
-    EXPECT_EQ(original.input.completion->results.size(), 1u);
+    EXPECT_TRUE(drained.simDrained_);
+    EXPECT_EQ(drained.simEpoch_, inFlight.simEpoch_);
+    EXPECT_TRUE(drained.simDiscoveries_.empty());
+    EXPECT_TRUE(drained.simAssignment_.simDiscoveryRoles_.empty());
+    EXPECT_EQ(original.simInput_.simCompletion_->simResults_.size(), 1u);
 
     auto created = createSuccessor();
-    ASSERT_TRUE(std::holds_alternative<CoreSimModuleHandle>(created));
-    auto current = std::get<CoreSimModuleHandle>(std::move(created));
+    ASSERT_TRUE(std::holds_alternative<SimCoreModuleHandle>(created));
+    auto current = std::get<SimCoreModuleHandle>(std::move(created));
     ASSERT_NE(current->Epoch(), module->Epoch());
     const auto nextBinding = current->FindBinding({0});
     const auto nextSession = current->ObserveCardApplication({{0}, "USIM"}, 1);
     ASSERT_TRUE(nextBinding && nextSession);
     ASSERT_TRUE(current->StartPrimarySwitch(Command(*nextBinding)));
-    ASSERT_EQ(successor.radio->history.size(), 2u);
+    ASSERT_EQ(successor.simRadio_->simHistory_.size(), 2u);
     ASSERT_TRUE(current->LoadIccid(*nextSession));
     ASSERT_TRUE(current->AcceptIccidIoEvidence(nextEf->Reply(0, kIccidMetadata)));
     const auto assignmentBeforeOldEvidence = current->ReadAssignment();
     EXPECT_FALSE(current->AcceptRadioDeviceResult(original.ReplyAt(1)));
-    EXPECT_FALSE(current->AcceptRadioC1RoundRecovery(original.VerifyAbortedRound()));
+    EXPECT_FALSE(current->AcceptRadioProtocolRoundRecovery(original.VerifyAbortedRound()));
     EXPECT_FALSE(current->AcceptIccidIoEvidence(oldEf));
     EXPECT_FALSE(current->ReadIccidRecords(*nextSession));
-    EXPECT_EQ(current->ReadPrimaryResourceState(), ResourceState::InFlight);
-    EXPECT_EQ(current->ReadAssignment().lastPrimary, assignmentBeforeOldEvidence.lastPrimary);
-    EXPECT_EQ(current->ReadAssignment().lastData, assignmentBeforeOldEvidence.lastData);
+    EXPECT_EQ(current->ReadPrimaryResourceState(), SimResourceState::InFlight);
+    EXPECT_EQ(current->ReadAssignment().simLastPrimary_, assignmentBeforeOldEvidence.simLastPrimary_);
+    EXPECT_EQ(current->ReadAssignment().simLastData_, assignmentBeforeOldEvidence.simLastData_);
     ASSERT_TRUE(current->AcceptIccidIoEvidence(nextEf->Reply(1, "980000000000000000F0")));
     const auto newRecords = current->ReadIccidRecords(*nextSession);
     ASSERT_TRUE(newRecords);
-    EXPECT_EQ(newRecords->decimal, kRaw0);
+    EXPECT_EQ(newRecords->simDecimal_, kRaw0);
     for (size_t index = 0; index < 6; ++index) {
-        ASSERT_LT(index, successor.radio->history.size());
-        const auto [request, token] = successor.radio->history[index];
+        ASSERT_LT(index, successor.simRadio_->simHistory_.size());
+        const auto [request, token] = successor.simRadio_->simHistory_[index];
         ASSERT_TRUE(current->AcceptRadioDeviceResult({token,
-            {request.step, request.target, request.expectedBinding, request.protocolSession, request.phase,
-                request.phase == 2, EffectKnowledge::ConfirmedApplied, 0}, true, true, false,
+            {request.simStep_, request.simTarget_, request.simExpectedBinding_,
+                request.simProtocolSession_, request.simPhase_, request.simPhase_ == 2,
+                SimEffectKnowledge::ConfirmedApplied, 0}, true, true, false,
             static_cast<int32_t>(token)}));
     }
-    EXPECT_EQ(current->ReadAssignment().lastPrimary, SlotId {0});
+    EXPECT_EQ(current->ReadAssignment().simLastPrimary_, SimSlotId {0});
     EXPECT_EQ(current->StopAcceptingAndDrain(), Drain::Drained);
 }
 } // namespace OHOS::Telephony::MultiSim::Test

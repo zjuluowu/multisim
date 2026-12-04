@@ -19,10 +19,10 @@
 #include "card/esim/local_card_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
-inline int32_t AssignLocalProfileLegacyResult(const EuiccPrimitiveResult &result, int32_t &enumResult)
+inline int32_t AssignLocalProfileLegacyResult(const SimEuiccPrimitiveResult &result, int32_t &enumResult)
 {
-    if (result.cardEnumResult) { enumResult = *result.cardEnumResult; }
-    return result.outerLegacyResult;
+    if (result.simCardEnumResult_) { enumResult = *result.simCardEnumResult_; }
+    return result.simOuterLegacyResult_;
 }
 } // namespace OHOS::Telephony::MultiSim
 #endif // OHOS_TELEPHONY_MULTISIM_COMPATIBILITY_OUTPUT_LEGACY_PROFILE_RESULT_H

@@ -20,61 +20,65 @@
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
-CardRuntime::CardRuntime(const SlotCatalog &catalog, RuntimeEpoch epoch, std::vector<ProductionSlotBindings> slots,
+SimCardRuntime::SimCardRuntime(const SimSlotCatalog &catalog, SimRuntimeEpoch epoch, std::vector<SimProductionSlotBindings> slots,
     RadioProtocolController &radio, ITelRilManager &sharedRil, EsimManager *euicc)
-    : catalog_(catalog), slots_(std::move(slots)), radio_(radio), sharedRil_(sharedRil), euicc_(euicc),
-      sessions_(epoch) {}
+    : simSlotCatalog_(catalog), simSlots_(std::move(slots)), simRadioPort_(radio), simSharedRil_(sharedRil), simEuicc_(euicc),
+      simSessionRegistry_(epoch) {}
 
-void CardRuntime::BindResultSinks(MsisdnResultSink &numbers, ActivationResultSink &activation,
-    RadioResultSink &assignment, CardObservationSink &observations)
+void SimCardRuntime::BindResultSinks(SimMsisdnResultSink &numbers, SimActivationResultSink &activation,
+    SimRadioResultSink &assignment, SimCardObservationSink &observations)
 {
-    resultSinks_.emplace(RuntimeResultSinks {numbers, activation, assignment, observations});
+    simResultSinks_.emplace(SimRuntimeResultSinks {numbers, activation, assignment, observations});
 }
 
-void CardRuntime::InvalidateVerifiedCardSession(const SessionRef &oldSession)
+void SimCardRuntime::InvalidateVerifiedCardSession(const SimSessionRef &oldSession)
 {
-    if (!resultSinks_ || !sessions_.StillCurrent(oldSession)) { return; }
-    const auto key = std::make_pair(oldSession.application.slot.legacySlotId, oldSession.application.applicationKey);
-    const auto sequence = ++observationSequences_[key];
+    if (!simResultSinks_ || !simSessionRegistry_.StillCurrent(oldSession)) { return; }
+    const auto key = std::make_pair(oldSession.simApplication_.simSlot_.simLegacySlotId_,
+        oldSession.simApplication_.simApplicationKey_);
+    const auto sequence = ++simObservationSequences_[key];
     // 同步短出口先撤销T资格；不得把失效排在旧发现长I/O之后。
-    resultSinks_->observations.AcceptCardSessionInvalidation({oldSession, sequence});
-    sessions_.InvalidateForVerifiedReplacement(oldSession);
+    simResultSinks_->simObservations_.AcceptCardSessionInvalidation({oldSession, sequence});
+    simSessionRegistry_.InvalidateForVerifiedReplacement(oldSession);
 }
 
-void CardRuntime::PublishAcceptedCardDiscovery(const SessionRef &session, const std::string &iccid)
+void SimCardRuntime::PublishAcceptedCardDiscovery(const SimSessionRef &session, const std::string &iccid)
 {
-    if (!resultSinks_ || iccid.empty() || !sessions_.MayPublishVerifiedSession(session)) { return; }
-    const auto old = sessions_.Current(session.application);
-    if (old && (old->epoch != session.epoch || old->sessionGeneration != session.sessionGeneration)) {
+    if (!simResultSinks_ || iccid.empty() || !simSessionRegistry_.MayPublishVerifiedSession(session)) { return; }
+    const auto old = simSessionRegistry_.Current(session.simApplication_);
+    if (old && (old->simEpoch_ != session.simEpoch_ ||
+        old->simSessionGeneration_ != session.simSessionGeneration_)) {
         InvalidateVerifiedCardSession(*old); // 先T失效再暴露新R会话。
     }
-    if (!sessions_.PublishVerifiedSession(session)) { return; }
-    const auto key = std::make_pair(session.application.slot.legacySlotId, session.application.applicationKey);
-    resultSinks_->observations.AcceptCardDiscoveryObservation({session, ++observationSequences_[key], iccid});
+    if (!simSessionRegistry_.PublishVerifiedSession(session)) { return; }
+    const auto key = std::make_pair(session.simApplication_.simSlot_.simLegacySlotId_,
+        session.simApplication_.simApplicationKey_);
+    simResultSinks_->simObservations_.AcceptCardDiscoveryObservation(
+        {session, ++simObservationSequences_[key], iccid});
 }
 
-void CardRuntime::EndLocalProfileWait(const LocalProfileTransitionRef &transition, EffectKnowledge effect)
+void SimCardRuntime::EndLocalProfileWait(const SimLocalProfileTransitionRef &transition, SimEffectKnowledge effect)
 {
     // 发起step包含实例和用例Owner；只结束原期望等待，不释放设备或复活旧完成。
-    if (transition.step.request.epoch == transition.originalSession.epoch) {
-        sessions_.EndExpectedWait(transition.step, effect);
+    if (transition.simStep_.simRequest_.simEpoch_ == transition.simOriginalSession_.simEpoch_) {
+        simSessionRegistry_.EndExpectedWait(transition.simStep_, effect);
     }
 }
 
 /* 伪代码，WriteMsisdn 等运行方法有意仅声明：
- * WriteMsisdn(request)：用发起时 session 定位原 ProductionSlotBindings.files；
+ * WriteMsisdn(request)：用发起时 session 定位原 SimProductionSlotBindings.files；
  * 保存 request.step、number、alphaTag 和原 InnerEvent/RIL serial 的关联；
  * 原 SimFileManager::SetSimTelephoneNumber -> SimFile::UpdateMsisdnNumber
  * -> IccDiallingNumbersHandler/EF-MSISDN 写卡；不复制编解码或再发一次设备请求。
- * ProcessSetMsisdnDone 成功原来用共享 lastMsisdn_/lastMsisdnTag_ 改 msisdn_；
+ * ProcessSetMsisdnDone 成功原来用共享 lastMsisdn_/lastMsisdnTag_ 改 simMsisdnRuntime_；
  * 未来需在该实际写点同域核对发送时上下文再接纳卡缓存，不能外包一层检查就声称安全。
  * 原 bool=false 证据不足 -> Unknown，保留原 FAIL；成功/错误/投递失败均保留关联。
- * 原事件桥 -> AcceptMsisdnWriteCompletion，按 msisdnAssociations_ 核对发起输入；
+ * 原事件桥 -> AcceptMsisdnWriteCompletion，按 simMsisdnAssociations_ 核对发起输入；
  * 可信结果通过resultSinks_->numbers的MsisdnResultSink交回发起用例；
  * 旧请求迟到交其AcceptLateEvidence。R不认识具体用例类，当前不绑定真实生产结果。
  * 原会话仍有效的迟到成功可更新对应R卡观察，但不触发旧T账户步骤或原callback。
  *
- * BeginRecordsLoad/OnScopedRefresh：沿原 File 卡型分支和依赖闭包；LoadSession 只管理
+ * BeginRecordsLoad/OnScopedRefresh：沿原 File 卡型分支和依赖闭包；SimLoadSession 只管理
  * 成员资格。SIM 原 OnAllFilesFetched：UpdateLoaded -> Records observer -> 状态/Registry
  * -> CES -> 语音信箱/EXT。不能改成所有可选文件均成功，也不能R内部每读一文件都走T/A/O。
  * 状态既接纳物理上报，也接纳原软件ABSENT/LOADED；保留SenseSwitch/指定ICCID过滤。
@@ -100,6 +104,6 @@ void CardRuntime::EndLocalProfileWait(const LocalProfileTransitionRef &transitio
  *
  * BindResultSinks是私有结果路由契约；未来原事件桥只保留weak Owner + epoch + 在途计数，
  * 不捕获会延长Core生命周期的强环；私有sink已有实现，尚未注册真实生产callback。
- * ResourceBarrier 启用还缺资源键/可达恢复证据：不默认超时后资源可用，不启用第二套锁域。
+ * SimResourceBarrier 启用还缺资源键/可达恢复证据：不默认超时后资源可用，不启用第二套锁域。
  */
 } // namespace OHOS::Telephony::MultiSim

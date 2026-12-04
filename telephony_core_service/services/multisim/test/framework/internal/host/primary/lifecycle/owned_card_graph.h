@@ -5,36 +5,37 @@ namespace Sim028Host {
 // are valid. This is NOT a Stop implementation for the opaque SimManager graph.
 class OwnedCardGraph {
 public:
-    std::shared_ptr<SimStateManager> state;
-    std::shared_ptr<SimFileManager> files;
-    std::shared_ptr<IccFile> records;
-    std::shared_ptr<MockTelRilManager> ril;
-    bool stopped = false;
-    int slot = 0;
-    explicit OwnedCardGraph(const std::shared_ptr<MockTelRilManager> &radio, int slotId = 0) : ril(radio), slot(slotId)
+    std::shared_ptr<SimStateManager> simState_;
+    std::shared_ptr<SimFileManager> simFiles_;
+    std::shared_ptr<IccFile> simRecords_;
+    std::shared_ptr<MockTelRilManager> simRil_;
+    bool simStopped_ = false;
+    int simSlot_ = 0;
+    explicit OwnedCardGraph(const std::shared_ptr<MockTelRilManager> &radio, int slotId = 0)
+        : simRil_(radio), simSlot_(slotId)
     {
-        state = std::make_shared<SimStateManager>(ril); state->Init(slot);
-        files = SimFileManager::CreateInstance(ril, state); files->Init(slot);
-        records = files->GetIccFile();
+        simState_ = std::make_shared<SimStateManager>(simRil_); simState_->Init(simSlot_);
+        simFiles_ = SimFileManager::CreateInstance(simRil_, simState_); simFiles_->Init(simSlot_);
+        simRecords_ = simFiles_->GetIccFile();
     }
     void Stop()
     {
-        if (stopped) return;
-        stopped = true;
-        std::cout << "CARD_LIFE before_detach state=" << state.get() << " refs=" << state.use_count()
-            << " files=" << files.get() << " refs=" << files.use_count()
-            << " records=" << records.get() << " refs=" << records.use_count() << '\n';
-        if (records) {
-            records->UnInit();
-            records->UnRegisterCoreNotify(files, RadioEvent::RADIO_SIM_RECORDS_LOADED);
+        if (simStopped_) return;
+        simStopped_ = true;
+        std::cout << "CARD_LIFE before_detach state=" << simState_.get() << " refs=" << simState_.use_count()
+            << " files=" << simFiles_.get() << " refs=" << simFiles_.use_count()
+            << " records=" << simRecords_.get() << " refs=" << simRecords_.use_count() << '\n';
+        if (simRecords_) {
+            simRecords_->UnInit();
+            simRecords_->UnRegisterCoreNotify(simFiles_, RadioEvent::RADIO_SIM_RECORDS_LOADED);
         }
-        state->UnRegisterCoreNotify(files, RadioEvent::RADIO_CARD_TYPE_CHANGE);
-        state->UnRegisterCoreNotify(files, RadioEvent::RADIO_SIM_ICCID_LOADED);
-        ril->UnRegisterCoreNotify(slot, files, RadioEvent::RADIO_VOICE_TECH_CHANGED);
-        ril->UnRegisterCoreNotify(slot, files, RadioEvent::RADIO_ICC_REFRESH);
-        std::cout << "CARD_LIFE after_public_detach state_refs=" << state.use_count()
-            << " files_refs=" << files.use_count() << " records_refs=" << records.use_count() << '\n';
-        files.reset(); records.reset(); state.reset(); ril.reset();
+        simState_->UnRegisterCoreNotify(simFiles_, RadioEvent::RADIO_CARD_TYPE_CHANGE);
+        simState_->UnRegisterCoreNotify(simFiles_, RadioEvent::RADIO_SIM_ICCID_LOADED);
+        simRil_->UnRegisterCoreNotify(simSlot_, simFiles_, RadioEvent::RADIO_VOICE_TECH_CHANGED);
+        simRil_->UnRegisterCoreNotify(simSlot_, simFiles_, RadioEvent::RADIO_ICC_REFRESH);
+        std::cout << "CARD_LIFE after_public_detach state_refs=" << simState_.use_count()
+            << " files_refs=" << simFiles_.use_count() << " records_refs=" << simRecords_.use_count() << '\n';
+        simFiles_.reset(); simRecords_.reset(); simState_.reset(); simRil_.reset();
     }
     ~OwnedCardGraph() { Stop(); }
 };

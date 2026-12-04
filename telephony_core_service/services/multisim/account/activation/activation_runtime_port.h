@@ -22,27 +22,36 @@
 #include "infrastructure/request/request_ref.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct ActivationDeviceRequest { StepRef step; SessionRef session; bool enable; };
-struct ActivationDeviceResult { StepRef step; SessionRef sentSession; EffectKnowledge effect; int32_t legacyResult; };
-class ActivationResultSink {
+struct SimActivationDeviceRequest {
+    SimStepRef simStep_;
+    SimSessionRef simSession_;
+    bool simEnable_;
+};
+struct SimActivationDeviceResult {
+    SimStepRef simStep_;
+    SimSessionRef simSentSession_;
+    SimEffectKnowledge simEffect_;
+    int32_t simLegacyResult_;
+};
+class SimActivationResultSink {
 public:
-    virtual ~ActivationResultSink() = default;
-    virtual void AcceptDeviceResult(const ActivationDeviceResult &result) = 0;
+    virtual ~SimActivationResultSink() = default;
+    virtual void AcceptDeviceResult(const SimActivationDeviceResult &result) = 0;
 };
 // T使用，R实现。保留原activeSimMutex_跨等待串行及PrimaryDone同锁关系；
 // ctx_在cv.wait期间释放，不能将串行错误归因为全程持有ctx_或按槽拆分。
-class ActivationRuntimePort {
+class SimActivationRuntimePort {
 public:
-    virtual ~ActivationRuntimePort() = default;
-    virtual void SetOrdinarySimActive(const ActivationDeviceRequest &request) = 0;
+    virtual ~SimActivationRuntimePort() = default;
+    virtual void SetOrdinarySimActive(const SimActivationDeviceRequest &request) = 0;
 };
 // T激活用例所需的既有厂商执行节点，T专属Adapter实现；T在原节点自行接纳进度清零。
 // void只保持原Hook契约，不等于设备确认；不修改厂商ABI。
-class ActivationHookPort {
+class SimActivationHookPort {
 public:
-    virtual ~ActivationHookPort() = default;
-    virtual void ApplyLegacySubStateHook(SlotId slot, bool enable) = 0;
-    virtual void ApplyLegacyActiveCompleteHook(SlotId slot, bool enable) = 0;
+    virtual ~SimActivationHookPort() = default;
+    virtual void ApplyLegacySubStateHook(SimSlotId slot, bool enable) = 0;
+    virtual void ApplyLegacyActiveCompleteHook(SimSlotId slot, bool enable) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim
 

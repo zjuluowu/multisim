@@ -21,22 +21,22 @@ namespace OHOS::Telephony::MultiSim {
 // R-owned adapter. A decides business; this class only acquires the complete
 // physical-resource set, associates one transport token per command, and accepts
 // device end/reuse evidence before forwarding a business result.
-class ResourceRadioRuntime final : public RadioExecutionPort {
+class SimResourceRadioRuntime final : public SimRadioExecutionPort {
 public:
     enum class Mode { ObserveOnly, Execute };
-    ResourceRadioRuntime(ResourceBarrier &barrier, RadioPlatformPort &platform,
-        std::vector<ResourceKey> primaryResources, Mode mode);
-    void BindResultSink(const std::shared_ptr<RadioResultSink> &sink) { sink_ = sink; }
-    void BindOwnerDispatch(const std::shared_ptr<RadioOwnerDispatchPort> &dispatch) { dispatch_ = dispatch; }
-    bool Initialize(const ResourceKey &key, const InitialRecoveryEvidence &evidence);
-    PrimaryRadioObservation ReadPrimaryRadioObservation(SlotId slot) const override;
-    RadioSubmitDisposition SwitchPrimaryRadio(const RadioSwitchRequest &request,
-        const RadioSendQualification &qualify) override;
-    void EndLegacySenseSwitch(const StepRef &owner, const RadioDomainId &domain) override;
-    void AcknowledgeCompletedC1Round(const StepRef &original, uint32_t protocolSession) override;
-    bool AcceptDeviceResult(const RadioDeviceResult &deviceResult);
-    bool Recover(const StepRef &original, const RecoveryEvidence &evidence);
-    bool RecoverC1Round(const RadioC1RoundRecovery &evidence);
+    SimResourceRadioRuntime(SimResourceBarrier &barrier, SimRadioPlatformPort &platform,
+        std::vector<SimResourceKey> primaryResources, Mode mode);
+    void BindResultSink(const std::shared_ptr<SimRadioResultSink> &sink) { simResultSink_ = sink; }
+    void BindOwnerDispatch(const std::shared_ptr<SimRadioOwnerDispatchPort> &dispatch) { simRadioOwnerDispatchPort_ = dispatch; }
+    bool Initialize(const SimResourceKey &key, const SimInitialRecoveryEvidence &evidence);
+    SimPrimaryRadioObservation ReadPrimaryRadioObservation(SimSlotId slot) const override;
+    SimRadioSubmitDisposition SwitchPrimaryRadio(const SimRadioSwitchRequest &request,
+        const SimRadioSendQualification &qualify) override;
+    void EndLegacySenseSwitch(const SimStepRef &owner, const SimRadioDomainId &domain) override;
+    void AcknowledgeCompletedProtocolRound(const SimStepRef &original, uint32_t protocolSession) override;
+    bool AcceptDeviceResult(const SimRadioDeviceResult &deviceResult);
+    bool Recover(const SimStepRef &original, const SimRecoveryEvidence &evidence);
+    bool RecoverProtocolRound(const SimRadioProtocolRoundRecovery &evidence);
     // Closes new admission and reports whether existing device and Owner delivery
     // responsibilities are drained at this observation.
     bool StopAcceptingAndObserveDrained();
@@ -44,31 +44,31 @@ public:
     bool OwnerCallbacksDrained(uint64_t *observedActivity = nullptr) const;
     bool FlushOwnerDeliveries();
     bool DeviceResourcesDrained() const;
-    bool HasCompletedC1Receipts() const;
-    std::optional<ResourceState> ReadResourceState(const ResourceKey &key) const;
+    bool HasCompletedProtocolReceipts() const;
+    std::optional<SimResourceState> ReadResourceState(const SimResourceKey &key) const;
     size_t SubmittedCommands() const;
     size_t RejectedStaleResults() const;
     std::optional<int32_t> ReadTransportSerial(uint64_t token) const;
     struct PendingDeviceWork {
-        ResourceLease lease;
-        StepRef current;
-        uint32_t protocolSession;
-        std::vector<RadioProtocolMember> members;
-        std::vector<uint64_t> transmissions;
-        bool quarantined;
+        SimResourceLease simLease_;
+        SimStepRef simCurrent_;
+        uint32_t simProtocolSession_;
+        std::vector<SimRadioProtocolMember> simMembers_;
+        std::vector<uint64_t> simTransmissions_;
+        bool simQuarantined_;
     };
     struct PendingOwnerWork {
-        StepRef original;
-        std::optional<SlotId> member;
-        uint32_t protocolSession;
-        bool late;
+        SimStepRef simOriginal_;
+        std::optional<SimSlotId> simMember_;
+        uint32_t simProtocolSession_;
+        bool simLate_;
     };
     struct CloseReceipt {
-        uint64_t ownerActivity;
-        size_t ownerFrames;
-        std::vector<PendingDeviceWork> device;
-        std::vector<StepRef> endedRounds;
-        std::vector<PendingOwnerWork> owner;
+        uint64_t simOwnerActivity_;
+        size_t simOwnerFrames_;
+        std::vector<PendingDeviceWork> simDevice_;
+        std::vector<SimStepRef> simEndedRounds_;
+        std::vector<PendingOwnerWork> simOwner_;
     };
     CloseReceipt ReadCloseReceipt() const;
 private:
@@ -76,96 +76,96 @@ private:
     // the interval before the dispatcher accepts the callback.
     class OwnerDeliveryFrame {
     public:
-        explicit OwnerDeliveryFrame(ResourceRadioRuntime &owner) : owner_(owner) {}
+        explicit OwnerDeliveryFrame(SimResourceRadioRuntime &owner) : simRuntimeOwner_(owner) {}
         ~OwnerDeliveryFrame();
         void Begin(); // Called under R's lock, before the current receipt source is retired.
         OwnerDeliveryFrame(const OwnerDeliveryFrame &) = delete;
         OwnerDeliveryFrame &operator=(const OwnerDeliveryFrame &) = delete;
     private:
-        ResourceRadioRuntime &owner_;
-        bool active_ {false};
+        SimResourceRadioRuntime &simRuntimeOwner_;
+        bool simIsActive_ {false};
     };
     struct Group {
-        ResourceLease lease;
-        RadioSwitchRequest first;
-        uint32_t expected;
-        std::vector<RadioSwitchResult> accepted;
-        std::vector<RadioSwitchResult> recovered;
-        std::set<int32_t> admittedMembers;
-        std::set<int32_t> acceptedMembers;
-        std::set<uint64_t> submittedTransmissions;
-        std::set<uint64_t> recoveredTransmissions;
-        bool quarantined {false};
-        bool sent {false};
-        uint32_t submitting {0};
-        bool hasNotSentMember {false};
-        bool endRequested {false};
-        std::vector<uint64_t> closedUpdateTransmissions {};
-        bool awaitingC1Phase {false};
-        bool deviceEnded {false};
+        SimResourceLease simLease_;
+        SimRadioSwitchRequest simFirst_;
+        uint32_t simExpected_;
+        std::vector<SimRadioSwitchResult> simAccepted_;
+        std::vector<SimRadioSwitchResult> simRecovered_;
+        std::set<int32_t> simAdmittedMembers_;
+        std::set<int32_t> simAcceptedMembers_;
+        std::set<uint64_t> simSubmittedTransmissions_;
+        std::set<uint64_t> simRecoveredTransmissions_;
+        bool simQuarantined_ {false};
+        bool simSent_ {false};
+        uint32_t simSubmitting_ {0};
+        bool simHasNotSentMember_ {false};
+        bool simEndRequested_ {false};
+        std::vector<uint64_t> simClosedUpdateTransmissions_ {};
+        bool simAwaitingProtocolPhase_ {false};
+        bool simDeviceEnded_ {false};
     };
     struct Transmission {
-        uint64_t fence;
-        RadioSwitchRequest request;
-        std::optional<int32_t> transportSerial;
-        bool sendPermitted {false};
-        std::optional<int32_t> updateError {};
-        bool updateGroupEnded {false};
+        uint64_t simFence_;
+        SimRadioSwitchRequest simRequest_;
+        std::optional<int32_t> simTransportSerial_;
+        bool simSendPermitted_ {false};
+        std::optional<int32_t> simUpdateError_ {};
+        bool simUpdateGroupEnded_ {false};
     };
     struct BufferedSubmissionEvidence {
-        RadioDeviceResult first;
-        uint64_t order;
-        bool conflict {false};
+        SimRadioDeviceResult simFirst_;
+        uint64_t simOrder_;
+        bool simConflict_ {false};
     };
     struct OwnerDelivery {
-        std::variant<RadioSwitchResult, RadioC1RoundRecovery> evidence;
-        bool late {false};
-        void Deliver(RadioResultSink &sink) const;
+        std::variant<SimRadioSwitchResult, SimRadioProtocolRoundRecovery> simEvidence_;
+        bool simLate_ {false};
+        void Deliver(SimRadioResultSink &sink) const;
         PendingOwnerWork ReadReceipt() const;
     };
     struct OwnerDeliveryReceipt {
-        explicit OwnerDeliveryReceipt(const OwnerDelivery &value) : delivery(value) {}
-        OwnerDelivery delivery;
-        std::atomic<bool> delivered {false};
+        explicit OwnerDeliveryReceipt(const OwnerDelivery &value) : simDelivery_(value) {}
+        OwnerDelivery simDelivery_;
+        std::atomic<bool> simDelivered_ {false};
     };
-    Group *FindGroup(const RadioSwitchRequest &request);
-    static bool AdvanceC1Phase(Group &group, const RadioSwitchRequest &request);
-    static bool SameGroup(const RadioSwitchRequest &left, const RadioSwitchRequest &right);
-    static bool SameBinding(const RadioSwitchRequest &request, const RadioSwitchResult &result);
-    static bool SameCommand(const RadioSwitchRequest &request, const RadioSwitchResult &result);
-    std::optional<int32_t> CloseUpdateAssociations(const StepRef &owner);
-    bool AcceptDeviceResultLocked(const RadioDeviceResult &deviceResult, std::vector<RadioSwitchResult> &normal,
-        std::vector<RadioSwitchResult> &late);
-    bool DeliverDeviceResults(const std::vector<RadioSwitchResult> &normal, const std::vector<RadioSwitchResult> &late,
-        const std::shared_ptr<RadioResultSink> &sink, const std::shared_ptr<RadioOwnerDispatchPort> &dispatch);
-    bool DeliverOwnerResults(const std::vector<OwnerDelivery> &deliveries, const std::shared_ptr<RadioResultSink> &sink,
-        const std::shared_ptr<RadioOwnerDispatchPort> &dispatch);
+    Group *FindGroup(const SimRadioSwitchRequest &request);
+    static bool AdvanceProtocolPhase(Group &group, const SimRadioSwitchRequest &request);
+    static bool SameGroup(const SimRadioSwitchRequest &left, const SimRadioSwitchRequest &right);
+    static bool SameBinding(const SimRadioSwitchRequest &request, const SimRadioSwitchResult &result);
+    static bool SameCommand(const SimRadioSwitchRequest &request, const SimRadioSwitchResult &result);
+    std::optional<int32_t> CloseUpdateAssociations(const SimStepRef &owner);
+    bool AcceptDeviceResultLocked(const SimRadioDeviceResult &deviceResult, std::vector<SimRadioSwitchResult> &normal,
+        std::vector<SimRadioSwitchResult> &late);
+    bool DeliverDeviceResults(const std::vector<SimRadioSwitchResult> &normal, const std::vector<SimRadioSwitchResult> &late,
+        const std::shared_ptr<SimRadioResultSink> &sink, const std::shared_ptr<SimRadioOwnerDispatchPort> &dispatch);
+    bool DeliverOwnerResults(const std::vector<OwnerDelivery> &deliveries, const std::shared_ptr<SimRadioResultSink> &sink,
+        const std::shared_ptr<SimRadioOwnerDispatchPort> &dispatch);
     bool LocalOwnerCallbacksDrained() const;
     std::optional<bool> ObserveOwnerCallbacksDrained(
         uint64_t *observedActivity = nullptr) const;
-    void Quarantine(Group &group, EffectKnowledge effect);
+    void Quarantine(Group &group, SimEffectKnowledge effect);
 
-    mutable std::mutex lock_;
-    RadioPlatformPort &platform_;
-    std::vector<ResourceKey> resources_;
-    ResourceBarrier &barrier_;
-    const Mode mode_;
-    std::weak_ptr<RadioResultSink> sink_;
-    std::weak_ptr<RadioOwnerDispatchPort> dispatch_;
-    bool stopping_ {false};
-    uint64_t nextTransportToken_ {1};
-    uint64_t nextBufferedOrder_ {1};
-    size_t submittedCommands_ {0};
-    size_t rejectedStaleResults_ {0};
-    std::map<uint64_t, Group> groups_;
-    std::map<uint64_t, Transmission> transmissions_;
-    std::set<uint64_t> submittingTransmissions_;
+    mutable std::mutex simRuntimeMutex_;
+    SimRadioPlatformPort &simPlatformPort_;
+    std::vector<SimResourceKey> simResourceBarrier_;
+    SimResourceBarrier &simRadioResourceBarrier_;
+    const Mode simRuntimeMode_;
+    std::weak_ptr<SimRadioResultSink> simResultSink_;
+    std::weak_ptr<SimRadioOwnerDispatchPort> simRadioOwnerDispatchPort_;
+    bool simIsStopping_ {false};
+    uint64_t simNextRadioTransportToken_ {1};
+    uint64_t simNextBufferedOrder_ {1};
+    size_t simSubmittedCommands_ {0};
+    size_t simRejectedStaleResults_ {0};
+    std::map<uint64_t, Group> simGroups_;
+    std::map<uint64_t, Transmission> simTransmissions_;
+    std::set<uint64_t> simSubmittingTransmissions_;
     using BufferedKey = std::tuple<uint64_t, bool, std::optional<int32_t>>;
-    std::map<BufferedKey, BufferedSubmissionEvidence> pendingSubmissionResults_;
-    std::vector<OwnerDelivery> pendingOwnerDeliveries_;
-    mutable std::vector<std::shared_ptr<OwnerDeliveryReceipt>> ownerDeliveryReceipts_;
-    size_t ownerDeliveryFrames_ {0};
-    uint64_t ownerDeliveryRevision_ {0};
+    std::map<BufferedKey, BufferedSubmissionEvidence> simPendingSubmissionResults_;
+    std::vector<OwnerDelivery> simPendingOwnerDeliveries_;
+    mutable std::vector<std::shared_ptr<OwnerDeliveryReceipt>> simOwnerDeliveryReceipts_;
+    size_t simOwnerDeliveryFrames_ {0};
+    uint64_t simOwnerDeliveryRevision_ {0};
 };
 } // namespace OHOS::Telephony::MultiSim
 

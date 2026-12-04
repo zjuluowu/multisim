@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 namespace Sim028Host {
-struct WatchedCallback { std::string key; std::function<void()> invoke; };
+struct WatchedCallback { std::string simKey_; std::function<void()> simInvoke_; };
 void EnableWatchBoundary(bool enabled);
 std::vector<WatchedCallback> WatchCallbacks();
 unsigned ActiveWatchers();

@@ -81,9 +81,9 @@ void ExerciseSparseAccountReload(SetStorage setStorage, Reload reload, ReadName 
 
 struct SparseCardPlacement {
     int simId;
-    int slot;
-    const char *iccid;
-    const char16_t *name;
+    int simSlot_;
+    const char *simIccid_;
+    const char16_t *simName_;
 };
 
 template<class SetPlacement, class Reload, class ReadSlot, class ReadName>
@@ -94,9 +94,9 @@ void ExerciseSparseCardRebind(SetPlacement setPlacement, Reload reload, ReadSlot
     const SparseCardPlacement first {kSparseCurrentAccount, 0, kCurrentReloadIccid, u"Card 41"};
     const SparseCardPlacement second {kSparseHistoricalAccount, 1, kHistoricalReloadIccid, u"Card 49"};
     const auto check = [&](const SparseCardPlacement &card) {
-        EXPECT_EQ(readSlot(card.simId), card.slot);
-        EXPECT_EQ(readName(V::Current, card.simId), card.name);
-        EXPECT_EQ(readName(V::Historical, card.simId), preservesHistorical ? card.name : u"");
+        EXPECT_EQ(readSlot(card.simId), card.simSlot_);
+        EXPECT_EQ(readName(V::Current, card.simId), card.simName_);
+        EXPECT_EQ(readName(V::Historical, card.simId), preservesHistorical ? card.simName_ : u"");
     };
 
     ASSERT_TRUE(setPlacement(std::array {first, second}));
@@ -107,8 +107,8 @@ void ExerciseSparseCardRebind(SetPlacement setPlacement, Reload reload, ReadSlot
 
     auto movedFirst = first;
     auto movedSecond = second;
-    movedFirst.slot = 1;
-    movedSecond.slot = 0;
+    movedFirst.simSlot_ = 1;
+    movedSecond.simSlot_ = 0;
     ASSERT_TRUE(setPlacement(std::array {movedSecond, movedFirst}));
     ASSERT_TRUE(reload(V::Current));
     check(movedFirst);

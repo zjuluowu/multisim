@@ -17,25 +17,26 @@
 #include "card/esim/local_card_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
-LocalCardRequests::LocalCardRequests(LocalCardPort &runtime, ProfilePreferencePort &preferences)
-    : runtime_(runtime), preferences_(preferences) {}
+SimLocalCardRequests::SimLocalCardRequests(SimLocalCardPort &runtime, SimProfilePreferencePort &preferences)
+    : simRuntimePort_(runtime), simPreferences_(preferences) {}
 
-EuiccPrimitiveResult LocalCardRequests::SwitchLocalProfile(const SwitchProfileRequest &request)
+SimEuiccPrimitiveResult SimLocalCardRequests::SwitchLocalProfile(const SimSwitchProfileRequest &request)
 {
-    const auto transition = runtime_.RegisterExpectedProfileTransition(request);
-    const auto result = runtime_.SwitchLocalProfile(request);
-    if (result.reachedLegacyPreferenceNode) {
-        preferences_.AcceptLocalProfilePreference(request.context.step, request.target.slot);
+    const auto transition = simRuntimePort_.RegisterExpectedProfileTransition(request);
+    const auto result = simRuntimePort_.SwitchLocalProfile(request);
+    if (result.simReachedLegacyPreferenceNode_) {
+        simPreferences_.AcceptLocalProfilePreference(
+            request.simContext_.simStep_, request.simTarget_.simSlot_);
     }
-    if (transition) { runtime_.EndLocalProfileWait(*transition, result.effect); }
-    return result.legacy;
+    if (transition) { simRuntimePort_.EndLocalProfileWait(*transition, result.simEffect_); }
+    return result.simLegacy_;
 }
 /* 原语义的具名续接顺序：
  * 1. 复用原入口检查与发起时RequestContext；R在原调用点保存legacyPortIndex/force/ICCID。
  * 2. 本短请求在发出设备步骤前调用RegisterExpectedProfileTransition。
  *    R以发起时会话、目标ICCID、受影响应用、原预算及因果证据登记ExpectedTransition；
  *    不能以当前slot/任意READY补造接续。未具备桥的切片不启用新会话门控。
- * 3. runtime_.SwitchLocalProfile复用原EsimManager/File的通道/APDU/双结果，
+ * 3. simRuntimePort_.SwitchLocalProfile复用原EsimManager/File的通道/APDU/双结果，
  *    reachedLegacyPreferenceNode才调用preferences_.AcceptLocalProfilePreference(step, slot)。
  *    非法槽不提示；有效槽File返回后即到该节点，即使cardEnum失败也仍提示。
  *    由A按原SetParameter节点处理；不把提示写入改成卡成功条件，不反转原双结果。

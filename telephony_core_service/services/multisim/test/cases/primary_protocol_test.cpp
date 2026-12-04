@@ -51,13 +51,14 @@ TEST_F(RealSimPrimary, C1ThreePhasesWithStaleCheckResponseRejected)
         {
             const auto &request = requests.at(i);
             if (session == -1)
-                session = request.session;
-            EXPECT_EQ(request.session, session);
-            EXPECT_EQ(request.phase, stage == 0 ? 1 : stage == 1 ? 2 : 4);
-            EXPECT_EQ(request.modem, stage == 0 ? request.slot : 1 - request.slot);
-            EXPECT_EQ(request.technology,
-                      stage == 0 ? (request.slot == 0 ? 0x11 : 0x22) : (request.slot == 0 ? 0x22 : 0x11));
-            if (stage == 0 && request.slot == 0)
+                session = request.simSession_;
+            EXPECT_EQ(request.simSession_, session);
+            EXPECT_EQ(request.simPhase_, stage == 0 ? 1 : stage == 1 ? 2 : 4);
+            EXPECT_EQ(request.simModem_, stage == 0 ? request.simSlot_ : 1 - request.simSlot_);
+            EXPECT_EQ(request.simTechnology_,
+                      stage == 0 ? (request.simSlot_ == 0 ? 0x11 : 0x22) :
+                                   (request.simSlot_ == 0 ? 0x22 : 0x11));
+            if (stage == 0 && request.simSlot_ == 0)
             {
                 protocol.Reply(request, 99);
                 protocol.ExpectPending(20ms);
@@ -101,9 +102,9 @@ TEST_F(RealSimPrimary, C1CheckFailureRestoresParametersAndExhaustsFiveRetries)
     protocol.AutoReply(
         [](const PrimaryRequest &request)
         {
-            EXPECT_EQ(request.modem, request.slot);
-            EXPECT_TRUE(request.phase == 1 || request.phase == 4);
-            return request.phase == 1 ? PrimaryReply::GenericError : PrimaryReply::Success;
+            EXPECT_EQ(request.simModem_, request.simSlot_);
+            EXPECT_TRUE(request.simPhase_ == 1 || request.simPhase_ == 4);
+            return request.simPhase_ == 1 ? PrimaryReply::GenericError : PrimaryReply::Success;
         });
     StartPrimary(target);
     protocol.SetPreviousPrimary(0, "previous-parameter-value");
@@ -114,7 +115,7 @@ TEST_F(RealSimPrimary, C1CheckFailureRestoresParametersAndExhaustsFiveRetries)
     EXPECT_EQ(requests.size(), 24u);
     std::map<int, std::vector<std::pair<int, int>>> phases;
     for (const auto &request : requests)
-        phases[request.session].emplace_back(request.slot, request.phase);
+        phases[request.simSession_].emplace_back(request.simSlot_, request.simPhase_);
     EXPECT_EQ(phases.size(), 6u);
     for (const auto &[session, sequence] : phases)
     {

@@ -32,7 +32,7 @@
 
 ## 卡状态、安全、EF 与 Records
 
-旧 SimStateManager、SimStateHandle、FileController 和 Records 处理卡态、锁止、命令及卡文件回包。Target 复用 Card Session、LoadSession 和 Device 资格，将卡态观察交 Account。验证真实命令顺序、输出哨兵、原会话和相邻槽隔离。
+旧 SimStateManager、SimStateHandle、FileController 和 Records 处理卡态、锁止、命令及卡文件回包。Target 复用 Card Session、SimLoadSession 和 Device 资格，将卡态观察交 Account。验证真实命令顺序、输出哨兵、原会话和相邻槽隔离。
 
 主要依据见[源码设计](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#runtime)和[测试入口](../services/multisim/test/README.md)。
 
@@ -56,7 +56,7 @@
 
 ## 设备资源与 Radio
 
-旧 RadioProtocolController 等执行两槽协议，也各自等待回包。Target Device 通过 ResourceBarrier 按真实物理域和成员组发令并确认结束。验证原路由、组原子准入、早晚回、隔离及复用；业务层负责其原业务重试。
+旧 RadioProtocolController 等执行两槽协议，也各自等待回包。Target Device 通过 SimResourceBarrier 按真实物理域和成员组发令并确认结束。验证原路由、组原子准入、早晚回、隔离及复用；业务层负责其原业务重试。
 
 主要依据见[源码设计](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#af1-barrier)和[测试入口](../services/multisim/test/README.md)。
 
@@ -197,8 +197,8 @@ Legacy 按 WU 保留现行写入、执行及重试。由各业务 Owner 和 Infr
 | --- | --- | --- |
 | Legacy 对外入口 | `interfaces/innerkits/include/i_core_service.h`；`frameworks/native/src/core_service_proxy.cpp`；`services/core/src/core_service_stub.cpp`；`services/core/src/core_service.cpp` 的 `CoreService::SetPrimarySlotId`；`services/core/src/core_service_sim.cpp` 的 `CoreServiceSim::SetPrimarySlotId` | 公开/IPC 入口保持旧签名，Stub/Proxy 进入 Core SIM 后转交 Legacy Manager |
 | Legacy 业务入口 | `services/sim/src/sim_manager.cpp` 的 `SimManager::SetPrimarySlotId`；`services/sim/src/multi_sim_controller.cpp` 的 `MultiSimController::SetPrimarySlotId` | 保持现生产输入、错误、计划、重试和通知行为 |
-| Target 兼容入口 | `LegacySimFacade::SetPrimarySlotId` 在 `services/multisim/infrastructure/compatibility/api/legacy_sim_facade.h` 声明、`legacy_primary_entry.cpp` 实现；`SimModule::SetPrimarySlotId` 在 `infrastructure/assembly/sim_module.h` 声明、`sim_module_factory.cpp` 实现并调用前者 | 兼容层解释旧槽位、调用者、结果和等待；装配层接纳模块调用并转交，不拥有角色事实 |
-| Target 角色服务 | `role_assignment/assignment_service.*` 的 `AssignmentService::StartPrimarySwitch`、`AcceptRadioStep`、`AcceptPrimarySwitchTimeout` | 固定原请求，组织 Primary 业务步骤、参数、重试和完成 |
+| Target 兼容入口 | `SimLegacyFacade::SetPrimarySlotId` 在 `services/multisim/infrastructure/compatibility/api/legacy_sim_facade.h` 声明、`legacy_primary_entry.cpp` 实现；`SimModule::SetPrimarySlotId` 在 `infrastructure/assembly/sim_module.h` 声明、`sim_module_factory.cpp` 实现并调用前者 | 兼容层解释旧槽位、调用者、结果和等待；装配层接纳模块调用并转交，不拥有角色事实 |
+| Target 角色服务 | `role_assignment/assignment_service.*` 的 `SimAssignmentService::StartPrimarySwitch`、`AcceptRadioStep`、`AcceptPrimarySwitchTimeout` | 固定原请求，组织 Primary 业务步骤、参数、重试和完成 |
 | 计划和状态 | `role_assignment/primary/primary_switch_plan.*` 的 `PlanPrimarySwitch`；`assignment_aggregate.*` 的 `AdmitTransitionWithRoleWriteSet`、`AcceptTransitionPhase` | 选择 C0/B/C1 路径并维护唯一角色转换状态 |
 | Store 与 Port | `assignment_store.h`、`assignment_store_adapter.*`、`primary/primary_topology_port.h`、`primary/radio_execution_port.h` | Account/持久化/Radio 通过窄端口进入业务，不直接暴露具体实现 |
 | 测试 | `test/cases/primary_test.cpp`；`test/cases/target/infrastructure/sim_module_integration_test.cpp` | 前者覆盖真实 Legacy 入口，后者覆盖 Target 拓扑、兼容入口和 Primary 生命周期 |
@@ -207,13 +207,13 @@ Legacy 按 WU 保留现行写入、执行及重试。由各业务 Owner 和 Infr
 
 | 节点 | 路径、类和关键方法 | 主要职责 |
 | --- | --- | --- |
-| 兼容入口 | `account/legacy_entry.h`；`infrastructure/compatibility/api/legacy_account_entry.cpp` 的 `LegacySimFacade::SetShowName`、`SaveImsSwitch`、`QueryImsSwitch` 等 | 转换旧调用参数、权限、错误和同步完成 |
-| 业务编排入口 | `account/topology_service.*` 的 `TopologyService::DiscoverAccount`、`ReadAccount`、`ReloadAccounts` | 接纳账户发现、Binding、资料、激活和 Reload 的业务流程 |
+| 兼容入口 | `account/legacy_entry.h`；`infrastructure/compatibility/api/legacy_account_entry.cpp` 的 `SimLegacyFacade::SetShowName`、`SaveImsSwitch`、`QueryImsSwitch` 等 | 转换旧调用参数、权限、错误和同步完成 |
+| 业务编排入口 | `account/topology_service.*` 的 `SimTopologyService::DiscoverAccount`、`ReadAccount`、`ReloadAccounts` | 接纳账户发现、Binding、资料、激活和 Reload 的业务流程 |
 | 账户事实 | `account/account_registry.*` 的 `Read`、`PublishDiscovery`、`AcceptReload`、`ReadProjection` | 保存账户 Current/Historical 投影和字段版本 |
 | Binding 事实 | `account/binding_index.*` 的 `Find`、`StillMatches`、`PublishBinding`、`RemoveBinding` | 保存槽位到当前账户绑定及代次，拒绝旧绑定 |
-| Store 契约 | `account/account_store.h` 的 `AccountStore::LoadAccounts`、`MatchAccountByIccid`、`WriteDiscoveredAccount` | Account Owner 的持久化、查询和回执窄端口 |
-| Store 适配 | `account/account_store_adapter.*` 的 `AccountStoreAdapter` | 将 Store 契约连接到 Legacy Store/受控 Provider，不成为第二业务 Owner |
-| 对象图入口 | `SimModule::ReadAccount`、`SimModule::ReloadAccounts` 在 `infrastructure/assembly/sim_module.h` 声明，两个实现均位于 `infrastructure/assembly/sim_module_factory.cpp` | 提供正式 Target Host 对象图上的账户读取和 Reload 入口，实际委托给 `TopologyService` |
+| Store 契约 | `account/account_store.h` 的 `SimAccountStore::LoadAccounts`、`MatchAccountByIccid`、`WriteDiscoveredAccount` | Account Owner 的持久化、查询和回执窄端口 |
+| Store 适配 | `account/account_store_adapter.*` 的 `SimAccountStoreAdapter` | 将 Store 契约连接到 Legacy Store/受控 Provider，不成为第二业务 Owner |
+| 对象图入口 | `SimModule::ReadAccount`、`SimModule::ReloadAccounts` 在 `infrastructure/assembly/sim_module.h` 声明，两个实现均位于 `infrastructure/assembly/sim_module_factory.cpp` | 提供正式 Target Host 对象图上的账户读取和 Reload 入口，实际委托给 `SimTopologyService` |
 | 测试 | `test/cases/target/infrastructure/sim_module_integration_test.cpp`，含 `AF2Discovery`、账户资料/Reload 用例；直接服务用例见 `test/cases/target/account/discovery/topology_service_test.cpp` | 覆盖现有账户发现、Binding、稀疏 ID、资料、号码和 Reload 行为 |
 
 这两条路径只描述当前代码，不表示其中每项能力都已完成产品接入。

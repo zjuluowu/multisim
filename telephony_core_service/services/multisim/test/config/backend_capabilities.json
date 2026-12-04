@@ -102,7 +102,7 @@
     {
       "id": "SIM-LEGACY-PHYSICAL-CARD-STATE",
       "legacy": {"test": "SimAdvancedTest.PhysicalCardStateProjection", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real StateManager/Handle with controlled RIL and Registry/Observer boundaries."},
-      "target": {"test": "MigrationP21T01.PhysicalCardStateProjection", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real Card projection and SessionRegistry output intents, without product publishing or facade."},
+      "target": {"test": "MigrationP21T01.PhysicalCardStateProjection", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real Card projection and SimSessionRegistry output intents, without product publishing or facade."},
       "differential": "SUPPORTED"
     },
     {

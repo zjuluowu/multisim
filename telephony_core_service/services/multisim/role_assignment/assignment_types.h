@@ -21,7 +21,7 @@
 
 
 namespace OHOS::Telephony::MultiSim {
-enum class DefaultRole { Voice, Sms, Data };
+enum class SimDefaultRole { Voice, Sms, Data };
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_TYPES_H

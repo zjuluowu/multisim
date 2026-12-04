@@ -24,35 +24,35 @@
 #include "infrastructure/sim_identity.h"
 
 namespace OHOS::Telephony::MultiSim {
-enum class EndpointKind { Physical, EuiccCapable, Virtual, RestrictedPhysical, Distributed, Unknown };
-enum class VisibilityClass { Ordinary, CallerCapabilityRequired, Internal, Unknown };
-struct SlotDescriptor {
-    SlotId slot;
-    EndpointKind kind;
-    std::optional<int32_t> rilInstance;
-    std::optional<RadioDomainId> radioDomain;
-    VisibilityClass visibility;
-    bool mayJoinAtRuntime;
+enum class SimEndpointKind { Physical, EuiccCapable, Virtual, RestrictedPhysical, Distributed, Unknown };
+enum class SimVisibilityClass { Ordinary, CallerCapabilityRequired, Internal, Unknown };
+struct SimSlotDescriptor {
+    SimSlotId simSlot_;
+    SimEndpointKind simKind_;
+    std::optional<int32_t> simRilInstance_;
+    std::optional<SimRadioDomainId> simRadioDomain_;
+    SimVisibilityClass simVisibility_;
+    bool simMayJoinAtRuntime_;
 };
-struct LegacyCapacityMeasures {
-    std::optional<uint32_t> configured;
-    std::optional<uint32_t> routable;
-    std::optional<uint32_t> assembled;
-    std::optional<uint32_t> externallyVisible;
-    std::optional<uint32_t> radioStackSlots;
+struct SimLegacyCapacityMeasures {
+    std::optional<uint32_t> simConfigured_;
+    std::optional<uint32_t> simRoutable_;
+    std::optional<uint32_t> simAssembled_;
+    std::optional<uint32_t> simExternallyVisible_;
+    std::optional<uint32_t> simRadioStackSlots_;
 };
 // H 构建后以 const 引用注入 T/A/R/C；不维护在位/绑定，不是新 Manager。
 // 来源：multi_sim_controller.h / sim_utils / capability_mgr / EXT 槽与容量规则。
 // 各调用点旧容量不一致的产品组合需单列裁决，不能静默统一。
-class SlotCatalog final {
+class SimSlotCatalog final {
 public:
-    SlotCatalog(std::vector<SlotDescriptor> slots, LegacyCapacityMeasures capacities);
-    const SlotDescriptor *Find(SlotId slot) const;
-    const std::vector<SlotDescriptor> &Slots() const { return slots_; }
-    const LegacyCapacityMeasures &Capacities() const { return capacities_; }
+    SimSlotCatalog(std::vector<SimSlotDescriptor> slots, SimLegacyCapacityMeasures capacities);
+    const SimSlotDescriptor *Find(SimSlotId slot) const;
+    const std::vector<SimSlotDescriptor> &Slots() const { return simSlots_; }
+    const SimLegacyCapacityMeasures &Capacities() const { return simCapacities_; }
 private:
-    const std::vector<SlotDescriptor> slots_;
-    const LegacyCapacityMeasures capacities_;
+    const std::vector<SimSlotDescriptor> simSlots_;
+    const SimLegacyCapacityMeasures simCapacities_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

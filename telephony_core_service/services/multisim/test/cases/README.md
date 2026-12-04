@@ -6,10 +6,10 @@
 
 | 路径 | 适用范围 |
 | --- | --- |
-| [target/account/discovery](target/account/discovery) | 直接 TopologyService、Binding 和可信观察组件 |
-| [target/role_assignment/primary](target/role_assignment/primary) | 计划函数、AssignmentService、参数适配、B/C1 协议 |
+| [target/account/discovery](target/account/discovery) | 直接 SimTopologyService、Binding 和可信观察组件 |
+| [target/role_assignment/primary](target/role_assignment/primary) | 计划函数、SimAssignmentService、参数适配、B/C1 协议 |
 | [target/card/records](target/card/records) | IMSI Records 与共用 EF I/O 替身 |
-| [target/card/runtime](target/card/runtime) | SessionRegistry 的物理卡状态投影及同 raw 换代 |
+| [target/card/runtime](target/card/runtime) | SimSessionRegistry 的物理卡状态投影及同 raw 换代 |
 | [target/device](target/device) | Radio 设备与 Owner 交付回执 |
 | [target/infrastructure/sim_module_integration_test.cpp](target/infrastructure/sim_module_integration_test.cpp) | 工厂装配后共享宿主端口和生命周期的跨业务测试 |
 

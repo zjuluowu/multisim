@@ -26,15 +26,20 @@
 
 | 对象 | 新增代码要求 | 示例 |
 | --- | --- | --- |
-| 类、结构体、联合体、枚举类型、类型别名、命名空间 | MUST 使用大驼峰。框架命名空间沿用已定义拼法。| `BindingRef`、`RuntimeEpoch`、`OHOS::Telephony::MultiSim` |
+| Target 自有的类、结构体、联合体、枚举类型、类型别名 | MUST 使用大驼峰并以 `Sim` 标识模块；名称描述真实业务职责。嵌套实现类型可由已有 `Sim...` Owner 完整限定，但不得用内部任务或阶段编号。| `SimSubscriptionId`、`SimPrimaryProjectionReceipt` |
+| 命名空间 | MUST 使用大驼峰并沿用既有 `OHOS::Telephony::MultiSim`。不得为增加前缀建立新命名空间。| `OHOS::Telephony::MultiSim` |
 | 普通函数和方法 | MUST 使用大驼峰的动词或动宾结构。覆写、运算符和框架回调遵循既有签名。| `ReadCloseReceipt`、`ReconcileAccountMetadata` |
-| 局部变量、函数或宏参数、结构体和联合体字段 | MUST 使用小驼峰，无尾部下划线。包括局部 `const` 和局部静态变量。 | `legacySimId`、`bindingRevision` |
-| 类成员变量 | MUST 使用小驼峰加尾部下划线。适用于非静态数据成员和按变量命名的静态数据成员。| `admissionMutex_` |
+| 局部业务变量、函数参数、异步任务变量、结构体和联合体字段 | MUST 使用表达业务事实的小驼峰；跨函数传递或可能在较大作用域出现歧义时使用 `sim` 前缀。结构体字段使用 `sim` + 小驼峰 + `_`。| `simPrimarySwitchResult`、`simBindingRevision_` |
+| 类成员变量 | MUST 使用 `sim` + 业务语义小驼峰 + 尾部下划线。锁名说明所保护资源，容器名说明对象和索引。| `simModuleAdmissionMutex_` |
 | 宏、新枚举类型的枚举值、作用域常量、`goto` 标签 | MUST 使用大写下划线。作用域常量指全局、命名空间和类静态作用域的标量、枚举或字符串 `const` / `constexpr`，数组和其他对象使用所在作用域的变量规则。新宏名 MUST 避免冲突，SHOULD 加模块标识。| `MAX_APDU_PAYLOAD_BYTES`、`DEVICE_EFFECTS_UNRESOLVED` |
-| 全局/命名空间变量 | SHOULD 避免。确有需要时 MUST 使用 `g_` 加小驼峰，也适用于文件作用域静态变量。| `g_activeSessionCount` |
+| 全局/命名空间变量 | SHOULD 避免。确有需要时 MUST 使用 `g_sim` 加业务小驼峰，也适用于文件作用域静态变量。宏与常量仍沿用官方大写格式并带模块语义。| `g_simActiveSessionCount` |
 | 实现文件、头文件和目录 | MUST 使用小写下划线风格，分别使用 `.cpp`、`.h`。文件名对应主要类型或单一职责，目录名对应业务职责。| `resource_barrier.cpp`、`resource_barrier.h`、`role_assignment/` |
 
 - **MUST** 保留兼容契约指定的拼法。维护已有枚举时沿用该类型既有枚举值风格，例如 `DefaultRole::Voice`。新增独立枚举按上表执行。测试辅助类型按[第 8 节](#testing)执行。
+- **MUST NOT** 通过机械添加 `Sim` 保留含义不足的原名。设计名称前先确认业务 Owner、记录对象、覆盖过程和未完成责任。`SimContext`、`simData_`、`simFlag_` 仍不合格。
+- **MUST NOT** 把 `C0`、`C1`、`G1`、`M1` 等任务、阶段、迁移编号写入 Target 自有生产标识符。它们只可作为架构追溯、测试 ID、Oracle 场景名和历史证据标签。
+- **MUST** 在重命名后同步声明、定义、模板实参、调用点、Mock/Fake、GN 字符串、开发文档和架构断点索引。MUST NOT 留兼容别名或旧新类型并存。
+- **MAY** 对外部 OpenHarmony、操作系统、第三方类型及受 ABI/IPC/IDL/持久化契约约束的既有公开名称保留例外；例外必须在审计记录中说明契约与原因。禁止以此豁免 Target 内部实现。
 - **MUST** 使用四空格缩进、120 字符行宽与 K&R 括号布局。函数定义（lambda 除外）的左花括号另起一行，空函数体可同一行。类型、条件和循环的左花括号放行末，条件和循环体即使只有一条语句也须加花括号并分行。`case/default` 缩进一层。不可拆分的 URL、命令、长 `#include` 或 `#error` 可超行宽。
 - **MUST** 使返回类型、函数名和左圆括号同起一行，声明与调用的参数按行宽换行对齐，右圆括号紧接最后一个参数。变量定义或赋值每行一条，紧密关联的循环头、`if` 初始化或结构化绑定按语法成组。聚合初始化换行用四格缩进，构造函数初始化列表同一行或另起按四格对齐。类的访问控制区按 `public`、`protected`、`private` 排列，与 `class` 对齐。
 - **MUST** 在控制关键字后、二元及三元运算符两侧留空格，逗号后留空格。圆括号内侧、成员访问、作用域限定和一元运算符与操作数之间保持紧凑。模板实参与尖括号之间不加空格，花括号内侧保持对称。行尾须无多余空格。预处理 `#` 放行首，嵌套指令可缩进。**SHOULD** 保持表达式换行对齐、运算符放行末，按职责归组类声明，函数、类型、宏及初始化内部不留连续空行，通常不连续空三行。`*` / `&` 贴类型或名字，在同文件保持一致。**[红线]** 无关的批量重命名、全文件格式化或风格统一。
@@ -43,7 +48,30 @@
 
 - **MUST** 在必要的作用域中让读者辨认对象、身份、数据内容、状态、操作目的、生命周期阶段、资源归属与异步执行责任。命名设计要能回答谁接纳、谁执行、谁确认效果、谁最终释放。跨越的作用域越大，符号越需要指明职责或模块。
 - **SHOULD** 将 `flag`、`done`、`active`、`ready`、`data`、`info`、`result`、`value`、`context`、`handle`、`count` 补足为业务名，例如 `radioDeviceResult`、`pendingMetadataEffects`、`activeSessionCount`。**MAY** 在短而清楚的作用域保留简名，例如单次循环的索引或紧邻 `ReadCloseStatus()` 的 `status`。
+- **MUST** 对 `context`、`step`、`guard`、`result`、`receipt`、`operation`、`evidence`、`state`、`data`、`info`、`handle`、`flag` 等通用词补足具体对象和流程，例如 `simPrimarySwitchContext`、`simPrimaryCommitMutex`、`simPrimaryProjectionReceipt`。极短作用域的索引和临时变量可例外。
 - **MUST** 区分时间点、时长、超时策略和截止时间。裸数值在名字中标出单位，例如 `elapsedMilliseconds`、`maxWaitMilliseconds`、`apduPayloadBytes`。**SHOULD** 使用 `std::chrono` 类型表达单位，并在边界检查转换。集合名 **MUST** 写明成员类型和用途，必要时表达索引键，如 `pendingRequestsById`。
+
+#### MultiSIM 模块前缀与内部代号映射
+
+Target 类型以 `Sim` 表达模块归属，以后缀业务词汇表达 Owner 和责任，例如 `SimAccountRegistry`、`SimSessionRegistry`、`SimResourceBarrier`、`SimAssignmentService`。嵌套类型由 `SimOwner` 的限定名提供归属；仍 MUST 使用真实业务名，例如 `SimModule::SimModuleCallLease`。
+
+内部代号转换不是查找替换，必须从实际调用链、Legacy 对照实现和架构文档确认。当前已核实映射如下：
+
+| 内部代号或历史名 | 实际业务含义 | 生产代码名称 | 依据 |
+| --- | --- | --- | --- |
+| C0 / `C0Receipt` | 已经在 modem 目标上、无需三阶段设备切换的 Primary 直接参数投影；回执记录原请求、参数写证据、通知阶段和未完成责任，并不表示设备切换回执。 | `SimPrimaryProjectionReceipt`、`SimPrimaryProjectionStage` | [Target 设计](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md)、`role_assignment/assignment_service.*` 与 `assignment_store.*` 的实际调用链 |
+| `C0ParameterKey`、Operation、Outcome、Evidence | Primary/默认数据参数的逐键原操作关联与效果证据。 | `SimTrackedParameterKey`、`SimTrackedParameterOperation`、`SimTrackedParameterOutcome`、`SimTrackedParameterEvidence` | `assignment_store.h` 及参数端口、恢复与核对实现 |
+| C1 / `RadioC1RoundRecovery` | 三阶段 `CHECK -> UPDATE -> COMPLETE` Radio 协议轮次、成员集合、超时重试及停止时恢复；不是通用 Assignment 阶段。 | `SimRadioProtocolRoundRecovery`、`AdvanceProtocolPhase`、`RecoverProtocolRound` | [C1 设备就绪说明](reference_archive/test_engineering/M10_3_Product_Device_Evidence_Readiness.md)、Radio Runtime 与 Assignment Service 调用链 |
+
+#### 标准术语
+
+行业通用缩写 MAY 直接使用且保持既有大小写习惯：`SIM`、`IMS`、`IMSI`、`ICCID`、`SMS`、`PIN`、`PUK`、`APDU`、`RIL`、`IPC`、`API`、`ABI`、`GN`、`MSISDN`、`EF`。在 C++ 标识符中遵循相邻词的大驼峰或小驼峰，例如 `SimReadIccid`、`simIccidText`；OpenHarmony 外部接口原拼法不机械改写。
+
+#### 自动化检查
+
+- **MUST** 对 `services/multisim/` 生产和活动测试 C++ 运行 `python3 -B services/multisim/test/scripts/check_cpp_naming.py`。检查器约束 Target 自有顶层类型 `Sim` 前缀、`sim..._` 成员字段、`g_sim...` 可变全局变量及生产标识符中的内部阶段代号。
+- 文本扫描无法证明 C++ 语义、公共 ABI 或业务命名质量；发现候选后 MUST 按声明、Owner、调用链和文档人工裁决。外部类型、Legacy、冻结 GoogleTest ID、协议字段和历史追溯资料通过明确 allowlist 豁免并记录原因。
+- AI 生成或修改 Target C++ 时 MUST 在写入前应用本节，修改后运行检查器和受影响构建。检查器误报不得通过放宽源码契约解决；需补充有业务依据的窄例外。
 
 ### 1.3 布尔状态和参数
 

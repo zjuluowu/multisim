@@ -20,24 +20,24 @@
 #include "card/esim/legacy_profile_result.h"
 
 namespace OHOS::Telephony::MultiSim {
-LegacySimFacade::LegacySimFacade(const SlotCatalog &catalog, LegacyIngressPort &ingress,
-    CallbackHostPort &callbacks, SetShowNumberUseCase &numbers, ShowNumberQuery &query,
-    ActivateSimUseCase &activation, AssignmentService &assignment, LocalCardRequests &localCards)
-    : catalog_(catalog), ingress_(ingress), callbacks_(callbacks), numbers_(numbers), query_(query),
-      activation_(activation), assignment_(assignment), localCards_(localCards) {}
-int32_t LegacySimFacade::RunOrdinaryActivationAtExecutionPoint(const ActivateSimCommand &command)
+SimLegacyFacade::SimLegacyFacade(const SimSlotCatalog &catalog, SimLegacyIngressPort &ingress,
+    SimCallbackHostPort &callbacks, SimSetShowNumberUseCase &numbers, SimShowNumberQuery &query,
+    SimActivateUseCase &activation, SimAssignmentService &assignment, SimLocalCardRequests &localCards)
+    : simSlotCatalog_(catalog), simIngress_(ingress), simCallbacks_(callbacks), simSetShowNumberUseCase_(numbers), simQuery_(query),
+      simActivation_(activation), simAssignmentService_(assignment), simLocalCards_(localCards) {}
+int32_t SimLegacyFacade::RunOrdinaryActivationAtExecutionPoint(const SimActivateCommand &command)
 {
     auto issued = command;
-    const auto waiter = callbacks_.RetainSynchronousWaiter(LegacySynchronousCall::SimActivation);
-    issued.completion.route = SynchronousCompletionRoute {waiter};
-    StartLegacyOrdinaryActivation(activation_, issued);
-    return callbacks_.AwaitOriginalIntResult(waiter);
+    const auto waiter = simCallbacks_.RetainSynchronousWaiter(SimLegacySynchronousCall::SimActivation);
+    issued.simCompletion_.simRoute_ = SimSynchronousCompletionRoute {waiter};
+    StartLegacyOrdinaryActivation(simActivation_, issued);
+    return simCallbacks_.AwaitOriginalIntResult(waiter);
 }
-EuiccPrimitiveResult LegacySimFacade::SwitchLocalProfileAtExecutionPoint(const SwitchProfileRequest &request)
+SimEuiccPrimitiveResult SimLegacyFacade::SwitchLocalProfileAtExecutionPoint(const SimSwitchProfileRequest &request)
 {
-    return localCards_.SwitchLocalProfile(request);
+    return simLocalCards_.SwitchLocalProfile(request);
 }
-int32_t LegacySimFacade::SwitchLocalProfileAndAssignAtExecutionPoint(const SwitchProfileRequest &request,
+int32_t SimLegacyFacade::SwitchLocalProfileAndAssignAtExecutionPoint(const SimSwitchProfileRequest &request,
     int32_t &enumResult)
 {
     const auto result = SwitchLocalProfileAtExecutionPoint(request);
@@ -45,18 +45,18 @@ int32_t LegacySimFacade::SwitchLocalProfileAndAssignAtExecutionPoint(const Switc
 }
 /* 伪代码，命令/查询有意仅声明：
  * SetShowNumber(slot, number, caller, callback)：
- *   ingress_.CheckSetShowNumberEntry，保留 SystemApp -> SET_TELEPHONY_STATE
+ *   simIngress_.CheckSetShowNumberEntry，保留 SystemApp -> SET_TELEPHONY_STATE
  *   -> simManager/callback空值 -> 调用者槽能力 的原检查优先级；
- *   callbacks_.RetainCallback，构造带 slot/number/CompletionPlan 的命令；
- *   ingress_.QueueSetShowNumberTask(command)，按原受理出口返回，不等待业务完成。
- *   Core 原队列将任务回调 RunQueuedSetShowNumber -> numbers_.StartAtExecutionPoint。
+ *   simCallbacks_.RetainCallback，构造带 slot/number/SimCompletionPlan 的命令；
+ *   simIngress_.QueueSetShowNumberTask(command)，按原受理出口返回，不等待业务完成。
+ *   Core 原队列将任务回调 RunQueuedSetShowNumber -> simSetShowNumberUseCase_.StartAtExecutionPoint。
  *   工作线程可能立即执行；不能保证IPC受理reply必早于业务callback。
- * GetShowNumberAtExecutionPoint -> query_.QueryWithConditionalBackwrite；
+ * GetShowNumberAtExecutionPoint -> simQuery_.QueryWithConditionalBackwrite；
  * RunOrdinaryActivation/PrimarySwitch：在宿主保留对应SynchronousWaitRef，构造SynchronousCompletionRoute；
- * 调用T/A Start后离开其短提交域，callbacks_.AwaitOriginalIntResult按原方法预算取回原int。
+ * 调用T/A Start后离开其短提交域，simCallbacks_.AwaitOriginalIntResult按原方法预算取回原int。
  * 完成可先于Await；第三卡等原早返回节点仍交付原结果，不将同步返回升级为设备全部完成。
  * 内部子请求使用InternalCompletionRoute和parent，不持跨Owner资格嵌套同步等。
- * VerifyPin/SwitchLocalProfile -> localCards_ 的对应具名方法，不通过万能Execute。
+ * VerifyPin/SwitchLocalProfile -> simLocalCards_ 的对应具名方法，不通过万能Execute。
  *
  * 不在C预写userPreferPrimarySlot：交 A AcceptEntryPrimaryPreference，在原适用入口节点调用。
  * 槽种类/可见性读静态catalog_；第三卡Voice翻译仍由C按旧规则解释A的动态Radio视图，

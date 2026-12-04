@@ -50,7 +50,7 @@
       "target": "account/account_registry.cpp",
       "owner": "Account",
       "gn_target": "topology_domain",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：AccountRegistry::AcceptActiveProjection, AccountRegistry::AcceptDiscoveredAccount, AccountRegistry::AcceptDisplayName, AccountRegistry::AcceptImsPreference, AccountRegistry::AcceptLabel",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimAccountRegistry::AcceptActiveProjection, SimAccountRegistry::AcceptDiscoveredAccount, SimAccountRegistry::AcceptDisplayName, SimAccountRegistry::AcceptImsPreference, SimAccountRegistry::AcceptLabel",
       "symbols": [],
       "action": "retain",
       "risk": "低",
@@ -60,18 +60,18 @@
         "account/account_registry.h"
       ],
       "implemented_methods": [
-        "AccountRegistry::AcceptActiveProjection",
-        "AccountRegistry::AcceptDiscoveredAccount",
-        "AccountRegistry::AcceptDisplayName",
-        "AccountRegistry::AcceptImsPreference",
-        "AccountRegistry::AcceptLabel",
-        "AccountRegistry::AcceptNumberVisibility",
-        "AccountRegistry::AcceptReload",
-        "AccountRegistry::AcceptReloadProjection",
-        "AccountRegistry::BeginReload",
-        "AccountRegistry::Projection",
-        "AccountRegistry::Read",
-        "AccountRegistry::ReadProjection"
+        "SimAccountRegistry::AcceptActiveProjection",
+        "SimAccountRegistry::AcceptDiscoveredAccount",
+        "SimAccountRegistry::AcceptDisplayName",
+        "SimAccountRegistry::AcceptImsPreference",
+        "SimAccountRegistry::AcceptLabel",
+        "SimAccountRegistry::AcceptNumberVisibility",
+        "SimAccountRegistry::AcceptReload",
+        "SimAccountRegistry::AcceptReloadProjection",
+        "SimAccountRegistry::BeginReload",
+        "SimAccountRegistry::Projection",
+        "SimAccountRegistry::Read",
+        "SimAccountRegistry::ReadProjection"
       ]
     },
     {
@@ -79,16 +79,16 @@
       "target": "account/account_registry.h",
       "owner": "Account",
       "gn_target": "topology_domain",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：AccountProjection, AccountRecord, AccountAcceptance, AccountReloadAcceptance, AccountReloadInput",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimAccountProjection, SimAccountRecord, SimAccountAcceptance, SimAccountReloadAcceptance, SimAccountReloadInput",
       "symbols": [
-        "AccountProjection",
-        "AccountRecord",
-        "AccountAcceptance",
-        "AccountReloadAcceptance",
-        "AccountReloadInput",
-        "AccountReloadTicket",
-        "AccountReloadResult",
-        "AccountRegistry"
+        "SimAccountProjection",
+        "SimAccountRecord",
+        "SimAccountAcceptance",
+        "SimAccountReloadAcceptance",
+        "SimAccountReloadInput",
+        "SimAccountReloadTicket",
+        "SimAccountReloadResult",
+        "SimAccountRegistry"
       ],
       "action": "retain",
       "risk": "低",
@@ -105,9 +105,9 @@
       "target": "account/account_role_planning_port.h",
       "owner": "Account",
       "gn_target": "topology_contracts",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：AccountRolePlanningPort",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimAccountRolePlanningPort",
       "symbols": [
-        "AccountRolePlanningPort"
+        "SimAccountRolePlanningPort"
       ],
       "action": "retain",
       "risk": "低",
@@ -123,22 +123,22 @@
       "target": "account/account_store.h",
       "owner": "Account",
       "gn_target": "topology_contracts",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：AccountNumberPatch, AccountActivePatch, AccountNamePatch, AccountLabelPatch, AccountImsPreferencePatch",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimAccountNumberPatch, SimAccountActivePatch, SimAccountNamePatch, SimAccountLabelPatch, SimAccountImsPreferencePatch",
       "symbols": [
-        "AccountNumberPatch",
-        "AccountActivePatch",
-        "AccountNamePatch",
-        "AccountLabelPatch",
-        "AccountImsPreferencePatch",
-        "AccountStorageRow",
-        "AccountLoadRequest",
-        "AccountLoadResult",
-        "AccountIdentityMatch",
-        "AccountDiscoveryFields",
-        "AccountDiscoveryWritePlan",
-        "AccountDiscoveryStoreResult",
-        "AccountRemovalPatch",
-        "AccountStore"
+        "SimAccountNumberPatch",
+        "SimAccountActivePatch",
+        "SimAccountNamePatch",
+        "SimAccountLabelPatch",
+        "SimAccountImsPreferencePatch",
+        "SimAccountStorageRow",
+        "SimAccountLoadRequest",
+        "SimAccountLoadResult",
+        "SimAccountIdentityMatch",
+        "SimAccountDiscoveryFields",
+        "SimAccountDiscoveryWritePlan",
+        "SimAccountDiscoveryStoreResult",
+        "SimAccountRemovalPatch",
+        "SimAccountStore"
       ],
       "action": "retain",
       "risk": "低",
@@ -171,10 +171,10 @@
       "target": "account/account_store_adapter.h",
       "owner": "Account",
       "gn_target": "topology_adapters",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimRdbHelper, AccountStoreAdapter",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimRdbHelper, SimAccountStoreAdapter",
       "symbols": [
         "SimRdbHelper",
-        "AccountStoreAdapter"
+        "SimAccountStoreAdapter"
       ],
       "action": "retain",
       "risk": "低",
@@ -190,10 +190,10 @@
       "target": "account/account_types.h",
       "owner": "Account",
       "gn_target": "topology_types",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：AccountReadView, AccountFieldRevisions",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimAccountReadView, SimAccountFieldRevisions",
       "symbols": [
-        "AccountReadView",
-        "AccountFieldRevisions"
+        "SimAccountReadView",
+        "SimAccountFieldRevisions"
       ],
       "action": "retain",
       "risk": "低",
@@ -207,7 +207,7 @@
       "target": "account/activation/activate_sim_use_case.cpp",
       "owner": "Account",
       "gn_target": "topology_cases",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：ActivateSimUseCase::ActivateSimUseCase",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimActivateUseCase::SimActivateUseCase",
       "symbols": [],
       "action": "retain",
       "risk": "低",
@@ -218,7 +218,7 @@
         "account/legacy_entry.h"
       ],
       "implemented_methods": [
-        "ActivateSimUseCase::ActivateSimUseCase"
+        "SimActivateUseCase::SimActivateUseCase"
       ]
     },
     {
@@ -226,9 +226,9 @@
       "target": "account/activation/activate_sim_use_case.h",
       "owner": "Account",
       "gn_target": "topology_cases",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：ActivateSimUseCase",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimActivateUseCase",
       "symbols": [
-        "ActivateSimUseCase"
+        "SimActivateUseCase"
       ],
       "action": "retain",
       "risk": "低",
@@ -247,9 +247,9 @@
       "target": "account/activation/activation_assignment_port.h",
       "owner": "Account",
       "gn_target": "topology_contracts",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：ActivationAssignmentPort",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimActivationAssignmentPort",
       "symbols": [
-        "ActivationAssignmentPort"
+        "SimActivationAssignmentPort"
       ],
       "action": "retain",
       "risk": "低",
@@ -265,9 +265,9 @@
       "target": "account/activation/activation_hook_adapter.h",
       "owner": "Account",
       "gn_target": "topology_adapters",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：ActivationHookAdapter",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimActivationHookAdapter",
       "symbols": [
-        "ActivationHookAdapter"
+        "SimActivationHookAdapter"
       ],
       "action": "retain",
       "risk": "低",
@@ -283,7 +283,7 @@
       "target": "account/activation/activation_progress.cpp",
       "owner": "Account",
       "gn_target": "topology_protocols",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：ActivationProgress::Accept, ActivationProgress::Begin, ActivationProgress::Prepare, ActivationProgress::ReadLegacy",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimActivationProgress::Accept, SimActivationProgress::Begin, SimActivationProgress::Prepare, SimActivationProgress::ReadLegacy",
       "symbols": [],
       "action": "retain",
       "risk": "低",
@@ -293,10 +293,10 @@
         "account/activation/activation_progress.h"
       ],
       "implemented_methods": [
-        "ActivationProgress::Accept",
-        "ActivationProgress::Begin",
-        "ActivationProgress::Prepare",
-        "ActivationProgress::ReadLegacy"
+        "SimActivationProgress::Accept",
+        "SimActivationProgress::Begin",
+        "SimActivationProgress::Prepare",
+        "SimActivationProgress::ReadLegacy"
       ]
     },
     {
@@ -304,10 +304,10 @@
       "target": "account/activation/activation_progress.h",
       "owner": "Account",
       "gn_target": "topology_protocols",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：ActivationTransition, ActivationProgress",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimActivationTransition, SimActivationProgress",
       "symbols": [
-        "ActivationTransition",
-        "ActivationProgress"
+        "SimActivationTransition",
+        "SimActivationProgress"
       ],
       "action": "retain",
       "risk": "低",
@@ -323,13 +323,13 @@
       "target": "account/activation/activation_runtime_port.h",
       "owner": "Account",
       "gn_target": "topology_contracts",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：ActivationDeviceRequest, ActivationDeviceResult, ActivationResultSink, ActivationRuntimePort, ActivationHookPort",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimActivationDeviceRequest, SimActivationDeviceResult, SimActivationResultSink, SimActivationRuntimePort, SimActivationHookPort",
       "symbols": [
-        "ActivationDeviceRequest",
-        "ActivationDeviceResult",
-        "ActivationResultSink",
-        "ActivationRuntimePort",
-        "ActivationHookPort"
+        "SimActivationDeviceRequest",
+        "SimActivationDeviceResult",
+        "SimActivationResultSink",
+        "SimActivationRuntimePort",
+        "SimActivationHookPort"
       ],
       "action": "retain",
       "risk": "低",
@@ -345,7 +345,7 @@
       "target": "account/binding_index.cpp",
       "owner": "Account",
       "gn_target": "topology_domain",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：BindingIndex::AcceptAssemblyState, BindingIndex::AcceptBinding, BindingIndex::BindingIndex, BindingIndex::Find, BindingIndex::ReadPositionRevision",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimBindingIndex::AcceptAssemblyState, SimBindingIndex::AcceptBinding, SimBindingIndex::SimBindingIndex, SimBindingIndex::Find, SimBindingIndex::ReadPositionRevision",
       "symbols": [],
       "action": "retain",
       "risk": "低",
@@ -355,14 +355,14 @@
         "account/binding_index.h"
       ],
       "implemented_methods": [
-        "BindingIndex::AcceptAssemblyState",
-        "BindingIndex::AcceptBinding",
-        "BindingIndex::BindingIndex",
-        "BindingIndex::Find",
-        "BindingIndex::ReadPositionRevision",
-        "BindingIndex::ReadRuntimeSlots",
-        "BindingIndex::RemoveBinding",
-        "BindingIndex::StillMatches"
+        "SimBindingIndex::AcceptAssemblyState",
+        "SimBindingIndex::AcceptBinding",
+        "SimBindingIndex::SimBindingIndex",
+        "SimBindingIndex::Find",
+        "SimBindingIndex::ReadPositionRevision",
+        "SimBindingIndex::ReadRuntimeSlots",
+        "SimBindingIndex::RemoveBinding",
+        "SimBindingIndex::StillMatches"
       ]
     },
     {
@@ -370,10 +370,10 @@
       "target": "account/binding_index.h",
       "owner": "Account",
       "gn_target": "topology_domain",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SlotRuntimeEntry, BindingIndex",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimSlotRuntimeEntry, SimBindingIndex",
       "symbols": [
-        "SlotRuntimeEntry",
-        "BindingIndex"
+        "SimSlotRuntimeEntry",
+        "SimBindingIndex"
       ],
       "action": "retain",
       "risk": "低",
@@ -389,9 +389,9 @@
       "target": "account/discovery/card_observation_port.h",
       "owner": "Account",
       "gn_target": "topology_contracts",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：CardObservationSink",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimCardObservationSink",
       "symbols": [
-        "CardObservationSink"
+        "SimCardObservationSink"
       ],
       "action": "retain",
       "risk": "低",
@@ -407,7 +407,7 @@
       "target": "account/discovery/discovery_observation_ledger.cpp",
       "owner": "Account",
       "gn_target": "topology_protocols",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：DiscoveryObservationLedger::AcceptDiscovery, DiscoveryObservationLedger::AcceptInvalidation, DiscoveryObservationLedger::BeginStore, DiscoveryObservationLedger::CompleteStored, DiscoveryObservationLedger::EndPreparationFailure",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimDiscoveryObservationLedger::AcceptDiscovery, SimDiscoveryObservationLedger::AcceptInvalidation, SimDiscoveryObservationLedger::BeginStore, SimDiscoveryObservationLedger::CompleteStored, SimDiscoveryObservationLedger::EndPreparationFailure",
       "symbols": [],
       "action": "retain",
       "risk": "低",
@@ -417,14 +417,14 @@
         "account/discovery/discovery_observation_ledger.h"
       ],
       "implemented_methods": [
-        "DiscoveryObservationLedger::AcceptDiscovery",
-        "DiscoveryObservationLedger::AcceptInvalidation",
-        "DiscoveryObservationLedger::BeginStore",
-        "DiscoveryObservationLedger::CompleteStored",
-        "DiscoveryObservationLedger::EndPreparationFailure",
-        "DiscoveryObservationLedger::MatchesStore",
-        "DiscoveryObservationLedger::RetryAfterKnownNoEffect",
-        "DiscoveryObservationLedger::StillCurrent"
+        "SimDiscoveryObservationLedger::AcceptDiscovery",
+        "SimDiscoveryObservationLedger::AcceptInvalidation",
+        "SimDiscoveryObservationLedger::BeginStore",
+        "SimDiscoveryObservationLedger::CompleteStored",
+        "SimDiscoveryObservationLedger::EndPreparationFailure",
+        "SimDiscoveryObservationLedger::MatchesStore",
+        "SimDiscoveryObservationLedger::RetryAfterKnownNoEffect",
+        "SimDiscoveryObservationLedger::StillCurrent"
       ]
     },
     {
@@ -432,11 +432,11 @@
       "target": "account/discovery/discovery_observation_ledger.h",
       "owner": "Account",
       "gn_target": "topology_protocols",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：DiscoveryStoreTicket, DiscoveryStoreAcceptance, DiscoveryObservationLedger, Entry",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimDiscoveryStoreTicket, SimDiscoveryStoreAcceptance, SimDiscoveryObservationLedger, Entry",
       "symbols": [
-        "DiscoveryStoreTicket",
-        "DiscoveryStoreAcceptance",
-        "DiscoveryObservationLedger",
+        "SimDiscoveryStoreTicket",
+        "SimDiscoveryStoreAcceptance",
+        "SimDiscoveryObservationLedger",
         "Entry"
       ],
       "action": "retain",
@@ -454,11 +454,11 @@
       "target": "account/legacy_entry.h",
       "owner": "Account",
       "gn_target": "topology_contracts",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SetShowNumberUseCase, ShowNumberQuery, ActivateSimUseCase",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimSetShowNumberUseCase, SimShowNumberQuery, SimActivateUseCase",
       "symbols": [
-        "SetShowNumberUseCase",
-        "ShowNumberQuery",
-        "ActivateSimUseCase"
+        "SimSetShowNumberUseCase",
+        "SimShowNumberQuery",
+        "SimActivateUseCase"
       ],
       "action": "retain",
       "risk": "低",
@@ -474,11 +474,11 @@
       "target": "account/number/number_query_host_port.h",
       "owner": "Account",
       "gn_target": "topology_contracts",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：ImpuNumberResult, NumberBackwrite, NumberQueryHostPort",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimImpuNumberResult, SimNumberBackwrite, SimNumberQueryHostPort",
       "symbols": [
-        "ImpuNumberResult",
-        "NumberBackwrite",
-        "NumberQueryHostPort"
+        "SimImpuNumberResult",
+        "SimNumberBackwrite",
+        "SimNumberQueryHostPort"
       ],
       "action": "retain",
       "risk": "低",
@@ -494,7 +494,7 @@
       "target": "account/number/set_show_number_use_case.cpp",
       "owner": "Account",
       "gn_target": "topology_cases",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SetShowNumberUseCase::SetShowNumberUseCase",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimSetShowNumberUseCase::SimSetShowNumberUseCase",
       "symbols": [],
       "action": "retain",
       "risk": "低",
@@ -504,7 +504,7 @@
         "account/number/set_show_number_use_case.h"
       ],
       "implemented_methods": [
-        "SetShowNumberUseCase::SetShowNumberUseCase"
+        "SimSetShowNumberUseCase::SimSetShowNumberUseCase"
       ]
     },
     {
@@ -512,9 +512,9 @@
       "target": "account/number/set_show_number_use_case.h",
       "owner": "Account",
       "gn_target": "topology_cases",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SetShowNumberUseCase, PendingNumber",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimSetShowNumberUseCase, PendingNumber",
       "symbols": [
-        "SetShowNumberUseCase",
+        "SimSetShowNumberUseCase",
         "PendingNumber"
       ],
       "action": "retain",
@@ -535,10 +535,10 @@
       "target": "account/number/show_number_completion_port.h",
       "owner": "Account",
       "gn_target": "topology_contracts",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：ShowNumberCompletion, ShowNumberCompletionPort",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimShowNumberCompletion, SimShowNumberCompletionPort",
       "symbols": [
-        "ShowNumberCompletion",
-        "ShowNumberCompletionPort"
+        "SimShowNumberCompletion",
+        "SimShowNumberCompletionPort"
       ],
       "action": "retain",
       "risk": "低",
@@ -570,10 +570,10 @@
       "target": "account/number/show_number_plan.h",
       "owner": "Account",
       "gn_target": "topology_protocols",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：NumberUpdateNode, ShowNumberPlan",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimNumberUpdateNode, SimShowNumberPlan",
       "symbols": [
-        "NumberUpdateNode",
-        "ShowNumberPlan"
+        "SimNumberUpdateNode",
+        "SimShowNumberPlan"
       ],
       "action": "retain",
       "risk": "低",
@@ -589,7 +589,7 @@
       "target": "account/number/show_number_query.cpp",
       "owner": "Account",
       "gn_target": "topology_cases",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：ShowNumberQuery::ShowNumberQuery",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimShowNumberQuery::SimShowNumberQuery",
       "symbols": [],
       "action": "retain",
       "risk": "低",
@@ -599,7 +599,7 @@
         "account/number/show_number_query.h"
       ],
       "implemented_methods": [
-        "ShowNumberQuery::ShowNumberQuery"
+        "SimShowNumberQuery::SimShowNumberQuery"
       ]
     },
     {
@@ -607,9 +607,9 @@
       "target": "account/number/show_number_query.h",
       "owner": "Account",
       "gn_target": "topology_cases",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：ShowNumberQuery",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimShowNumberQuery",
       "symbols": [
-        "ShowNumberQuery"
+        "SimShowNumberQuery"
       ],
       "action": "retain",
       "risk": "低",
@@ -627,13 +627,13 @@
       "target": "account/number/show_number_runtime_port.h",
       "owner": "Account",
       "gn_target": "topology_contracts",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：MsisdnWriteRequest, MsisdnWriteResult, MsisdnResultSink, CardNumberView, ShowNumberRuntimePort",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimMsisdnWriteRequest, SimMsisdnWriteResult, SimMsisdnResultSink, SimCardNumberView, SimShowNumberRuntimePort",
       "symbols": [
-        "MsisdnWriteRequest",
-        "MsisdnWriteResult",
-        "MsisdnResultSink",
-        "CardNumberView",
-        "ShowNumberRuntimePort"
+        "SimMsisdnWriteRequest",
+        "SimMsisdnWriteResult",
+        "SimMsisdnResultSink",
+        "SimCardNumberView",
+        "SimShowNumberRuntimePort"
       ],
       "action": "retain",
       "risk": "低",
@@ -649,21 +649,21 @@
       "target": "account/topology_requests.h",
       "owner": "Account",
       "gn_target": "topology_contracts",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SetShowNumberCommand, NumberSource, ShowNumberRead, ActivationKind, ActivateSimCommand",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimSetShowNumberCommand, SimNumberSource, SimShowNumberRead, SimActivationKind, SimActivateCommand",
       "symbols": [
-        "SetShowNumberCommand",
-        "NumberSource",
-        "ShowNumberRead",
-        "ActivationKind",
-        "ActivateSimCommand",
-        "AccountView",
-        "AccountStoreWriteResult",
-        "NumberFieldRevisions",
-        "NumberExecutionTarget",
-        "NumberAcceptance",
-        "CardDiscoveryObservation",
-        "CardSessionInvalidation",
-        "DiscoveryAcceptance"
+        "SimSetShowNumberCommand",
+        "SimNumberSource",
+        "SimShowNumberRead",
+        "SimActivationKind",
+        "SimActivateCommand",
+        "SimAccountView",
+        "SimAccountStoreWriteResult",
+        "SimNumberFieldRevisions",
+        "SimNumberExecutionTarget",
+        "SimNumberAcceptance",
+        "SimCardDiscoveryObservation",
+        "SimCardSessionInvalidation",
+        "SimDiscoveryAcceptance"
       ],
       "action": "retain",
       "risk": "低",
@@ -680,7 +680,7 @@
       "target": "account/topology_service.cpp",
       "owner": "Account",
       "gn_target": "topology_cases",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：TopologyService::AcceptActivationProgress, TopologyService::BeginActivationProgress, TopologyService::BindRolePlanner, TopologyService::PrepareActivationProgress, TopologyService::ReadLegacyActivationProgress",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimTopologyService::AcceptActivationProgress, SimTopologyService::BeginActivationProgress, SimTopologyService::BindRolePlanner, SimTopologyService::PrepareActivationProgress, SimTopologyService::ReadLegacyActivationProgress",
       "symbols": [],
       "action": "retain",
       "risk": "低",
@@ -690,12 +690,12 @@
         "account/topology_service.h"
       ],
       "implemented_methods": [
-        "TopologyService::AcceptActivationProgress",
-        "TopologyService::BeginActivationProgress",
-        "TopologyService::BindRolePlanner",
-        "TopologyService::PrepareActivationProgress",
-        "TopologyService::ReadLegacyActivationProgress",
-        "TopologyService::TopologyService"
+        "SimTopologyService::AcceptActivationProgress",
+        "SimTopologyService::BeginActivationProgress",
+        "SimTopologyService::BindRolePlanner",
+        "SimTopologyService::PrepareActivationProgress",
+        "SimTopologyService::ReadLegacyActivationProgress",
+        "SimTopologyService::SimTopologyService"
       ]
     },
     {
@@ -703,12 +703,12 @@
       "target": "account/topology_service.h",
       "owner": "Account",
       "gn_target": "topology_cases",
-      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：ReloadAccountInput, ReloadRequest, AccountFieldReservation, TopologyService",
+      "responsibility": "账户身份/绑定/资料及激活；窄端口与专属存储适配；实际声明/实现：SimReloadAccountInput, SimReloadRequest, SimAccountFieldReservation, SimTopologyService",
       "symbols": [
-        "ReloadAccountInput",
-        "ReloadRequest",
-        "AccountFieldReservation",
-        "TopologyService"
+        "SimReloadAccountInput",
+        "SimReloadRequest",
+        "SimAccountFieldReservation",
+        "SimTopologyService"
       ],
       "action": "retain",
       "risk": "低",
@@ -748,7 +748,7 @@
       "target": "card/esim/local_card_requests.cpp",
       "owner": "Card",
       "gn_target": "runtime_cases",
-      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：LocalCardRequests::LocalCardRequests, LocalCardRequests::SwitchLocalProfile",
+      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：SimLocalCardRequests::SimLocalCardRequests, SimLocalCardRequests::SwitchLocalProfile",
       "symbols": [],
       "action": "retain",
       "risk": "低",
@@ -758,8 +758,8 @@
         "card/esim/local_card_requests.h"
       ],
       "implemented_methods": [
-        "LocalCardRequests::LocalCardRequests",
-        "LocalCardRequests::SwitchLocalProfile"
+        "SimLocalCardRequests::SimLocalCardRequests",
+        "SimLocalCardRequests::SwitchLocalProfile"
       ]
     },
     {
@@ -767,10 +767,10 @@
       "target": "card/esim/local_card_requests.h",
       "owner": "Card",
       "gn_target": "runtime_contracts",
-      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：LocalCardPort, LocalCardRequests",
+      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：SimLocalCardPort, SimLocalCardRequests",
       "symbols": [
-        "LocalCardPort",
-        "LocalCardRequests"
+        "SimLocalCardPort",
+        "SimLocalCardRequests"
       ],
       "action": "retain",
       "risk": "低",
@@ -789,13 +789,13 @@
       "target": "card/esim/profile_requests.h",
       "owner": "Card",
       "gn_target": "runtime_contracts",
-      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：VerifiedPortRoute, SwitchProfileRequest, EuiccPrimitiveResult, LocalProfileExecutionResult, LocalProfileTransitionRef",
+      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：SimVerifiedPortRoute, SimSwitchProfileRequest, SimEuiccPrimitiveResult, SimLocalProfileExecutionResult, SimLocalProfileTransitionRef",
       "symbols": [
-        "VerifiedPortRoute",
-        "SwitchProfileRequest",
-        "EuiccPrimitiveResult",
-        "LocalProfileExecutionResult",
-        "LocalProfileTransitionRef"
+        "SimVerifiedPortRoute",
+        "SimSwitchProfileRequest",
+        "SimEuiccPrimitiveResult",
+        "SimLocalProfileExecutionResult",
+        "SimLocalProfileTransitionRef"
       ],
       "action": "retain",
       "risk": "低",
@@ -811,9 +811,9 @@
       "target": "card/records/ef_requests.h",
       "owner": "Card",
       "gn_target": "runtime_contracts",
-      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：ReadEfRequest",
+      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：SimReadEfRequest",
       "symbols": [
-        "ReadEfRequest"
+        "SimReadEfRequest"
       ],
       "action": "retain",
       "risk": "低",
@@ -829,7 +829,7 @@
       "target": "card/records/load_session.cpp",
       "owner": "Card",
       "gn_target": "runtime_mechanisms",
-      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：LoadSession::AddMember, LoadSession::InvalidateAffectedReadMembers, LoadSession::LoadSession, LoadSession::TryConsumeRead",
+      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：SimLoadSession::AddMember, SimLoadSession::InvalidateAffectedReadMembers, SimLoadSession::SimLoadSession, SimLoadSession::TryConsumeRead",
       "symbols": [],
       "action": "retain",
       "risk": "低",
@@ -839,10 +839,10 @@
         "card/records/load_session.h"
       ],
       "implemented_methods": [
-        "LoadSession::AddMember",
-        "LoadSession::InvalidateAffectedReadMembers",
-        "LoadSession::LoadSession",
-        "LoadSession::TryConsumeRead"
+        "SimLoadSession::AddMember",
+        "SimLoadSession::InvalidateAffectedReadMembers",
+        "SimLoadSession::SimLoadSession",
+        "SimLoadSession::TryConsumeRead"
       ]
     },
     {
@@ -850,13 +850,13 @@
       "target": "card/records/load_session.h",
       "owner": "Card",
       "gn_target": "runtime_mechanisms",
-      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：LoadToken, LoadMemberState, LoadAccess, LoadMember, LoadSession",
+      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：SimLoadToken, SimLoadMemberState, SimLoadAccess, SimLoadMember, SimLoadSession",
       "symbols": [
-        "LoadToken",
-        "LoadMemberState",
-        "LoadAccess",
-        "LoadMember",
-        "LoadSession"
+        "SimLoadToken",
+        "SimLoadMemberState",
+        "SimLoadAccess",
+        "SimLoadMember",
+        "SimLoadSession"
       ],
       "action": "retain",
       "risk": "低",
@@ -872,9 +872,9 @@
       "target": "card/security/pin_requests.h",
       "owner": "Card",
       "gn_target": "runtime_contracts",
-      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：VerifyPinRequest",
+      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：SimVerifyPinRequest",
       "symbols": [
-        "VerifyPinRequest"
+        "SimVerifyPinRequest"
       ],
       "action": "retain",
       "risk": "低",
@@ -890,7 +890,7 @@
       "target": "card/state/session_registry.cpp",
       "owner": "Card",
       "gn_target": "runtime_mechanisms",
-      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：SessionRegistry::AcceptExpectedContinuation, SessionRegistry::CancelExpectedConfirmedNotSent, SessionRegistry::Current, SessionRegistry::EndExpectedWait, SessionRegistry::ExpireExpectedTransitions",
+      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：SimSessionRegistry::AcceptExpectedContinuation, SimSessionRegistry::CancelExpectedConfirmedNotSent, SimSessionRegistry::Current, SimSessionRegistry::EndExpectedWait, SimSessionRegistry::ExpireExpectedTransitions",
       "symbols": [],
       "action": "retain",
       "risk": "低",
@@ -900,16 +900,16 @@
         "card/state/session_registry.h"
       ],
       "implemented_methods": [
-        "SessionRegistry::AcceptExpectedContinuation",
-        "SessionRegistry::CancelExpectedConfirmedNotSent",
-        "SessionRegistry::Current",
-        "SessionRegistry::EndExpectedWait",
-        "SessionRegistry::ExpireExpectedTransitions",
-        "SessionRegistry::InvalidateForVerifiedReplacement",
-        "SessionRegistry::MayPublishVerifiedSession",
-        "SessionRegistry::PublishVerifiedSession",
-        "SessionRegistry::RegisterExpectedTransition",
-        "SessionRegistry::StillCurrent"
+        "SimSessionRegistry::AcceptExpectedContinuation",
+        "SimSessionRegistry::CancelExpectedConfirmedNotSent",
+        "SimSessionRegistry::Current",
+        "SimSessionRegistry::EndExpectedWait",
+        "SimSessionRegistry::ExpireExpectedTransitions",
+        "SimSessionRegistry::InvalidateForVerifiedReplacement",
+        "SimSessionRegistry::MayPublishVerifiedSession",
+        "SimSessionRegistry::PublishVerifiedSession",
+        "SimSessionRegistry::RegisterExpectedTransition",
+        "SimSessionRegistry::StillCurrent"
       ]
     },
     {
@@ -917,13 +917,13 @@
       "target": "card/state/session_registry.h",
       "owner": "Card",
       "gn_target": "runtime_mechanisms",
-      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：TransitionCause, ExpectedTransition, TransitionEvidence, ExpectedContinuation, SessionRegistry",
+      "responsibility": "卡侧操作、应用会话/代次及Records加载；实际声明/实现：SimTransitionCause, SimExpectedTransition, SimTransitionEvidence, SimExpectedContinuation, SimSessionRegistry",
       "symbols": [
-        "TransitionCause",
-        "ExpectedTransition",
-        "TransitionEvidence",
-        "ExpectedContinuation",
-        "SessionRegistry",
+        "SimTransitionCause",
+        "SimExpectedTransition",
+        "SimTransitionEvidence",
+        "SimExpectedContinuation",
+        "SimSessionRegistry",
         "ApplicationKey"
       ],
       "action": "retain",
@@ -940,9 +940,9 @@
       "target": "role_assignment/account_role_protocol.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_protocols",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：AccountRoleProtocol, ReservedPlan, RoleProjection",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimAccountRoleProtocol, ReservedPlan, RoleProjection",
       "symbols": [
-        "AccountRoleProtocol",
+        "SimAccountRoleProtocol",
         "ReservedPlan",
         "RoleProjection"
       ],
@@ -976,12 +976,12 @@
       "target": "role_assignment/assignment_aggregate.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_domain",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：TransitionPhase, AssignmentTransition, TransitionAdmission, AssignmentAggregate",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimTransitionPhase, SimAssignmentTransition, SimTransitionAdmission, SimAssignmentAggregate",
       "symbols": [
-        "TransitionPhase",
-        "AssignmentTransition",
-        "TransitionAdmission",
-        "AssignmentAggregate"
+        "SimTransitionPhase",
+        "SimAssignmentTransition",
+        "SimTransitionAdmission",
+        "SimAssignmentAggregate"
       ],
       "action": "move",
       "risk": "低",
@@ -998,9 +998,9 @@
       "target": "role_assignment/assignment_output_adapter.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_adapters",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：AssignmentOutputAdapter",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimAssignmentOutputAdapter",
       "symbols": [
-        "AssignmentOutputAdapter"
+        "SimAssignmentOutputAdapter"
       ],
       "action": "move",
       "risk": "低",
@@ -1016,22 +1016,22 @@
       "target": "role_assignment/assignment_requests.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_contracts",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SetRoleCommand, SwitchPrimaryCommand, RadioAssignmentView, AssignmentView, AccountRolePlanningInput",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimSetRoleCommand, SimSwitchPrimaryCommand, SimRadioAssignmentView, SimAssignmentView, SimAccountRolePlanningInput",
       "symbols": [
-        "SetRoleCommand",
-        "SwitchPrimaryCommand",
-        "RadioAssignmentView",
-        "AssignmentView",
-        "AccountRolePlanningInput",
-        "AccountRoleReservation",
-        "AccountRoleFragment",
-        "StoredAccountRoleFragment",
-        "LegacyActivationWaitResult",
-        "ActivationConflictRequest",
-        "ActivationConflictLease",
-        "ActivationConflictEndEvidence",
-        "InitialRoleFinalizationEvidence",
-        "PrimaryRecheck"
+        "SimSetRoleCommand",
+        "SimSwitchPrimaryCommand",
+        "SimRadioAssignmentView",
+        "SimAssignmentView",
+        "SimAccountRolePlanningInput",
+        "SimAccountRoleReservation",
+        "SimAccountRoleFragment",
+        "SimStoredAccountRoleFragment",
+        "SimLegacyActivationWaitResult",
+        "SimActivationConflictRequest",
+        "SimActivationConflictLease",
+        "SimActivationConflictEndEvidence",
+        "SimInitialRoleFinalizationEvidence",
+        "SimPrimaryRecheck"
       ],
       "action": "move",
       "risk": "低",
@@ -1048,7 +1048,7 @@
       "target": "role_assignment/assignment_service.cpp",
       "owner": "Role Assignment",
       "gn_target": "assignment_cases",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：AssignmentService::AcceptDiscoveredRoleProjection, AssignmentService::AcceptLocalProfilePreference, AssignmentService::AcceptReloadedRoleProjection, AssignmentService::AcceptReloadedRoleProjectionSet, AssignmentService::AssignmentService",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimAssignmentService::AcceptDiscoveredRoleProjection, SimAssignmentService::AcceptLocalProfilePreference, SimAssignmentService::AcceptReloadedRoleProjection, SimAssignmentService::AcceptReloadedRoleProjectionSet, SimAssignmentService::SimAssignmentService",
       "symbols": [],
       "action": "move",
       "risk": "低",
@@ -1060,15 +1060,15 @@
         "role_assignment/legacy_entry.h"
       ],
       "implemented_methods": [
-        "AssignmentService::AcceptDiscoveredRoleProjection",
-        "AssignmentService::AcceptLocalProfilePreference",
-        "AssignmentService::AcceptReloadedRoleProjection",
-        "AssignmentService::AcceptReloadedRoleProjectionSet",
-        "AssignmentService::AssignmentService",
-        "AssignmentService::FinalizeInitialRoleReservation",
-        "AssignmentService::PrepareAccountRoleFragment",
-        "AssignmentService::ReadRoleProjectionRevision",
-        "AssignmentService::StillOwnsInitialRoleReservation"
+        "SimAssignmentService::AcceptDiscoveredRoleProjection",
+        "SimAssignmentService::AcceptLocalProfilePreference",
+        "SimAssignmentService::AcceptReloadedRoleProjection",
+        "SimAssignmentService::AcceptReloadedRoleProjectionSet",
+        "SimAssignmentService::SimAssignmentService",
+        "SimAssignmentService::FinalizeInitialRoleReservation",
+        "SimAssignmentService::PrepareAccountRoleFragment",
+        "SimAssignmentService::ReadRoleProjectionRevision",
+        "SimAssignmentService::StillOwnsInitialRoleReservation"
       ]
     },
     {
@@ -1076,9 +1076,9 @@
       "target": "role_assignment/assignment_service.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_cases",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：AssignmentService, ConflictKind, AssignmentConflictRegistration",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimAssignmentService, ConflictKind, AssignmentConflictRegistration",
       "symbols": [
-        "AssignmentService",
+        "SimAssignmentService",
         "ConflictKind",
         "AssignmentConflictRegistration"
       ],
@@ -1105,12 +1105,12 @@
       "target": "role_assignment/assignment_store.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_contracts",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：PrimaryParameterSnapshot, AssignmentParameterResult, RoleStoreResult, AssignmentStore",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimPrimaryParameterSnapshot, SimAssignmentParameterResult, SimRoleStoreResult, SimAssignmentStore",
       "symbols": [
-        "PrimaryParameterSnapshot",
-        "AssignmentParameterResult",
-        "RoleStoreResult",
-        "AssignmentStore"
+        "SimPrimaryParameterSnapshot",
+        "SimAssignmentParameterResult",
+        "SimRoleStoreResult",
+        "SimAssignmentStore"
       ],
       "action": "move",
       "risk": "低",
@@ -1126,10 +1126,10 @@
       "target": "role_assignment/assignment_store_adapter.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_adapters",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimRdbHelper, AssignmentStoreAdapter",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimRdbHelper, SimAssignmentStoreAdapter",
       "symbols": [
         "SimRdbHelper",
-        "AssignmentStoreAdapter"
+        "SimAssignmentStoreAdapter"
       ],
       "action": "move",
       "risk": "低",
@@ -1145,9 +1145,9 @@
       "target": "role_assignment/assignment_types.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_types",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：DefaultRole",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimDefaultRole",
       "symbols": [
-        "DefaultRole"
+        "SimDefaultRole"
       ],
       "action": "move",
       "risk": "低",
@@ -1161,9 +1161,9 @@
       "target": "role_assignment/legacy_entry.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_contracts",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：AssignmentService",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimAssignmentService",
       "symbols": [
-        "AssignmentService"
+        "SimAssignmentService"
       ],
       "action": "move",
       "risk": "低",
@@ -1179,11 +1179,11 @@
       "target": "role_assignment/primary/primary_execution.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_types",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：PrimarySwitchMode, ParameterWritePosition, PrimaryDecisionFacts",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimPrimarySwitchMode, SimParameterWritePosition, SimPrimaryDecisionFacts",
       "symbols": [
-        "PrimarySwitchMode",
-        "ParameterWritePosition",
-        "PrimaryDecisionFacts"
+        "SimPrimarySwitchMode",
+        "SimParameterWritePosition",
+        "SimPrimaryDecisionFacts"
       ],
       "action": "move",
       "risk": "低",
@@ -1215,10 +1215,10 @@
       "target": "role_assignment/primary/primary_switch_plan.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_protocols",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：PrimaryAction, PrimarySwitchPlan",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimPrimaryAction, SimPrimarySwitchPlan",
       "symbols": [
-        "PrimaryAction",
-        "PrimarySwitchPlan"
+        "SimPrimaryAction",
+        "SimPrimarySwitchPlan"
       ],
       "action": "move",
       "risk": "低",
@@ -1234,10 +1234,10 @@
       "target": "role_assignment/primary/primary_topology_port.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_contracts",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：PrimaryTargetFacts, PrimaryTopologyPort",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimPrimaryTargetFacts, SimPrimaryTopologyPort",
       "symbols": [
-        "PrimaryTargetFacts",
-        "PrimaryTopologyPort"
+        "SimPrimaryTargetFacts",
+        "SimPrimaryTopologyPort"
       ],
       "action": "move",
       "risk": "低",
@@ -1253,14 +1253,14 @@
       "target": "role_assignment/primary/radio_execution_port.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_contracts",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：PrimaryRadioObservation, RadioSwitchRequest, RadioSwitchResult, RadioResultSink, RadioExecutionPort",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimPrimaryRadioObservation, SimRadioSwitchRequest, SimRadioSwitchResult, SimRadioResultSink, SimRadioExecutionPort",
       "symbols": [
-        "PrimaryRadioObservation",
-        "RadioSwitchRequest",
-        "RadioSwitchResult",
-        "RadioResultSink",
-        "RadioExecutionPort",
-        "AssignmentOutputPort"
+        "SimPrimaryRadioObservation",
+        "SimRadioSwitchRequest",
+        "SimRadioSwitchResult",
+        "SimRadioResultSink",
+        "SimRadioExecutionPort",
+        "SimAssignmentOutputPort"
       ],
       "action": "move",
       "risk": "低",
@@ -1277,9 +1277,9 @@
       "target": "role_assignment/profile_preference_port.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_contracts",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：ProfilePreferencePort",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimProfilePreferencePort",
       "symbols": [
-        "ProfilePreferencePort"
+        "SimProfilePreferencePort"
       ],
       "action": "move",
       "risk": "低",
@@ -1295,9 +1295,9 @@
       "target": "role_assignment/role_selection.h",
       "owner": "Role Assignment",
       "gn_target": "assignment_domain",
-      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：RoleSelection",
+      "responsibility": "角色意图、分配聚合、主卡计划及专属端口/适配；实际声明/实现：SimRoleSelection",
       "symbols": [
-        "RoleSelection"
+        "SimRoleSelection"
       ],
       "action": "move",
       "risk": "低",
@@ -1314,7 +1314,7 @@
       "target": "device/resource/resource_barrier.cpp",
       "owner": "Device",
       "gn_target": "runtime_mechanisms",
-      "responsibility": "资源屏障、资格及恢复证据；实际声明/实现：ResourceBarrier::AcceptInitialRecoveryEvidence, ResourceBarrier::AcceptRecoveryEvidence, ResourceBarrier::Acquire, ResourceBarrier::CancelConfirmedNotSent, ResourceBarrier::Complete",
+      "responsibility": "资源屏障、资格及恢复证据；实际声明/实现：SimResourceBarrier::AcceptInitialRecoveryEvidence, SimResourceBarrier::AcceptRecoveryEvidence, SimResourceBarrier::Acquire, SimResourceBarrier::CancelConfirmedNotSent, SimResourceBarrier::Complete",
       "symbols": [],
       "action": "retain",
       "risk": "低",
@@ -1324,17 +1324,17 @@
         "device/resource/resource_barrier.h"
       ],
       "implemented_methods": [
-        "ResourceBarrier::AcceptInitialRecoveryEvidence",
-        "ResourceBarrier::AcceptRecoveryEvidence",
-        "ResourceBarrier::Acquire",
-        "ResourceBarrier::CancelConfirmedNotSent",
-        "ResourceBarrier::Complete",
-        "ResourceBarrier::MarkSent",
-        "ResourceBarrier::MatchesAll",
-        "ResourceBarrier::Quarantine",
-        "ResourceBarrier::ReadState",
-        "ResourceBarrier::RegisterForInitialCheck",
-        "ResourceBarrier::Release"
+        "SimResourceBarrier::AcceptInitialRecoveryEvidence",
+        "SimResourceBarrier::AcceptRecoveryEvidence",
+        "SimResourceBarrier::Acquire",
+        "SimResourceBarrier::CancelConfirmedNotSent",
+        "SimResourceBarrier::Complete",
+        "SimResourceBarrier::MarkSent",
+        "SimResourceBarrier::MatchesAll",
+        "SimResourceBarrier::Quarantine",
+        "SimResourceBarrier::ReadState",
+        "SimResourceBarrier::RegisterForInitialCheck",
+        "SimResourceBarrier::Release"
       ]
     },
     {
@@ -1342,17 +1342,17 @@
       "target": "device/resource/resource_barrier.h",
       "owner": "Device",
       "gn_target": "runtime_mechanisms",
-      "responsibility": "资源屏障、资格及恢复证据；实际声明/实现：ResourceState, EffectRequirement, ResourceKey, ResourceLease, InitialRecoveryEvidence",
+      "responsibility": "资源屏障、资格及恢复证据；实际声明/实现：SimResourceState, SimEffectRequirement, SimResourceKey, SimResourceLease, SimInitialRecoveryEvidence",
       "symbols": [
-        "ResourceState",
-        "EffectRequirement",
-        "ResourceKey",
-        "ResourceLease",
-        "InitialRecoveryEvidence",
-        "CompletionEvidence",
-        "RecoveryEvidence",
-        "ResourceRecord",
-        "ResourceBarrier"
+        "SimResourceState",
+        "SimEffectRequirement",
+        "SimResourceKey",
+        "SimResourceLease",
+        "SimInitialRecoveryEvidence",
+        "SimCompletionEvidence",
+        "SimRecoveryEvidence",
+        "SimResourceRecord",
+        "SimResourceBarrier"
       ],
       "action": "retain",
       "risk": "低",
@@ -1368,15 +1368,15 @@
       "target": "infrastructure/compatibility/api/legacy_boundary_ports.h",
       "owner": "Infrastructure",
       "gn_target": "compatibility_contracts",
-      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：LegacyCallerRef, LegacyCallbackRef, EntryCheck, LegacySynchronousCall, LegacyIngressPort",
+      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：SimLegacyCallerRef, SimLegacyCallbackRef, SimEntryCheck, SimLegacySynchronousCall, SimLegacyIngressPort",
       "symbols": [
-        "LegacyCallerRef",
-        "LegacyCallbackRef",
-        "EntryCheck",
-        "LegacySynchronousCall",
-        "LegacyIngressPort",
-        "CallbackHostPort",
-        "LegacyOutputPort"
+        "SimLegacyCallerRef",
+        "SimLegacyCallbackRef",
+        "SimEntryCheck",
+        "SimLegacySynchronousCall",
+        "SimLegacyIngressPort",
+        "SimCallbackHostPort",
+        "SimLegacyOutputPort"
       ],
       "action": "move",
       "risk": "低",
@@ -1392,7 +1392,7 @@
       "target": "infrastructure/compatibility/api/legacy_sim_facade.cpp",
       "owner": "Infrastructure",
       "gn_target": "compatibility_core",
-      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：LegacySimFacade::LegacySimFacade, LegacySimFacade::RunOrdinaryActivationAtExecutionPoint, LegacySimFacade::RunPrimarySwitchAtExecutionPoint, LegacySimFacade::SwitchLocalProfileAndAssignAtExecutionPoint, LegacySimFacade::SwitchLocalProfileAtExecutionPoint",
+      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：SimLegacyFacade::SimLegacyFacade, SimLegacyFacade::RunOrdinaryActivationAtExecutionPoint, SimLegacyFacade::RunPrimarySwitchAtExecutionPoint, SimLegacyFacade::SwitchLocalProfileAndAssignAtExecutionPoint, SimLegacyFacade::SwitchLocalProfileAtExecutionPoint",
       "symbols": [],
       "action": "move",
       "risk": "低",
@@ -1403,11 +1403,11 @@
         "card/esim/legacy_profile_result.h"
       ],
       "implemented_methods": [
-        "LegacySimFacade::LegacySimFacade",
-        "LegacySimFacade::RunOrdinaryActivationAtExecutionPoint",
-        "LegacySimFacade::RunPrimarySwitchAtExecutionPoint",
-        "LegacySimFacade::SwitchLocalProfileAndAssignAtExecutionPoint",
-        "LegacySimFacade::SwitchLocalProfileAtExecutionPoint"
+        "SimLegacyFacade::SimLegacyFacade",
+        "SimLegacyFacade::RunOrdinaryActivationAtExecutionPoint",
+        "SimLegacyFacade::RunPrimarySwitchAtExecutionPoint",
+        "SimLegacyFacade::SwitchLocalProfileAndAssignAtExecutionPoint",
+        "SimLegacyFacade::SwitchLocalProfileAtExecutionPoint"
       ]
     },
     {
@@ -1415,9 +1415,9 @@
       "target": "infrastructure/compatibility/api/legacy_sim_facade.h",
       "owner": "Infrastructure",
       "gn_target": "compatibility_core",
-      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：LegacySimFacade",
+      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：SimLegacyFacade",
       "symbols": [
-        "LegacySimFacade"
+        "SimLegacyFacade"
       ],
       "action": "move",
       "risk": "低",
@@ -1437,7 +1437,7 @@
       "target": "infrastructure/compatibility/api/real_sim_count_query.cpp",
       "owner": "Infrastructure",
       "gn_target": "readonly_query",
-      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：RealSimCountQuery::Read",
+      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：SimRealCountQuery::Read",
       "symbols": [],
       "action": "move",
       "risk": "低",
@@ -1447,7 +1447,7 @@
         "real_sim_count_query.h"
       ],
       "implemented_methods": [
-        "RealSimCountQuery::Read"
+        "SimRealCountQuery::Read"
       ]
     },
     {
@@ -1455,10 +1455,10 @@
       "target": "infrastructure/compatibility/api/real_sim_count_query.h",
       "owner": "Infrastructure",
       "gn_target": "readonly_query",
-      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：RealSimCountHostPort, RealSimCountQuery",
+      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：SimRealCountHostPort, SimRealCountQuery",
       "symbols": [
-        "RealSimCountHostPort",
-        "RealSimCountQuery"
+        "SimRealCountHostPort",
+        "SimRealCountQuery"
       ],
       "action": "move",
       "risk": "低",
@@ -1472,9 +1472,9 @@
       "target": "infrastructure/compatibility/events/completion_cell.h",
       "owner": "Infrastructure",
       "gn_target": "compatibility_core",
-      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：CompletionCell",
+      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：SimCompletionCell",
       "symbols": [
-        "CompletionCell"
+        "SimCompletionCell"
       ],
       "action": "move",
       "risk": "低",
@@ -1490,7 +1490,7 @@
       "target": "infrastructure/compatibility/events/legacy_completion.cpp",
       "owner": "Infrastructure",
       "gn_target": "compatibility_core",
-      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：LegacyCompletion::CompleteLegacyInt",
+      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：SimLegacyCompletion::CompleteLegacyInt",
       "symbols": [],
       "action": "move",
       "risk": "低",
@@ -1500,7 +1500,7 @@
         "infrastructure/compatibility/events/legacy_completion.h"
       ],
       "implemented_methods": [
-        "LegacyCompletion::CompleteLegacyInt"
+        "SimLegacyCompletion::CompleteLegacyInt"
       ]
     },
     {
@@ -1508,9 +1508,9 @@
       "target": "infrastructure/compatibility/events/legacy_completion.h",
       "owner": "Infrastructure",
       "gn_target": "compatibility_core",
-      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：LegacyCompletion",
+      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：SimLegacyCompletion",
       "symbols": [
-        "LegacyCompletion"
+        "SimLegacyCompletion"
       ],
       "action": "move",
       "risk": "低",
@@ -1543,10 +1543,10 @@
       "target": "infrastructure/compatibility/events/legacy_output_adapter.h",
       "owner": "Infrastructure",
       "gn_target": "compatibility_core",
-      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：MultiSimMonitor, LegacyOutputAdapter",
+      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：MultiSimMonitor, SimLegacyOutputAdapter",
       "symbols": [
         "MultiSimMonitor",
-        "LegacyOutputAdapter"
+        "SimLegacyOutputAdapter"
       ],
       "action": "move",
       "risk": "低",
@@ -1562,7 +1562,7 @@
       "target": "card/runtime/card_runtime.cpp",
       "owner": "Card（临时容纳；Device职责待拆）",
       "gn_target": "runtime_core",
-      "responsibility": "持有卡Session/Load/MSISDN关联及Device ResourceBarrier/Radio引用的过渡骨架；本批仅改路径，不重新分配写权；实际声明/实现：CardRuntime::BindResultSinks, CardRuntime::CardRuntime, CardRuntime::EndLocalProfileWait, CardRuntime::InvalidateVerifiedCardSession, CardRuntime::PublishAcceptedCardDiscovery",
+      "responsibility": "持有卡Session/Load/MSISDN关联及Device SimResourceBarrier/Radio引用的过渡骨架；本批仅改路径，不重新分配写权；实际声明/实现：SimCardRuntime::BindResultSinks, SimCardRuntime::SimCardRuntime, SimCardRuntime::EndLocalProfileWait, SimCardRuntime::InvalidateVerifiedCardSession, SimCardRuntime::PublishAcceptedCardDiscovery",
       "symbols": [],
       "action": "move",
       "risk": "高（仅迁址，拆分待裁决）",
@@ -1572,11 +1572,11 @@
         "card/runtime/card_runtime.h"
       ],
       "implemented_methods": [
-        "CardRuntime::BindResultSinks",
-        "CardRuntime::CardRuntime",
-        "CardRuntime::EndLocalProfileWait",
-        "CardRuntime::InvalidateVerifiedCardSession",
-        "CardRuntime::PublishAcceptedCardDiscovery"
+        "SimCardRuntime::BindResultSinks",
+        "SimCardRuntime::SimCardRuntime",
+        "SimCardRuntime::EndLocalProfileWait",
+        "SimCardRuntime::InvalidateVerifiedCardSession",
+        "SimCardRuntime::PublishAcceptedCardDiscovery"
       ]
     },
     {
@@ -1584,7 +1584,7 @@
       "target": "card/runtime/card_runtime.h",
       "owner": "Card（临时容纳；Device职责待拆）",
       "gn_target": "runtime_core",
-      "responsibility": "持有卡Session/Load/MSISDN关联及Device ResourceBarrier/Radio引用的过渡骨架；本批仅改路径，不重新分配写权；实际声明/实现：SimStateManager, SimFileManager, SimSmsManager, IccDiallingNumbersManager, StkManager",
+      "responsibility": "持有卡Session/Load/MSISDN关联及Device SimResourceBarrier/Radio引用的过渡骨架；本批仅改路径，不重新分配写权；实际声明/实现：SimStateManager, SimFileManager, SimSmsManager, IccDiallingNumbersManager, StkManager",
       "symbols": [
         "SimStateManager",
         "SimFileManager",
@@ -1595,10 +1595,10 @@
         "RadioProtocolController",
         "EsimManager",
         "ITelRilManager",
-        "ProductionSlotBindings",
-        "PhonebookReadRequest",
-        "StkTerminalResponse",
-        "CardRuntime"
+        "SimProductionSlotBindings",
+        "SimPhonebookReadRequest",
+        "SimStkTerminalResponse",
+        "SimCardRuntime"
       ],
       "action": "move",
       "risk": "高（仅迁址，拆分待裁决）",
@@ -1678,14 +1678,14 @@
       "target": "infrastructure/assembly/manager_publication.h",
       "owner": "Infrastructure",
       "gn_target": "assembly_contracts",
-      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：ISimManager, IEsimManager, EsimManagerInitialization, SimManagerInitialization, PublicationStage",
+      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：ISimManager, IEsimManager, SimEsimManagerInitialization, SimManagerInitialization, SimPublicationStage",
       "symbols": [
         "ISimManager",
         "IEsimManager",
-        "EsimManagerInitialization",
+        "SimEsimManagerInitialization",
         "SimManagerInitialization",
-        "PublicationStage",
-        "ManagerPublicationSequence",
+        "SimPublicationStage",
+        "SimManagerPublicationSequence",
         "Manager"
       ],
       "action": "move",
@@ -1700,9 +1700,9 @@
       "target": "card/runtime/result_sinks.h",
       "owner": "Card",
       "gn_target": "runtime_core",
-      "responsibility": "向原发起Owner交付执行结果/迟到证据的窄引用集合；非Legacy对外交付；实际声明/实现：RuntimeResultSinks",
+      "responsibility": "向原发起Owner交付执行结果/迟到证据的窄引用集合；非Legacy对外交付；实际声明/实现：SimRuntimeResultSinks",
       "symbols": [
-        "RuntimeResultSinks"
+        "SimRuntimeResultSinks"
       ],
       "action": "move",
       "risk": "中",
@@ -1721,9 +1721,9 @@
       "target": "infrastructure/assembly/sim_module.h",
       "owner": "Infrastructure",
       "gn_target": "assembly_core",
-      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：ExistingSimBindings, SimModule, DrainResult, SimModuleFactoryAccess, SimModuleDeleter",
+      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：SimExistingBindings, SimModule, DrainResult, SimModuleFactoryAccess, SimModuleDeleter",
       "symbols": [
-        "ExistingSimBindings",
+        "SimExistingBindings",
         "SimModule",
         "DrainResult",
         "SimModuleFactoryAccess",
@@ -1774,18 +1774,18 @@
       "target": "infrastructure/assembly/sim_module_factory.h",
       "owner": "Infrastructure",
       "gn_target": "assembly_contracts",
-      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：SimModule, ExistingSimBindings, SimModuleDeleter, SimModuleInitFailure, Stage",
+      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：SimModule, SimExistingBindings, SimModuleDeleter, SimModuleInitFailure, Stage",
       "symbols": [
         "SimModule",
-        "ExistingSimBindings",
+        "SimExistingBindings",
         "SimModuleDeleter",
         "SimModuleInitFailure",
         "Stage",
-        "LegacySimStartup",
-        "OwnedSimServices",
+        "SimLegacyStartup",
+        "SimOwnedServices",
         "OwnedSimServicesFactoryAccess",
-        "OwnedSimServicesDeleter",
-        "OwnedSimServicesDeleter"
+        "SimOwnedServicesDeleter",
+        "SimOwnedServicesDeleter"
       ],
       "action": "move",
       "risk": "低",
@@ -1803,20 +1803,20 @@
       "target": "infrastructure/request/request_context.h",
       "owner": "Infrastructure",
       "gn_target": "request_protocol",
-      "responsibility": "用例私有请求身份、步骤、完成状态机制；无业务流程和重试决策；实际声明/实现：CompletionId, SynchronousWaitRef, InternalReplyRef, CallbackCompletionRoute, SynchronousCompletionRoute",
+      "responsibility": "用例私有请求身份、步骤、完成状态机制；无业务流程和重试决策；实际声明/实现：SimCompletionId, SimSynchronousWaitRef, SimInternalReplyRef, SimCallbackCompletionRoute, SimSynchronousCompletionRoute",
       "symbols": [
-        "CompletionId",
-        "SynchronousWaitRef",
-        "InternalReplyRef",
-        "CallbackCompletionRoute",
-        "SynchronousCompletionRoute",
-        "InternalCompletionRoute",
-        "WaitState",
-        "TerminalState",
-        "CompletionPlan",
-        "RequestContext",
-        "RuntimeOperation",
-        "LegacyIntCompletionPort"
+        "SimCompletionId",
+        "SimSynchronousWaitRef",
+        "SimInternalReplyRef",
+        "SimCallbackCompletionRoute",
+        "SimSynchronousCompletionRoute",
+        "SimInternalCompletionRoute",
+        "SimWaitState",
+        "SimTerminalState",
+        "SimCompletionPlan",
+        "SimRequestContext",
+        "SimRuntimeOperation",
+        "SimLegacyIntCompletionPort"
       ],
       "action": "move",
       "risk": "低",
@@ -1832,9 +1832,9 @@
       "target": "infrastructure/request/runtime_operation_store.h",
       "owner": "Infrastructure",
       "gn_target": "request_mechanism",
-      "responsibility": "用例私有请求身份、步骤、完成状态机制；无业务流程和重试决策；实际声明/实现：RuntimeOperationStore, ResultAdmission",
+      "responsibility": "用例私有请求身份、步骤、完成状态机制；无业务流程和重试决策；实际声明/实现：SimRuntimeOperationStore, ResultAdmission",
       "symbols": [
-        "RuntimeOperationStore",
+        "SimRuntimeOperationStore",
         "ResultAdmission"
       ],
       "action": "move",
@@ -1851,12 +1851,12 @@
       "target": "infrastructure/request/request_ref.h",
       "owner": "Infrastructure",
       "gn_target": "sim_values",
-      "responsibility": "用例私有请求身份、步骤、完成状态机制；无业务流程和重试决策；实际声明/实现：RequestOwner, RequestId, StepRef, EffectKnowledge",
+      "responsibility": "用例私有请求身份、步骤、完成状态机制；无业务流程和重试决策；实际声明/实现：SimRequestOwner, SimRequestId, SimStepRef, SimEffectKnowledge",
       "symbols": [
-        "RequestOwner",
-        "RequestId",
-        "StepRef",
-        "EffectKnowledge"
+        "SimRequestOwner",
+        "SimRequestId",
+        "SimStepRef",
+        "SimEffectKnowledge"
       ],
       "action": "move",
       "risk": "低",
@@ -1872,16 +1872,16 @@
       "target": "infrastructure/sim_identity.h",
       "owner": "Infrastructure",
       "gn_target": "sim_values",
-      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：SubscriptionId, SlotId, RadioDomainId, SlotTarget, CardApplicationTarget",
+      "responsibility": "技术机制/兼容交付/宿主装配；不写业务事实；实际声明/实现：SimSubscriptionId, SimSlotId, SimRadioDomainId, SimSlotTarget, SimCardApplicationTarget",
       "symbols": [
-        "SubscriptionId",
-        "SlotId",
-        "RadioDomainId",
-        "SlotTarget",
-        "CardApplicationTarget",
-        "SubscriptionTarget",
-        "SessionRef",
-        "BindingRef"
+        "SimSubscriptionId",
+        "SimSlotId",
+        "SimRadioDomainId",
+        "SimSlotTarget",
+        "SimCardApplicationTarget",
+        "SimSubscriptionTarget",
+        "SimSessionRef",
+        "SimBindingRef"
       ],
       "action": "move",
       "risk": "低",
@@ -1895,7 +1895,7 @@
       "target": "infrastructure/assembly/slot_catalog.cpp",
       "owner": "Infrastructure",
       "gn_target": "sim_values",
-      "responsibility": "宿主构建的只读静态槽描述；无动态绑定事实；实际声明/实现：SlotCatalog::Find, SlotCatalog::SlotCatalog",
+      "responsibility": "宿主构建的只读静态槽描述；无动态绑定事实；实际声明/实现：SimSlotCatalog::Find, SimSlotCatalog::SimSlotCatalog",
       "symbols": [],
       "action": "move",
       "risk": "低",
@@ -1905,8 +1905,8 @@
         "infrastructure/assembly/slot_catalog.h"
       ],
       "implemented_methods": [
-        "SlotCatalog::Find",
-        "SlotCatalog::SlotCatalog"
+        "SimSlotCatalog::Find",
+        "SimSlotCatalog::SimSlotCatalog"
       ]
     },
     {
@@ -1914,13 +1914,13 @@
       "target": "infrastructure/assembly/slot_catalog.h",
       "owner": "Infrastructure",
       "gn_target": "sim_values",
-      "responsibility": "宿主构建的只读静态槽描述；无动态绑定事实；实际声明/实现：EndpointKind, VisibilityClass, SlotDescriptor, LegacyCapacityMeasures, SlotCatalog",
+      "responsibility": "宿主构建的只读静态槽描述；无动态绑定事实；实际声明/实现：SimEndpointKind, SimVisibilityClass, SimSlotDescriptor, SimLegacyCapacityMeasures, SimSlotCatalog",
       "symbols": [
-        "EndpointKind",
-        "VisibilityClass",
-        "SlotDescriptor",
-        "LegacyCapacityMeasures",
-        "SlotCatalog"
+        "SimEndpointKind",
+        "SimVisibilityClass",
+        "SimSlotDescriptor",
+        "SimLegacyCapacityMeasures",
+        "SimSlotCatalog"
       ],
       "action": "move",
       "risk": "低",

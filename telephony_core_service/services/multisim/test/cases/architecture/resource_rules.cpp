@@ -19,102 +19,102 @@
 #include "device/resource/resource_barrier.h"
 
 using namespace OHOS::Telephony::MultiSim;
-static StepRef Step(uint64_t id, RuntimeEpoch epoch, RequestOwner owner = RequestOwner::ShowNumber)
+static SimStepRef Step(uint64_t id, SimRuntimeEpoch epoch, SimRequestOwner owner = SimRequestOwner::ShowNumber)
 {
     return {{id, epoch, owner}, 1, 1};
 }
 int main()
 {
-    const RuntimeEpoch epoch {11, 29};
-    const RuntimeEpoch otherEpoch {11, 30};
-    const ResourceKey first {"verified-modem"};
-    const ResourceKey second {"verified-euicc"};
-    const ResourceKey missing {"unregistered"};
-    ResourceBarrier barrier(epoch);
+    const SimRuntimeEpoch epoch {11, 29};
+    const SimRuntimeEpoch otherEpoch {11, 30};
+    const SimResourceKey first {"verified-modem"};
+    const SimResourceKey second {"verified-euicc"};
+    const SimResourceKey missing {"unregistered"};
+    SimResourceBarrier barrier(epoch);
     assert(!barrier.ReadState(missing));
     assert(!barrier.RegisterForInitialCheck({""}));
     assert(barrier.RegisterForInitialCheck(first));
     assert(!barrier.RegisterForInitialCheck(first));
-    assert(barrier.ReadState(first) == ResourceState::Checking);
+    assert(barrier.ReadState(first) == SimResourceState::Checking);
     assert(!barrier.Acquire({first}, Step(1, epoch)));
     assert(!barrier.AcceptInitialRecoveryEvidence(first, {otherEpoch, true, true}));
     assert(!barrier.AcceptInitialRecoveryEvidence(first, {epoch, false, true}));
     assert(barrier.AcceptInitialRecoveryEvidence(first, {epoch, true, true}));
     assert(!barrier.Acquire({first}, Step(0, epoch)));
-    assert(!barrier.Acquire({first}, Step(1, epoch, RequestOwner::Unspecified)));
+    assert(!barrier.Acquire({first}, Step(1, epoch, SimRequestOwner::Unspecified)));
     assert(!barrier.Acquire({first, missing}, Step(1, epoch)));
     auto unsent = barrier.Acquire({first}, Step(1, epoch));
     assert(unsent);
     assert(barrier.CancelConfirmedNotSent(*unsent));
     auto write = barrier.Acquire({first}, Step(2, epoch));
     assert(write);
-    assert(!barrier.Complete(*write, {write->holder, EffectKnowledge::ConfirmedApplied, true, true}));
+    assert(!barrier.Complete(*write, {write->simHolder_, SimEffectKnowledge::ConfirmedApplied, true, true}));
     assert(barrier.MarkSent(*write));
-    assert(!barrier.Complete(*write, {write->holder, EffectKnowledge::NotSent, true, true}));
+    assert(!barrier.Complete(*write, {write->simHolder_, SimEffectKnowledge::NotSent, true, true}));
     assert(!barrier.MarkSent(*write));
     assert(!barrier.CancelConfirmedNotSent(*write));
-    assert(!barrier.Complete(*write, {write->holder, EffectKnowledge::Unknown, true, true}));
-    assert(barrier.ReadState(first) == ResourceState::InFlight);
-    assert(barrier.Quarantine(*write, EffectKnowledge::Unknown));
+    assert(!barrier.Complete(*write, {write->simHolder_, SimEffectKnowledge::Unknown, true, true}));
+    assert(barrier.ReadState(first) == SimResourceState::InFlight);
+    assert(barrier.Quarantine(*write, SimEffectKnowledge::Unknown));
     assert(!barrier.Acquire({first}, Step(3, epoch)));
     assert(!barrier.AcceptInitialRecoveryEvidence(first, {epoch, true, true}));
     assert(!barrier.AcceptRecoveryEvidence(*write,
-        {Step(2, epoch, RequestOwner::Assignment), EffectKnowledge::ConfirmedApplied, true, true, true}));
+        {Step(2, epoch, SimRequestOwner::Assignment), SimEffectKnowledge::ConfirmedApplied, true, true, true}));
     assert(!barrier.AcceptRecoveryEvidence(*write,
-        {write->holder, EffectKnowledge::ConfirmedApplied, false, true, true}));
+        {write->simHolder_, SimEffectKnowledge::ConfirmedApplied, false, true, true}));
     assert(!barrier.AcceptRecoveryEvidence(*write,
-        {write->holder, EffectKnowledge::Unknown, true, true, true}));
+        {write->simHolder_, SimEffectKnowledge::Unknown, true, true, true}));
     assert(!barrier.AcceptRecoveryEvidence(*write,
-        {write->holder, EffectKnowledge::NotSent, true, true, true}));
+        {write->simHolder_, SimEffectKnowledge::NotSent, true, true, true}));
     assert(!barrier.AcceptRecoveryEvidence(*write,
-        {write->holder, EffectKnowledge::ConfirmedApplied, true, true, false}));
+        {write->simHolder_, SimEffectKnowledge::ConfirmedApplied, true, true, false}));
     assert(barrier.AcceptRecoveryEvidence(*write,
-        {write->holder, EffectKnowledge::ConfirmedApplied, true, true, true}));
+        {write->simHolder_, SimEffectKnowledge::ConfirmedApplied, true, true, true}));
     auto next = barrier.Acquire({first}, Step(3, epoch));
-    assert(next && next->fence != write->fence);
-    assert(!barrier.Complete(*write, {write->holder, EffectKnowledge::ConfirmedApplied, true, true}));
-    assert(barrier.ReadState(first) == ResourceState::InFlight);
+    assert(next && next->simFence_ != write->simFence_);
+    assert(!barrier.Complete(*write, {write->simHolder_, SimEffectKnowledge::ConfirmedApplied, true, true}));
+    assert(barrier.ReadState(first) == SimResourceState::InFlight);
     assert(barrier.CancelConfirmedNotSent(*next));
-    auto read = barrier.Acquire({first}, Step(4, epoch), EffectRequirement::NoBusinessWrite);
+    auto read = barrier.Acquire({first}, Step(4, epoch), SimEffectRequirement::NoBusinessWrite);
     assert(read && barrier.MarkSent(*read));
-    assert(barrier.Complete(*read, {read->holder, EffectKnowledge::Unknown, true, true}));
-    auto readLost = barrier.Acquire({first}, Step(7, epoch), EffectRequirement::NoBusinessWrite);
+    assert(barrier.Complete(*read, {read->simHolder_, SimEffectKnowledge::Unknown, true, true}));
+    auto readLost = barrier.Acquire({first}, Step(7, epoch), SimEffectRequirement::NoBusinessWrite);
     assert(readLost && barrier.MarkSent(*readLost));
-    assert(barrier.Quarantine(*readLost, EffectKnowledge::Unknown));
+    assert(barrier.Quarantine(*readLost, SimEffectKnowledge::Unknown));
     assert(barrier.AcceptRecoveryEvidence(*readLost,
-        {readLost->holder, EffectKnowledge::Unknown, true, true, true}));
+        {readLost->simHolder_, SimEffectKnowledge::Unknown, true, true, true}));
     assert(barrier.RegisterForInitialCheck(second));
     assert(barrier.AcceptInitialRecoveryEvidence(second, {epoch, true, true}));
     assert(!barrier.Acquire({first, first}, Step(5, epoch)));
-    const std::vector<ResourceKey> pair {first, second};
+    const std::vector<SimResourceKey> pair {first, second};
     const auto attempted = barrier.Acquire(pair, Step(5, epoch));
-    assert(attempted && attempted->resources.size() == 2);
+    assert(attempted && attempted->simResources_.size() == 2);
     assert(barrier.CancelConfirmedNotSent(*attempted));
     const auto independent = barrier.Acquire({first}, Step(5, epoch));
     assert(independent);
-    assert(!barrier.Acquire(pair, Step(6, epoch, RequestOwner::Assignment)));
-    const auto other = barrier.Acquire({second}, Step(6, epoch, RequestOwner::Assignment));
+    assert(!barrier.Acquire(pair, Step(6, epoch, SimRequestOwner::Assignment)));
+    const auto other = barrier.Acquire({second}, Step(6, epoch, SimRequestOwner::Assignment));
     assert(other && barrier.CancelConfirmedNotSent(*other));
     auto wrong = *independent;
-    ++wrong.fence;
+    ++wrong.simFence_;
     assert(!barrier.CancelConfirmedNotSent(wrong));
     wrong = *independent;
-    wrong.holder.request.owner = RequestOwner::Assignment;
+    wrong.simHolder_.simRequest_.simOwner_ = SimRequestOwner::Assignment;
     assert(!barrier.CancelConfirmedNotSent(wrong));
     wrong = *independent;
-    wrong.epoch = otherEpoch;
+    wrong.simEpoch_ = otherEpoch;
     assert(!barrier.CancelConfirmedNotSent(wrong));
     assert(barrier.CancelConfirmedNotSent(*independent));
     auto combined = barrier.Acquire({first, second}, Step(5, epoch));
     assert(combined);
     auto forged = *combined;
-    forged.resources = {first, first};
+    forged.simResources_ = {first, first};
     assert(!barrier.CancelConfirmedNotSent(forged));
-    assert(barrier.ReadState(first) == ResourceState::InFlight);
-    assert(barrier.ReadState(second) == ResourceState::InFlight);
+    assert(barrier.ReadState(first) == SimResourceState::InFlight);
+    assert(barrier.ReadState(second) == SimResourceState::InFlight);
     assert(barrier.CancelConfirmedNotSent(*combined));
     assert(!barrier.Acquire({first}, Step(6, otherEpoch)));
-    ResourceBarrier rebuilt(otherEpoch);
+    SimResourceBarrier rebuilt(otherEpoch);
     assert(rebuilt.RegisterForInitialCheck(first));
     assert(rebuilt.AcceptInitialRecoveryEvidence(first, {otherEpoch, true, true}));
     assert(!rebuilt.MarkSent(*next));

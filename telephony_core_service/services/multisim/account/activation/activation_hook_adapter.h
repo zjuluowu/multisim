@@ -23,10 +23,10 @@
 
 namespace OHOS::Telephony::MultiSim {
 // 厂商执行与通知分开；仅T激活用例可决定原Hook节点，不把Hook当业务完成。
-class ActivationHookAdapter final : public ActivationHookPort {
+class SimActivationHookAdapter final : public SimActivationHookPort {
 public:
-    void ApplyLegacySubStateHook(SlotId slot, bool enable) override;
-    void ApplyLegacyActiveCompleteHook(SlotId slot, bool enable) override;
+    void ApplyLegacySubStateHook(SimSlotId slot, bool enable) override;
+    void ApplyLegacyActiveCompleteHook(SimSlotId slot, bool enable) override;
 };
 // 仍仅声明：按T的原节点复用UpdateSubState/SetActiveSimFunc厂商Hook；
 // 原进度清零仍交T接纳，不持T可写状态，不修改Hook ABI或决定业务完成。

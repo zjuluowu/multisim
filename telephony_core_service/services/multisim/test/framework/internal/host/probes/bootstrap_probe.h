@@ -2,12 +2,12 @@
 #include <cstddef>
 namespace SimHost {
 struct BootstrapObservation {
-    int hasCardResult;
-    bool hasCard;
-    int stateResult;
-    int state;
-    int accountsResult;
-    std::size_t accountsCount;
+    int simHasCardResult_;
+    bool simHasCard_;
+    int simStateResult_;
+    int simState_;
+    int simAccountsResult_;
+    std::size_t simAccountsCount_;
 };
 BootstrapObservation ObserveBootstrap();
 }

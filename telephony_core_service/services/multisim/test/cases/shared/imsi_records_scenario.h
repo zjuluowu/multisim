@@ -9,9 +9,9 @@
 
 namespace SimGuard {
 struct ImsiRecordsInput {
-    const char *property;
-    const char *digits;
-    const char *rawEf;
+    const char *simProperty_;
+    const char *simDigits_;
+    const char *simRawEf_;
 };
 
 constexpr ImsiRecordsInput IMSI_RECORDS_INPUTS[] {
@@ -25,11 +25,11 @@ template<typename Load, typename Read>
 void ExerciseImsiRecords(Load load, Read read)
 {
     for (const auto &input : IMSI_RECORDS_INPUTS) {
-        SCOPED_TRACE(input.property);
-        if (input.rawEf) { load(input); }
+        SCOPED_TRACE(input.simProperty_);
+        if (input.simRawEf_) { load(input); }
         const auto observed = read();
-        EXPECT_EQ(observed, input.digits);
-        testing::Test::RecordProperty(input.property, observed);
+        EXPECT_EQ(observed, input.simDigits_);
+        testing::Test::RecordProperty(input.simProperty_, observed);
     }
 }
 } // namespace SimGuard

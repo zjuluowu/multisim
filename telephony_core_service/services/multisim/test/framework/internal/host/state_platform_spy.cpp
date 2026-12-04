@@ -64,10 +64,10 @@ int32_t TelephonyStateRegistryClient::UpdateSimState(int32_t slot, CardType kind
     if (reason == LockReason::SIM_PIN) lockReason = SimGuard::Lock::Pin;
     else if (reason == LockReason::SIM_PUK) lockReason = SimGuard::Lock::Puk;
     else if (reason != LockReason::SIM_NONE) throw std::runtime_error("unmapped public lock reason");
-    std::lock_guard<std::mutex> guard(spy->mutex);
-    spy->notifications.push_back({slot, SimGuard::NormalizeState(static_cast<int>(state)),
+    std::lock_guard<std::mutex> guard(spy->simMutex_);
+    spy->simNotifications_.push_back({slot, SimGuard::NormalizeState(static_cast<int>(state)),
         SimGuard::NormalizeKind(static_cast<int>(kind)), lockReason});
-    return std::exchange(spy->failNextRegistryUpdate, false) ?
+    return std::exchange(spy->simFailNextRegistryUpdate_, false) ?
         TELEPHONY_ERR_IPC_CONNECT_STUB_FAIL : TELEPHONY_ERR_SUCCESS;
 }
 void CoreServiceHiSysEvent::WriteSimStateBehaviorEvent(int32_t, int32_t) {}

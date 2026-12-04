@@ -21,22 +21,27 @@
 namespace OHOS::Telephony::MultiSim {
 // G2a read-only seam. The host preserves the existing Manager read source and
 // result; the application neither calculates capacity nor introduces a cache.
-class RealSimCountHostPort {
+class SimRealCountHostPort {
 public:
-    virtual ~RealSimCountHostPort() = default;
+    virtual ~SimRealCountHostPort() = default;
     virtual int32_t ReadLegacyRealSimCount() = 0;
 };
 
-class RealSimCountQuery final {
+class SimRealCountQuery final {
 public:
-    explicit RealSimCountQuery(RealSimCountHostPort &host) : host_(host) {}
+    explicit SimRealCountQuery(SimRealCountHostPort &host) : simHostPort_(host) {}
     // Raw read used by the historical G2a attachment.
     int32_t Read();
     int32_t ReadForCaller(bool mayAccessThirdSlot);
 
 private:
-    RealSimCountHostPort &host_;
+    SimRealCountHostPort &simHostPort_;
 };
+#ifdef SIM_G2A_REFERENCE_COMPAT
+// Frozen Host reference source is immutable; the alias is not part of Target production.
+using RealSimCountHostPort = SimRealCountHostPort;
+using RealSimCountQuery = SimRealCountQuery;
+#endif
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_INTEGRATION_API_REAL_SIM_COUNT_QUERY_H

@@ -11,9 +11,9 @@
 
 namespace SimGuard {
 struct DefaultCallMessageResult {
-    int selected;
-    int cleared;
-    int clearResult;
+    int simSelected_;
+    int simCleared_;
+    int simClearResult_;
 };
 
 template<class SetRole, class GetSlot, class SetProviderFailure, class RejectPublication>

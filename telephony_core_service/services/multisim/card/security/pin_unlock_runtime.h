@@ -9,39 +9,39 @@
 #include <variant>
 
 namespace OHOS::Telephony::MultiSim {
-struct PinIoRoute {
-    CardApplicationTarget application;
-    std::vector<ResourceKey> resources;
+struct SimPinIoRoute {
+    SimCardApplicationTarget simApplication_;
+    std::vector<SimResourceKey> simResources_;
 };
-enum class PinRouteFailure { NoCard, Unavailable };
-using PinRouteResult = std::variant<PinIoRoute, PinRouteFailure>;
+enum class SimPinRouteFailure { NoCard, Unavailable };
+using SimPinRouteResult = std::variant<SimPinIoRoute, SimPinRouteFailure>;
 
-class PinIoPort {
+class SimPinIoPort {
 public:
-    virtual ~PinIoPort() = default;
-    virtual std::vector<ResourceKey> InitialResources() const = 0;
-    virtual PinRouteResult ResolvePinRoute(SlotId slot) = 0;
+    virtual ~SimPinIoPort() = default;
+    virtual std::vector<SimResourceKey> InitialResources() const = 0;
+    virtual SimPinRouteResult ResolvePinRoute(SimSlotId slot) = 0;
     // Reply evidence (including wait expiration) is delivered to the original ticket.
     // False proves the command did not enter transport.
-    virtual bool SubmitUnlockPin(const CardCommandTicket &ticket, const std::u16string &pin) = 0;
+    virtual bool SubmitUnlockPin(const SimCardCommandTicket &ticket, const std::u16string &pin) = 0;
     virtual bool SubmitUnlockPuk(
-        const CardCommandTicket &ticket, const std::u16string &puk, const std::u16string &newPin) = 0;
+        const SimCardCommandTicket &ticket, const std::u16string &puk, const std::u16string &newPin) = 0;
 };
 
-class PinUnlockRuntime final {
+class SimPinUnlockRuntime final {
 public:
-    PinUnlockRuntime(CardObservationRuntime &card, CardCommandTransport &transport,
-        PinIoPort &io, PinCompletionPort &completion);
-    void Unlock(SlotId slot, const std::u16string &pin, CompletionId callback);
-    void UnlockPuk(SlotId slot, const std::u16string &newPin, const std::u16string &puk, CompletionId callback);
+    SimPinUnlockRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport,
+        SimPinIoPort &io, SimPinCompletionPort &completion);
+    void Unlock(SimSlotId slot, const std::u16string &pin, SimCompletionId callback);
+    void UnlockPuk(SimSlotId slot, const std::u16string &newPin, const std::u16string &puk, SimCompletionId callback);
 private:
-    void UnlockCard(SlotId slot, CompletionId callback, CardCommandKind kind,
-        PinCredentialKind credentialKind, const std::u16string &credential,
-        const CardCommandTransport::Handoff &handoff);
-    CardObservationRuntime &card_;
-    CardCommandTransport &transport_;
-    PinIoPort &io_;
-    PinCompletionPort &completion_;
+    void UnlockCard(SimSlotId slot, SimCompletionId callback, SimCardCommandKind kind,
+        SimPinCredentialKind credentialKind, const std::u16string &credential,
+        const SimCardCommandTransport::Handoff &handoff);
+    SimCardObservationRuntime &simCardObservationRuntime_;
+    SimCardCommandTransport &simCommandTransport_;
+    SimPinIoPort &simCardIoPort_;
+    SimPinCompletionPort &simCompletionPort_;
 };
 } // namespace OHOS::Telephony::MultiSim
 #endif

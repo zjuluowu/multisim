@@ -9,9 +9,9 @@
 
 namespace SimGuard {
 struct IccidEfContract {
-    const char *rawEf;
-    const char *full;
-    const char *decimal;
+    const char *simRawEf_;
+    const char *simFull_;
+    const char *simDecimal_;
 };
 
 inline constexpr IccidEfContract kIccidEfContracts[] {
@@ -23,7 +23,7 @@ template<class Exercise>
 void ExerciseIccidEfContract(Exercise exercise)
 {
     for (const auto &contract : kIccidEfContracts) {
-        exercise(contract.rawEf, contract.full, contract.decimal);
+        exercise(contract.simRawEf_, contract.simFull_, contract.simDecimal_);
     }
 }
 

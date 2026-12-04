@@ -15,76 +15,77 @@
 #include "infrastructure/request/runtime_operation_store.h"
 
 namespace OHOS::Telephony::MultiSim {
-bool RuntimeOperationStore::TryMarkTerminal(RequestId request, TerminalState terminal)
+bool SimRuntimeOperationStore::TryMarkTerminal(SimRequestId request, SimTerminalState terminal)
 {
-    if (request.epoch != epoch_ || request.owner != owner_) { return false; }
-    const auto found = operations_.find(request.value);
-    if (found == operations_.end()) { return false; }
-    const auto current = found->second.terminal;
-    if (terminal == TerminalState::Open) { return current == TerminalState::Open; }
-    if (current != TerminalState::Open) { return current == terminal; }
-    found->second.terminal = terminal;
+    if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return false; }
+    const auto found = simRuntimeOperationStore_.find(request.simValue_);
+    if (found == simRuntimeOperationStore_.end()) { return false; }
+    const auto current = found->second.simTerminal_;
+    if (terminal == SimTerminalState::Open) { return current == SimTerminalState::Open; }
+    if (current != SimTerminalState::Open) { return current == terminal; }
+    found->second.simTerminal_ = terminal;
     return true;
 }
 
-RuntimeOperationStore::ResultAdmission RuntimeOperationStore::AcceptResult(
-    StepRef step, EffectKnowledge evidence)
+SimRuntimeOperationStore::ResultAdmission SimRuntimeOperationStore::AcceptResult(
+    SimStepRef step, SimEffectKnowledge evidence)
 {
-    if (step.request.epoch != epoch_ || step.request.owner != owner_) {
+    if (step.simRequest_.simEpoch_ != simRuntimeEpoch_ || step.simRequest_.simOwner_ != simRuntimeOwner_) {
         return ResultAdmission::UnknownRequest;
     }
-    const auto found = operations_.find(step.request.value);
-    if (found == operations_.end()) { return ResultAdmission::UnknownRequest; }
-    if (found->second.terminal != TerminalState::Open) { return ResultAdmission::AlreadyTerminal; }
-    if (!(found->second.context.step == step)) { return ResultAdmission::WrongStep; }
-    if (stepConsumed_[step.request.value]) { return ResultAdmission::Duplicate; }
-    stepConsumed_[step.request.value] = true;
-    found->second.deviceEffect = evidence;
+    const auto found = simRuntimeOperationStore_.find(step.simRequest_.simValue_);
+    if (found == simRuntimeOperationStore_.end()) { return ResultAdmission::UnknownRequest; }
+    if (found->second.simTerminal_ != SimTerminalState::Open) { return ResultAdmission::AlreadyTerminal; }
+    if (!(found->second.simContext_.simStep_ == step)) { return ResultAdmission::WrongStep; }
+    if (simStepConsumed_[step.simRequest_.simValue_]) { return ResultAdmission::Duplicate; }
+    simStepConsumed_[step.simRequest_.simValue_] = true;
+    found->second.simDeviceEffect_ = evidence;
     return ResultAdmission::Accepted;
 }
 
-bool RuntimeOperationStore::AcceptLateEvidence(StepRef step, EffectKnowledge evidence)
+bool SimRuntimeOperationStore::AcceptLateEvidence(SimStepRef step, SimEffectKnowledge evidence)
 {
-    if (step.request.epoch != epoch_ || step.request.owner != owner_) { return false; }
-    const auto found = operations_.find(step.request.value);
-    if (evidence == EffectKnowledge::Unknown || found == operations_.end() ||
-        !(found->second.context.step == step) || found->second.terminal != TerminalState::NeedsReconciliation) {
+    if (step.simRequest_.simEpoch_ != simRuntimeEpoch_ || step.simRequest_.simOwner_ != simRuntimeOwner_) { return false; }
+    const auto found = simRuntimeOperationStore_.find(step.simRequest_.simValue_);
+    if (evidence == SimEffectKnowledge::Unknown || found == simRuntimeOperationStore_.end() ||
+        !(found->second.simContext_.simStep_ == step) ||
+        found->second.simTerminal_ != SimTerminalState::NeedsReconciliation) {
         return false;
     }
-    const auto late = lateEffects_.find(step.request.value);
-    if (late != lateEffects_.end()) { return false; }
-    lateEffects_[step.request.value] = evidence;
+    const auto late = simLateEffects_.find(step.simRequest_.simValue_);
+    if (late != simLateEffects_.end()) { return false; }
+    simLateEffects_[step.simRequest_.simValue_] = evidence;
     return true;
 }
 
-std::optional<EffectKnowledge> RuntimeOperationStore::ReadLateEvidence(RequestId request) const
+std::optional<SimEffectKnowledge> SimRuntimeOperationStore::ReadLateEvidence(SimRequestId request) const
 {
-    if (request.epoch != epoch_ || request.owner != owner_) { return std::nullopt; }
-    const auto found = lateEffects_.find(request.value);
-    return found == lateEffects_.end() ? std::nullopt : std::make_optional(found->second);
+    if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return std::nullopt; }
+    const auto found = simLateEffects_.find(request.simValue_);
+    return found == simLateEffects_.end() ? std::nullopt : std::make_optional(found->second);
 }
 
-bool RuntimeOperationStore::ClaimCompletion(RequestId request)
+bool SimRuntimeOperationStore::ClaimCompletion(SimRequestId request)
 {
-    if (request.epoch != epoch_ || request.owner != owner_) { return false; }
-    const auto found = operations_.find(request.value);
-    if (found == operations_.end() || found->second.terminal == TerminalState::Open ||
-        completionClaimed_[request.value]) {
+    if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return false; }
+    const auto found = simRuntimeOperationStore_.find(request.simValue_);
+    if (found == simRuntimeOperationStore_.end() || found->second.simTerminal_ == SimTerminalState::Open ||
+        simCompletionClaimed_[request.simValue_]) {
         return false;
     }
-    completionClaimed_[request.value] = true;
+    simCompletionClaimed_[request.simValue_] = true;
     return true;
 }
 
-bool RuntimeOperationStore::ClaimEarlyCompletion(RequestId request)
+bool SimRuntimeOperationStore::ClaimEarlyCompletion(SimRequestId request)
 {
-    if (request.epoch != epoch_ || request.owner != owner_) { return false; }
-    const auto found = operations_.find(request.value);
-    if (found == operations_.end() || found->second.terminal != TerminalState::Open ||
-        completionClaimed_[request.value]) {
+    if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return false; }
+    const auto found = simRuntimeOperationStore_.find(request.simValue_);
+    if (found == simRuntimeOperationStore_.end() || found->second.simTerminal_ != SimTerminalState::Open ||
+        simCompletionClaimed_[request.simValue_]) {
         return false;
     }
-    completionClaimed_[request.value] = true;
+    simCompletionClaimed_[request.simValue_] = true;
     return true;
 }
 } // namespace OHOS::Telephony::MultiSim
