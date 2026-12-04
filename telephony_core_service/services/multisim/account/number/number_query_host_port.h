@@ -22,7 +22,11 @@
 #include "account/topology_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct ImpuNumberResult { int32_t legacyResult; std::u16string number; };
+struct ImpuNumberResult {
+    int32_t legacyResult;
+    std::u16string number;
+    bool callFinished {true};
+};
 struct NumberBackwrite {
     BindingRef binding;
     SessionRef sourceSession;

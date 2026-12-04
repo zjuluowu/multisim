@@ -191,7 +191,7 @@ public:
         }
         return false;
     }
-    size_t CancelAllForOwner(RuntimeEpoch epoch, RequestOwner owner) override
+    bool CancelAllForOwner(RuntimeEpoch epoch, RequestOwner owner) override
     {
         std::lock_guard<std::mutex> guard(lock_);
         size_t cancelled = 0;
@@ -206,9 +206,9 @@ public:
         }
         audit_.cancelled += cancelled;
         changed_.notify_all();
-        return cancelled;
+        return true;
     }
-    void StopAcceptingAndCancel() override
+    bool StopAcceptingAndCancel() override
     {
         std::unique_lock<std::mutex> guard(lock_);
         if (blockStop_) {
@@ -216,13 +216,14 @@ public:
             changed_.notify_all();
             changed_.wait(guard, [&] { return !blockStop_; });
         }
-        if (!accepting_) { return; }
+        if (!accepting_) { return true; }
         accepting_ = false;
         audit_.accepting = false;
         audit_.cancelled += tasks_.size();
         audit_.pending -= tasks_.size();
         tasks_.clear();
         changed_.notify_all();
+        return true;
     }
     RetrySchedulerAudit Audit() const override
     {
@@ -257,17 +258,17 @@ public:
         blockOwner_=false;
         changed_.notify_all();
     }
-    bool PostRadioOwnerTask(std::function<void()> task) override
+    RadioOwnerTaskPost PostRadioOwnerTask(std::function<void()> task) override
     {
-        if (rejectOwnerDispatch) { return false; }
+        if (rejectOwnerDispatch) { return {RadioOwnerTaskDisposition::ConfirmedNotQueued}; }
         std::lock_guard<std::mutex> guard(lock_);
-        if (stopping_) { return false; }
+        if (stopping_) { return {RadioOwnerTaskDisposition::ConfirmedNotQueued}; }
         ownerTasks_.push_back(std::move(task));
         ++audit_.pending;
         changed_.notify_all();
-        return true;
+        return {RadioOwnerTaskDisposition::Queued};
     }
-    bool RadioOwnerCallbacksDrained() const override
+    std::optional<bool> RadioOwnerCallbacksDrained() const override
     {
         std::lock_guard<std::mutex> guard(lock_);
         return ownerTasks_.empty() && runningOwner_ == 0;
@@ -1050,7 +1051,7 @@ TEST(TargetPrimaryB,HostLifecycleStopRequestedFromOwnerCallbackDoesNotJoinSelf)
     std::promise<PrimaryHostLifecycle::DrainResult> result;
     ASSERT_TRUE(f.scheduler.PostRadioOwnerTask([&] {
         result.set_value(lifecycle.StopAcceptingAndDrain());
-    }));
+    }).ConfirmedQueued());
     auto future=result.get_future();
     ASSERT_EQ(future.wait_for(std::chrono::seconds(3)),std::future_status::ready);
     EXPECT_EQ(future.get(),PrimaryHostLifecycle::DrainResult::CallbacksStillInFlight);
@@ -1417,8 +1418,12 @@ TEST(TargetPrimaryB,ResourceSubmitResponseBeforeReturnIsBufferedUntilHandoffClas
 TEST(TargetPrimaryB,C1InlineRepliesFinishWithoutAccessingRetiredRound)
 {
     struct FakeInlineRadioOwnerDispatchPort : RadioOwnerDispatchPort {
-        bool PostRadioOwnerTask(std::function<void()> task) override { task(); return true; }
-        bool RadioOwnerCallbacksDrained() const override { return true; }
+        RadioOwnerTaskPost PostRadioOwnerTask(std::function<void()> task) override
+        {
+            task();
+            return {RadioOwnerTaskDisposition::Queued};
+        }
+        std::optional<bool> RadioOwnerCallbacksDrained() const override { return true; }
     };
     RadioResourceTestFixture f;
     auto owner = std::make_shared<FakeInlineRadioOwnerDispatchPort>();
@@ -2128,7 +2133,7 @@ TEST(TargetPrimaryB,StopDuringTopologyQualificationDeniesFinalPermission)
                 admit();
             });
         }
-        RequestId BeginRouteMapping(const StepRef &parent, SlotTarget target) override
+        std::optional<RequestId> BeginRouteMapping(const StepRef &parent, SlotTarget target) override
         {
             return source_.BeginRouteMapping(parent, target);
         }
@@ -2989,8 +2994,12 @@ TEST(TargetPrimaryB,BQueuedNormalEvidenceRemainsAttributableWhenTimeoutWins)
 TEST(TargetPrimaryB,BSynchronousRecoveryBeforeUnknownHandoffReturnsPreservesEvidence)
 {
     struct FakeInlineRadioOwnerDispatchPort final : RadioOwnerDispatchPort {
-        bool PostRadioOwnerTask(std::function<void()> task) override { task(); return true; }
-        bool RadioOwnerCallbacksDrained() const override { return true; }
+        RadioOwnerTaskPost PostRadioOwnerTask(std::function<void()> task) override
+        {
+            task();
+            return {RadioOwnerTaskDisposition::Queued};
+        }
+        std::optional<bool> RadioOwnerCallbacksDrained() const override { return true; }
     };
     RadioResourceTestFixture fixture;
     auto owner = std::make_shared<FakeInlineRadioOwnerDispatchPort>();

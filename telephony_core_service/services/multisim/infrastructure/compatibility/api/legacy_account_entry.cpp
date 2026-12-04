@@ -14,7 +14,6 @@
  */
 #include "infrastructure/compatibility/api/legacy_sim_facade.h"
 
-#include <stdexcept>
 
 namespace OHOS::Telephony::MultiSim {
 namespace {
@@ -38,11 +37,7 @@ int32_t CompleteAccountWrite(LegacyCompletion &completion, const std::function<i
     const auto waiter = completion.RetainRoleWaiter();
     if (!waiter) { return unavailable; }
     const CompletionPlan plan {SynchronousCompletionRoute {*waiter}, notify};
-    try {
-        completion.CompleteLegacyInt(plan, issue(plan));
-    } catch (const std::exception &) {
-        // A result delivered before an account observer unwound stays authoritative.
-    }
+    completion.CompleteLegacyInt(plan, issue(plan));
     const auto result = completion.TakeRoleResult(*waiter);
     return result ? *result : unavailable;
 }

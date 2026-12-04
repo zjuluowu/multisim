@@ -15,7 +15,6 @@
 #include "account/topology_service.h"
 
 #include <algorithm>
-#include <stdexcept>
 
 namespace OHOS::Telephony::MultiSim {
 std::optional<AccountView> TopologyService::ReadAccountAtSlot(SlotTarget origin) const
@@ -57,11 +56,9 @@ int32_t TopologyService::QueryImsPreference(SlotTarget origin, int32_t &preferen
         }
         iccid = account->iccid;
     }
-    try {
-        const auto read = store_.QueryImsPreferenceByIccid(iccid);
-        if (read.status == ImsPreferenceReadStatus::Value) { preference = read.value; }
-    } catch (const std::exception &) {
-        // The valid-target Legacy query returns success with UNKNOWN when the Provider cannot supply a value.
+    const auto read = store_.QueryImsPreferenceByIccid(iccid);
+    if (read.status == ImsPreferenceReadStatus::Value) {
+        preference = read.value;
     }
     return 0;
 }
@@ -143,9 +140,11 @@ TopologyService::MetadataWriteResult TopologyService::UpdateMetadata(AccountMeta
     if (!supportsMetadata_) { return {AccountMetadataResult::DatabaseWriteFailed}; }
 
     const auto *location = std::get_if<SlotTarget>(&target);
+    const auto *iccidTarget = std::get_if<std::string>(&target);
+    if (!location && !iccidTarget) { return {AccountMetadataResult::NoAccount}; }
     const auto binding = location ? bindings_.Find(location->slot) : std::nullopt;
     const auto identity = location ? (binding ? std::make_optional(binding->subscription) : std::nullopt) :
-        accounts_.FindByIccid(std::get<std::string>(target));
+        accounts_.FindByIccid(*iccidTarget);
     const auto account = identity ? accounts_.Read(*identity) : std::nullopt;
     if (!account || account->iccid.empty() ||
         (location && (!binding || !bindings_.StillMatches(*binding) || !account->current))) {
@@ -165,55 +164,70 @@ TopologyService::MetadataWriteResult TopologyService::UpdateMetadata(AccountMeta
     }
 
     using Patch = std::variant<AccountNamePatch, AccountLabelPatch, AccountImsPreferencePatch, AccountNumberPatch>;
-    const auto prepare = [&]() -> Patch {
-        switch (field) {
-            case AccountMetadataField::DisplayNumber:
-                return AccountNumberPatch {*identity, std::get<std::u16string>(value)};
-            case AccountMetadataField::DisplayName:
-                return AccountNamePatch {*identity, std::get<std::u16string>(value)};
-            case AccountMetadataField::Label:
-                return AccountLabelPatch {*identity, std::get<int32_t>(value), account->iccid};
-            case AccountMetadataField::ImsPreference:
-                return AccountImsPreferencePatch {*identity, std::get<int32_t>(value), account->iccid};
-        }
-        throw std::logic_error("Invalid account metadata field");
+    std::optional<Patch> write;
+    const auto setStringPatch = [&](AccountMetadataField expected) -> const std::u16string * {
+        return field == expected ? std::get_if<std::u16string>(&value) : nullptr;
     };
-    const auto write = prepare();
+    switch (field) {
+        case AccountMetadataField::DisplayNumber:
+            if (const auto *text = setStringPatch(AccountMetadataField::DisplayNumber)) {
+                write = AccountNumberPatch {*identity, *text};
+            }
+            break;
+        case AccountMetadataField::DisplayName:
+            if (const auto *text = setStringPatch(AccountMetadataField::DisplayName)) {
+                write = AccountNamePatch {*identity, *text};
+            }
+            break;
+        case AccountMetadataField::Label:
+            if (const auto *label = std::get_if<int32_t>(&value)) {
+                write = AccountLabelPatch {*identity, *label, account->iccid};
+            }
+            break;
+        case AccountMetadataField::ImsPreference:
+            if (const auto *preferenceValue = std::get_if<int32_t>(&value)) {
+                write = AccountImsPreferencePatch {*identity, *preferenceValue, account->iccid};
+            }
+            break;
+    }
+    if (!write) { return {AccountMetadataResult::Conflict}; }
     const auto request = metadataOperations_.Begin(SubscriptionTarget {*identity}, completion, parent);
     const AccountMetadataOperation operation {{request, 1, 0}, *identity, field};
-    try {
-        if (!metadataOperations_.AdvanceStep({request, 0, 0}, 1, 0, std::nullopt)) {
-            metadataOperations_.MarkTerminal(request, TerminalState::Failed);
-            metadataOperations_.RetireAfterEvidenceRetention(request);
-            return {AccountMetadataResult::Conflict};
-        }
-        accounts_.ReserveReloadFieldProtection(*identity);
-        pendingMetadata_.emplace(request, PendingMetadata {{operation, {}}});
-    } catch (const std::exception &) {
+    if (!metadataOperations_.AdvanceStep({request, 0, 0}, 1, 0, std::nullopt)) {
         metadataOperations_.MarkTerminal(request, TerminalState::Failed);
         metadataOperations_.RetireAfterEvidenceRetention(request);
         return {AccountMetadataResult::Conflict};
     }
+    accounts_.ReserveReloadFieldProtection(*identity);
+    pendingMetadata_.emplace(request, PendingMetadata {{operation, {}}});
 
     guard.unlock();
     AccountMetadataOutcome outcome;
-    try {
-        switch (field) {
-            case AccountMetadataField::DisplayNumber:
-                outcome = store_.WriteDisplayNumber(operation, std::get<AccountNumberPatch>(write));
-                break;
-            case AccountMetadataField::DisplayName:
-                outcome = store_.WriteDisplayName(operation, std::get<AccountNamePatch>(write));
-                break;
-            case AccountMetadataField::Label:
-                outcome = store_.WriteLabel(operation, std::get<AccountLabelPatch>(write));
-                break;
-            case AccountMetadataField::ImsPreference:
-                outcome = store_.WriteImsPreference(operation, std::get<AccountImsPreferencePatch>(write));
-                break;
+    switch (field) {
+        case AccountMetadataField::DisplayNumber: {
+            const auto *patch = std::get_if<AccountNumberPatch>(&*write);
+            if (!patch) { outcome = {}; break; }
+            outcome = store_.WriteDisplayNumber(operation, *patch);
+            break;
         }
-    } catch (const std::exception &) {
-        // The platform may already hold the original call.
+        case AccountMetadataField::DisplayName: {
+            const auto *patch = std::get_if<AccountNamePatch>(&*write);
+            if (!patch) { outcome = {}; break; }
+            outcome = store_.WriteDisplayName(operation, *patch);
+            break;
+        }
+        case AccountMetadataField::Label: {
+            const auto *patch = std::get_if<AccountLabelPatch>(&*write);
+            if (!patch) { outcome = {}; break; }
+            outcome = store_.WriteLabel(operation, *patch);
+            break;
+        }
+        case AccountMetadataField::ImsPreference: {
+            const auto *patch = std::get_if<AccountImsPreferencePatch>(&*write);
+            if (!patch) { outcome = {}; break; }
+            outcome = store_.WriteImsPreference(operation, *patch);
+            break;
+        }
     }
     guard.lock();
 
@@ -223,12 +237,8 @@ TopologyService::MetadataWriteResult TopologyService::UpdateMetadata(AccountMeta
     const bool mayAccept = field == AccountMetadataField::ImsPreference ||
         (field == AccountMetadataField::Label ? outcome.legacyResult == 0 : outcome.legacyResult != -1);
     if (outcome.callFinished && outcome.effect == EffectKnowledge::ConfirmedApplied && mayAccept) {
-        try {
-            result = AcceptMetadata(*account, binding, field, value, outcome.position);
-            result.outcome = outcome;
-        } catch (const std::exception &) {
-            result.acceptance = AccountMetadataResult::Conflict;
-        }
+        result = AcceptMetadata(*account, binding, field, value, outcome.position);
+        result.outcome = outcome;
     }
     auto &pending = pendingMetadata_.at(request);
     pending.evidence.outcome = outcome;
@@ -258,18 +268,25 @@ TopologyService::MetadataWriteResult TopologyService::AcceptMetadata(const Accou
         if (!projection) { return true; }
         auto result = AccountAcceptance::ChangedInputs;
         switch (field) {
-            case AccountMetadataField::DisplayNumber:
-                result = accounts_.AcceptNumberVisibility(original.subscription, view, projection->revisions.number,
-                    std::get<std::u16string>(value));
+            case AccountMetadataField::DisplayNumber: {
+                const auto *text = std::get_if<std::u16string>(&value);
+                if (!text) { return false; }
+                result = accounts_.AcceptNumberVisibility(
+                    original.subscription, view, projection->revisions.number, *text);
                 break;
-            case AccountMetadataField::DisplayName:
-                result = accounts_.AcceptDisplayName(original.subscription, view, projection->revisions.name,
-                    std::get<std::u16string>(value));
+            }
+            case AccountMetadataField::DisplayName: {
+                const auto *text = std::get_if<std::u16string>(&value);
+                if (!text) { return false; }
+                result = accounts_.AcceptDisplayName(original.subscription, view, projection->revisions.name, *text);
                 break;
-            case AccountMetadataField::Label:
-                result = accounts_.AcceptLabel(original.subscription, view, projection->revisions.label,
-                    std::get<int32_t>(value));
+            }
+            case AccountMetadataField::Label: {
+                const auto *label = std::get_if<int32_t>(&value);
+                if (!label) { return false; }
+                result = accounts_.AcceptLabel(original.subscription, view, projection->revisions.label, *label);
                 break;
+            }
             case AccountMetadataField::ImsPreference:
                 result = accounts_.ConfirmImsPreferenceWrite(original.subscription, view,
                     projection->revisions.imsPreference);
@@ -328,12 +345,7 @@ bool TopologyService::ReconcileMetadata(const AccountMetadataOperation &operatio
     };
     if (!matches()) { return false; }
     guard.unlock();
-    std::optional<AccountMetadataEvidence> evidence;
-    try {
-        evidence = store_.ReadMetadataEvidence(operation);
-    } catch (const std::exception &) {
-        return false;
-    }
+    const auto evidence = store_.ReadMetadataEvidence(operation);
     guard.lock();
     if (!matches() || !evidence || !(evidence->operation == operation) || !evidence->outcome.Settled()) { return false; }
     const auto previous = pendingMetadata_.at(operation.original.request).evidence.outcome.effect;

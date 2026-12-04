@@ -100,11 +100,11 @@ public:
         ++audit_.cancelled;
         return true;
     }
-    size_t CancelAllForOwner(RuntimeEpoch epoch, RequestOwner owner) override
+    bool CancelAllForOwner(RuntimeEpoch epoch, RequestOwner owner) override
     {
         std::lock_guard<std::mutex> guard(lock_);
         if (std::exchange(failNextOwnerCancel, false)) {
-            throw std::runtime_error("Owner retry cancellation not completed");
+            return false;
         }
         ++cancels;
         const auto old = scheduled_.size();
@@ -112,16 +112,17 @@ public:
             return task.event.request.epoch == epoch && task.event.request.owner == owner;
         }), scheduled_.end());
         audit_.cancelled += old - scheduled_.size();
-        return old - scheduled_.size();
+        return true;
     }
-    void StopAcceptingAndCancel() override
+    bool StopAcceptingAndCancel() override
     {
         std::lock_guard<std::mutex> guard(lock_);
-        if (std::exchange(failNextSeal, false)) { throw std::runtime_error("scheduler seal not completed"); }
+        if (std::exchange(failNextSeal, false)) { return false; }
         ++seals;
         audit_.accepting = false;
         audit_.cancelled += scheduled_.size();
         scheduled_.clear();
+        return true;
     }
     RetrySchedulerAudit Audit() const override
     {
@@ -154,21 +155,21 @@ public:
             if (delivered) { ++audit_.delivered; } else { ++audit_.rejected; }
         }
     }
-    bool PostRadioOwnerTask(std::function<void()> task) override
+    RadioOwnerTaskPost PostRadioOwnerTask(std::function<void()> task) override
     {
         if (std::exchange(failNextOwnerPost, false)) {
-            throw std::runtime_error("Owner queue unavailable before enqueue");
+            return {RadioOwnerTaskDisposition::ConfirmedNotQueued};
         }
-        if (rejectOwnerPost) { return false; }
+        if (rejectOwnerPost) { return {RadioOwnerTaskDisposition::ConfirmedNotQueued}; }
         if (defer) { ownerTasks_.push_back(std::move(task)); } else { task(); }
         if (std::exchange(failNextOwnerPostAfterEnqueue, false)) {
-            throw std::runtime_error("Owner queue accepted original work without acknowledgment");
+            return {RadioOwnerTaskDisposition::QueueStateUnknown};
         }
-        return true;
+        return {RadioOwnerTaskDisposition::Queued};
     }
-    bool RadioOwnerCallbacksDrained() const override
+    std::optional<bool> RadioOwnerCallbacksDrained() const override
     {
-        if (std::exchange(failNextOwnerAudit, false)) { throw std::runtime_error("Owner audit unavailable"); }
+        if (std::exchange(failNextOwnerAudit, false)) { return std::nullopt; }
         return ownerTasks_.empty() && ownerRunning_ == 0;
     }
     size_t PendingOwnerTasks() const { return ownerTasks_.size(); }
@@ -6230,7 +6231,15 @@ TEST(AF2ShowNumber, QueryUsesRealSourcesAndBackwritePinsOriginalAccount)
     ShowNumberTestFixture f;
     ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
     auto &module = f.live.module;
-    f.host->impu = {0, u"555123"};
+    f.host->impu = {0, {}, false};
+    ASSERT_EQ(module->GetShowNumber(1, {7}, {30}), 0);
+    f.host->RunNext();
+    ASSERT_EQ(f.host->reads.size(), 1u);
+    EXPECT_EQ(f.host->reads[0].second.source, NumberSource::Empty);
+    EXPECT_NE(f.host->reads[0].second.legacyResult, 0);
+    EXPECT_TRUE(f.host->queue.empty());
+    f.host->reads.clear();
+    f.host->impu = {0, u"555123", true};
     ASSERT_EQ(module->GetShowNumber(1, {7}, {31}), 0);
     f.host->RunNext();
     EXPECT_TRUE(f.db->Writes().empty());
@@ -6242,7 +6251,7 @@ TEST(AF2ShowNumber, QueryUsesRealSourcesAndBackwritePinsOriginalAccount)
     ASSERT_EQ(f.db->Writes().size(), 1u);
     ASSERT_EQ(module->GetShowNumber(1, {7}, {32}), 0);
     f.host->RunNext();
-    EXPECT_EQ(f.host->impuReads, 1u);
+    EXPECT_EQ(f.host->impuReads, 2u);
     ASSERT_EQ(f.host->reads.size(), 2u);
     EXPECT_EQ(f.host->reads[1].second.source, NumberSource::AccountDisplay);
     EXPECT_EQ(f.host->reads[1].second.number, u"555123");

@@ -75,6 +75,11 @@ public:
     void BindRetryScheduler(const std::shared_ptr<RetrySchedulerPort> &scheduler);
     bool AcceptScheduledC1Retry(const ScheduledRetryEvent &event) override;
     void RequestStopAccepting();
+    struct ScheduledRetryStopResult {
+        bool noPending;
+        bool cancellationAcknowledged;
+    };
+    ScheduledRetryStopResult StopAcceptingAndObserveScheduledRetries();
     bool StopAcceptingAndCancelScheduledRetries();
     bool IsStoppingPrimaryRequests() const;
     bool HasPendingDeviceEffects() const;

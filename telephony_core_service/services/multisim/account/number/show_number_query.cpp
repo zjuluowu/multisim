@@ -17,7 +17,6 @@
 // 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #include "account/number/show_number_query.h"
-#include <stdexcept>
 
 namespace OHOS::Telephony::MultiSim {
 ShowNumberQuery::ShowNumberQuery(TopologyService &topology, ShowNumberRuntimePort &runtime,
@@ -38,12 +37,9 @@ ShowNumberRead ShowNumberQuery::QueryWithConditionalBackwrite(SlotTarget origin,
     const auto result = [&]() -> ShowNumberRead {
         if (!card->number.empty()) { return {card->number, NumberSource::CardMsisdnCache, 0}; }
         if (!account->displayNumber.empty()) { return {account->displayNumber, NumberSource::AccountDisplay, 0}; }
-        try {
-            const auto impu = host_.ReadImpuNumber(origin.slot);
-            return {impu.number, impu.number.empty() ? NumberSource::Empty : NumberSource::ImsImpu, impu.legacyResult};
-        } catch (const std::exception &) {
-            return {{}, NumberSource::Empty, errors.unavailable};
-        }
+        const auto impu = host_.ReadImpuNumber(origin.slot);
+        if (!impu.callFinished) { return {{}, NumberSource::Empty, errors.unavailable}; }
+        return {impu.number, impu.number.empty() ? NumberSource::Empty : NumberSource::ImsImpu, impu.legacyResult};
     }();
     if (result.legacyResult == 0 && !result.number.empty() && result.number != account->displayNumber) {
         submitBackwrite({target->binding, target->session, target->identityRevision, target->numberRevisions,

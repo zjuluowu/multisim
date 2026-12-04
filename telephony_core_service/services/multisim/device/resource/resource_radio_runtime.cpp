@@ -5,7 +5,6 @@
 #include "device/resource/resource_radio_runtime.h"
 
 #include <algorithm>
-#include <stdexcept>
 #include <limits>
 
 namespace OHOS::Telephony::MultiSim {
@@ -84,6 +83,11 @@ bool ResourceRadioRuntime::LocalOwnerCallbacksDrained() const
 
 bool ResourceRadioRuntime::OwnerCallbacksDrained(uint64_t *observedActivity) const
 {
+    return ObserveOwnerCallbacksDrained(observedActivity).value_or(false);
+}
+
+std::optional<bool> ResourceRadioRuntime::ObserveOwnerCallbacksDrained(uint64_t *observedActivity) const
+{
     std::unique_lock<std::mutex> guard(lock_);
     if (ownerDeliveryRevision_ == std::numeric_limits<uint64_t>::max() || !LocalOwnerCallbacksDrained()) {
         return false;
@@ -91,7 +95,9 @@ bool ResourceRadioRuntime::OwnerCallbacksDrained(uint64_t *observedActivity) con
     const auto dispatch = dispatch_.lock();
     const auto activity = ownerDeliveryRevision_;
     guard.unlock();
-    if (!dispatch || !dispatch->RadioOwnerCallbacksDrained()) { return false; }
+    const auto ownerDrained = dispatch ? dispatch->RadioOwnerCallbacksDrained() : std::optional<bool> {};
+    if (!ownerDrained) { return std::nullopt; }
+    if (!*ownerDrained) { return false; }
     guard.lock();
     if (dispatch_.lock() != dispatch || activity != ownerDeliveryRevision_ || !LocalOwnerCallbacksDrained()) {
         return false;
@@ -236,26 +242,22 @@ RadioSubmitDisposition ResourceRadioRuntime::SwitchPrimaryRadio(const RadioSwitc
         ++group->submitting;
     }
 
-    // A throwing platform call does not prove the original handoff was never entered.
-    RadioSubmitResult handoff {RadioSubmitDisposition::HandoffUnknown, std::nullopt};
-    try {
-        handoff = platform_.SubmitPrimaryRadio(request, transport, [&] {
-            return qualify([&](const RadioSendPermit &stillAccepting) {
-                std::lock_guard<std::mutex> guard(lock_);
-                const auto original = transmissions_.find(transport);
-                const auto group = groups_.find(fence);
-                if (stopping_ || original == transmissions_.end() || group == groups_.end() ||
-                    !submittingTransmissions_.count(transport) || original->second.sendPermitted ||
-                    group->second.endRequested || group->second.quarantined || group->second.hasNotSentMember ||
-                    !stillAccepting()) {
-                    return false;
-                }
-                original->second.sendPermitted = true;
-                return true;
-            });
+    // HandoffUnknown does not prove the original handoff was never entered.
+    const auto handoff = platform_.SubmitPrimaryRadio(request, transport, [&] {
+        return qualify([&](const RadioSendPermit &stillAccepting) {
+            std::lock_guard<std::mutex> guard(lock_);
+            const auto original = transmissions_.find(transport);
+            const auto group = groups_.find(fence);
+            if (stopping_ || original == transmissions_.end() || group == groups_.end() ||
+                !submittingTransmissions_.count(transport) || original->second.sendPermitted ||
+                group->second.endRequested || group->second.quarantined || group->second.hasNotSentMember ||
+                !stillAccepting()) {
+                return false;
+            }
+            original->second.sendPermitted = true;
+            return true;
         });
-    } catch (const std::exception &) {
-    }
+    });
 
     bool accepted = false;
     std::vector<RadioSwitchResult> normal;
@@ -616,10 +618,9 @@ void ResourceRadioRuntime::OwnerDelivery::Deliver(RadioResultSink &sink) const
 {
     if (const auto *round = std::get_if<RadioC1RoundRecovery>(&evidence)) {
         sink.AcceptC1RoundRecovery(*round);
-    } else if (late) {
-        sink.AcceptLateRadioEvidence(std::get<RadioSwitchResult>(evidence));
-    } else {
-        sink.AcceptRadioStep(std::get<RadioSwitchResult>(evidence));
+    } else if (const auto *result = std::get_if<RadioSwitchResult>(&evidence)) {
+        if (late) { sink.AcceptLateRadioEvidence(*result); }
+        else { sink.AcceptRadioStep(*result); }
     }
 }
 
@@ -628,8 +629,9 @@ ResourceRadioRuntime::PendingOwnerWork ResourceRadioRuntime::OwnerDelivery::Read
     if (const auto *round = std::get_if<RadioC1RoundRecovery>(&evidence)) {
         return {round->originalCheck, std::nullopt, round->protocolSession, true};
     }
-    const auto &result = std::get<RadioSwitchResult>(evidence);
-    return {result.step, result.memberSlot, result.protocolSession, late};
+    const auto *result = std::get_if<RadioSwitchResult>(&evidence);
+    return result ? PendingOwnerWork {result->step, result->memberSlot, result->protocolSession, late} :
+        PendingOwnerWork {};
 }
 
 bool ResourceRadioRuntime::DeliverDeviceResults(const std::vector<RadioSwitchResult> &normal,
@@ -657,19 +659,17 @@ bool ResourceRadioRuntime::DeliverOwnerResults(const std::vector<OwnerDelivery> 
             std::lock_guard<std::mutex> guard(lock_);
             ownerDeliveryReceipts_.push_back(receipt);
         }
-        bool posted = false;
-        try {
-            posted = dispatch->PostRadioOwnerTask([sink, receipt] {
-                receipt->delivery.Deliver(*sink);
-                receipt->delivered.store(true, std::memory_order_release);
-            });
-        } catch (const std::exception &) {
+        const auto post = dispatch->PostRadioOwnerTask([sink, receipt] {
+            receipt->delivery.Deliver(*sink);
+            receipt->delivered.store(true, std::memory_order_release);
+        });
+        if (post.disposition == RadioOwnerTaskDisposition::QueueStateUnknown) {
             // This receipt may still run. Only replay it once the Owner reports quiescence.
             std::lock_guard<std::mutex> guard(lock_);
             pendingOwnerDeliveries_.insert(pendingOwnerDeliveries_.end(), item + 1, deliveries.end());
             return false;
         }
-        if (!posted) {
+        if (!post.ConfirmedQueued()) {
             std::lock_guard<std::mutex> guard(lock_);
             ownerDeliveryReceipts_.erase(std::remove(ownerDeliveryReceipts_.begin(),
                 ownerDeliveryReceipts_.end(), receipt), ownerDeliveryReceipts_.end());
@@ -694,7 +694,8 @@ bool ResourceRadioRuntime::FlushOwnerDeliveries()
             ownerDeliveryRevision_ == std::numeric_limits<uint64_t>::max()) { return false; }
         const auto revision = ownerDeliveryRevision_;
         guard.unlock();
-        if (!dispatch->RadioOwnerCallbacksDrained()) { return false; }
+        const auto ownerDrained = dispatch->RadioOwnerCallbacksDrained();
+        if (!ownerDrained || !*ownerDrained) { return false; }
         guard.lock();
         if (sink_.lock() != sink || dispatch_.lock() != dispatch ||
             ownerDeliveryFrames_ || ownerDeliveryRevision_ != revision) {
@@ -769,6 +770,11 @@ bool ResourceRadioRuntime::RecoverC1Round(const RadioC1RoundRecovery &evidence)
 
 bool ResourceRadioRuntime::StopAcceptingAndObserveDrained()
 {
+    return StopAcceptingAndObserveCloseGate().value_or(false);
+}
+
+std::optional<bool> ResourceRadioRuntime::StopAcceptingAndObserveCloseGate()
+{
     std::unique_lock<std::mutex> guard(lock_);
     stopping_ = true;
     for (auto &[fence, group] : groups_) {
@@ -787,7 +793,7 @@ bool ResourceRadioRuntime::StopAcceptingAndObserveDrained()
         if (!state || *state != ResourceState::Available) { return false; }
     }
     guard.unlock();
-    return OwnerCallbacksDrained();
+    return ObserveOwnerCallbacksDrained();
 }
 
 bool ResourceRadioRuntime::DeviceResourcesDrained() const

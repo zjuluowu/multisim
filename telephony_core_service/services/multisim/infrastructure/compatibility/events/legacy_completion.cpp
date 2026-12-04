@@ -18,7 +18,6 @@
 
 #include "infrastructure/compatibility/events/legacy_completion.h"
 #include <limits>
-#include <stdexcept>
 
 namespace OHOS::Telephony::MultiSim {
 std::optional<SynchronousWaitRef> LegacyCompletion::RetainRoleWaiter()
@@ -70,12 +69,8 @@ void LegacyCompletion::CompleteLegacyInt(const CompletionPlan &plan, int32_t leg
             const auto found = roleWaiters_.find(route->waiter.value);
             if (found == roleWaiters_.end() || !found->second.cell.Deliver(legacyResult)) { return; }
         }
-        try {
-            if (primary_ && legacyResult == 0 && plan.accountNotificationOnWholeSuccess) {
-                primary_->NotifyOriginalAccountChanged();
-            }
-        } catch (const std::exception &) {
-            // A notification failure does not discard the claimed original result.
+        if (primary_ && legacyResult == 0 && plan.accountNotificationOnWholeSuccess) {
+            primary_->NotifyOriginalAccountChanged();
         }
         bool notify = false;
         {
@@ -132,21 +127,13 @@ void LegacyCompletion::PublishSuccessfulPinCredential(
 void LegacyCompletion::NotifyImsiLoaded(const SessionRef &session)
 {
     if (!output_) { return; }
-    try {
-        output_->NotifyOriginalImsiLoaded(session);
-    } catch (const std::exception &) {
-        // A notification failure must not consume or replay the original IMSI result.
-    }
+    output_->NotifyOriginalImsiLoaded(session);
 }
 
 void LegacyCompletion::PublishPinStateChange(const SessionRef &session)
 {
     if (!pin_) { return; }
-    try {
-        pin_->NotifyPinStateChanged(session);
-    } catch (const std::exception &) {
-        // Failure to notify must not consume the original PIN result outlet.
-    }
+    pin_->NotifyPinStateChanged(session);
 }
 
 void LegacyCompletion::CompleteShowNumber(const ShowNumberCompletion &completion)

@@ -46,7 +46,7 @@ class StubPrimaryTopologyPort final : public PrimaryTopologyPort {
 public:
     std::optional<PrimaryTargetFacts> ReadPrimaryTarget(SlotId slot) const override
     { return PrimaryTargetFacts {{SubscriptionId {1}, slot, 4}, kRawIccid, true}; }
-    RequestId BeginRouteMapping(const StepRef &, SlotTarget) override
+    std::optional<RequestId> BeginRouteMapping(const StepRef &, SlotTarget) override
     { ADD_FAILURE(); return {}; }
 };
 class RecordingRadioExecutionPort final : public RadioExecutionPort {

@@ -115,7 +115,7 @@ public:
     std::optional<PrimaryTargetFacts> ReadPrimaryTarget(SlotId slot) const override;
     bool WithCurrentPrimaryTarget(const PrimaryTargetFacts &expected, const std::function<void()> &admit) const override;
     std::optional<SessionRef> ReadNumberSession(SlotId slot) const;
-    RequestId BeginRouteMapping(const StepRef &parent, SlotTarget target) override;
+    std::optional<RequestId> BeginRouteMapping(const StepRef &parent, SlotTarget target) override;
 private:
     DiscoveryAcceptance ContinueDiscovery(DiscoveryCallRef call,
         const std::optional<AccountDiscoveryStoreResult> &result);

@@ -16,7 +16,6 @@
 #include "device/resource/resource_barrier.h"
 #include <algorithm>
 #include <limits>
-#include <new>
 #include <type_traits>
 
 namespace OHOS::Telephony::MultiSim {
@@ -60,33 +59,29 @@ std::optional<ResourceLease> ResourceBarrier::Acquire(const std::vector<Resource
         return std::nullopt;
     }
     static_assert(std::is_nothrow_move_constructible_v<std::optional<ResourceLease>>);
-    try {
-        std::optional<ResourceLease> lease {ResourceLease {epoch_, keys, requester, nextFence_, requirement}};
-        auto &ordered = lease->resources;
-        std::sort(ordered.begin(), ordered.end());
-        std::vector<ResourceRecord *> records;
-        records.reserve(ordered.size());
-        for (size_t i = 0; i < ordered.size(); ++i) {
-            const auto &key = ordered[i];
-            if (i > 0 && ordered[i - 1].verifiedPhysicalDomain == key.verifiedPhysicalDomain) {
-                return std::nullopt;
-            }
-            auto record = resources_.find(key);
-            if (record == resources_.end() || record->second.state != ResourceState::Available) {
-                return std::nullopt;
-            }
-            records.push_back(&record->second);
+    std::optional<ResourceLease> lease {ResourceLease {epoch_, keys, requester, nextFence_, requirement}};
+    auto &ordered = lease->resources;
+    std::sort(ordered.begin(), ordered.end());
+    std::vector<ResourceRecord *> records;
+    records.reserve(ordered.size());
+    for (size_t i = 0; i < ordered.size(); ++i) {
+        const auto &key = ordered[i];
+        if (i > 0 && ordered[i - 1].verifiedPhysicalDomain == key.verifiedPhysicalDomain) {
+            return std::nullopt;
         }
-        // The return value and the one immutable record shared by all keys are ready before publication.
-        const auto registration = std::make_shared<const ResourceLease>(*lease);
-        for (auto *record : records) {
-            *record = {ResourceState::InFlight, nextFence_, registration, EffectKnowledge::NotSent, false};
+        auto record = resources_.find(key);
+        if (record == resources_.end() || record->second.state != ResourceState::Available) {
+            return std::nullopt;
         }
-        ++nextFence_;
-        return lease;
-    } catch (const std::bad_alloc &) {
-        return std::nullopt;
+        records.push_back(&record->second);
     }
+    // The return value and the one immutable record shared by all keys are ready before publication.
+    const auto registration = std::make_shared<const ResourceLease>(*lease);
+    for (auto *record : records) {
+        *record = {ResourceState::InFlight, nextFence_, registration, EffectKnowledge::NotSent, false};
+    }
+    ++nextFence_;
+    return lease;
 }
 
 bool ResourceBarrier::MatchesAll(const ResourceLease &lease, ResourceState state) const

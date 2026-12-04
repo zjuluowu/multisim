@@ -1,0 +1,36 @@
+{
+  "baseline_sha": "c541e57f24cb76ef8d9cb79133ca1d9242511c92",
+  "layers": {
+    "source_static": "PASS: 109 production C/C++ files; zero explicit exception syntax, exception APIs, or RTTI syntax",
+    "host_compile": "PASS: 33 compile units / 31 unique Target production CPP, all with final -fno-exceptions and -fno-rtti",
+    "host_link": "PASS: sim_test_target_host and all applicable Host executables linked",
+    "target_verify": {"status":"PASS","cases":287,"passed":287,"failed":0},
+    "target_debug": {"status":"PASS","cases":287,"passed":287,"failed":0},
+    "target_asan": {"status":"PASS","cases":287,"passed":287,"failed":0},
+    "target_tsan": {"status":"PASS","cases":287,"passed":287,"failed":0},
+    "legacy": {"status":"PASS","cases":164,"passed":164,"failed":0,"admission":"PASS"},
+    "both_oracle": {"status":"PASS","scenarios":14,"executions":28,"oracle_differences":0},
+    "architecture_gn": "PASS: migration, 109-unit syntax, 4 pure rules, 7 negative language controls, and all 27 GN targets / 37 production CPP",
+    "integrity_technical": "PASS"
+  },
+  "negative_controls": [
+    "Target production throw rejected",
+    "Target production try/catch rejected",
+    "Target production dynamic_cast rejected",
+    "Target production typeid rejected",
+    "Missing production CPP compile command rejected",
+    "Missing -fno-exceptions or -fno-rtti rejected",
+    "Later -fexceptions or -frtti override rejected",
+    "Test-only source with throw remains outside the production source gate"
+  ],
+  "commands": [
+    "test.py all --backend target --full-evidence",
+    "test.py run --backend target --debug-build --full-evidence",
+    "test.py all --backend legacy --ci --full-evidence",
+    "test.py run --backend both --full-evidence",
+    "run_architecture.py --with-gn --migration",
+    "gn gen host_asan=true && ninja sim_test_target_host && run_gtest.py --filter '*'",
+    "gn gen host_tsan=true && ninja sim_test_target_host && run_gtest.py --filter '*'"
+  ],
+  "product_verification": "NOT_RUN: MultiSIM Target is not linked into the OpenHarmony tel_core_service product target; no matching product tree/toolchain is present."
+}

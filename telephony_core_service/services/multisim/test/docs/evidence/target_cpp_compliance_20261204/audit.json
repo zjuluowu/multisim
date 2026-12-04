@@ -1,0 +1,119 @@
+{
+  "baseline_sha": "c541e57f24cb76ef8d9cb79133ca1d9242511c92",
+  "status": "MULTISIM_HOST_CPP_COMPLIANCE_READY",
+  "product_status": "PRODUCT_CPP_COMPLIANCE_PENDING",
+  "inventory": {
+    "production_files": 109,
+    "production_cpp": 37,
+    "host_compiled_cpp_unique": 31,
+    "host_compile_units": 33,
+    "logical_only_cpp": 6,
+    "components": {
+      "account": {"files": 33, "cpp": 11},
+      "role_assignment": {"files": 19, "cpp": 4},
+      "card": {"files": 25, "cpp": 10},
+      "device": {"files": 4, "cpp": 2},
+      "infrastructure": {"files": 28, "cpp": 10}
+    }
+  },
+  "logical_only_host_sources": [
+    "account/activation/activate_sim_use_case.cpp",
+    "account/number/show_number_plan.cpp",
+    "card/esim/local_card_requests.cpp",
+    "card/runtime/card_runtime.cpp",
+    "infrastructure/compatibility/api/legacy_sim_facade.cpp",
+    "infrastructure/compatibility/events/legacy_output_adapter.cpp"
+  ],
+  "exceptions": {
+    "files_with_original_explicit_syntax": 15,
+    "fixed": 15,
+    "remaining": 0
+  },
+  "rtti": {
+    "original_production_uses": 0,
+    "remaining": 0
+  },
+  "implicit_exception_dependencies": [
+    {
+      "id": "IMPL-01",
+      "component": "account",
+      "location": "account/topology_metadata.cpp",
+      "category": "variant mismatch",
+      "status": "VERIFIED",
+      "disposition": "Use get_if for target/value/patch alternatives and reject mismatched input with Conflict or NoAccount."
+    },
+    {
+      "id": "IMPL-02",
+      "component": "card",
+      "location": "card/security/pin_unlock_runtime.cpp; card/records/ef_records_runtime.cpp",
+      "category": "variant mismatch",
+      "status": "VERIFIED",
+      "disposition": "Use get_if before route and record access; malformed alternatives return the existing unavailable/null result."
+    },
+    {
+      "id": "IMPL-03",
+      "component": "account; card; role_assignment; infrastructure; device",
+      "location": "pending/lease/session/result map access under existing owner locks",
+      "category": "at() precondition",
+      "status": "VERIFIED",
+      "disposition": "Every reviewed access is immediately preceded by insertion, matching find, MatchesAll, or an invariant established in the same protected domain; no business-error path uses at() as a lookup probe."
+    },
+    {
+      "id": "IMPL-04",
+      "component": "role_assignment",
+      "location": "assignment_service.cpp; account_role_protocol.h; primary_switch planning",
+      "category": "optional/routing precondition",
+      "status": "VERIFIED",
+      "disposition": "radioDomain, capability, pending request and target-member optionals are admitted before entry into asynchronous state; SubmitC1Round is reached only after CanPlanC1Capabilities validates the complete member set."
+    },
+    {
+      "id": "IMPL-05",
+      "component": "device",
+      "location": "resource_radio_runtime.cpp",
+      "category": "variant result",
+      "status": "VERIFIED",
+      "disposition": "OwnerDelivery now branches with get_if and never invokes std::get on an unchecked alternative; tuple indexed get is compile-time and cannot throw."
+    },
+    {
+      "id": "IMPL-06",
+      "component": "device",
+      "location": "resource_barrier.cpp",
+      "category": "allocation",
+      "status": "VERIFIED",
+      "disposition": "Removed a bad_alloc-specific Target catch and its exception-injection test. No new global OOM recovery policy was introduced; ordinary STL allocation failure remains governed by the no-exception product runtime."
+    },
+    {
+      "id": "IMPL-07",
+      "component": "account",
+      "location": "number_query_host_port.h; show_number_query.cpp",
+      "category": "platform callback failure",
+      "status": "VERIFIED",
+      "disposition": "ImpuNumberResult carries callFinished; an unavailable IMPU call maps to the original unavailable Legacy result and suppresses backwrite."
+    },
+    {
+      "id": "IMPL-08",
+      "component": "card",
+      "location": "card_command_transport.h; card_command_transport.cpp",
+      "category": "observer callback failure",
+      "status": "VERIFIED",
+      "disposition": "Projection and delivery callbacks return bool. Observer failure is non-authoritative and resource settlement, quarantine, result ownership, and drain processing continue exactly once."
+    }
+  ],
+  "issues": [
+    {"id":"P0-EX-001","component":"account","file":"account/topology_metadata.cpp","category":"Exception","status":"VERIFIED"},
+    {"id":"P0-EX-002","component":"account","file":"account/topology_service.cpp","category":"Exception","status":"VERIFIED"},
+    {"id":"P0-EX-003","component":"account","file":"account/number/show_number_query.cpp","category":"Exception","status":"VERIFIED"},
+    {"id":"P0-EX-004","component":"role_assignment","file":"role_assignment/assignment_service.cpp","category":"Exception","status":"VERIFIED"},
+    {"id":"P0-EX-005","component":"card","file":"card/records/ef_records_runtime.cpp","category":"Exception","status":"VERIFIED"},
+    {"id":"P0-EX-006","component":"card","file":"card/security/pin_unlock_runtime.cpp","category":"Exception","status":"VERIFIED"},
+    {"id":"P0-EX-007","component":"card","file":"card/runtime/card_command_transport.cpp","category":"Exception","status":"VERIFIED"},
+    {"id":"P0-EX-008","component":"card","file":"card/runtime/msisdn_runtime.cpp","category":"Exception","status":"VERIFIED"},
+    {"id":"P0-EX-009","component":"device","file":"device/resource/resource_barrier.cpp","category":"Exception","status":"VERIFIED"},
+    {"id":"P0-EX-010","component":"device","file":"device/resource/resource_radio_runtime.cpp","category":"Exception","status":"VERIFIED"},
+    {"id":"P0-EX-011","component":"infrastructure","file":"infrastructure/assembly/primary_host_lifecycle.cpp","category":"Exception","status":"VERIFIED"},
+    {"id":"P0-EX-012","component":"infrastructure","file":"infrastructure/assembly/sim_module_factory.cpp","category":"Exception","status":"VERIFIED"},
+    {"id":"P0-EX-013","component":"infrastructure","file":"infrastructure/compatibility/api/legacy_account_entry.cpp","category":"Exception","status":"VERIFIED"},
+    {"id":"P0-EX-014","component":"infrastructure","file":"infrastructure/compatibility/api/legacy_primary_entry.cpp","category":"Exception","status":"VERIFIED"},
+    {"id":"P0-EX-015","component":"infrastructure","file":"infrastructure/compatibility/events/legacy_completion.cpp","category":"Exception","status":"VERIFIED"}
+  ]
+}

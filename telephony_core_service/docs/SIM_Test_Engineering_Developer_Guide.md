@@ -964,6 +964,24 @@ python3 -B "$TEST/scripts/test.py" build \
 
 注意：两套程序是独立的，不会将 Legacy 代码链接进 Target 生产测试库。
 
+Target 生产翻译单元始终继承 `-fno-exceptions -fno-rtti`。Host 构建会读取实际
+`compile_commands.json`，检查每个 Target 生产源码均已编译、禁用选项最终生效，并
+拒绝后续 `-fexceptions` / `-frtti` 覆盖。测试 CPP 和 GoogleTest/GoogleMock
+仍保持测试框架配置；Target 测试 CPP 使用 `-fno-rtti` 仅为避免与无 RTTI 生产基类
+混合链接时生成不可解析的 typeinfo。测试专用断言或故障控制可继续使用框架异常，
+但不能要求被测生产端口抛出异常。平台交接、调度和回调故障必须通过现有返回状态
+表达，Unknown/无回执场景继续保留排空、恢复或重投责任。
+
+```bash
+python3 -B "$TEST/scripts/test.py" build --backend target --out /tmp/sim-target
+python3 -B "$TEST/scripts/run_architecture.py" \
+    --with-gn --migration --output /tmp/sim-architecture
+```
+
+首次失败时先检查 `host-build.log` 的最终编译参数，再处理生产源码的显式返回和
+状态契约。`run_architecture.py` 同时执行源码负向控制；Verify 与
+`--debug-build` 两种 Target 构建都继承相同的生产语言特性配置。
+
 ## 6.3 查询测试用例
 
 查询 Legacy：

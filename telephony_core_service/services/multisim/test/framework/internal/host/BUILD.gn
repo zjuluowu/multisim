@@ -34,6 +34,15 @@ config("production_execution_evidence") {
 config("target_production_headers") {
   include_dirs = [ "$production_root/services/multisim" ]
 }
+config("target_production_language_features") {
+  cflags_cc = [
+    "-fno-exceptions",
+    "-fno-rtti",
+  ]
+}
+config("target_test_rtti_compatibility") {
+  cflags_cc = [ "-fno-rtti" ]
+}
 
 # Executable Target slice. It is linked only to Target-owned production code;
 # unimplemented service/persistence/device closure remains explicitly BLOCKED in
@@ -43,12 +52,16 @@ static_library("sim_target_production_host") {
   sources = sim_target_core_sources
   configs += [
     ":target_production_headers",
+    ":target_production_language_features",
     ":production_execution_evidence",
   ]
 }
 executable("sim_test_target_host") {
   sources = sim_target_case_sources
-  configs += [ ":target_production_headers" ]
+  configs += [
+    ":target_production_headers",
+    ":target_test_rtti_compatibility",
+  ]
   include_dirs = [
     "$gtest_root/googletest/include",
     "$production_root/interfaces/innerkits/include",
@@ -134,7 +147,6 @@ source_set("primary_real_support") {
 executable("sim_primary_slot_real_test") {
   sources =
       sim_primary_case_sources + [
-        "$production_root/services/multisim/account/account_store_adapter.cpp",
         "$test_root/framework/internal/host/primary/legacy_account_store_provider.cpp",
         "$test_root/framework/internal/host/primary/primary_api.cpp",
         "$test_root/framework/internal/host/primary/real_runtime.cpp",
@@ -163,6 +175,7 @@ executable("sim_primary_slot_real_test") {
     ":platform_boundaries",
     ":primary_real_support",
     ":primary_slot_entry_production",
+    ":target_account_store_adapter_production",
     ":scheduler_boundaries",
     ":sim_legacy_production_host",
     ":test_entry",
@@ -181,6 +194,16 @@ executable("sim_primary_slot_real_test") {
       "/lib/x86_64-linux-gnu/libcrypto.so.3",
     ]
   }
+}
+source_set("target_account_store_adapter_production") {
+  sources =
+      [ "$production_root/services/multisim/account/account_store_adapter.cpp" ]
+  configs += [
+    ":production_headers",
+    ":production_execution_evidence",
+    ":target_production_headers",
+    ":target_production_language_features",
+  ]
 }
 
 # Original implementation sources, not copied and not mixed with fixtures/stubs.
@@ -406,13 +429,25 @@ executable("sim_bootstrap_characterization") {
 # Independent from capacity and full Manager::OnInit audit; no card lifecycle is implied.
 source_set("g2a_readonly_production_host") {
   sources = [
-    "$production_root/services/multisim/infrastructure/compatibility/api/real_sim_count_query.cpp",
     "$test_root/framework/internal/host/g2a_reference/core_service_sim.cpp",
     "$test_root/framework/internal/host/g2a_reference/legacy_sim_query_binding.cpp",
   ]
   configs += [
     ":production_headers",
     ":production_execution_evidence",
+  ]
+  include_dirs =
+      [ "$production_root/services/multisim/infrastructure/compatibility/api" ]
+  deps = [ ":target_readonly_query_production" ]
+}
+source_set("target_readonly_query_production") {
+  sources = [
+    "$production_root/services/multisim/infrastructure/compatibility/api/real_sim_count_query.cpp",
+  ]
+  configs += [
+    ":production_headers",
+    ":production_execution_evidence",
+    ":target_production_language_features",
   ]
   include_dirs =
       [ "$production_root/services/multisim/infrastructure/compatibility/api" ]

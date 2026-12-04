@@ -21,7 +21,6 @@
 
 #include <algorithm>
 #include <set>
-#include <stdexcept>
 #include "role_assignment/legacy_entry.h"
 
 namespace OHOS::Telephony::MultiSim {
@@ -80,12 +79,7 @@ void AssignmentService::CompleteOnce(RequestId request, const CompletionPlan &pl
         operations_.ClaimCompletion(request);
     if (claimed) {
         if (commit) { commit->unlock(); }
-        try {
-            completion_.CompleteLegacyInt(plan, result);
-        } catch (const std::exception &) {
-            if (!commit) { throw; }
-            // The attempt was claimed before calling the sink. It must not be sent again.
-        }
+        completion_.CompleteLegacyInt(plan, result);
         if (commit) { commit->lock(); }
     }
 }
@@ -114,13 +108,8 @@ bool AssignmentService::ScheduleC1Retry(RequestId request, uint32_t attempt,
     pending->second.retryReady = true;
     pending->second.retryScheduled = true;
     pending->second.retryScheduleGeneration = generation;
-    std::optional<uint64_t> task;
     guard.unlock();
-    try {
-        task = scheduler->ScheduleRetry(event, LEGACY_PRIMARY_PROTOCOL_RETRY_MS, sink);
-    } catch (const std::exception &) {
-        // A still holds the original scheduling qualification.
-    }
+    const auto task = scheduler->ScheduleRetry(event, LEGACY_PRIMARY_PROTOCOL_RETRY_MS, sink);
     guard.lock();
     pending = pendingPrimary_.find(request.value);
     if (pending == pendingPrimary_.end() || !pending->second.retryScheduled ||
@@ -146,11 +135,7 @@ void AssignmentService::CancelScheduledTask(std::optional<uint64_t> task,
     const auto scheduler = retryScheduler_.lock();
     if (!scheduler) { return; }
     guard.unlock();
-    try {
-        (void)scheduler->CancelRetry(*task);
-    } catch (const std::exception &) {
-        // The scheduler audit still owns any queued or running callback.
-    }
+    (void)scheduler->CancelRetry(*task);
     guard.lock();
 }
 
@@ -166,13 +151,8 @@ bool AssignmentService::ArmC1ProtocolDeadline(const StepRef &step, std::unique_l
     original->second.protocolDeadlineGeneration = generation;
     const ScheduledRetryEvent event {step.request, generation, step.attempt,
         ScheduledRetryEvent::Purpose::ProtocolDeadline};
-    std::optional<uint64_t> task;
     guard.unlock();
-    try {
-        task = scheduler->ScheduleRetry(event, LEGACY_PRIMARY_PROTOCOL_DEADLINE_MS, sink);
-    } catch (const std::exception &) {
-        // CHECK stays outside the platform when its original deadline cannot be armed.
-    }
+    const auto task = scheduler->ScheduleRetry(event, LEGACY_PRIMARY_PROTOCOL_DEADLINE_MS, sink);
     guard.lock();
     const auto pending = pendingPrimary_.find(step.request.value);
     if (pending == pendingPrimary_.end() || !(pending->second.step == step) ||
@@ -225,7 +205,7 @@ void AssignmentService::RequestStopAccepting()
     stopping_.store(true, std::memory_order_release);
 }
 
-bool AssignmentService::StopAcceptingAndCancelScheduledRetries()
+AssignmentService::ScheduledRetryStopResult AssignmentService::StopAcceptingAndObserveScheduledRetries()
 {
     RequestStopAccepting();
     bool noPending = false;
@@ -245,10 +225,17 @@ bool AssignmentService::StopAcceptingAndCancelScheduledRetries()
         }
         noPending = pendingPrimary_.empty();
     }
+    bool cancellationAcknowledged = true;
     if (const auto scheduler = retryScheduler_.lock()) {
-        scheduler->CancelAllForOwner(operations_.ReadRuntimeEpoch(), RequestOwner::Assignment);
+        cancellationAcknowledged =
+            scheduler->CancelAllForOwner(operations_.ReadRuntimeEpoch(), RequestOwner::Assignment);
     }
-    return noPending;
+    return {noPending, cancellationAcknowledged};
+}
+
+bool AssignmentService::StopAcceptingAndCancelScheduledRetries()
+{
+    return StopAcceptingAndObserveScheduledRetries().noPending;
 }
 
 bool AssignmentService::IsStoppingPrimaryRequests() const
@@ -364,12 +351,8 @@ bool AssignmentService::ReadCurrentPrimarySwitchObservation(PrimarySwitchStartCo
 {
     std::optional<PrimaryRadioObservation> observation;
     guard.unlock();
-    try {
-        if (!c0Only || store_.SupportsTrackedC0()) {
-            observation = radio_.ReadPrimaryRadioObservation(context.command.target.slot);
-        }
-    } catch (const std::exception &) {
-        // No effect has been issued. Reject if the required external observation is unavailable.
+    if (!c0Only || store_.SupportsTrackedC0()) {
+        observation = radio_.ReadPrimaryRadioObservation(context.command.target.slot);
     }
     guard.lock();
     if (!observation || stopping_) {
@@ -515,11 +498,7 @@ void AssignmentService::SubmitDedicatedPrimarySwitch(const PrimarySwitchStartCon
         PrimarySwitchMode::WithoutModemRestart, context.facts->binding,
         pendingPrimary_.at(context.request.value).protocolSession, 0, 1, context.targetMember};
     guard.unlock();
-    try {
-        output_.PublishPrimaryPhase(PrimaryPhaseNotification::STARTED, context.command.userSet);
-    } catch (const std::exception &) {
-        // The original Radio admission and result remain independently owned.
-    }
+    output_.PublishPrimaryPhase(PrimaryPhaseNotification::STARTED, context.command.userSet);
     guard.lock();
     const auto handoff = SubmitRadioOutsideCommit(device, *context.facts, guard);
     if (handoff == RadioSubmitDisposition::HandoffAccepted) {
@@ -548,11 +527,7 @@ void AssignmentService::SubmitDedicatedPrimarySwitch(const PrimarySwitchStartCon
         operations_.EndWait(context.request, WaitState::Delivered);
         operations_.MarkTerminal(context.request, TerminalState::Failed);
         guard.unlock();
-        try {
-            output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, context.command.userSet);
-        } catch (const std::exception &) {
-            // The original completion remains deliverable.
-        }
+        output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, context.command.userSet);
         guard.lock();
         CompleteOnce(context.request, context.command.completion, 83886087, TerminalState::Failed, &guard);
     }
@@ -597,12 +572,8 @@ void AssignmentService::ExecuteThreePhasePrimarySwitch(PrimarySwitchStartContext
         *oldParameters, false, 0, false, false, false, 0, std::nullopt, std::nullopt};
     pendingPrimary_.emplace(context.request.value, std::move(pending));
     guard.unlock();
-    try {
-        output_.PublishPrimaryPhase(
-            PrimaryPhaseNotification::STARTED, false); // Legacy C1 status ignores the user-set flag.
-    } catch (const std::exception &) {
-        // A still owns the original parameters and Radio intent.
-    }
+    output_.PublishPrimaryPhase(
+        PrimaryPhaseNotification::STARTED, false); // Legacy C1 status ignores the user-set flag.
     guard.lock();
     (void)SubmitC1Check(sentStep, guard);
 }
@@ -612,11 +583,7 @@ std::optional<PrimaryParameterSnapshot> AssignmentService::ReadThreePhaseOldPara
 {
     std::optional<PrimaryParameterSnapshot> oldParameters;
     guard.unlock();
-    try {
-        oldParameters = store_.ReadPrimaryParameters();
-    } catch (const std::exception &) {
-        // No parameter or Radio effect was admitted for this request yet.
-    }
+    oldParameters = store_.ReadPrimaryParameters();
     guard.lock();
     return oldParameters;
 }
@@ -736,13 +703,8 @@ bool AssignmentService::WriteTrackedParameter(C0ParameterKey key, StepRef &step,
 
     receipt.storeCallInFlight = true;
     guard.unlock();
-    C0ParameterOutcome outcome;
-    try {
-        outcome = restore ? store_.RestorePrimaryParameter(original->operation, *restore) :
-            store_.WriteC0Parameter(original->operation, facts->binding.slot, facts->iccid, userSet);
-    } catch (const std::exception &) {
-        // The original call may have crossed the write point.
-    }
+    const auto outcome = restore ? store_.RestorePrimaryParameter(original->operation, *restore) :
+        store_.WriteC0Parameter(original->operation, facts->binding.slot, facts->iccid, userSet);
     guard.lock();
     original->outcome = outcome;
     receipt.storeCallInFlight = false;
@@ -754,13 +716,8 @@ bool AssignmentService::RestoreTrackedPrimary(StepRef &step, const PrimaryTarget
 {
     if (!old.CanRestore()) { return true; }
     if (!store_.SupportsTrackedC0()) {
-        bool returned = false;
         guard.unlock();
-        try {
-            returned = store_.RestorePrimaryIfLegacyValid(old).callFinished;
-        } catch (const std::exception &) {
-            // The original Store effect still requires reconciliation.
-        }
+        const bool returned = store_.RestorePrimaryIfLegacyValid(old).callFinished;
         guard.lock();
         return returned;
     }
@@ -869,14 +826,9 @@ void AssignmentService::RunTrackedPrimaryParameters(StepRef step, TransitionPhas
             receipt.outstanding = stage;
         })) { return false; }
         guard.unlock();
-        bool delivered = true;
-        try {
-            notify();
-        } catch (const std::exception &) {
-            delivered = false;
-        }
+        notify();
         guard.lock();
-        return delivered;
+        return true;
     };
 
     bool announcePrimary = false;
@@ -923,11 +875,7 @@ void AssignmentService::RunTrackedPrimaryParameters(StepRef step, TransitionPhas
             FinishC1Phase(deviceStep, *target.radioDomain, guard);
         } else {
             guard.unlock();
-            try {
-                output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, command.userSet);
-            } catch (const std::exception &) {
-                // A failure to notify must not prevent delivery of the original result.
-            }
+            output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, command.userSet);
             guard.lock();
         }
     }
@@ -937,11 +885,7 @@ void AssignmentService::RunTrackedPrimaryParameters(StepRef step, TransitionPhas
         const int32_t failure = completedRadio ? 83886087 : -1;
         if (prewritten && success && deviceStep.attempt != 0 && command.completion.accountNotificationOnWholeSuccess) {
             guard.unlock();
-            try {
-                completion_.NotifyRetriedPrimarySuccess();
-            } catch (const std::exception &) {
-                // The successful background attempt's original notification was attempted once.
-            }
+            completion_.NotifyRetriedPrimarySuccess();
             guard.lock();
         }
         CompleteOnce(request, command.completion, success ? 0 : failure, terminal, &guard);
@@ -968,16 +912,8 @@ void AssignmentService::FinishC1Phase(const StepRef &step, const RadioDomainId &
     }
     CancelC1ProtocolDeadline(step, guard);
     guard.unlock();
-    try {
-        output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, false);
-    } catch (const std::exception &) {
-        // The original phase still owns the SenseSwitch end.
-    }
-    try {
-        radio_.EndLegacySenseSwitch(step, domain);
-    } catch (const std::exception &) {
-        // The reporting failure does not replace the original result.
-    }
+    output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, false);
+    radio_.EndLegacySenseSwitch(step, domain);
     guard.lock();
 }
 
@@ -992,12 +928,7 @@ bool AssignmentService::ReconcileC0Parameter(const C0ParameterOperation &operati
     auto original = c0Receipt_->writes[index];
     if (!original || !(original->operation == operation) || C0EffectSettled(original->outcome)) { return false; }
     guard.unlock();
-    std::optional<C0ParameterEvidence> evidence;
-    try {
-        evidence = store_.ReadC0ParameterEvidence(operation);
-    } catch (const std::exception &) {
-        return false;
-    }
+    const auto evidence = store_.ReadC0ParameterEvidence(operation);
     guard.lock();
     if (!c0Receipt_ || c0Receipt_->outstanding == C0Stage::Completion || c0Receipt_->storeCallInFlight) { return false; }
     original = c0Receipt_->writes[index];
@@ -1087,12 +1018,7 @@ int32_t AssignmentService::SetDefaultRole(const SetRoleCommand &command)
     const uint64_t ownerToken = ~uint64_t {0} - nextConflictToken_++;
     if (!assignment_.AdmitRoleWriteSet(ownerToken, members)) { return -1; }
     guard.unlock();
-    RoleStoreResult result {-1, false, false};
-    try {
-        result = store_.WriteDefaultRole(command);
-    } catch (const std::exception &) {
-        // This component entry has no evidence port for a possibly issued write.
-    }
+    const auto result = store_.WriteDefaultRole(command);
     guard.lock();
     if (result.callFinished && result.writeConfirmed && result.legacyResult == 0) {
         assignment_.AcceptRoleSelection({command.role, command.subscription, command.subscription},
@@ -1130,12 +1056,8 @@ void AssignmentService::SetDefaultRole(const SetRoleCommand &command, const Bind
     });
     if (success) {
         guard.unlock();
-        try {
-            output_.PublishDefaultDataChanged(binding.slot, binding.subscription);
-            output_.ReportDefaultDataSelection(binding.slot);
-        } catch (const std::exception &) {
-            success = false;
-        }
+        output_.PublishDefaultDataChanged(binding.slot, binding.subscription);
+        output_.ReportDefaultDataSelection(binding.slot);
         guard.lock();
     }
 
@@ -1194,25 +1116,15 @@ void AssignmentService::SetDefaultRole(const SetRoleCommand &command, const std:
         }
         receipt.emplace(RoleProviderReceipt {{{{request, 1, 0}, role, command.subscription}, {}}, members});
     };
-    try {
-        if (facts) { topology_.WithCurrentPrimaryTarget(*facts, admit); }
-        else { admit(); }
-    } catch (const std::exception &) {
-        assignment_.ReleaseRoleWriteSet(request.value, members);
-        if (receipt && receipt->evidence.operation.original.request == request) { receipt.reset(); }
-    }
+    if (facts) { (void)topology_.WithCurrentPrimaryTarget(*facts, admit); }
+    else { admit(); }
     if (!receipt || !(receipt->evidence.operation.original.request == request)) {
         finish(LegacyRoleResult::Failed, false);
         return;
     }
     const auto original = receipt->evidence.operation;
     guard.unlock();
-    RoleProviderOutcome outcome;
-    try {
-        outcome = store_.WriteDefaultRole(original);
-    } catch (const std::exception &) {
-        // The Provider may have accepted the original update before the call unwound.
-    }
+    const auto outcome = store_.WriteDefaultRole(original);
     guard.lock();
     receipt->evidence.outcome = outcome;
     auto result = LegacyRoleResult::StoreFailed;
@@ -1227,22 +1139,12 @@ void AssignmentService::SetDefaultRole(const SetRoleCommand &command, const std:
             assignment_.AcceptRoleSelection({role, command.subscription, command.subscription}, assignment_.Revision());
             accountRoles_.NoteLocalRoleMutation(role, command.subscription, outcome.position);
         };
-        bool accepted = true;
-        try {
-            if (facts) { accepted = topology_.WithCurrentPrimaryTarget(*facts, commit); }
-            else { commit(); }
-        } catch (const std::exception &) {
-            accepted = false;
-        }
+        const bool accepted = facts ? topology_.WithCurrentPrimaryTarget(*facts, commit) :
+            (commit(), true);
         result = accepted ? LegacyRoleResult::Success : LegacyRoleResult::Failed;
         if (accepted && announce) {
             guard.unlock();
-            bool published = false;
-            try {
-                published = output_.PublishDefaultRoleChanged(role, command.subscription);
-            } catch (const std::exception &) {
-                // The committed role and deduplication survive failure to publish.
-            }
+            const bool published = output_.PublishDefaultRoleChanged(role, command.subscription);
             guard.lock();
             if (!published) { result = LegacyRoleResult::PublicationFailed; }
         }
@@ -1273,12 +1175,7 @@ bool AssignmentService::ReconcileRoleProvider(const RoleProviderOperation &opera
     };
     if (!matches()) { return false; }
     guard.unlock();
-    std::optional<RoleProviderEvidence> evidence;
-    try {
-        evidence = store_.ReadRoleProviderEvidence(operation);
-    } catch (const std::exception &) {
-        return false;
-    }
+    const auto evidence = store_.ReadRoleProviderEvidence(operation);
     guard.lock();
     if (!matches() || !evidence || !(evidence->operation == operation) || !evidence->outcome.Settled()) { return false; }
     const auto previousEffect = receipt->evidence.outcome.effect;
@@ -1401,11 +1298,7 @@ void AssignmentService::CompleteAcceptedPrimaryRadioResult(PendingPrimaryIterato
         CancelC1ProtocolDeadline(result.step, guard);
     } else {
         guard.unlock();
-        try {
-            radio_.EndLegacySenseSwitch(result.step, domain);
-        } catch (const std::exception &) {
-            // The original result owns this step. A failed platform notification is not a new result.
-        }
+        radio_.EndLegacySenseSwitch(result.step, domain);
         guard.lock();
     }
     if (c1 && pending->second.roundFailed) {
@@ -1610,11 +1503,7 @@ void AssignmentService::FinishUnsuccessfulPrimaryRadioDevice(PendingPrimaryItera
         }
         operations_.MarkTerminal(result.step.request, terminal);
         guard.unlock();
-        try {
-            output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, userSet);
-        } catch (const std::exception &) {
-            // Reporting the original result still owns its Completion.
-        }
+        output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, userSet);
         guard.lock();
     } else if (c1) {
         operations_.MarkTerminal(result.step.request, terminal);
@@ -1748,10 +1637,7 @@ bool AssignmentService::AcceptC1RetryDue(RequestId request, std::unique_lock<std
     pending->second.retryReady = false;
     std::optional<PrimaryRadioObservation> observed;
     guard.unlock();
-    try {
-        observed = radio_.ReadPrimaryRadioObservation(target.slot);
-    } catch (const std::exception &) {
-    }
+    observed = radio_.ReadPrimaryRadioObservation(target.slot);
     guard.lock();
     const auto original = pendingPrimary_.find(request.value);
     if (original == pendingPrimary_.end() || !(original->second.step == previousStep)) { return false; }
@@ -1806,11 +1692,7 @@ bool AssignmentService::AcceptC1RetryDue(RequestId request, std::unique_lock<std
     round.lateDeviceEffect.reset();
     round.lateC1Evidence.clear();
     guard.unlock();
-    try {
-        output_.PublishPrimaryPhase(PrimaryPhaseNotification::STARTED, false);
-    } catch (const std::exception &) {
-        // The prepared round remains owned while the original phase notification unwinds.
-    }
+    output_.PublishPrimaryPhase(PrimaryPhaseNotification::STARTED, false);
     guard.lock();
     return SubmitC1Check(step, guard);
 }
@@ -1821,26 +1703,21 @@ RadioSubmitDisposition AssignmentService::SubmitRadioOutsideCommit(const RadioSw
 {
     // The original step and its write qualification are already registered.
     guard.unlock();
-    auto handoff = RadioSubmitDisposition::HandoffUnknown;
-    try {
-        handoff = radio_.SwitchPrimaryRadio(device, [&](const RadioPermissionRegistration &registerPermission) {
-            std::lock_guard<std::recursive_mutex> commit(primaryCommitLock_);
-            const auto pending = pendingPrimary_.find(device.step.request.value);
-            const auto operation = operations_.Read(device.step.request);
-            if (stopping_ || pending == pendingPrimary_.end() || !(pending->second.step == device.step) ||
-                pending->second.protocolSession != device.protocolSession || pending->second.phase != device.phase ||
-                !operation || operation->terminal != TerminalState::Open ||
-                !assignment_.OwnsRoleWriteSet(device.step.request.value, kPrimaryRoleWriteSet)) {
-                return false;
-            }
-            bool permitted = false;
-            return topology_.WithCurrentPrimaryTarget(facts, [&] {
-                permitted = registerPermission([this] { return !IsStoppingPrimaryRequests(); });
-            }) && permitted;
-        });
-    } catch (const std::exception &) {
-        // Crossing the platform boundary may leave an unknown effect.
-    }
+    const auto handoff = radio_.SwitchPrimaryRadio(device, [&](const RadioPermissionRegistration &registerPermission) {
+        std::lock_guard<std::recursive_mutex> commit(primaryCommitLock_);
+        const auto pending = pendingPrimary_.find(device.step.request.value);
+        const auto operation = operations_.Read(device.step.request);
+        if (stopping_ || pending == pendingPrimary_.end() || !(pending->second.step == device.step) ||
+            pending->second.protocolSession != device.protocolSession || pending->second.phase != device.phase ||
+            !operation || operation->terminal != TerminalState::Open ||
+            !assignment_.OwnsRoleWriteSet(device.step.request.value, kPrimaryRoleWriteSet)) {
+            return false;
+        }
+        bool permitted = false;
+        return topology_.WithCurrentPrimaryTarget(facts, [&] {
+            permitted = registerPermission([this] { return !IsStoppingPrimaryRequests(); });
+        }) && permitted;
+    });
     guard.lock();
     return handoff;
 }
@@ -2014,23 +1891,11 @@ bool AssignmentService::ExpirePrimarySwitch(RequestId request, PrimarySwitchExpi
     if (c1) { FinishC1Phase(step, domain, guard); }
     guard.unlock();
     if (!c1) {
-        try {
-            radio_.EndLegacySenseSwitch(step, domain);
-        } catch (const std::exception &) {
-            // R retains the original resource/effect responsibility.
-        }
-        try {
-            output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, userSet);
-        } catch (const std::exception &) {
-            // Failure to publish the phase does not revoke the original timeout result.
-        }
+        radio_.EndLegacySenseSwitch(step, domain);
+        output_.PublishPrimaryPhase(PrimaryPhaseNotification::FINISHED, userSet);
     }
     if (deliver) {
-        try {
-            completion_.CompleteLegacyInt(completion, 83886087);
-        } catch (const std::exception &) {
-            // The original delivery was claimed already. A later call must not repeat it.
-        }
+        completion_.CompleteLegacyInt(completion, 83886087);
     }
     guard.lock();
     const auto original = pendingPrimary_.find(request.value);
@@ -2063,18 +1928,18 @@ void AssignmentService::FinishPrimaryWithNoDeviceEffect(const StepRef &step)
 }
 
 void AssignmentService::RetryPrimaryAfterReconciliation(RequestId)
-{ throw std::logic_error("C0 Target component slice does not schedule retries"); }
+{}
 LegacyActivationWaitResult AssignmentService::WaitForLegacyPrimaryBeforeActivation(SlotId)
-{ throw std::logic_error("C0 Target component slice does not implement activation waiting"); }
+{ return {false, true}; }
 std::optional<ActivationConflictLease> AssignmentService::AdmitActivationBeforeDevice(const ActivationConflictRequest &)
-{ throw std::logic_error("C0 Target component slice does not implement activation admission"); }
+{ return std::nullopt; }
 bool AssignmentService::ReleaseActivationConflict(const ActivationConflictLease &, const ActivationConflictEndEvidence &)
-{ throw std::logic_error("C0 Target component slice does not implement activation release"); }
+{ return false; }
 bool AssignmentService::TransferActivationConflictToReconciliation(const ActivationConflictLease &, EffectKnowledge)
-{ throw std::logic_error("C0 Target component slice does not implement activation reconciliation"); }
+{ return false; }
 void AssignmentService::AcceptEntryPrimaryPreference(bool userSet) { store_.WriteUserPrimaryPreference(userSet); }
 void AssignmentService::RecheckPrimaryAfterAccountChange(const PrimaryRecheck &)
-{ throw std::logic_error("C0 Target component slice does not implement account rechecks"); }
+{}
 void AssignmentService::AcceptLocalProfilePreference(const StepRef &, SlotId)
 {
     store_.WriteUserPrimaryPreference(true); // 原File返回后写入；参数失败不覆盖旧双结果。

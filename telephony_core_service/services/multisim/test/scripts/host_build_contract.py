@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 
 from _paths import CORE, TEST
@@ -20,6 +21,7 @@ TARGET_LOGICAL_ONLY = {
     'infrastructure/compatibility/api/legacy_sim_facade.cpp': 'Logical future compatibility facade; Host uses named H/C entries',
     'infrastructure/compatibility/events/legacy_output_adapter.cpp': 'Logical production event adapter; Host injects output ports',
 }
+LANGUAGE_FLAGS = ('exceptions', 'rtti')
 
 
 def cpp_under(paths, root):
@@ -87,6 +89,44 @@ def check_graph(graph, legacy_sources, target_sources, logical_sources, target_c
             raise ValueError(f'{label} must link only the full Legacy SIM archive')
 
 
+def target_compile_effect(command):
+    flags = {name: None for name in LANGUAGE_FLAGS}
+    for argument in shlex.split(command):
+        for name in LANGUAGE_FLAGS:
+            if argument == f'-fno-{name}':
+                flags[name] = False
+            elif argument == f'-f{name}':
+                flags[name] = True
+    return flags
+
+
+def check_target_compile_flags(database, production_root, expected_sources):
+    rows = json.loads(database.read_text())
+    commands = {}
+    test_rows = 0
+    for row in rows:
+        source = (Path(row['directory']) / row['file']).resolve()
+        if source.is_relative_to(production_root.resolve()):
+            relative = source.relative_to(production_root.resolve())
+            if relative.parts and relative.parts[0] == 'test':
+                test_rows += 1
+                continue
+            commands.setdefault(relative.as_posix(), []).append(target_compile_effect(row['command']))
+        elif str(source).startswith(str(TEST.resolve())):
+            test_rows += 1
+    missing = set(expected_sources) - set(commands)
+    if missing:
+        raise ValueError('Target Host production sources missing from compile database: ' + ', '.join(sorted(missing)))
+    for source, effects in sorted(commands.items()):
+        for effect in effects:
+            for name, enabled in effect.items():
+                if enabled is not False:
+                    raise ValueError(
+                        f'Target production compile flag is not finally disabled: {source}: {name}')
+    return {'production_sources': len(commands), 'compile_units': sum(map(len, commands.values())),
+            'test_sources': test_rows}
+
+
 def check_host_build(build_dir, host_root):
     graph = json.loads(subprocess.check_output(
         ['gn', 'desc', str(build_dir), '*', '--root=' + str(host_root), '--format=json'], text=True))
@@ -100,6 +140,10 @@ def check_host_build(build_dir, host_root):
         set(re.findall(r'"([^"\n]+\.cpp)"', logical)),
         {path.relative_to(TEST).as_posix() for path in (TEST / 'cases/target').rglob('*.cpp')},
     )
+    target_sources = set(re.findall(
+        r'\$sim_target_root/([^"\n]+\.cpp)', (CORE / 'sim_target_sources.gni').read_text()))
+    check_target_compile_flags(
+        build_dir / 'compile_commands.json', CORE / 'services/multisim', target_sources)
 
 
 if __name__ == '__main__':
@@ -108,4 +152,4 @@ if __name__ == '__main__':
     parser.add_argument('build', type=Path, help='Generated Host GN output directory')
     args = parser.parse_args()
     check_host_build(args.build.resolve(), TEST / 'framework/internal/host')
-    print('Host production archive ownership: PASS')
+    print('Host production archive ownership and Target language flags: PASS')

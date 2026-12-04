@@ -18,7 +18,6 @@
 
 #include "account/topology_service.h"
 #include <set>
-#include <stdexcept>
 
 namespace OHOS::Telephony::MultiSim {
 TopologyService::TopologyService(const SlotCatalog &catalog, AccountStore &store, RuntimeEpoch epoch)
@@ -44,8 +43,8 @@ bool TopologyService::AcceptActivationProgress(const StepRef &owner, const Sessi
 bool TopologyService::ReadLegacyActivationProgress(SlotId slot) const
 { return activationProgress_.ReadLegacy(slot); }
 
-RequestId TopologyService::BeginRouteMapping(const StepRef &, SlotTarget)
-{ throw std::logic_error("third-card route mapping is outside the Target C0 topology closure"); }
+std::optional<RequestId> TopologyService::BeginRouteMapping(const StepRef &, SlotTarget)
+{ return std::nullopt; }
 
 std::optional<PrimaryTargetFacts> TopologyService::ReadPrimaryTarget(SlotId slot) const
 {
@@ -112,94 +111,75 @@ DiscoveryAcceptance TopologyService::DiscoverAccount(const CardDiscoveryObservat
         ticket = observations_.BeginStore(observation, bindings_);
         if (!ticket) { return rejected; }
         rejected.observationAdmitted = true;
-        try {
-            pendingDiscoveries_.emplace(ticket->admission, PendingDiscovery {*ticket});
-        } catch (const std::exception &) {
-            observations_.ReleaseStore(*ticket);
-            throw;
-        }
+        pendingDiscoveries_.emplace(ticket->admission, PendingDiscovery {*ticket});
     }
     const DiscoveryCallRef call {discoveryEpoch_, ticket->admission};
 
-    try {
-        auto matched = store_.MatchDiscoveryAccount(call, observation.iccid);
-        rejected.storage = {matched.legacyResult, false, matched.callFinished};
-        if (!matched.callFinished) {
-            std::lock_guard<std::recursive_mutex> guard(commitLock_);
-            auto &pending = pendingDiscoveries_.at(call.admission);
-            pending.phase = DiscoveryPhase::WaitingMatch;
-            pending.executing = false;
-            return rejected;
-        }
-
-        {
-            std::lock_guard<std::recursive_mutex> guard(commitLock_);
-            pendingDiscoveries_.at(call.admission).phase = DiscoveryPhase::Planning;
-        }
-        const auto identity = matched.existing ? std::make_optional(matched.existing->subscription) : std::nullopt;
-        {
-            std::lock_guard<std::recursive_mutex> guard(commitLock_);
-            const auto known = accounts_.FindByIccid(observation.iccid);
-            if (matched.legacyResult != 0 ||
-                (matched.existing && (matched.existing->iccid != observation.iccid ||
-                    matched.existing->subscription.legacySimId < 0)) ||
-                (known && !(identity == known)) || !acceptingDiscovery_ ||
-                !observations_.CanPublish(*ticket, bindings_) ||
-                (identity && !bindings_.PrepareBinding(observation.session.application.slot, *identity,
-                    ticket->bindingRevision))) {
-                FinishWithoutWrite(call);
-                return rejected;
-            }
-        }
-
-        const auto role = roles_->PrepareAccountRoleFragment(
-            {identity, observation.session.application.slot, useLegacySingleSlotRoles_, call});
-        if (!role) {
-            FinishWithoutWrite(call);
-            return rejected;
-        }
-        {
-            std::lock_guard<std::recursive_mutex> guard(commitLock_);
-            pendingDiscoveries_.at(call.admission).rolePlan = role;
-        }
-        const AccountDiscoveryWritePlan plan {observation, ticket->bindingRevision, identity,
-            {observation.session.application.slot, observation.iccid,
-             observation.legacyLabel ? observation.legacyLabel :
-                 (matched.existing ? matched.existing->legacyLabel : std::nullopt),
-             observation.active, observation.isEsim}, *role, call};
-        const bool roleOwned = roles_->StillOwnsInitialRoleReservation(*role);
-        bool send = false;
-        {
-            std::lock_guard<std::recursive_mutex> guard(commitLock_);
-            auto &pending = pendingDiscoveries_.at(call.admission);
-            if (acceptingDiscovery_ && roleOwned && observations_.CanPublish(*ticket, bindings_) &&
-                bindings_.CanObserve(observation.session.application)) {
-                pending.matched = std::move(matched.existing);
-                pending.plan = plan;
-                pending.phase = DiscoveryPhase::Writing;
-                send = true; // Seal and the one original send grant share this domain.
-            }
-        }
-        if (!send) {
-            FinishWithoutWrite(call);
-            return rejected;
-        }
-        auto accepted = ContinueDiscovery(call, store_.WriteDiscoveredAccount(plan));
-        accepted.observationAdmitted = true;
-        return accepted;
-    } catch (const std::exception &) {
-        const auto receipt = ReadDiscoveryReceipt(call);
-        if (receipt && receipt->phase == DiscoveryPhase::Planning) {
-            try {
-                FinishWithoutWrite(call);
-            } catch (const std::exception &) {
-                MarkDiscoveryReturned(call);
-            }
-        } else {
-            MarkDiscoveryReturned(call);
-        }
+    auto matched = store_.MatchDiscoveryAccount(call, observation.iccid);
+    rejected.storage = {matched.legacyResult, false, matched.callFinished};
+    if (!matched.callFinished) {
+        std::lock_guard<std::recursive_mutex> guard(commitLock_);
+        auto &pending = pendingDiscoveries_.at(call.admission);
+        pending.phase = DiscoveryPhase::WaitingMatch;
+        pending.executing = false;
         return rejected;
     }
+
+    {
+        std::lock_guard<std::recursive_mutex> guard(commitLock_);
+        pendingDiscoveries_.at(call.admission).phase = DiscoveryPhase::Planning;
+    }
+    const auto identity = matched.existing ? std::make_optional(matched.existing->subscription) : std::nullopt;
+    {
+        std::lock_guard<std::recursive_mutex> guard(commitLock_);
+        const auto known = accounts_.FindByIccid(observation.iccid);
+        if (matched.legacyResult != 0 ||
+            (matched.existing && (matched.existing->iccid != observation.iccid ||
+                matched.existing->subscription.legacySimId < 0)) ||
+            (known && !(identity == known)) || !acceptingDiscovery_ ||
+            !observations_.CanPublish(*ticket, bindings_) ||
+            (identity && !bindings_.PrepareBinding(observation.session.application.slot, *identity,
+                ticket->bindingRevision))) {
+            FinishWithoutWrite(call);
+            return rejected;
+        }
+    }
+
+    const auto role = roles_->PrepareAccountRoleFragment(
+        {identity, observation.session.application.slot, useLegacySingleSlotRoles_, call});
+    if (!role) {
+        FinishWithoutWrite(call);
+        return rejected;
+    }
+    {
+        std::lock_guard<std::recursive_mutex> guard(commitLock_);
+        pendingDiscoveries_.at(call.admission).rolePlan = role;
+    }
+    const AccountDiscoveryWritePlan plan {observation, ticket->bindingRevision, identity,
+        {observation.session.application.slot, observation.iccid,
+         observation.legacyLabel ? observation.legacyLabel :
+             (matched.existing ? matched.existing->legacyLabel : std::nullopt),
+         observation.active, observation.isEsim}, *role, call};
+    const bool roleOwned = roles_->StillOwnsInitialRoleReservation(*role);
+    bool send = false;
+    {
+        std::lock_guard<std::recursive_mutex> guard(commitLock_);
+        auto &pending = pendingDiscoveries_.at(call.admission);
+        if (acceptingDiscovery_ && roleOwned && observations_.CanPublish(*ticket, bindings_) &&
+            bindings_.CanObserve(observation.session.application)) {
+            pending.matched = std::move(matched.existing);
+            pending.plan = plan;
+            pending.phase = DiscoveryPhase::Writing;
+            send = true; // Seal and the one original send grant share this domain.
+        }
+    }
+    if (!send) {
+        FinishWithoutWrite(call);
+        return rejected;
+    }
+    auto accepted = ContinueDiscovery(call, store_.WriteDiscoveredAccount(plan));
+    accepted.observationAdmitted = true;
+    return accepted;
 }
 
 void TopologyService::MarkDiscoveryReturned(DiscoveryCallRef call)
@@ -365,22 +345,17 @@ bool TopologyService::ReconcileDiscovery(DiscoveryCallRef call)
                 (pending.applied == pending.plan->Columns() && pending.assigned &&
                     pending.assigned->legacySimId >= 0));
     }
-    try {
-        if (phase == DiscoveryPhase::Finalizing) { return FinalizeDiscovery(call); }
-        if (phase == DiscoveryPhase::WaitingMatch && store_.DiscoveryMatchReturned(call)) {
-            FinishWithoutWrite(call);
+    if (phase == DiscoveryPhase::Finalizing) { return FinalizeDiscovery(call); }
+    if (phase == DiscoveryPhase::WaitingMatch && store_.DiscoveryMatchReturned(call)) {
+        FinishWithoutWrite(call);
+        return !ReadDiscoveryReceipt(call);
+    }
+    if (phase == DiscoveryPhase::WaitingEvidence) {
+        const auto evidence = alreadyProven ? std::nullopt : store_.ReadDiscoveryEvidence(call);
+        if (alreadyProven || evidence) {
+            (void)ContinueDiscovery(call, evidence);
             return !ReadDiscoveryReceipt(call);
         }
-        if (phase == DiscoveryPhase::WaitingEvidence) {
-            const auto evidence = alreadyProven ? std::nullopt : store_.ReadDiscoveryEvidence(call);
-            if (alreadyProven || evidence) {
-                (void)ContinueDiscovery(call, evidence);
-                return !ReadDiscoveryReceipt(call);
-            }
-        }
-    } catch (const std::exception &) {
-        MarkDiscoveryReturned(call);
-        return false;
     }
     MarkDiscoveryReturned(call);
     return false;
@@ -520,12 +495,7 @@ ReloadResult TopologyService::ReloadAccounts(AccountReadView view)
     if (!request.storeRequest.loadAttempt) {
         return {};
     }
-    AccountLoadResult loaded {request.storeRequest, -1, false, false, {}, {}};
-    try {
-        loaded = store_.LoadAccounts(request.storeRequest);
-    } catch (const std::exception &) {
-        // A failed read leaves both projections untouched.
-    }
+    const auto loaded = store_.LoadAccounts(request.storeRequest);
     return AcceptAccountReload(request, loaded);
 }
 
@@ -602,12 +572,7 @@ ReloadResult TopologyService::AcceptAccountReload(const ReloadRequest &request, 
         else { delivery.reset(); }
     }
     if (delivery) {
-        try {
-            roles_->AcceptReloadedRoleProjectionSet(*delivery);
-        } catch (const std::exception &) {
-            auto available = RoleReloadDisposition::Available;
-            (void)delivery->receipt.compare_exchange_strong(available, RoleReloadDisposition::Rejected);
-        }
+        roles_->AcceptReloadedRoleProjectionSet(*delivery);
         result.roles = delivery->receipt.load();
     }
     return result;

@@ -16,19 +16,7 @@
 
 #include <cassert>
 #include <cstdlib>
-#include <new>
 #include "device/resource/resource_barrier.h"
-namespace {
-thread_local int failAfter = -1;
-}
-void *operator new(std::size_t size)
-{
-    if (failAfter >= 0 && failAfter-- == 0) { throw std::bad_alloc {}; }
-    if (auto *memory = std::malloc(size == 0 ? 1 : size)) { return memory; }
-    throw std::bad_alloc {};
-}
-void operator delete(void *memory) noexcept { std::free(memory); }
-void operator delete(void *memory, std::size_t) noexcept { std::free(memory); }
 
 using namespace OHOS::Telephony::MultiSim;
 static StepRef Step(uint64_t id, RuntimeEpoch epoch, RequestOwner owner = RequestOwner::ShowNumber)
@@ -99,21 +87,9 @@ int main()
     assert(barrier.AcceptInitialRecoveryEvidence(second, {epoch, true, true}));
     assert(!barrier.Acquire({first, first}, Step(5, epoch)));
     const std::vector<ResourceKey> pair {first, second};
-    int failures = 0;
-    for (int position = 0; position < 32; ++position) {
-        failAfter = position;
-        const auto attempted = barrier.Acquire(pair, Step(5, epoch));
-        failAfter = -1;
-        if (attempted) {
-            assert(attempted->resources.size() == 2);
-            assert(barrier.CancelConfirmedNotSent(*attempted));
-            break;
-        }
-        ++failures;
-        assert(barrier.ReadState(first) == ResourceState::Available);
-        assert(barrier.ReadState(second) == ResourceState::Available);
-    }
-    assert(failures >= 4 && failures < 32);
+    const auto attempted = barrier.Acquire(pair, Step(5, epoch));
+    assert(attempted && attempted->resources.size() == 2);
+    assert(barrier.CancelConfirmedNotSent(*attempted));
     const auto independent = barrier.Acquire({first}, Step(5, epoch));
     assert(independent);
     assert(!barrier.Acquire(pair, Step(6, epoch, RequestOwner::Assignment)));

@@ -7,7 +7,6 @@
 
 #include <algorithm>
 #include <limits>
-#include <stdexcept>
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
@@ -113,12 +112,7 @@ std::optional<RequestId> EfRecordsRuntime::Load(const SessionRef &session, EfFie
 {
     const auto *registration = FindField(field);
     if (!registration) { return std::nullopt; }
-    std::optional<EfIoRoute> route;
-    try {
-        route = io_.ResolveEfRoute(session, field);
-    } catch (const std::exception &) {
-        return std::nullopt;
-    }
+    const auto route = io_.ResolveEfRoute(session, field);
     if (!route || route->resources.empty() || route->path.empty() || route->revision == 0) { return std::nullopt; }
 
     std::optional<LoadToken> token;
@@ -153,7 +147,7 @@ void EfRecordsRuntime::Submit(const StepRef &step, const LoadToken &token, EfFie
         const CardCommandDelivery &delivery) {
         if (!delivery.isInitialResultDelivery) {
             transport_.CloseLocalRequest(step, delivery.effect, delivery.isTransportSettled);
-            return;
+            return true;
         }
         const auto *raw = std::get_if<std::string>(&evidence.response);
         const bool validResponse =
@@ -164,7 +158,7 @@ void EfRecordsRuntime::Submit(const StepRef &step, const LoadToken &token, EfFie
             const auto next = validLength ? transport_.AdvanceLocalRequest(step) : std::nullopt;
             if (next) {
                 Submit(*next, token, field, kind, route, EfIoCommand::Code::ReadBinary, *length);
-                return;
+                return true;
             }
         }
 
@@ -177,6 +171,7 @@ void EfRecordsRuntime::Submit(const StepRef &step, const LoadToken &token, EfFie
         }
         AcceptRead(token, field, data);
         transport_.CloseLocalRequest(step, delivery.effect, delivery.isTransportSettled);
+        return true;
     }});
 }
 
@@ -244,19 +239,22 @@ std::optional<EfRecordsRuntime::Record> EfRecordsRuntime::Read(const SessionRef 
 std::optional<IccidRecords> EfRecordsRuntime::ReadIccid(const SessionRef &session)
 {
     auto data = Read(session, EfField::Iccid);
-    return data ? std::make_optional(std::get<IccidRecords>(std::move(*data))) : std::nullopt;
+    const auto *records = data ? std::get_if<IccidRecords>(&*data) : nullptr;
+    return records ? std::make_optional(*records) : std::nullopt;
 }
 
 std::optional<std::string> EfRecordsRuntime::ReadGid1(const SessionRef &session)
 {
     auto data = Read(session, EfField::Gid1);
-    return data ? std::make_optional(std::get<std::string>(std::move(*data))) : std::nullopt;
+    const auto *value = data ? std::get_if<std::string>(&*data) : nullptr;
+    return value ? std::make_optional(*value) : std::nullopt;
 }
 
 std::optional<std::string> EfRecordsRuntime::ReadImsi(const SessionRef &session)
 {
     auto data = Read(session, EfField::Imsi);
-    return data ? std::make_optional(std::get<std::string>(std::move(*data))) : std::nullopt;
+    const auto *value = data ? std::get_if<std::string>(&*data) : nullptr;
+    return value ? std::make_optional(*value) : std::nullopt;
 }
 
 std::optional<std::string> EfRecordsRuntime::ReadImsiMcc(const SessionRef &session)

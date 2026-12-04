@@ -51,20 +51,19 @@ PrimaryHostLifecycle::CloseObservation PrimaryHostLifecycle::ObserveClose()
     }
     if (sealGates) {
         bool sealed = false;
-        try {
-            if (const auto assignment = assignment_.lock()) {
-                assignment->RequestStopAccepting();
-                if (sealScheduler) {
-                    scheduler_.StopAcceptingAndCancel();
+        if (const auto assignment = assignment_.lock()) {
+            assignment->RequestStopAccepting();
+            bool schedulerSealed = !sealScheduler;
+            if (sealScheduler) {
+                if (scheduler_.StopAcceptingAndCancel()) {
                     std::lock_guard<std::mutex> guard(state_->mutex);
                     state_->schedulerSealed = true;
+                    schedulerSealed = true;
                 }
-                (void)radio_.StopAcceptingAndObserveDrained();
-                sealed = true;
             }
-        } catch (const std::exception &) {
-            // The module's new admission remains closed. A later observer retries
-            // the unacknowledged gate before offering any work to the Owner.
+            if (schedulerSealed) {
+                sealed = radio_.StopAcceptingAndObserveCloseGate().has_value();
+            }
         }
         std::lock_guard<std::mutex> guard(state_->mutex);
         state_->gateSealStarted = false;
@@ -85,27 +84,21 @@ PrimaryHostLifecycle::CloseObservation PrimaryHostLifecycle::ObserveClose()
         const auto assignment = assignment_.lock();
         const auto state = state_;
         bool posted = false;
-        try {
-            posted = dispatch && assignment && dispatch->PostRadioOwnerTask([assignment, state] {
+        if (dispatch && assignment) {
+            const auto submitted = dispatch->PostRadioOwnerTask([assignment, state] {
                 {
                     std::lock_guard<std::mutex> guard(state->mutex);
                     if (state->sealsComplete || state->ownerSealRunning) { return; }
                     state->ownerSealRunning = true;
                 }
-                bool complete = false;
-                try {
-                    (void)assignment->StopAcceptingAndCancelScheduledRetries();
-                    complete = true;
-                } catch (const std::exception &) {
-                    // Only an acknowledged Owner seal completes the original close work.
-                }
+                const bool complete =
+                    assignment->StopAcceptingAndObserveScheduledRetries().cancellationAcknowledged;
                 std::lock_guard<std::mutex> guard(state->mutex);
                 state->ownerSealRunning = false;
                 state->sealsComplete = complete;
                 if (!complete) { state->closePosted = false; }
             });
-        } catch (const std::exception &) {
-            // The same close work may already be queued. Its shared claim is safe to retry.
+            posted = submitted.ConfirmedQueued();
         }
         if (!posted) {
             std::lock_guard<std::mutex> guard(state_->mutex);

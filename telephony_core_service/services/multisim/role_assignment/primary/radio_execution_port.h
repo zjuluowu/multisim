@@ -143,13 +143,19 @@ struct RadioSubmitResult {
     RadioSubmitDisposition disposition;
     std::optional<int32_t> transportSerial;
 };
+enum class RadioOwnerTaskDisposition { ConfirmedNotQueued, Queued, QueueStateUnknown };
+struct RadioOwnerTaskPost {
+    RadioOwnerTaskDisposition disposition;
+    bool ConfirmedQueued() const { return disposition == RadioOwnerTaskDisposition::Queued; }
+    bool MayHaveQueued() const { return disposition != RadioOwnerTaskDisposition::ConfirmedNotQueued; }
+};
 class RadioOwnerDispatchPort {
 public:
     virtual ~RadioOwnerDispatchPort() = default;
-    // False proves rejection. An exception can leave the original task queued or running.
-    virtual bool PostRadioOwnerTask(std::function<void()> task) = 0;
-    // True guarantees no previously offered task can still start or be executing.
-    virtual bool RadioOwnerCallbacksDrained() const = 0;
+    // QueueStateUnknown retains the original receipt until the Owner proves quiescence.
+    virtual RadioOwnerTaskPost PostRadioOwnerTask(std::function<void()> task) = 0;
+    // A missing value means the drain audit was unavailable; true proves quiescence.
+    virtual std::optional<bool> RadioOwnerCallbacksDrained() const = 0;
 };
 class RadioPlatformPort {
 public:

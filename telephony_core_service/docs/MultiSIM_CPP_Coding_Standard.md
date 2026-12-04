@@ -274,11 +274,11 @@ bool ParseDecimal(std::string_view input, int32_t &value) noexcept
 | 仓内构建路径 | 当前依据 |
 | --- | --- |
 | [产品 `tel_core_service`](../BUILD.gn) | `ohos_shared_library` 当前编入 `sim_legacy_core_sources` 和条件启用的 `sim_legacy_esim_sources`。`cflags_cc` 明写 `-fno-exceptions`、`-fno-rtti`，并声明跨 DSO CFI。当前仓没有将 MultiSIM Target 源表接入这个产品目标，也没有可核验的原生产品编译命令。声明只作为产品接入基线。 |
-| [Target Host 源表](../sim_target_sources.gni)与 [Host 目标](../services/multisim/test/framework/internal/host/BUILD.gn) | `sim_target_production_host` 从源表编译 Target 源码。对该目标抽查已生成的 Ninja 编译命令（含 `assignment_service.cpp`）见 `-std=c++17`，未传异常/RTTI 开关。本机 Clang 在该模式下默认启用两者。 |
-| [架构骨架 GN](../services/multisim/BUILD.gn)与[架构工具链](../services/multisim/test/cases/architecture/gn/BUILD.gn) | 骨架 `source_set` 为 `testonly`。检查现有架构 Ninja 编译命令可见 `-std=c++17`，未传异常/RTTI 开关。 |
+| [Target Host 源表](../sim_target_sources.gni)与 [Host 目标](../services/multisim/test/framework/internal/host/BUILD.gn) | `sim_target_production_host` 及独立进入 Host 图的 Target 生产翻译单元使用 `target_production_language_features`，实际命令最终均为 `-fno-exceptions -fno-rtti`。`sim_test_target_host` 的测试翻译单元额外使用 `-fno-rtti`，避免测试子类 vtable 引用仅存在于 RTTI 构建中的生产基类 typeinfo；GoogleTest/GoogleMock 保持测试框架自身配置。 |
+| [架构骨架 GN](../services/multisim/BUILD.gn)与[架构工具链](../services/multisim/test/cases/architecture/gn/BUILD.gn) | 骨架 `source_set` 仍为 `testonly`；架构编译器配置和独立语法检查均实际传入 `-std=c++17 -fno-exceptions -fno-rtti -Wall -Wextra -Werror`。 |
 | [原生平台组件测试](../services/multisim/test/BUILD.gn) | 相关 `testonly` 目标声明移除 `no_exceptions`，组件配置声明 `-std=c++17` 和 `-fexceptions`。原生测试的最终选项仍由其构建命令确认。 |
 
-当前 Target Host 验证切片中存在依赖异常的存量路径，例如 [AssignmentService](../services/multisim/role_assignment/assignment_service.cpp) 和 [ResourceRadioRuntime](../services/multisim/device/resource/resource_radio_runtime.cpp)。用现有 Host 命令对 `assignment_service.cpp` 作语法检查可通过，追加 `-fno-exceptions`、`-fno-rtti` 后对现有 `try` 和 `throw` 报错。这项证据来自 Host 工具链。产品接入前 **MUST** 对这些路径验证显式失败、回滚和未决设备效果的契约，并补齐产品编译证据。存量实现是迁移待办的依据，新增代码按本节准入。此前专项的 [MSA-12](<reference_archive/coding_standard/MultiSIM 全仓编码规范问题明细与整改任务清单.md#msa-12>) 仍为 `NEEDS_ARCHITECT_DECISION`，对应 `runtime_cases` 的 include 配置传播裁决。
+Host 准入由源码检查与实际编译数据库共同执行。`host_build_contract.py` 从当前 Target 源表确定预期编译单元，逐行检查生产翻译单元的最终同类选项，后续 `-fexceptions` / `-frtti`、漏编配置和漏编源码都会失败。架构脚本还扫描全部 109 个 Target 生产头/源文件，禁止显式异常语法和 RTTI。Host 通过不等同于产品编译准入。此前专项的 [MSA-12](<reference_archive/coding_standard/MultiSIM 全仓编码规范问题明细与整改任务清单.md#msa-12>) 仍为 `NEEDS_ARCHITECT_DECISION`，对应 `runtime_cases` 的 include 配置传播裁决。
 
 **核验步骤（两者 · MUST）。** 在实际产品或测试的 GN 工程根目录执行。以下变量分别为该构建的输出目录、带适用工具链的 GN label 和相应 Ninja 目标或对象路径。
 
@@ -288,6 +288,13 @@ gn desc "$out" "$label" configs --tree
 gn desc "$out" "$label" cflags --blame
 gn desc "$out" "$label" cflags_cc --blame
 ninja -C "$out" -t commands "$ninja_target"
+```
+
+Host 统一入口已在 Target build 时自动执行编译覆盖和最终 flags 检查：
+
+```sh
+python3 -B services/multisim/test/scripts/test.py build --backend target
+python3 -B services/multisim/test/scripts/run_architecture.py --with-gn --migration --output /tmp/multisim-architecture
 ```
 
 也可读取用同一套 GN 参数生成的 `compile_commands.json` 或采集 `ninja -C "$out" -v "$ninja_target"` 的编译命令。核对实际使用的编译器、sysroot、`-std=`、`-fexceptions` / `-fno-exceptions` 及 `-frtti` / `-fno-rtti`。检查响应文件、包装器和同类选项的最终生效顺序。未显式指定时用相同工具链和参数确认默认模式，例如检查 Clang 的 `__cpp_exceptions`、`__cpp_rtti`。涉及不同编译单元、依赖或不同产品工具链时分别确认。执行相应构建并记录产品、目标、工具链、源码版本、命令证据及结果。缺少产品环境时记录阻塞和待验证项。

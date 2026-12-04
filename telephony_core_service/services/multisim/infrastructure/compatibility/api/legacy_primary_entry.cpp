@@ -3,7 +3,6 @@
  * Licensed under the Apache License, Version 2.0.
  */
 #include "infrastructure/compatibility/api/legacy_sim_facade.h"
-#include <stdexcept>
 
 namespace OHOS::Telephony::MultiSim {
 int32_t LegacySimFacade::SetPrimarySlotId(SlotId slot, LegacyCallerRef caller, const SlotCatalog &catalog,
@@ -23,17 +22,13 @@ int32_t LegacySimFacade::SetPrimarySlotId(SlotId slot, LegacyCallerRef caller, c
 
     const auto waiter = completion.RetainRoleWaiter();
     if (!waiter) { return host.PrimaryError(LegacyPrimaryError::Failed); }
-    try {
-        const auto started = issue({{slot}, true, {SynchronousCompletionRoute {*waiter}, true},
-            std::nullopt, target->binding});
-        if (timeout && started.waitMilliseconds &&
-            !completion.AwaitPrimaryResult(*waiter, started.waitMilliseconds) &&
-            !timeout(started.request, *started.waitMilliseconds)) {
-            // The device or Store result won the original deadline. Its publication can still be running.
-            (void)completion.AwaitPrimaryResult(*waiter, std::nullopt);
-        }
-    } catch (const std::exception &) {
-        // Preserve an already-recorded result if the original delivery hook unwound.
+    const auto started = issue({{slot}, true, {SynchronousCompletionRoute {*waiter}, true},
+        std::nullopt, target->binding});
+    if (timeout && started.waitMilliseconds &&
+        !completion.AwaitPrimaryResult(*waiter, started.waitMilliseconds) &&
+        !timeout(started.request, *started.waitMilliseconds)) {
+        // The device or Store result won the original deadline. Its publication can still be running.
+        (void)completion.AwaitPrimaryResult(*waiter, std::nullopt);
     }
     const auto result = completion.TakeRoleResult(*waiter);
     if (!result || *result == -1) { return host.PrimaryError(LegacyPrimaryError::Failed); }
@@ -52,12 +47,7 @@ int32_t LegacySimFacade::SetDefaultCellularDataSlotId(SlotId slot, LegacyCallerR
 
     const auto waiter = completion.RetainRoleWaiter();
     if (!waiter) { return host.PrimaryError(LegacyPrimaryError::Failed); }
-    try {
-        SetLegacyDefaultData(assignment, target->binding,
-            {SynchronousCompletionRoute {*waiter}, true});
-    } catch (const std::exception &) {
-        // Take the retained result even if dispatch unwinds.
-    }
+    SetLegacyDefaultData(assignment, target->binding, {SynchronousCompletionRoute {*waiter}, true});
     const auto result = completion.TakeRoleResult(*waiter);
     return !result || *result == -1 ? host.PrimaryError(LegacyPrimaryError::Failed) : *result;
 }
@@ -81,13 +71,9 @@ int32_t LegacySimFacade::SetDefaultCallMessageRole(DefaultRole role, SlotId slot
 
     const auto waiter = completion.RetainRoleWaiter();
     if (!waiter) { return host.PrimaryError(LegacyPrimaryError::Failed); }
-    try {
-        SetLegacyDefaultCallMessage(assignment, {role,
-            binding ? std::make_optional(binding->subscription) : std::nullopt, slot}, binding,
-            {SynchronousCompletionRoute {*waiter}, true});
-    } catch (const std::exception &) {
-        // Consume the original waiter even if validation or dispatch unwinds.
-    }
+    SetLegacyDefaultCallMessage(assignment, {role,
+        binding ? std::make_optional(binding->subscription) : std::nullopt, slot}, binding,
+        {SynchronousCompletionRoute {*waiter}, true});
     const auto result = static_cast<LegacyRoleResult>(completion.TakeRoleResult(*waiter).value_or(-1));
     switch (result) {
         case LegacyRoleResult::Success: return 0;

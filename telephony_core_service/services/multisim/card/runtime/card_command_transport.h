@@ -55,8 +55,16 @@ struct CardCommandDelivery {
 };
 
 struct CardCommandHandlers {
-    std::function<void()> projectApplied;
-    std::function<void(const CardCommandEvidence &, const CardCommandDelivery &)> deliver;
+    std::function<bool()> projectApplied;
+    std::function<bool(const CardCommandEvidence &, const CardCommandDelivery &)> deliver;
+};
+enum class CardCommandHandoffDisposition { ConfirmedNotSent, HandoffAccepted, HandoffUnknown };
+struct CardCommandHandoffResult {
+    CardCommandHandoffDisposition disposition;
+    CardCommandHandoffResult(bool accepted)
+        : disposition(accepted ? CardCommandHandoffDisposition::HandoffAccepted :
+            CardCommandHandoffDisposition::ConfirmedNotSent) {}
+    explicit CardCommandHandoffResult(CardCommandHandoffDisposition value) : disposition(value) {}
 };
 
 // One card transport owns association and resource responsibility. Each capability
@@ -69,7 +77,7 @@ public:
     std::optional<StepRef> AdvanceLocalRequest(const StepRef &original);
     void CloseLocalRequest(const StepRef &original, EffectKnowledge evidence, bool transportEnded);
     void SealLocalCommands();
-    using Handoff = std::function<bool(const CardCommandTicket &)>;
+    using Handoff = std::function<CardCommandHandoffResult(const CardCommandTicket &)>;
     void Submit(const CardCommandExecution &execution, const Handoff &handoff, CardCommandHandlers handlers);
     bool AcceptEvidence(const CardCommandEvidence &evidence);
     bool HasPending() const;

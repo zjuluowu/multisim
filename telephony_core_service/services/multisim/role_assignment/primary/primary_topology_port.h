@@ -34,7 +34,7 @@ public:
     // The host-only C0 capability needs ordered local effect admission against source revocation.
     virtual bool WithCurrentPrimaryTarget(const PrimaryTargetFacts &, const std::function<void()> &) const
     { return false; }
-    virtual RequestId BeginRouteMapping(const StepRef &parent, SlotTarget target) = 0;
+    virtual std::optional<RequestId> BeginRouteMapping(const StepRef &parent, SlotTarget target) = 0;
 }; // 子请求以parent关联返回；A不得持角色/设备资格同步等待T。
 } // namespace OHOS::Telephony::MultiSim
 

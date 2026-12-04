@@ -29,23 +29,23 @@ struct FakeRadioOwnerDispatchPort : RadioOwnerDispatchPort {
     unsigned posts = 0;
     bool releaseFirst = false;
     std::function<void()> second;
-    bool PostRadioOwnerTask(std::function<void()> f) override
+    RadioOwnerTaskPost PostRadioOwnerTask(std::function<void()> f) override
     {
         std::unique_lock<std::mutex> lock(mutex);
         if (++posts == 1) {
             changed.notify_all();
             changed.wait(lock,[&] { return releaseFirst; });
-            return false;
+            return {RadioOwnerTaskDisposition::ConfirmedNotQueued};
         }
         if (posts == 2) {
             second = std::move(f);
-            return true;
+            return {RadioOwnerTaskDisposition::Queued};
         }
         lock.unlock();
         f();
-        return true;
+        return {RadioOwnerTaskDisposition::Queued};
     }
-    bool RadioOwnerCallbacksDrained() const override
+    std::optional<bool> RadioOwnerCallbacksDrained() const override
     {
         std::lock_guard<std::mutex> lock(mutex);
         return !second;
@@ -66,12 +66,13 @@ struct FakeRadioPlatformPort : RadioPlatformPort {
 struct FakeInlineRadioOwnerDispatchPort final : RadioOwnerDispatchPort {
     std::function<void(std::function<void()>)> onPost;
     std::function<bool()> onAudit;
-    bool PostRadioOwnerTask(std::function<void()> task) override
+    RadioOwnerTaskPost PostRadioOwnerTask(std::function<void()> task) override
     {
         if (onPost) { onPost(std::move(task)); } else { task(); }
-        return true;
+        return {RadioOwnerTaskDisposition::Queued};
     }
-    bool RadioOwnerCallbacksDrained() const override { return !onAudit || onAudit(); }
+    std::optional<bool> RadioOwnerCallbacksDrained() const override
+    { return !onAudit || onAudit(); }
 };
 RadioSwitchRequest Request(uint64_t id)
 {

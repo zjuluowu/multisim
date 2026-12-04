@@ -4,7 +4,6 @@
  */
 #include "card/runtime/card_command_transport.h"
 
-#include <stdexcept>
 
 namespace OHOS::Telephony::MultiSim {
 CardCommandTransport::CardCommandTransport(CardObservationRuntime &card, ResourceBarrier &resources,
@@ -59,8 +58,8 @@ void CardCommandTransport::Submit(const CardCommandExecution &execution, const H
     CardCommandHandlers handlers)
 {
     const auto reject = [&](const CardCommandHandlers &callbacks) {
-        callbacks.deliver({{execution.step, execution.session, 0, execution.kind}, EffectKnowledge::NotSent, false, false,
-            false}, {EffectKnowledge::NotSent, true, true});
+        (void)callbacks.deliver({{execution.step, execution.session, 0, execution.kind},
+            EffectKnowledge::NotSent, false, false, false}, {EffectKnowledge::NotSent, true, true});
     };
     const auto callbacks = std::make_shared<const CardCommandHandlers>(std::move(handlers));
     const auto lease = resources_.Acquire(execution.resources, execution.step, execution.effectRequirement);
@@ -68,33 +67,25 @@ void CardCommandTransport::Submit(const CardCommandExecution &execution, const H
     const CardCommandTicket ticket {execution.step, execution.session, lease->fence, execution.kind};
     bool registered = false;
     bool duplicate = false;
-    try {
-        registered = card_.WithCurrentApplication(execution.session, [&] {
-            if (execution.scopeCurrent && !execution.scopeCurrent()) { return false; }
-            std::lock_guard<std::mutex> guard(mutex_);
-            duplicate = pending_.count(execution.step.request) != 0;
-            if (duplicate) { return false; }
-            if (execution.step.request.owner == RequestOwner::LocalCard &&
-                (!acceptingLocal_ || !localRequests_.RecordSent(execution.step, execution.session))) { return false; }
-            const auto inserted = pending_.try_emplace(execution.step.request,
-                Pending {ticket, *lease, callbacks, true, false, false, false, EffectKnowledge::Unknown, {}});
-            return inserted.second;
-        });
-    } catch (const std::exception &) {
-        // Permission was never granted.
-    }
+    registered = card_.WithCurrentApplication(execution.session, [&] {
+        if (execution.scopeCurrent && !execution.scopeCurrent()) { return false; }
+        std::lock_guard<std::mutex> guard(mutex_);
+        duplicate = pending_.count(execution.step.request) != 0;
+        if (duplicate) { return false; }
+        if (execution.step.request.owner == RequestOwner::LocalCard &&
+            (!acceptingLocal_ || !localRequests_.RecordSent(execution.step, execution.session))) { return false; }
+        const auto inserted = pending_.try_emplace(execution.step.request,
+            Pending {ticket, *lease, callbacks, true, false, false, false, EffectKnowledge::Unknown, {}});
+        return inserted.second;
+    });
     if (!registered) {
         resources_.CancelConfirmedNotSent(*lease);
         if (!duplicate) { reject(*callbacks); }
         return;
     }
 
-    bool accepted = true;
-    try {
-        accepted = handoff(ticket);
-    } catch (const std::exception &) {
-        // A throwing transport may have handed off. Require original evidence.
-    }
+    const auto submitted = handoff(ticket);
+    bool accepted = submitted.disposition != CardCommandHandoffDisposition::ConfirmedNotSent;
     bool drain = false;
     {
         std::lock_guard<std::mutex> guard(mutex_);
@@ -177,11 +168,7 @@ void CardCommandTransport::DrainEvidence(RequestId request)
             callbacks = pending.handlers;
         }
         if (ready && next->effect == EffectKnowledge::ConfirmedApplied && callbacks->projectApplied) {
-            try {
-                callbacks->projectApplied();
-            } catch (const std::exception &) {
-                // A projection failure cannot change the known device effect.
-            }
+            (void)callbacks->projectApplied();
         }
 
         bool settled;
@@ -210,12 +197,8 @@ void CardCommandTransport::DrainEvidence(RequestId request)
                 }
             }
         }
-        try {
-            callbacks->deliver(*next, {settled ? next->effect : EffectKnowledge::Unknown,
-                isInitialResultDelivery, settled});
-        } catch (const std::exception &) {
-            // Observer failure cannot prevent recovery of the physical lease.
-        }
+        (void)callbacks->deliver(*next, {settled ? next->effect : EffectKnowledge::Unknown,
+            isInitialResultDelivery, settled});
         if (settled) { return; }
     }
 }

@@ -40,6 +40,7 @@ public:
     // Closes new admission and reports whether existing device and Owner delivery
     // responsibilities are drained at this observation.
     bool StopAcceptingAndObserveDrained();
+    std::optional<bool> StopAcceptingAndObserveCloseGate();
     bool OwnerCallbacksDrained(uint64_t *observedActivity = nullptr) const;
     bool FlushOwnerDeliveries();
     bool DeviceResourcesDrained() const;
@@ -140,6 +141,8 @@ private:
     bool DeliverOwnerResults(const std::vector<OwnerDelivery> &deliveries, const std::shared_ptr<RadioResultSink> &sink,
         const std::shared_ptr<RadioOwnerDispatchPort> &dispatch);
     bool LocalOwnerCallbacksDrained() const;
+    std::optional<bool> ObserveOwnerCallbacksDrained(
+        uint64_t *observedActivity = nullptr) const;
     void Quarantine(Group &group, EffectKnowledge effect);
 
     mutable std::mutex lock_;

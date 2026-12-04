@@ -17,7 +17,6 @@
 
 #include <atomic>
 #include <limits>
-#include <stdexcept>
 #include <set>
 #include <utility>
 
@@ -144,16 +143,12 @@ bool SimModule::QueueModuleTask(const std::function<bool(std::function<void()>)>
     auto call = AdmitModuleCall(ModuleCallAdmission::NEW_REQUEST);
     if (!call) { return false; }
     const auto lifetime = std::make_shared<ModuleCall>(std::move(*call));
-    try {
-        return post([lifetime, task = std::move(task)]() mutable {
-            const auto executing = std::move(lifetime);
-            if (!executing) { return; }
-            auto work = std::move(task);
-            work();
-        });
-    } catch (const std::exception &) {
-        return false;
-    }
+    return post([lifetime, task = std::move(task)]() mutable {
+        const auto executing = std::move(lifetime);
+        if (!executing) { return; }
+        auto work = std::move(task);
+        work();
+    });
 }
 
 int32_t SimModule::SetShowNumber(int32_t slot, const std::u16string &number, LegacyCallerRef caller,
@@ -648,30 +643,24 @@ SimModule::DrainResult SimModule::StopAcceptingAndDrain()
         callAdmittedDuringDrainVerification_ = false;
     }
 
-    try {
-        const auto first = lifecycle_.ObserveClose();
-        {
-            std::lock_guard<std::mutex> guard(admissionMutex_);
-            const auto status = ReadCloseStatus(first.result);
-            if (status != DrainResult::Drained) {
-                drainVerificationInProgress_ = false;
-                return status;
-            }
+    const auto first = lifecycle_.ObserveClose();
+    {
+        std::lock_guard<std::mutex> guard(admissionMutex_);
+        const auto status = ReadCloseStatus(first.result);
+        if (status != DrainResult::Drained) {
+            drainVerificationInProgress_ = false;
+            return status;
         }
-        const auto second = lifecycle_.ObserveClose();
-        std::lock_guard<std::mutex> guard(admissionMutex_);
-        drainVerificationInProgress_ = false;
-        const auto status = ReadCloseStatus(second.result);
-        if (status != DrainResult::Drained) { return status; }
-        if (!first.SameActivity(second)) { return DrainResult::CallbacksStillInFlight; }
-        drainCompleted_ = true;
-        moduleKeepAlive_.reset();
-        return DrainResult::Drained;
-    } catch (const std::exception &) {
-        std::lock_guard<std::mutex> guard(admissionMutex_);
-        drainVerificationInProgress_ = false;
-        return DrainResult::CallbacksStillInFlight;
     }
+    const auto second = lifecycle_.ObserveClose();
+    std::lock_guard<std::mutex> guard(admissionMutex_);
+    drainVerificationInProgress_ = false;
+    const auto status = ReadCloseStatus(second.result);
+    if (status != DrainResult::Drained) { return status; }
+    if (!first.SameActivity(second)) { return DrainResult::CallbacksStillInFlight; }
+    drainCompleted_ = true;
+    moduleKeepAlive_.reset();
+    return DrainResult::Drained;
 }
 
 SimModule::DrainResult SimModule::ReadCloseStatus(PrimaryHostLifecycle::DrainResult primaryDrainResult) const
@@ -812,32 +801,28 @@ CoreSimModuleCreationResult CreateCoreSimModule(CoreSimModulePorts ports,
 {
     using Stage = SimModuleInitFailure::Stage;
     Stage stage = Stage::ValidateCatalog;
-    try {
-        if (!catalog || !ValidCatalog(*catalog)) {
-            return SimModuleInitFailure {stage, -1};
-        }
-        stage = Stage::BindHostPorts;
-        if (!ports.accountStore || !ports.assignmentStore || !ports.output || !ports.completion ||
-            !ports.radio || !ports.scheduler || !ports.ownerDispatch || !ports.initialEvidence) {
-            return SimModuleInitFailure {stage, -1};
-        }
-        if (ports.primaryWait && (!ports.primaryHost || !ports.assignmentStore->SupportsTrackedC0())) {
-            return SimModuleInitFailure {stage, -1};
-        }
-        stage = Stage::AllocateCore;
-        const auto epoch = AllocateEpoch();
-        if (!epoch) { return SimModuleInitFailure {stage, -1}; }
-        CoreSimModuleHandle module(new SimModule(std::move(ports), std::move(catalog), *epoch), SimModuleDeleter {});
-        stage = Stage::InitializeResources;
-        if (!module->InitializeResources()) { return SimModuleInitFailure {stage, -1}; }
-        stage = Stage::SeedAccount;
-        for (const auto &account : accounts) {
-            if (!module->SeedAccount(account)) { return SimModuleInitFailure {stage, -1}; }
-        }
-        module->radio_.BindResultSink(module);
-        return module;
-    } catch (const std::exception &) {
+    if (!catalog || !ValidCatalog(*catalog)) {
         return SimModuleInitFailure {stage, -1};
     }
+    stage = Stage::BindHostPorts;
+    if (!ports.accountStore || !ports.assignmentStore || !ports.output || !ports.completion ||
+        !ports.radio || !ports.scheduler || !ports.ownerDispatch || !ports.initialEvidence) {
+        return SimModuleInitFailure {stage, -1};
+    }
+    if (ports.primaryWait && (!ports.primaryHost || !ports.assignmentStore->SupportsTrackedC0())) {
+        return SimModuleInitFailure {stage, -1};
+    }
+    stage = Stage::AllocateCore;
+    const auto epoch = AllocateEpoch();
+    if (!epoch) { return SimModuleInitFailure {stage, -1}; }
+    CoreSimModuleHandle module(new SimModule(std::move(ports), std::move(catalog), *epoch), SimModuleDeleter {});
+    stage = Stage::InitializeResources;
+    if (!module->InitializeResources()) { return SimModuleInitFailure {stage, -1}; }
+    stage = Stage::SeedAccount;
+    for (const auto &account : accounts) {
+        if (!module->SeedAccount(account)) { return SimModuleInitFailure {stage, -1}; }
+    }
+    module->radio_.BindResultSink(module);
+    return module;
 }
 } // namespace OHOS::Telephony::MultiSim

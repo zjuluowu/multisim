@@ -108,7 +108,7 @@ public:
         if (!present || !(slot == SlotId {1})) { return std::nullopt; }
         return PrimaryTargetFacts {binding, rawIccid, active};
     }
-    RequestId BeginRouteMapping(const StepRef &, SlotTarget) override
+    std::optional<RequestId> BeginRouteMapping(const StepRef &, SlotTarget) override
     { ADD_FAILURE() << "C0 must not route-map"; return {}; }
 };
 
@@ -443,7 +443,8 @@ TEST(TargetPrimary, C0DifferentDomainsRejectNestedSharedRoleWrite)
             if (slot.legacySlotId > 1) { return std::nullopt; }
             return PrimaryTargetFacts {BindingRef {{slot.legacySlotId + 1}, slot, 4}, kRawIccid, true};
         }
-        RequestId BeginRouteMapping(const StepRef &, SlotTarget) override { return {}; }
+        std::optional<RequestId> BeginRouteMapping(const StepRef &, SlotTarget) override
+        { return std::nullopt; }
     };
     AssignmentTestTimeline timeline;
     RecordingAssignmentStore store {timeline};

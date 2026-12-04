@@ -5,6 +5,8 @@ declare_args() {
 config("compiler") {
   cflags_cc = [
     "-std=c++17",
+    "-fno-exceptions",
+    "-fno-rtti",
     "-Wall",
     "-Wextra",
     "-Werror",

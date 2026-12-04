@@ -18,11 +18,13 @@ import tempfile
 sys.dont_write_bytecode = True
 from check_structure import check, check_migration, module_files
 from check_open_closed_contracts import check as check_external_declarations
+from check_language_compliance import check_language_compliance
 
 
 def syntax_check(compiler, source, output):
     units = sorted(p for p in module_files(source) if p.suffix in (".h", ".cpp"))
-    flags = [compiler, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-I", str(source)]
+    flags = [compiler, "-std=c++17", "-fno-exceptions", "-fno-rtti",
+             "-Wall", "-Wextra", "-Werror", "-I", str(source)]
     for unit in units:
         subprocess.run(flags + ["-x", "c++", "-fsyntax-only", str(unit)], check=True)
     combined = output / "all_headers.cpp"
@@ -54,9 +56,11 @@ def main():
     tests = (_TEST / 'cases/architecture')
     source = _CORE / "services/multisim"
     print("structure: PASS " + json.dumps(check(source), sort_keys=True), flush=True)
+    print("language: PASS " + json.dumps(check_language_compliance(source), sort_keys=True), flush=True)
     if args.migration:
         check_migration()
     subprocess.run([sys.executable, "-B", str(tests / "test_structure.py")], check=True)
+    subprocess.run([sys.executable, "-B", str(tests / "test_language_compliance.py")], check=True)
     check_external_declarations(args.compiler)
     suites = {
         "topology": ["infrastructure/assembly/slot_catalog.cpp", "account/binding_index.cpp",
@@ -78,7 +82,8 @@ def main():
             syntax_check(args.compiler, source, output)
         for name, sources in suites.items():
             binary = Path(output) / name
-            command = [args.compiler, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+            command = [args.compiler, "-std=c++17", "-fno-exceptions", "-fno-rtti",
+                       "-Wall", "-Wextra", "-Werror",
                        "-UNDEBUG", "-I", str(source), str(tests / (name + "_rules.cpp"))]
             command.extend(str(source / item) for item in sources)
             subprocess.run(command + ["-o", str(binary)], check=True)

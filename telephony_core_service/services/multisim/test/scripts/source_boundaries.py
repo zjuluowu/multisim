@@ -65,14 +65,19 @@ def verify_source_tables(read_text=None):
     name = "services/multisim/test/framework/internal/host/BUILD.gn"
     tokens = gn_tokens(read_text(name))
     body = target_body(tokens, ("source_set", "g2a_readonly_production_host"))
-    sources = literal_lists(body, "sources")
-    for source in SOURCES[:3]:
+    reference_sources = literal_lists(body, "sources")
+    for source in SOURCES[:2]:
         expected = ("$test_root/" + source.split("services/multisim/test/", 1)[1]
                     if "/test/" in source else "$production_root/" + source)
-        if sources.count(expected) != 1:
+        if reference_sources.count(expected) != 1:
             raise RuntimeError("Missing or duplicate reference input: " + source)
-    if len(sources) != 3:
-        raise RuntimeError("Unexpected reference source")
+    if len(reference_sources) != 2:
+        raise RuntimeError("Unexpected G2a reference source")
+    production = target_body(tokens, ("source_set", "target_readonly_query_production"))
+    production_sources = literal_lists(production, "sources")
+    expected = "$production_root/" + SOURCES[2]
+    if production_sources != [expected]:
+        raise RuntimeError("Missing or duplicate Target read-only production input: " + SOURCES[2])
     launcher = target_body(tokens, ("source_set", "g2a_query_launcher"))
     if "$test_root/framework/internal/host/g2a_reference" not in literal_lists(launcher, "include_dirs"):
         raise RuntimeError("Missing reference header boundary")

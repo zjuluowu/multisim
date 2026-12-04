@@ -4,7 +4,6 @@
  */
 #include "card/security/pin_unlock_runtime.h"
 
-#include <stdexcept>
 
 namespace OHOS::Telephony::MultiSim {
 PinUnlockRuntime::PinUnlockRuntime(CardObservationRuntime &card, CardCommandTransport &transport,
@@ -32,19 +31,19 @@ void PinUnlockRuntime::UnlockCard(SlotId slot, CompletionId callback, CardComman
     PinCredentialKind credentialKind, const std::u16string &credential,
     const CardCommandTransport::Handoff &handoff)
 {
-    PinRouteResult route {PinRouteFailure::Unavailable};
-    try {
-        route = io_.ResolvePinRoute(slot);
-    } catch (const std::exception &) {
-        // No verified application or physical route was obtained.
-    }
+    const auto route = io_.ResolvePinRoute(slot);
     const auto *failure = std::get_if<PinRouteFailure>(&route);
     if (failure) {
         completion_.CompletePin(callback,
             {*failure == PinRouteFailure::NoCard ? PinReplyStatus::NoCard : PinReplyStatus::Unavailable, 0});
         return;
     }
-    const auto &resolved = std::get<PinIoRoute>(route);
+    const auto *resolvedRoute = std::get_if<PinIoRoute>(&route);
+    if (!resolvedRoute) {
+        completion_.CompletePin(callback, {PinReplyStatus::Unavailable, 0});
+        return;
+    }
+    const auto &resolved = *resolvedRoute;
     if (!(resolved.application.slot == slot)) {
         completion_.CompletePin(callback, {PinReplyStatus::Unavailable, 0});
         return;
@@ -62,7 +61,7 @@ void PinUnlockRuntime::UnlockCard(SlotId slot, CompletionId callback, CardComman
             const CardCommandDelivery &delivery) {
             transport_.CloseLocalRequest(step, delivery.effect, delivery.isTransportSettled);
             if (!delivery.isInitialResultDelivery) {
-                return;
+                return true;
             }
             PinReply result {PinReplyStatus::Failed, 0};
             const auto *device = std::get_if<PinReply>(&reply.response);
@@ -84,6 +83,7 @@ void PinUnlockRuntime::UnlockCard(SlotId slot, CompletionId callback, CardComman
                 }
             }
             completion_.CompletePin(callback, result);
+            return true;
         }});
 }
 } // namespace OHOS::Telephony::MultiSim

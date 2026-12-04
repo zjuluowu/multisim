@@ -54,8 +54,8 @@ public:
     virtual std::optional<uint64_t> ScheduleRetry(const ScheduledRetryEvent &event,
         uint64_t delayMilliseconds, const std::weak_ptr<ScheduledRetrySink> &sink) = 0;
     virtual bool CancelRetry(uint64_t schedulerTask) = 0;
-    virtual size_t CancelAllForOwner(RuntimeEpoch epoch, RequestOwner owner) = 0;
-    virtual void StopAcceptingAndCancel() = 0;
+    virtual bool CancelAllForOwner(RuntimeEpoch epoch, RequestOwner owner) = 0;
+    virtual bool StopAcceptingAndCancel() = 0;
     virtual RetrySchedulerAudit Audit() const = 0;
 };
 // 消费方：T SetShowNumber/ActivateSim，A AssignmentService。每个 Owner 自有容器。
