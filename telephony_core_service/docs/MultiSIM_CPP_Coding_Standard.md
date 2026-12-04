@@ -4,6 +4,8 @@
 
 本规范适用于 `services/multisim/` 中新增和修改的生产及测试 C++ 代码，也约束相关的构建、接口审查和验证。开发人员与 AI Agent 使用同一套规则。历史代码按影响范围评估，存量命名和格式整改另行立项。
 
+语言特性准入从 [§2](#cpp) 查阅。本文的 **Target** 指拟进入 OpenHarmony 产品的 MultiSIM 生产源码及其生产构建，源码在 Host 上编译时仍适用。**Host** 指仅在宿主测试中使用的测试、替身和辅助代码。原生平台测试专用代码遵循测试隔离要求及自身工具链配置。注明“两者”的规则也适用于本项目原生平台测试专用代码。
+
 [部件开发约束](../AGENTS.md)负责规则路由和授权，[架构快速指南](SIM_Architecture_Quick_Guide.md)负责 SIM 业务不变量，[测试工程指导](SIM_Test_Engineering_Developer_Guide.md)负责测试开发及取证流程，[测试命名规范](../services/multisim/test/docs/Test_Naming_Convention.md)负责测试角色命名。各规则同时适用。来源、工程核查基线和本地取舍见[附录](#baseline)。
 
 | 标记 | 执行含义 |
@@ -112,7 +114,14 @@ bool AcceptExistingOperationCompletion()
 
 ## 2. C++ 接口与语言使用
 
-- **MUST** 按实际 target 和工具链编译配置选用语言、标准库特性和诊断选项。当前仓内 Host、架构 GN 与原生组件测试路径显式使用 C++17，Target 代码以 C++17 为可移植基线。产品选项按实际 GN/Ninja 编译命令核对，测试配置不能证明产品配置。
+| 依据 | 执行方式 |
+| --- | --- |
+| 实际构建约束 | 两者 **MUST** 以对应目标实际使用的编译器、标准库、sysroot 和最终选项判断能否编译、链接。见 [§2.4](#target-host)。 |
+| OpenHarmony 编码规范 | Target **MUST** 遵守适用的官方规则，并优先采用官方建议。官方文档优先适用 C++17，规则和建议的来源见[附录](#baseline)。 |
+| MultiSIM 项目规范 | 两者 **MUST** 遵循本文注明的范围和级别。即使编译器接受某项用法，项目仍可因兼容、所有权或业务职责限制其使用。 |
+
+Target 以 C++17 为源码准入基线，**MUST** 核对产品实际工具链对所用特性的支持。OpenHarmony 标准系统 Clang 编译配置通常生成 `-std=c++17`，也有 `use_cxx11_on_ohos` 覆盖分支。产品若实际采用更低标准，须在接入前确认兼容方案。Host 可以采用测试所需的语言模式，其可用特性仅适用于隔离的测试代码。原生测试、架构 GN 和 Host 当前声明 C++17。
+
 <a id="classes"></a>
 
 ### 2.1 类与特殊成员函数
@@ -121,24 +130,6 @@ bool AcceptExistingOperationCompletion()
 - **MUST** 按所有权语义启用或禁用拷贝构造与拷贝赋值、移动构造与移动赋值两组操作。成员可自然合成正确行为时优先依赖编译器。显式控制时成对定义、`= default` 或 `= delete`，同时检查另一组是否受影响。既有或确需仅移动构造的作用域凭据（如 `ModuleCall`）可保留不可赋值契约，须明确记录理由和对持有者的影响。禁止用宏或只声明不实现的方式删除函数。
 - **MUST** 在首次声明虚函数时使用 `virtual`，覆写（含析构）用 `override` 或 `final` 其中一种。可多态销毁的基类用虚析构，禁止通过基类销毁时使用受保护的非虚析构等明确的访问约束，不作为基类的类型用 `final`。纯标记类及框架契约按其实际用途处理。多态基类的拷贝与移动必须非公开或删除，调用者通过引用、指针或显式多态复制来避免切片。
 - **MUST NOT** 在构造或析构期间对当前对象调用虚函数，给虚函数配置默认实参，或重定义继承的非虚函数。**SHOULD** 用组合复用实现。只有确需组合独立接口时才考虑多重继承，并核对二义性、所有权和析构。重载运算符须保留用户可预期的语义。
-
-<a id="functions"></a>
-
-### 2.2 函数、契约与注释
-
-- **MUST** 保持最小可见性。新函数保持单一职责，非空非注释行不超过 50 行，控制块嵌套不超过四层。连贯算法确需例外时说明原因，按[第 9 节](#compatibility)保护既有行为。**SHOULD** 用守卫分支减轻嵌套，内联实现不超过 10 行，参数不超过五个。超出时优先合并具有同一契约的输入或分清职责。
-- **SHOULD** 优先使用强类型和返回值。新增签名按输入、输出、输入输出排序。多值或调用者管理的 Buffer 可使用输出参数。`void *` 仅在真实 C ABI、回调透传等边界按契约使用。**MUST** 用 `const` 修饰只读引用、指针所指类型及逻辑只读成员函数。虚函数按继承契约判断，成员初始化后保持不变时 **SHOULD** 使用 `const`，并核对复制和赋值语义。
-- **MUST** 在公有函数声明上方用英文说明调用方所需的范围、错误、所有权、线程约束或副作用。核心算法、超过 50 行的例外函数及全局可变变量也须说明意图。注释放在对应代码上方（同缩进）或右侧，注释符后一个空格，右侧注释与代码至少隔一空格。更新相关注释，删除确认无用的代码，禁止留空模板或用注释、`#if 0` 存放废弃实现。
-- **MUST** 按既有错误码、优先级、输出参数及失败契约及时处理返回值。仅在契约允许且理由明确时用 `static_cast<void>` 显式丢弃结果。默认值、空结果和成功码不得掩盖失败。**MUST** 使用现有日志设施，例如 `TELEPHONY_LOG*`，内容遵循[第 7 节](#security)。
-
-<a id="language"></a>
-
-### 2.3 语言机制与异常
-
-- **MUST** 用 `nullptr` 表达空指针，新增类型别名用 `using`。固定宽度有意义时使用 `<cstdint>`，禁止无业务含义的基础类型别名或宏替换。**MUST NOT** 对 `const` 对象使用 `std::move`。**SHOULD** 在类型明显且作用域局部时使用 `auto`，注意引用、复制与 const 推导。接口、共享常量和容易误判单位或窄化的地方写明类型。
-- **MUST** 先确定类型与取值域，转换使用 C++ 具名转换或无窄化的列表初始化。类型变化需改变行为时优先使用既有多态接口，避免在多个调用点复制类型分派。**SHOULD** 避免不必要的隐式转换及 `dynamic_cast`、`reinterpret_cast`、`const_cast`。确有边界需要时验证 RTTI、对象表示、对齐和生命周期，按实际转换核对失败。禁止用无检查的向下转换代替 RTTI，或修改真实 const 对象。
-- **MAY** 使用标准容器、算法和已提供的标准模板类型。**MUST NOT** 为业务策略、所有权或架构层新增自有模板类、函数模板或复杂编译期抽象。已有私有小型类型适配可维护。确需新增的 STL/类型适配须经针对性评审，说明普通函数、重载或端口为何不足，记录支持的类型及 target 证据。现有 `ManagerPublicationSequence::SameControlBlock` 只核对两类宿主对象的引用控制块，属于私有适配。
-- **SHOULD** 在能证明整个调用链不向外抛出时声明 `noexcept`，尤其是移动和 `swap`。考虑分配、可调用对象和失败契约，不能靠 `noexcept` 掩盖失败。**MUST** 保证析构、清理和跨线程或框架回调边界无异常逃逸。有异常支持的边界按既定失败契约处理，禁用异常的 target 使用既有错误和回滚机制。**[红线]** 在禁用或无异常契约的生产路径引入异常机制、修改异常开关或让异常跨不兼容边界。启用异常的组件测试和可编译 Target Host 证据均不能推定产品行为。
 
 ```cpp
 // Poor: this permits implicit conversion and omits the override check.
@@ -190,7 +181,116 @@ private:
 } // namespace GoodExample
 ```
 
+<a id="functions"></a>
+
+### 2.2 函数、契约与注释
+
+- **MUST** 保持最小可见性。新函数保持单一职责，非空非注释行不超过 50 行，控制块嵌套不超过四层。连贯算法确需例外时说明原因，按[第 9 节](#compatibility)保护既有行为。**SHOULD** 用守卫分支减轻嵌套，内联实现不超过 10 行，参数不超过五个。超出时优先合并具有同一契约的输入或分清职责。
+- **SHOULD** 优先使用强类型和返回值。新增签名按输入、输出、输入输出排序。多值或调用者管理的 Buffer 可使用输出参数。`void *` 仅在真实 C ABI、回调透传等边界按契约使用。**MUST** 用 `const` 修饰只读引用、指针所指类型及逻辑只读成员函数。虚函数按继承契约判断，成员初始化后保持不变时 **SHOULD** 使用 `const`，并核对复制和赋值语义。
+- **MUST** 在公有函数声明上方用英文说明调用方所需的范围、错误、所有权、线程约束或副作用。核心算法、超过 50 行的例外函数及全局可变变量也须说明意图。注释放在对应代码上方（同缩进）或右侧，注释符后一个空格，右侧注释与代码至少隔一空格。更新相关注释，删除确认无用的代码，禁止留空模板或用注释、`#if 0` 存放废弃实现。
+- **MUST** 按既有错误码、优先级、输出参数及失败契约及时处理返回值。仅在契约允许且理由明确时用 `static_cast<void>` 显式丢弃结果。默认值、空结果和成功码不得掩盖失败。**MUST** 使用现有日志设施，例如 `TELEPHONY_LOG*`，内容遵循[第 7 节](#security)。
+
 例如，Provider 查询失败时 **MUST** 沿用接口定义的失败结果和输出参数语义。将未完成的读取当作空账户列表或成功回写会使调用方忽略重试或清除有效状态。
+
+<a id="language"></a>
+
+### 2.3 OpenHarmony 语言特性准入
+
+#### 异常与显式错误处理
+
+- **Target · MUST NOT** 新增或扩大对异常处理的依赖。Clang 在 `-fno-exceptions` 下拒绝 `throw`（包括重抛出）和 `try`/`catch`（包括函数 `try` 块）。生产业务失败 **MUST** 按既有契约用错误码、返回值或有类型的结果/状态传播，经适配器或回调映射时保留优先级、输出参数和失败后的状态。公共边界按 [§9](#compatibility) 校验。存量接入问题见 [§2.4](#target-host)。
+- **两者 · SHOULD** 在确认标注的函数及其调用链无异常向外传播时使用 `noexcept`，尤其是移动操作和 `swap`。`noexcept` 在关闭异常的编译模式下仍可用，它表达函数契约，并影响标准库的类型判断与移动选择。核对分配、回调和依赖的失败契约。两者 **MUST** 保证析构、清理及跨线程/框架回调边界无异常逃逸。Host 若在启用异常的模式下违反 `noexcept`，会触发 `std::terminate`。
+- **Target · MUST NOT** 用依靠抛出异常报告的失败路径处理可预期业务错误。关闭异常后，调用下列接口仍可能编译，前置条件失效时可能由标准库终止进程，具体行为取决于标准库及其构建。标准容器、字符串和智能指针的正常使用仍须考虑分配失败；如契约要求可恢复，**MUST** 采用能明确返回失败的现有平台/分配接口，或在进入操作前建立可证明的资源保障。
+
+| 应避免的业务错误路径 | 可执行的替代方式 |
+| --- | --- |
+| `std::stoi(input)` 用异常处理非法整数或越界 | 复用已有符合契约的解析器。工具链支持时可用整型 `std::from_chars`，检查 `ec`、消费位置和业务范围。兼容既有 `strtol` 语义时传入空字符结尾的字符串，清零并检查 `errno`，验证消费位置与窄化范围。两种接口对前导空白及 `+` 处理有差异，按调用契约选择。 |
+| `std::vector::at(index)` 用异常处理非法下标 | 先排除负值和索引转换溢出，再用 `index < size()` 检查边界，在同一有效访问范围内使用 `[]`。 |
+| `std::map::at(key)` 用异常处理缺项 | 用 `find` 与 `end()` 比较。读取缺项时避免 `operator[]` 隐式插入。 |
+| 空 `optional` 的 `value()`、`variant` 当前分支与请求分支不符时调用 `std::get`、空 `std::function` 调用 | 先检查 `optional` 的值状态再解引用，用 `std::get_if` 检查 `variant`，调用可空回调前按契约检查。使用 `std::visit` 前保证 `variant` 不会无值，或显式处理 `valueless_by_exception()`。 |
+
+下面的解析示例接受 `std::from_chars` 的十进制整数格式，整段输入必须消费完毕，失败时保留原输出。调用方另外校验业务取值范围并映射错误码。
+
+```cpp
+#include <charconv>
+#include <cstdint>
+#include <string_view>
+#include <system_error>
+
+// Parses a whole decimal input and leaves value unchanged on failure.
+bool ParseDecimal(std::string_view input, int32_t &value) noexcept
+{
+    if (input.empty()) {
+        return false;
+    }
+    int32_t parsed = 0;
+    const char *end = input.data() + input.size();
+    const auto result = std::from_chars(input.data(), end, parsed);
+    if (result.ec != std::errc{} || result.ptr != end) {
+        return false;
+    }
+    value = parsed;
+    return true;
+}
+```
+
+#### RTTI 与多态
+
+- **Target · MUST NOT** 使用 `dynamic_cast`、`typeid`（含经宏或 API 间接依赖的 RTTI）。Clang 在 `-fno-rtti` 下拒绝需要运行时类型信息的 `dynamic_cast` 和 `typeid`。某些不需要 RTTI 的转换形式（如可确定的向上转换）仍能编译，MultiSIM 统一使用隐式向上转换或语义明确的 `static_cast`。官方 §9.3.1 对避免 `dynamic_cast` 属于建议，Target 的统一限制属于项目规则。
+- **两者 · MAY** 正常使用接口继承、虚函数和运行时虚分派，覆写 **MUST** 遵循 [§2.1](#classes) 的 `override`/`final` 要求。业务行为 **SHOULD** 由现有窄接口分派，例如通过 `RadioExecutionPort` 调用 `SwitchPrimaryRadio`。封闭的协议状态或消息类型可以用既有 `enum class` 或有类型的值分支。**MUST NOT** 用手写标签驱动不安全的向下转换。
+- **两者 · MUST** 先确定对象类型与取值域，确需转换时使用 C++ 具名转换或无窄化的列表初始化。`static_cast` 不检查实际动态类型；禁止用无检查的向下转换代替 RTTI。**SHOULD** 避免不必要的隐式转换及 `reinterpret_cast`、`const_cast`。确需边界转换时核对表示、对齐、生命周期和失败语义，禁止修改实际定义为 `const` 的对象。
+
+#### 模板与泛型
+
+- **两者 · MAY** 正常实例化 STL 容器、算法和已提供的标准模板，例如 `std::vector<SlotId>`、`std::find` 和 `std::optional<SessionRef>`。官方规则 §9.8.1 限制自行实施泛型编程。多数部件禁止模板编程，少数适用部件须提供详细注释，规则明列 STL 适配层例外。使用标准库接口属于正常用法。
+- **两者 · MUST NOT** 为业务策略、所有权、架构层或测试替身框架新增自有类模板、函数模板（含承担同类抽象的泛型 lambda）、复杂模板抽象或模板元编程。优先用普通函数、重载、组合或已有接口，例如用 `RadioExecutionPort` 连接实现，避免策略模板层层实例化。复核实例化带来的代码体积、编译耗时、诊断、调试和维护成本。测试框架提供的模板可在测试专用代码中按其契约使用。
+- **两者 · MAY** 维护已有私有小型适配，例如 `ManagerPublicationSequence::SameControlBlock` 对两类宿主对象的控制块检查。新增私有模板适配 **MUST** 先论证普通方案为何不足，记录类型范围、约束和实际目标的编译证据，经针对性评审。Target 的新增适配还须有明确适用的上游例外或依据，并经架构负责人批准。模板须有足以说明用途、支持类型和限制的注释，审查范围不得扩展为业务泛型框架。
+
+#### 智能指针与现代 C++ 特性速查
+
+| 特性与范围 | 级别及正反例 |
+| --- | --- |
+| 异常、RTTI（Target） | **MUST NOT** 用 `throw`、`try`、`catch`、`typeid` 或 `dynamic_cast` 实现业务逻辑。使用显式失败契约和窄接口。审批条件见 [§2.4](#target-host)。 |
+| `noexcept`、虚函数与多态（两者） | **SHOULD** 为已证明不抛出的移动和 `swap` 声明 `noexcept`。**MAY** 调用接口虚函数，覆写须加 `override` 或 `final`。避免用 `noexcept` 掩盖失败，或通过实现类型分派业务。 |
+| STL、`std::optional`、`std::variant`（两者） | **MAY** 用容器和算法管理数据，用 `optional` 表达缺值、`variant` 表达封闭备选项，例如 `std::get_if<SlotTarget>`。业务失败使用显式状态，避免用 `nullopt` 混同“查询失败”与“无记录”。 |
+| 自有模板（两者） | **MUST NOT** 新建泛型业务架构或模板元编程。小型适配只在上述范围内使用。普通端口或重载优先。 |
+| 所有权与 RAII（两者） | **SHOULD** 优先用值、RAII、`unique_ptr` 管理本地资源和独占动态所有权。**MUST** 仅为真实共享生命周期使用 `shared_ptr`，借用参数优先 `T&` / `T*`，如 `Use(const SessionRef &session)`。避免为普通同步借用传递 `shared_ptr`。详见 [§4](#lifetime)。 |
+| `auto`、`constexpr`、`enum class`（两者） | **SHOULD** 在类型清楚的局部用 `const auto &` 等表达所需语义，接口或易误判单位、复制、引用、窄化的地方写明类型。**MUST** 用有类型的 `constexpr` / `const` 代替常量宏。相关状态优先 `enum class`，例如区分准入模式。 |
+| lambda 与 `std::move`（两者） | **MAY** 在需要局部逻辑或捕获时用 lambda，跨异步边界按 [§4.2](#42-资源配对及异步存活) 显式捕获。**MAY** 用 `std::move` 显式转移可移动的非 `const` 对象，按移动后契约使用原对象。**MUST NOT** 对 `const` 对象使用 `std::move`，避免 `return std::move(local)` 妨碍返回值优化。 |
+| `nullptr`、`using`、`= default`、`= delete`（两者） | **MUST** 用 `nullptr` 表达空指针，用 `using` 声明新增别名，按 [§2.1](#classes) 显式控制特殊成员。固定宽度有意义时用 `<cstdint>`。避免 `0` 作空指针、用宏或无业务含义的别名代替基础类型。 |
+
+<a id="target-host"></a>
+
+### 2.4 Target、Host 与 GN 编译验证
+
+**构建机制。** OpenHarmony 标准系统的 `BUILDCONFIG.gn` 把 `//build/config/compiler:no_exceptions` 和 `:no_rtti` 放入默认编译配置，GN 的 `set_defaults` 按目标类型注入。非 Windows 编译器配置中，`no_exceptions` 给 C++ 加入 `-fno-exceptions`，`no_rtti` 在构建参数 `use_rtti` 为 false 时加入 `-fno-rtti`。CFI 诊断、UBSan vptr 或 UBSan security 会影响该构建参数的默认值。组件本身仍可能显式指定禁用 flags。
+
+**覆盖机制。** `cxx.gni` 的 `ohos_executable`、`ohos_shared_library`、`ohos_static_library` 和 `ohos_source_set` 支持目标级 `use_exceptions = true` / `use_rtti = true`。模板从该目标的配置移除对应的 `no_*` 并追加 `exceptions` / `rtti`，在 OpenHarmony Clang 路径上分别给出 `-fexceptions` / `-frtti`。这里的目标级 `use_rtti` 与编译器配置的同名构建参数是两个作用域。`remove_configs` 或普通 GN 目标的 `configs -= [...]` 只移除对应配置。目标直接写入的 `cflags_cc`、其他传播配置及依赖中另行编译的目标仍须单独核对。裸 GN 目标没有上述 `invoker` 开关。
+
+- **Target · MUST** 按关闭异常与 RTTI 的生产契约编写代码。**[红线]** 启用任一能力、移除对应禁用配置，或让异常/RTTI 依赖进入生产调用边界。确有特殊目标需要时，**MUST** 先由架构负责人批准限定范围，并提交原因、替代方案、受影响工具链与依赖、ABI/DSO、失败与回滚语义、二进制成本及实际产品编译链接证据。只有构建机制和上游合入条件均支持时方可采用。诊断工具链启用 RTTI 或个别目标可覆盖默认值，均不构成生产业务的例外批准。
+- **Host · MAY** 在测试目标实际支持且测试框架或测试意图需要时启用异常或 RTTI，例如在测试内部验证框架行为或注入边界故障。**SHOULD** 避免无必要的 `dynamic_cast`，确需使用时按测试契约处理转换失败。测试特有的实现限制在 `test/`，按 [§8](#testing) 使用替身与辅助设施。**MUST NOT** 要求被测 Target 接口抛出异常或依赖 RTTI 来表达业务分支，也不得把测试依赖、配置或替身实现带入生产。原生测试专用代码同样按自身工具链约束执行。
+- **两者 · MUST** 在评审时识别生产与测试翻译单元、共享头和实例化来源。Host 编译 Target 源码时也按 Target 规则审查差异并核对生产路径。Host、架构对象编译、原生组件测试各自仅提供实际覆盖的证据。正式产品接入需要实际产品编译与链接，Host 验证成功不能计作产品编译合规。
+
+| 仓内构建路径 | 当前依据 |
+| --- | --- |
+| [产品 `tel_core_service`](../BUILD.gn) | `ohos_shared_library` 当前编入 `sim_legacy_core_sources` 和条件启用的 `sim_legacy_esim_sources`。`cflags_cc` 明写 `-fno-exceptions`、`-fno-rtti`，并声明跨 DSO CFI。当前仓没有将 MultiSIM Target 源表接入这个产品目标，也没有可核验的原生产品编译命令。声明只作为产品接入基线。 |
+| [Target Host 源表](../sim_target_sources.gni)与 [Host 目标](../services/multisim/test/framework/internal/host/BUILD.gn) | `sim_target_production_host` 从源表编译 Target 源码。对该目标抽查已生成的 Ninja 编译命令（含 `assignment_service.cpp`）见 `-std=c++17`，未传异常/RTTI 开关。本机 Clang 在该模式下默认启用两者。 |
+| [架构骨架 GN](../services/multisim/BUILD.gn)与[架构工具链](../services/multisim/test/cases/architecture/gn/BUILD.gn) | 骨架 `source_set` 为 `testonly`。检查现有架构 Ninja 编译命令可见 `-std=c++17`，未传异常/RTTI 开关。 |
+| [原生平台组件测试](../services/multisim/test/BUILD.gn) | 相关 `testonly` 目标声明移除 `no_exceptions`，组件配置声明 `-std=c++17` 和 `-fexceptions`。原生测试的最终选项仍由其构建命令确认。 |
+
+当前 Target Host 验证切片中存在依赖异常的存量路径，例如 [AssignmentService](../services/multisim/role_assignment/assignment_service.cpp) 和 [ResourceRadioRuntime](../services/multisim/device/resource/resource_radio_runtime.cpp)。用现有 Host 命令对 `assignment_service.cpp` 作语法检查可通过，追加 `-fno-exceptions`、`-fno-rtti` 后对现有 `try` 和 `throw` 报错。这项证据来自 Host 工具链。产品接入前 **MUST** 对这些路径验证显式失败、回滚和未决设备效果的契约，并补齐产品编译证据。存量实现是迁移待办的依据，新增代码按本节准入。此前专项的 [MSA-12](<reference_archive/coding_standard/MultiSIM 全仓编码规范问题明细与整改任务清单.md#msa-12>) 仍为 `NEEDS_ARCHITECT_DECISION`，对应 `runtime_cases` 的 include 配置传播裁决。
+
+**核验步骤（两者 · MUST）。** 在实际产品或测试的 GN 工程根目录执行。以下变量分别为该构建的输出目录、带适用工具链的 GN label 和相应 Ninja 目标或对象路径。
+
+```sh
+gn desc "$out" "$label" sources
+gn desc "$out" "$label" configs --tree
+gn desc "$out" "$label" cflags --blame
+gn desc "$out" "$label" cflags_cc --blame
+ninja -C "$out" -t commands "$ninja_target"
+```
+
+也可读取用同一套 GN 参数生成的 `compile_commands.json` 或采集 `ninja -C "$out" -v "$ninja_target"` 的编译命令。核对实际使用的编译器、sysroot、`-std=`、`-fexceptions` / `-fno-exceptions` 及 `-frtti` / `-fno-rtti`。检查响应文件、包装器和同类选项的最终生效顺序。未显式指定时用相同工具链和参数确认默认模式，例如检查 Clang 的 `__cpp_exceptions`、`__cpp_rtti`。涉及不同编译单元、依赖或不同产品工具链时分别确认。执行相应构建并记录产品、目标、工具链、源码版本、命令证据及结果。缺少产品环境时记录阻塞和待验证项。
 
 <a id="architecture"></a>
 
@@ -202,6 +302,16 @@ private:
 - **MUST NOT** 引入编译期循环、通过相对 `#include` 穿透模块、借 `public_deps` / `public_configs` 暴露私有实现或纳入无关依赖。**[红线]** 增加反向依赖、跨子系统依赖私有实现，或将启动期常驻状态与晚期加载逻辑混入同一无边界状态载体。公共头 **MUST** 仅依赖所需公开类型。例：Role Assignment 依赖所需的 Radio 执行端口，具体 Radio 实现由 Assembly 连接。
 - **MUST** 修改依赖前检查真实 GN target 树、`sources`、`public`、`visibility` 和配置传播，修改后用对应构建检查，例如 `gn desc <out> <label> deps --tree`、`gn check <out>` 和实际 Ninja 编译命令。将 `defines`、`configs`、`include_dirs` 放到所需的最小 target 或私有配置。公开配置传播须有公开头编译需求。**[红线]** 为局部需求扩大编译传播或向 `global_defines` 追加宏。
 - **MUST** 明确分隔初始化时机、存在条件或销毁顺序不同的状态责任。**SHOULD** 优先使用模块内私有组合对象，按实际构建、部署或稳定依赖边界决定是否拆模块。**[红线]** 新建 SA、守护进程、IDL、IPC 通道、常驻全局线程池，修改服务启动配置，或通过 `innerkits` 等公共位置新增外部契约。
+
+### 语言特性在业务边界的用法
+
+以下规则适用于 Target 和验证同一契约的测试。
+
+| 边界 | 评审要求 |
+| --- | --- |
+| Account、RoleAssignment、Card | **MUST** 由现有 Owner 解释结果和变更状态。Account 的 `ImsPreferenceReadStatus` 区分失败、无记录和值，RoleAssignment 解释角色及 Store 回执，Card 按会话匹配和 `PinReplyStatus` 处理卡结果。避免异常、默认值或空结果跨层掩盖业务失败。 |
+| RoleAssignment 与 Device 的 Radio 端口 | **MUST** 保留 `RadioSubmitDisposition` 对已接纳、确认未发送和移交未知的区分。Device 回调携带现有请求/步骤及关联证据，Owner 按原请求归并结果。待核对设备效果按现有 Drain 和资源结束条件处理，不能将回调缺失或投递失败一律当作可重试。 |
+| Infrastructure 装配和 Legacy 兼容 | **MUST** 用既有窄端口连接 Owner 与适配器，按既有 `ModuleCall` 等在途机制核对保活与释放。依 [§4](#lifetime) 验证拒绝投递、排队、在途及迟到回调。兼容适配按 [§9](#compatibility) 保持 Legacy 已批准的错误码、回调行为和输出语义。 |
 
 <a id="macros"></a>
 
@@ -221,6 +331,14 @@ private:
 - **MUST** 说明谁创建、谁持有、谁借用、何处转移或共享、保留多久、如何跨线程/SO/IPC/语言边界、谁最终释放。原始指针明确 owning 或 non-owning。同步借用 **SHOULD** 用 `T&`（非空）或 `T*`（可空）表达，并证明实际存活期。可选端口在缺失时按其错误契约拒绝操作。
 - **SHOULD** 优先值语义。需要独占动态所有权时优先 `unique_ptr`，默认 deleter 且构造可访问时优先 `make_unique`。已有手动释放、定制 deleter、构造可见性、可恢复分配失败、ABI 或框架契约按实际模型维护。**MUST** 仅在真实共享生命周期时使用 `shared_ptr`。构造可访问且适用默认释放和失败契约时优先 `make_shared`。重新包装已有对象必须沿用原控制块或原引用计数契约。禁止使用 `std::auto_ptr`。OpenHarmony 引用计数对象复用 `sptr` / `wptr` 模型，弱引用提升后按契约处理失效。
 - **MUST** 对比变更前后的 owner、borrower、控制块/deleter、转移点、保留时间和最终释放点，核对所有可见消费者并移除已失效的释放逻辑。**MUST NOT** 无分析把原始指针改为 `shared_ptr`、从同一原始指针构造多个独立 owning 控制块，或用指针类型掩盖生命周期错误。
+
+本节适用于两者。官方 §10.2.1 对可由类析构直接释放的单一所有者（如单例和类成员）优先用原始指针，列有返回对象需配套销毁函数、返回对象需多方持有的例外。MultiSIM 优先值语义和 RAII，在需要独占动态分配时默认选 `unique_ptr`，这是本地取舍。合入时按接收部件的规则评审差异。官方 §10.2.2、§10.2.4 分别规定适用时使用 `make_unique`、`make_shared`。§10.4.1 建议通过引用或指针表达借用。
+
+| 意图 | 参数示意与成本 |
+| --- | --- |
+| 同步借用 | `Read(const SessionRef &session)` 表示必有且只读。允许缺失时用 `const T*`。只需访问所指对象时避免 `const std::shared_ptr<T>&` 等对调用方所有权形式的额外约束。 |
+| 转移独占所有权 | `Adopt(std::unique_ptr<T> owner)` 由调用方显式 `std::move` 交付。优先考虑直接持有值，以免为固定存活期引入堆分配。定制 deleter 和跨运行时边界遵循配套释放函数。 |
+| 建立共享生命周期 | `Retain(std::shared_ptr<T> owner)` 显式取得份额。采用 `make_shared` 时通常可合并对象和控制块分配。避免在借用路径按值复制 `shared_ptr` 引入引用计数更新，并按 [§4.2](#42-资源配对及异步存活) 检查持有环。 |
 
 ### 4.2 资源配对及异步存活
 
@@ -348,6 +466,25 @@ bool CanReadResponseSlice(std::size_t sourceSize, std::size_t offset, std::size_
 - 生命周期修改 **MUST** 按受影响契约覆盖初始化失败/回滚、重复 Init/Deinit、注销后到达、排队与在途回调、并发 teardown、最终释放。Buffer 修改覆盖零值、截断、最大值、溢出和声明长度超出剩余数据。动态加载修改覆盖加载或符号解析失败、反复加载/卸载和卸载期间在途调用。
 - **MUST** 在仓内可用时运行适用的 ASan、LSan、UBSan、TSan 或等效检查，按工具的适用范围解释内存、泄漏、未定义行为和竞态证据，无法运行时说明环境限制及对应残余风险。区分 Host、原生平台组件、真实设备和产品验收，写明实际 target、入口、替身与限制。组件或模拟环境结果只覆盖实际触发的边界。
 
+<a id="language-review"></a>
+
+### 语言特性合规检查清单
+
+评审者 **MUST** 核对受影响项。生产接入或编译配置变更按 [§2.4](#target-host) 提交实际构建证据。
+
+| 检查项 | 通过条件 |
+| --- | --- |
+| 异常机制 | Target 无新增的 `throw`、`try`、`catch` 或间接异常依赖。审查 `noexcept` 与状态码、回滚和回调契约。 |
+| RTTI | Target 无 `dynamic_cast`、`typeid` 或间接 RTTI 依赖。 |
+| 标准库 API | 可预期的失败由显式结果处理。核对解析、索引、缺项、空值、可调用对象和分配失败。 |
+| 模板 | 自有模板有明确适用范围及必要评审。检查实例化、目标工具链和维护成本。 |
+| 智能指针 | 明确所有者、借用期、转移/共享、跨线程存活与最终释放方。 |
+| 编译配置 | 核对实际产品翻译单元的 `-std`、异常与 RTTI 选项。目标级覆盖有批准记录、实际编译及链接证据。 |
+| Host/Target | 核对共享源码与头文件，按适用产品选项验证生产路径。测试配置及替身限制在测试范围。 |
+| 架构设计 | 通过已有窄接口或显式协议状态分派，保留 Owner 写权、Legacy 兼容行为和 Radio 设备效果边界。 |
+
+**两者 · SHOULD** 用文本扫描辅助发现候选点，例如从仓库根目录运行 `rg -n '\b(throw|try|catch|dynamic_cast|typeid|stoi)\b|\.at\(' telephony_core_service/services/multisim -g '*.{cpp,h}'`，再按实际目标及调用契约审查。文本匹配可能遇到注释或安全用法，也不能完整识别宏展开、模板实例化、间接调用或第三方库的编译属性。**MUST** 结合实际编译命令、适用工具链的编译和链接验证，按影响范围记录有效证据与未执行项。扫描无命中只能说明本次搜索结果。
+
 <a id="compatibility"></a>
 
 ## 9. 影响分析、重构与行为兼容
@@ -364,6 +501,19 @@ bool CanReadResponseSlice(std::size_t sourceSize, std::size_t offset, std::size_
 - **Think · MUST** 先读取适用的 `AGENTS.md`，按同一规则入口解析链接并应用宿主的作用域优先级，确认任务授权、真实生产入口、调用链、所有权和状态归属。以当前代码验证假设。歧义影响公共契约、安全、架构、状态机或持久化时，先向任务授权方确认。规则入口取并集，完整读取并去重。首次查看源码后及最终修改前重新匹配并补读，链接用于定位正文。规则缺失、读取失败或有冲突时必须报告。涉及安全、生命周期、公共契约、IPC、动态加载或架构边界时，暂停对应高风险修改，直到澄清。
 - **Do · MUST** 最小化正确修改，复用现有架构、测试设施和命名契约，按依赖与接口边界变更。**[红线]** 扩大任务范围、改动无关模块或配置、混入无关重构及格式化。**[绝对禁止]** 为通过检查删除或弱化校验、失败处理或同步保护。
 - **Check · MUST** 查看完整 Diff，复查接口与调用方、状态和资源释放、错误和兼容性。执行适用验证，交付时写明修改点及必要性、影响范围、兼容性、验证状态及证据。结果区分已通过、已失败、未执行（原因）、不适用（理由）。已承诺或规则要求的验证也须逐项报告，独立发现的基线问题单列。只读评审按严重程度写发现、风险、建议和验证范围，附仓内证据位置。**[绝对禁止]** 伪造 PASS 或把建议执行当成已执行。
+
+### 生成或修改 Target C++ 时的必守规则
+
+1. **MUST NOT** 生成 `throw`、`try`、`catch` 或依赖异常展开的代码。
+2. **MUST NOT** 使用 `dynamic_cast`、`typeid` 或间接依赖 RTTI。通过已有接口或显式协议值分派。
+3. **MUST** 走既有错误码、返回值或状态对象，保留错误传播、回滚和回调契约。
+4. **MUST NOT** 用 `stoi`、容器 `at` 等依赖异常报告失败的路径处理业务错误。按 [§2.3](#language) 选显式检查。
+5. **MUST NOT** 随意引入自有泛型抽象、复杂模板或模板元编程。新增模板适配遵循 [§2.3](#language) 的适用和评审条件。
+6. **MUST** 核对每次借用、所有权转移、共享、异步捕获及最终释放，遵循 [§4](#lifetime)。
+7. **SHOULD** 优先选用满足 OpenHarmony 规则和目标 C++ 模式的现代能力，例如 RAII、强类型枚举、适当的 STL 容器与算法。
+8. **MUST** 在使用未确认的特性前核查官方条款、目标工具链、标准库和实际编译命令。缺少证据时选已核实的方案，并记录验证缺口。
+9. **MUST NOT** 为使 Host 测试通过而放宽 Target 约束。生产文件即使由 Host 编译也按 Target 规则核对。
+10. 特殊目标确需例外时 **MUST** 提交设计依据、替代方案与影响分析，按 [§2.4](#target-host) 等待明确审批。未获批准不得改 GN 或引入依赖。
 
 <a id="ai-data"></a>
 
@@ -384,13 +534,15 @@ bool CanReadResponseSlice(std::size_t sourceSize, std::size_t offset, std::size_
 
 ## 附录：来源与核查基线
 
-基线核查日期为 2026-12-03。独立复审的逐条结论、项目取舍和源版本比较见[规范来源映射矩阵](reference_archive/coding_standard/MultiSIM_CPP_Coding_Standard_Source_Mapping.md)。
+2026-12-03 的独立复审结论、项目取舍和源版本比较见[规范来源映射矩阵](reference_archive/coding_standard/MultiSIM_CPP_Coding_Standard_Source_Mapping.md)。2026-12-04 复核 OpenHarmony `docs`、`build` 的 `master` 与以下固定版本一致，并核对 MultiSIM 仓内构建路径。产品编译取证状态见 [§2.4](#target-host)。
 
 | 来源与性质 | 核实结果与适用内容 |
 | --- | --- |
 | 华为开发者官网，官方 C++ 编码与安全要求 | [《C++编码规范》](https://developer.huawei.com/consumer/cn/doc/best-practices/bpta-stability-coding-standard-cpp/)位于 HarmonyOS 应用稳定性最佳实践，公开规则覆盖初始化、数组、资源、整数和内存。指针参数检查是原文建议，本项目按 Nullable 契约执行。|
 | 华为云，官方 C/C++ 安全要求及工具 | [SEC06-02 建立安全编码规范](https://support.huaweicloud.com/usermanual-architecture/architecture_03_0042.html)列出输入验证、危险函数、内存和越界等 C/C++ 风险。[CodeArts Check 预置规则集](https://support.huaweicloud.com/usermanual-codecheck/devcloud_hlp_00116.html)公示华为 C/C++ 编码规范规则集、C/C++ 编程及增强规则集、推荐规则集等，也说明[安全增强包](https://support.huaweicloud.com/productdesc-codecheck/codeartscheck_07_1010.html)的适用场景和配置前提。公开目录支持选型，逐条规则和启用情况以实际任务配置为准。本基线未核实租户内规则详情。|
-| OpenHarmony 官方 docs，工程编码要求 | [《C++语言编程规范》固定版本](https://github.com/openharmony/docs/blob/f41b9345badd47c7ab0c263344cd7f4b5a549afb/zh-cn/contribute/OpenHarmony-cpp-coding-style-guide.md)逐条核对第 2–10 章，包括作用域、特殊成员、语言特性和资源管理。新独立枚举遵循官方枚举值格式。既有枚举延续本地契约。单一动态所有者优先 `unique_ptr` 是 MultiSIM 的取舍，官方 §10.2.1 对可由析构直接管理的单一所有权场景有原始指针优先条款。|
+| OpenHarmony 官方 docs，工程编码要求 | [《C++语言编程规范》固定版本](https://github.com/openharmony/docs/blob/f41b9345badd47c7ab0c263344cd7f4b5a549afb/zh-cn/contribute/OpenHarmony-cpp-coding-style-guide.md)第 2–10 章。导言说明标准版本、规则级别与例外。§7 及 §10.1 涉及继承、特殊成员、`auto`、`override` 和 `std::move`。§9.1 涉及常量，§9.3 涉及具名转换，§9.4–9.5 涉及 RAII、标准库与 `auto_ptr`。§9.7 建议使用 `noexcept`，§9.8.1 限制泛型编程。§10.2–10.4 涉及智能指针、lambda 和借用参数。新增独立枚举的枚举值遵循官方格式，既有枚举延续本地契约。 |
+| OpenHarmony 官方 build，默认配置与目标覆盖 | [`BUILDCONFIG.gn` 的标准系统默认配置](https://github.com/openharmony/build/blob/961ba684a2c9a1feaa063cbe597ebf04642f297d/config/BUILDCONFIG.gn#L789-L870)、[`set_defaults` 注入规则](https://github.com/openharmony/build/blob/961ba684a2c9a1feaa063cbe597ebf04642f297d/config/BUILDCONFIG.gn#L1072-L1094)、[`cxx.gni` 的共享库目标覆盖逻辑](https://github.com/openharmony/build/blob/961ba684a2c9a1feaa063cbe597ebf04642f297d/templates/cxx/cxx.gni#L1043-L1071)及[编译器配置](https://github.com/openharmony/build/blob/961ba684a2c9a1feaa063cbe597ebf04642f297d/config/compiler/BUILD.gn)。后者的 `compiler`、`no_exceptions`、`exceptions`、`no_rtti`、`rtti` 与 `use_rtti` 定义给出标准版本及编译器选项。 |
+| 工具链与标准库语义 | 参考 [Clang 编译选项](https://clang.llvm.org/docs/ClangCommandLineReference.html)、[GN 命令参考](https://gn.googlesource.com/gn/+/main/docs/reference.md)及 C++ 工作草案中的 [整数转换](https://eel.is/c++draft/charconv.from.chars)、[字符串数值转换](https://eel.is/c++draft/string.conversions)和[标准库容器规范](https://eel.is/c++draft/containers)。实际可用性和库的错误路径以所用工具链与标准库为准。 |
 | OpenHarmony 官方 C 规范，共通规则参考 | [《C语言编程规范》固定版本](https://github.com/openharmony/docs/blob/f41b9345badd47c7ab0c263344cd7f4b5a549afb/zh-cn/contribute/OpenHarmony-c-coding-style-guide.md)复核全部八章。通用命名、格式、头文件、函数、宏与安全实践按 C++17 语义应用。C99 指定初始化和 C 的 inline 链接惯例不进入 C++17 规则。 |
 | AI-Guardrails，项目自建架构与安全围栏 | 参考 `zjuluowu/AI-Guardrails` 的 `main`，核对 SHA `4e8b961bb59d3a110f0656682b242c9ce8fdd92d`，与指定参考基线一致。以该版本 `AGENTS.md` 和 `rules/` 为源，细则已本地化。评审报告 `AI_Guardrails_CPP_Safety_Review_v4.md` 与历史计划只作设计背景。MultiSIM 构建与执行规范均不依赖访问该仓库。|
 | MultiSIM，业务架构与工程决策 | 核对 `origin/main` 基线 `f73d892480736c747a32efb951d8cb2ed5d7bc85`。命名语义、身份、架构不变量、实际写权和测试角色按仓内权威文档实施，外部来源用于补足编码层约束。|
@@ -408,6 +560,5 @@ AI-Guardrails 文件映射如下，表中的文件名用于追溯规则来源。
 
 工程核查位置如下。
 
-- [Target GN](../services/multisim/BUILD.gn) 的架构 `source_set` 带 `testonly`，`sources/public/deps/public_deps/visibility` 决定实际编译边界。Host 正式入口和组件验证有各自构建路径。部件 [tel_core_service](../BUILD.gn) 仍编译 Legacy SIM，设有 `-fno-exceptions`、`-fno-rtti` 与跨 DSO CFI。部件产品 target 未显式固定 `-std`，[OpenHarmony 编译器配置](https://github.com/openharmony/build/blob/961ba684a2c9a1feaa063cbe597ebf04642f297d/config/compiler/BUILD.gn)提供 C++17 及 C++11 覆盖分支，具体产品须查看生成的编译命令。
-- [Host 工具链](../services/multisim/test/framework/internal/host/gn/BUILD.gn)、[架构工具链](../services/multisim/test/cases/architecture/gn/BUILD.gn)和[原生组件测试](../services/multisim/test/BUILD.gn)显式以 C++17 编译。原生组件测试的异常配置与 Legacy 生产 target 有差异。Target 当前验证接线已有异常处理，跨入禁用异常的产品 target 时应核实接入方案。
+- 产品、Host、架构 GN 和原生组件测试的构建声明、已核对的命令与缺口见 [§2.4](#target-host)。
 - [MultiSIM 源码导航](../services/multisim/README.md)定位五类职责及端口。[SimModule](../services/multisim/infrastructure/assembly/sim_module.h) 持有装配对象及在途状态，[实际投递和关闭逻辑](../services/multisim/infrastructure/assembly/sim_module_factory.cpp)使用 frame 保活和 Drain 核对。框架引用计数用法参见 [SIM 远端死亡回调](../services/sim/src/sim_account_callback_death_recipient.cpp)的 `wptr` 提升和 [RIL 接口](../services/tel_ril/src/tel_ril_sim.cpp)的 `sptr`。
