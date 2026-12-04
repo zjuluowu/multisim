@@ -1,5 +1,9 @@
 # SIM 多卡迁移本轮变化报告
 
+2026-12-04，补齐开发人员首次入场、任务领取、阶段准入、AI 会话恢复和交付证据入口。总览保留统一模板，业务卡按编号链接任务定义，测试工程指导补齐导航和调试链接。任务 JSON 的 11 条 Legacy 调试命令按当前 CLI 参数修正。P1.1-T01 用于领取走查，任务定义、进度和历史证据沿用台账记录。 [开发人员指导书](../../SIM_Developer_Task_Onboarding_Guide.md) · [统一 AI 提示词](../../SIM_Migration_Overview.md#ai-task-prompt)
+
+文档核验覆盖 67 张任务卡、182 条硬前置和 328 个仓内链接及锚点。以`da77b54c0631c99df8ae284c5851342532c0e5d4`为本轮 Host 输入，Legacy 的 `RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind` 和 Target 的 `AF2Reload.SparseAccountsRebindToTheObservedApplications` 均可按精确 ID 发现并分别通过。本轮执行范围为两个 Host 样例，Both/Oracle、ASan/TSan、产品构建和真机验证均为 NOT_RUN。
+
 2026-12-03，P2.1-T01 Card 组件 T4 独立复审 **PASS**。审查候选 `70fa0031e`，执行基线 `d7a98c00c`。原探针在旧基线重现三项失败，候选全部通过。一个共享 Scenario 的两端 2/2、18 步 MATCH，首步邻槽 pending 与零输出通过，三种扰动均检出。适用工程门禁通过。整卡维持 `T1_T2_READY`，公开 API 与产品验证均为 NOT_RUN。P2.1-T02 和 P6.4-T01 可按既有条件并行开展双槽取证。 [独立复审与阶段准入](../../../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview)
 
 2026-12-03，P2.1-T01 已修复同 raw 换卡的跨代状态继承。三个原失败断言全部转绿，g2 成功凭据归本代。Both 保留 18 步并恢复首步邻槽 pending 与零输出断言。候选等待独立 T4 复审。公开查询和产品验证均为 NOT_RUN。 [修复候选及原始证据](../../../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-fix.md)

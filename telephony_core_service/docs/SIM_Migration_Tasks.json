@@ -7652,7 +7652,7 @@
           "commands_after_registration": {
             "list": "python3 -B \"$TEST/scripts/test.py\" list --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T01IdentitySlotQueries\"",
             "run": "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T01IdentitySlotQueries\" --full-evidence",
-            "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T01IdentitySlotQueries\" --debug-build --breakpoint \"OHOS::Telephony::SimManager::GetSimId\""
+            "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T01IdentitySlotQueries\" --breakpoint \"OHOS::Telephony::SimManager::GetSimId\""
           }
         },
         {
@@ -7671,7 +7671,7 @@
           "commands_after_registration": {
             "list": "python3 -B \"$TEST/scripts/test.py\" list --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T01InternalTargetResolution\"",
             "run": "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T01InternalTargetResolution\" --full-evidence",
-            "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T01InternalTargetResolution\" --debug-build --breakpoint \"OHOS::Telephony::MultiSimController::GetTargetSimId\""
+            "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T01InternalTargetResolution\" --breakpoint \"OHOS::Telephony::MultiSimController::GetTargetSimId\""
           }
         },
         {
@@ -7690,7 +7690,7 @@
           "commands_after_registration": {
             "list": "python3 -B \"$TEST/scripts/test.py\" list --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T01HistoricalReload\"",
             "run": "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T01HistoricalReload\" --full-evidence",
-            "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T01HistoricalReload\" --debug-build --breakpoint \"OHOS::Telephony::MultiSimController::SortAllCache\""
+            "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T01HistoricalReload\" --breakpoint \"OHOS::Telephony::MultiSimController::SortAllCache\""
           }
         },
         {
@@ -8049,7 +8049,7 @@
         "both": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM023-LEGACY-ACCOUNT-METADATA-DUAL\" --compare-with-oracle --full-evidence"
         ],
-        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches\" --debug-build --breakpoint \"OHOS::Telephony::MultiSimController::SetShowName\"",
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches\" --breakpoint \"OHOS::Telephony::MultiSimController::SetShowName\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
@@ -8378,7 +8378,7 @@
           "commands_after_registration": {
             "list": "python3 -B \"$TEST/scripts/test.py\" list --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T02SparseNameReportsPartialWrite\"",
             "run": "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T02SparseNameReportsPartialWrite\" --full-evidence",
-            "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T02SparseNameReportsPartialWrite\" --debug-build --breakpoint \"OHOS::Telephony::MultiSimController::SetShowName\""
+            "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T02SparseNameReportsPartialWrite\" --breakpoint \"OHOS::Telephony::MultiSimController::SetShowName\""
           }
         },
         {
@@ -8398,7 +8398,7 @@
           "commands_after_registration": {
             "list": "python3 -B \"$TEST/scripts/test.py\" list --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T02NamePreflightAndZeroRows\"",
             "run": "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T02NamePreflightAndZeroRows\" --full-evidence",
-            "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T02NamePreflightAndZeroRows\" --debug-build --breakpoint \"OHOS::Telephony::SimManager::SetShowName\""
+            "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T02NamePreflightAndZeroRows\" --breakpoint \"OHOS::Telephony::SimManager::SetShowName\""
           }
         },
         {
@@ -8418,7 +8418,7 @@
           "commands_after_registration": {
             "list": "python3 -B \"$TEST/scripts/test.py\" list --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T02ProviderIdentityResources\"",
             "run": "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T02ProviderIdentityResources\" --full-evidence",
-            "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T02ProviderIdentityResources\" --debug-build --breakpoint \"OHOS::Telephony::SimRdbHelper::QueryDataByIccId\""
+            "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MigrationP11T02ProviderIdentityResources\" --breakpoint \"OHOS::Telephony::SimRdbHelper::QueryDataByIccId\""
           }
         },
         {
@@ -14024,7 +14024,7 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\" --full-evidence"
         ],
         "both": "",
-        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\" --debug-build --breakpoint \"{target_symbol}\"",
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\" --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
@@ -15346,7 +15346,7 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\" --full-evidence"
         ],
         "both": "",
-        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\" --debug-build --breakpoint \"{target_symbol}\"",
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\" --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
@@ -18502,7 +18502,7 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\" --full-evidence"
         ],
         "both": "",
-        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\" --debug-build --breakpoint \"{target_symbol}\"",
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\" --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
@@ -18668,7 +18668,7 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\" --full-evidence"
         ],
         "both": "",
-        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\" --debug-build --breakpoint \"{target_symbol}\"",
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\" --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",

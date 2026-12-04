@@ -5,6 +5,8 @@
 > 目标读者：SIM 业务开发人员、测试开发人员、代码维护人员
 > 测试工程：`telephony_core_service/services/multisim/test/`
 
+领取任务并确认进入编写、执行或调试测试的阶段后，按本书选择测试入口和收集证据。 [开发人员指导书 · 测试阶段](SIM_Developer_Task_Onboarding_Guide.md#test-workflow)
+
 ---
 
 # 1. 编写目的
@@ -138,6 +140,8 @@ services/multisim/
 - Target Host 测试通过，不代表真实 Provider 和 RIL 已经接入。
 - Target 架构专项测试通过，不代表产品环境的生命周期已经验收。
 
+<a id="test-backends"></a>
+
 ## 2.3 Legacy、Target 和 Both 的关系
 
 测试工程保留两套独立的业务实现。
@@ -181,6 +185,8 @@ services/multisim/
 当 Target 不支持某个场景时，必须报告 BLOCKED 或 UNSUPPORTED，不能偷偷回退到 Legacy。
 
 ---
+
+<a id="test-organization"></a>
 
 # 3. 测试用例应该如何组织
 
@@ -691,6 +697,8 @@ TargetPrimary.C0AssignmentServiceAlreadyPrimary
 
 ---
 
+<a id="test-authoring"></a>
+
 # 5. 如何新增测试用例
 
 ## 5.1 新增用例之前先做什么
@@ -915,16 +923,18 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
 
 ---
 
+<a id="test-running"></a>
+
 # 6. 如何运行测试用例
 
 ## 6.1 环境准备
 
 建议使用 Windows + WSL2 Ubuntu 环境。
 
-从 WSL 进入仓库：
+从当前检出的任一子目录进入仓库根。
 
 ```bash
-cd /mnt/e/github/multisim
+cd "$(git rev-parse --show-toplevel)"
 
 TEST=telephony_core_service/services/multisim/test
 python3 -B "$TEST/scripts/test.py" --help
@@ -942,25 +952,27 @@ Legacy admission，即 `all --backend legacy --ci`；Target 和 Both 不接受
 - GoogleTest；
 - 固定版本的其他 Host 依赖。
 
-具体依赖以：
+首次构建前，按锁文件准备依赖。下面的示例用 `SIM_GTEST_ROOT`、`SIM_OPENSSL_ROOT`
+和 `SIM_RUNTIME_ROOT` 表示本机准备好的 GoogleTest、OpenSSL 头文件和 Host Runtime
+目录。在当前终端为这三个变量设置实际路径。有验证过的依赖记录时，也可直接传
+`--dependency-config` 指向该构建目录的 `replacement.json`。 [测试入口](../services/multisim/test/README.md#在独立工作区开发) · [依赖锁文件](../services/multisim/test/framework/internal/host/configs/dependency_lock.json)
 
-`test/framework/internal/host/configs/dependency_lock.json`
-
-为准。
-
-建议将构建输出放在 WSL Linux 文件系统，减少 Windows 挂载目录的构建和调试开销。
+每个工作区选择独立的构建目录。WSL 下将输出放在 Linux 文件系统，减少 Windows 挂载目录的开销。
 
 ## 6.2 构建测试程序
 
 首次使用或切换代码后：
 
 ```bash
+SIM_BUILD=$(mktemp -d /tmp/sim-dev.XXXXXXXX)
 python3 -B "$TEST/scripts/test.py" build \
-    --backend both \
-    --out /tmp/sim-dev
+    --backend both --out "$SIM_BUILD" \
+    --gtest-root "$SIM_GTEST_ROOT" \
+    --openssl-root "$SIM_OPENSSL_ROOT" \
+    --runtime-root "$SIM_RUNTIME_ROOT"
 ```
 
-分别准备 Legacy 和 Target 的 Host 测试程序。
+分别准备 Legacy 和 Target 的 Host 测试程序。下面的命令复用本次构建目录。
 
 注意：两套程序是独立的，不会将 Legacy 代码链接进 Target 生产测试库。
 
@@ -973,7 +985,7 @@ Target 生产翻译单元始终继承 `-fno-exceptions -fno-rtti`。Host 构建�
 表达，Unknown/无回执场景继续保留排空、恢复或重投责任。
 
 ```bash
-python3 -B "$TEST/scripts/test.py" build --backend target --out /tmp/sim-target
+python3 -B "$TEST/scripts/test.py" build --backend target --out "$SIM_BUILD"
 python3 -B "$TEST/scripts/run_architecture.py" \
     --with-gn --migration --output /tmp/sim-architecture
 ```
@@ -988,7 +1000,7 @@ python3 -B "$TEST/scripts/run_architecture.py" \
 
 ```bash
 python3 -B "$TEST/scripts/test.py" list \
-    --backend legacy \
+    --backend legacy --out "$SIM_BUILD" \
     --filter RealSimPrimary.C0CoreToRealManagerAndController
 ```
 
@@ -996,7 +1008,7 @@ python3 -B "$TEST/scripts/test.py" list \
 
 ```bash
 python3 -B "$TEST/scripts/test.py" list \
-    --backend target \
+    --backend target --out "$SIM_BUILD" \
     --filter AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry
 ```
 
@@ -1011,7 +1023,7 @@ python3 -B "$TEST/scripts/test.py" run \
     --backend legacy \
     --init-model dual-active-primary0 \
     --filter RealSimPrimary.C0CoreToRealManagerAndController \
-    --out /tmp/sim-primary-legacy
+    --out "$SIM_BUILD"
 ```
 
 该用例进入 Legacy 的真实生产调用链。
@@ -1022,7 +1034,7 @@ python3 -B "$TEST/scripts/test.py" run \
 python3 -B "$TEST/scripts/test.py" run \
     --backend target \
     --filter AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry \
-    --out /tmp/sim-primary-target
+    --out "$SIM_BUILD"
 ```
 
 该用例进入正式 Target SimModule 对象图。
@@ -1035,7 +1047,7 @@ python3 -B "$TEST/scripts/test.py" run \
 python3 -B "$TEST/scripts/test.py" run \
     --backend both \
     --filter SIM028-LEGACY-C0-DUAL-PRIMARY0 \
-    --out /tmp/sim-primary-both
+    --out "$SIM_BUILD"
 ```
 
 这个命令会：
@@ -1089,6 +1101,8 @@ result.json
 不能将 BLOCKED 当成 PASS。
 
 ---
+
+<a id="test-debugging"></a>
 
 # 7. 如何调试测试用例
 
@@ -1248,7 +1262,7 @@ python3 -B "$TEST/scripts/test.py" debug \
     --backend legacy \
     --init-model dual-active-primary0 \
     --filter RealSimPrimary.C0CoreToRealManagerAndController \
-    --out /tmp/sim-primary-legacy \
+    --out "$SIM_BUILD" \
     --breakpoint 'OHOS::Telephony::CoreServiceSim::SetPrimarySlotId'
 ```
 
@@ -1256,9 +1270,9 @@ python3 -B "$TEST/scripts/test.py" debug \
 
 ```sh
 TEST=telephony_core_service/services/multisim/test
-python3 -B "$TEST/scripts/test.py" debug --backend target \
+python3 -B "$TEST/scripts/test.py" debug --backend target --out "$SIM_BUILD" \
   --filter AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry
-python3 -B "$TEST/scripts/test.py" debug --backend target --interactive \
+python3 -B "$TEST/scripts/test.py" debug --backend target --out "$SIM_BUILD" --interactive \
   --filter TargetTopologyIntegration.T1ConfirmedNotAppliedDoesNotCreateBinding
 ```
 
@@ -1269,9 +1283,11 @@ Target 调试自动选择独立 Developer ELF，并按 ID 解析生产断点。�
 
 使用 VS Code 的 **Run and Debug → SIM Target (step-through)** 后输入同一个 ID。
 首停后打开调用堆栈，继续到 AssignmentService，使用 F10 或 F11 观察参数、绑定和请求步。
-完整命令、诊断状态和 GUI 实测见[调试操作](../services/multisim/test/docs/Host_Usage.md#target-按-google-test-id-调试)。
+完整命令、诊断状态和 GUI 实测见[调试操作](../services/multisim/test/docs/Host_Usage.md#target-按-googletest-id-调试)。
 
 ---
+
+<a id="test-evidence"></a>
 
 # 8. 如何理解测试结果和证据
 

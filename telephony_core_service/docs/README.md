@@ -4,7 +4,8 @@
 | --- | --- | --- |
 | 软件架构师 | [迁移路线图](SIM_Migration_Overview.md#roadmap) · [六项交付进度](SIM_Migration_Overview.md#progress) · [架构依据与历史证据](reference_archive/README.md) | 查看阶段关系、跨模块阻塞和产品验证边界。 |
 | 开发负责人 | [并行分工](SIM_Migration_Overview.md#current-work) · [领域进度](SIM_Migration_Overview.md#domains) · [执行状态](SIM_Refactor_Execution_State.md#current-status) | 选取可并行的取证或测试工作，协调硬前置和共享文件。 |
-| 开发人员 | [业务任务卡](SIM_Development_Guide.md#business-tasks) · [统一 AI 提示词](SIM_Migration_Overview.md#ai-task-prompt) | 按业务选任务号，把编号填入提示词，读取该任务允许改动的代码和验收要求。 |
+| 开发人员 | [任务领取与 AI 开发指导书](SIM_Developer_Task_Onboarding_Guide.md) | 按业务选任务，确认可开展阶段，使用统一提示词并检查交付。 |
+| 测试开发人员 | [任务领取与 AI 开发指导书](SIM_Developer_Task_Onboarding_Guide.md#claim) · [测试工程指导](SIM_Test_Engineering_Developer_Guide.md) | 确认测试范围，补用例、执行、调试并收集证据。 |
 
 当前任务、源码位置、契约、依赖与测试证据统一记录在[任务 JSON](SIM_Migration_Tasks.json)。最近一次调整见[变化报告](reference_archive/execution/SIM_Migration_Change_Report.md)。
 

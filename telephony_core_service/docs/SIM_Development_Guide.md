@@ -2,11 +2,11 @@
 
 <a id="business-tasks"></a>
 
-从[开发总览的领域表](SIM_Migration_Overview.md#domains)进入负责的业务。每行是一项已批准任务。模块路径相对于 `services/multisim/`，包括尚待实现的目标位置。“未登记”表示本卡没有阶段交付记录。相邻业务已有的测试样板可按需复用。
+首次领取任务，先看操作步骤。 [开发人员任务领取与 AI 开发指导书](SIM_Developer_Task_Onboarding_Guide.md#claim)
 
-**领取时先看能做的阶段。** T1 核对旧行为，T2 建立回归，满足硬前置和契约条件后才能进入 T3 实现，T4 由独立审查人验收。“等前置”约束正式实现，具体前置及允许提前做的工作见对应任务。产品门禁还需环境、真实证据和相应授权。
+从总览的领域表进入负责的业务。每行是一项已批准任务。先读业务功能、目标模块、已有证据和待验收结果，再按任务号核对 JSON 中的阶段、硬前置和许可范围。与团队确认领取人、负责阶段和共享文件分工。模块路径相对于 `services/multisim/`，包括尚待实现的位置。“未登记”表示本卡没有阶段交付记录。 [领域表](SIM_Migration_Overview.md#domains)
 
-**执行时只传任务号。** 复制[统一 AI 提示词](SIM_Migration_Overview.md#ai-task-prompt)，替换任务号即可。卡片的验收说明用于识别交付结果。完整源码位置、许可路径、错误与边界、依赖、阶段证据、精确命令和各项验收断言统一按 [JSON 台账](SIM_Migration_Tasks.json) 的 `tasks[任务号]` 读取。
+完整任务定义以 `tasks[任务号]` 为准，包括源码位置、前置、阶段证据、许可路径、精确命令和验收断言。 [任务 JSON](SIM_Migration_Tasks.json) · [统一 AI 提示词](SIM_Migration_Overview.md#ai-task-prompt)
 
 <a id="account-tasks"></a>
 

@@ -1,6 +1,6 @@
 # SIM 多卡迁移与开发总览
 
-更新于 2026-12-03。P2.1-T01 Card 组件独立 T4 复审通过。整卡保留 `T1_T2_READY`，可信观察、公开查询、产品通知和最终验证仍待验收。各项测试以其记录的实际执行 SHA 为准。 [复审报告](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview)
+第一次参与 SIM 重构时，先按开发人员指导书找到可领取的任务、启动 AI 并验收交付。本页提供项目全景、并行分工和唯一的统一 AI 提示词。 [开发人员任务领取与 AI 开发指导书](SIM_Developer_Task_Onboarding_Guide.md) · [统一 AI 开发提示词](#ai-task-prompt)
 
 ## 项目目标
 
@@ -46,7 +46,7 @@ flowchart LR
 | 单任务整体验收 | 67 张卡中有 20 张登记阶段进展，47 张尚无开工记录。整卡完成记录为 0。 |
 | 产品接入与生产切换 | 9 个写权单元均由 Legacy 承担生产写入。真实环境联验及逐单元切换仍受产品门禁约束。 |
 
-里程碑以[执行状态](SIM_Refactor_Execution_State.md#current-status)为准。行为、测试和任务进展分别取自[任务台账](SIM_Migration_Tasks.json)的 `behavior_facts`、`test_status` 和 `stage_status`。每项通过证据只覆盖所记录的后端、输入与环境。
+里程碑以[执行状态](SIM_Refactor_Execution_State.md#current-status)为准。表中数字是台账汇总，行为、测试和任务进展分别取自[任务台账](SIM_Migration_Tasks.json)的 `behavior_facts`、`test_status` 和 `stage_status`。每项通过证据只覆盖所记录的后端、输入与环境。
 
 <a id="roadmap"></a>
 
@@ -109,12 +109,7 @@ flowchart LR
 
 ## 开始开发
 
-1. 从上表进入业务领域。先看旧实现、Target Owner 和该领域要交付的行为。
-2. 选取任务编号。以任务 JSON 的 `status` 判断领取条件，再检查 `stage_status`、硬前置、共享文件归属及证据。单纯能够查阅源码不代表可以进入实现。
-3. 阅读[业务任务卡](SIM_Development_Guide.md#business-tasks)和该编号的 JSON 条目，以任务里的符号定位当前源码。同步核对适用的 [AGENTS.md](../AGENTS.md) 和本领域指向的设计。
-4. 复制下方[统一 AI 提示词](#ai-task-prompt)，只替换任务号。有现成行为证据时继续未闭合的部分。
-5. 在各自的工作区使用独立 `--out` 和 `--output`。按[测试入口](../services/multisim/test/README.md)的 `list`、`run`、`debug` 验证实际入口。按任务要求检查 Legacy、Target、Both/Oracle 和原生环境。
-6. 以实际证据更新任务 JSON 和[本轮变化报告](reference_archive/execution/SIM_Migration_Change_Report.md)，提交时附执行 SHA、命令、后端、环境、原始报告和仍待验证的内容。涉及阶段领取或项目里程碑变化时同步对应页面。
+从领域表进入业务任务卡，按开发人员指导书确认领取阶段、依赖与共享文件分工。任务执行时粘贴本页的完整提示词。编写、执行和调试测试时使用测试工程指导书。 [领取步骤](SIM_Developer_Task_Onboarding_Guide.md#claim) · [业务任务卡](SIM_Development_Guide.md#business-tasks) · [测试工程指导](SIM_Test_Engineering_Developer_Guide.md)
 
 <a id="current-work"></a>
 
@@ -132,17 +127,23 @@ P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立
 
 ## 统一 AI 开发提示词
 
+本节是统一模板的唯一权威版本。复制完整代码块，只替换首行的 `<任务编号>`。任务 JSON 的 `prompts` 和 `prompt_index` 为兼容字段。
+
 ```text
 请在当前仓库执行 SIM 多卡迁移任务 <任务编号>。
 
-1. 首先读取 telephony_core_service/docs/SIM_Migration_Tasks.json，
-   用 JSON 解析器定向提取 tasks[任务编号]。按需查 sim_ids、writer_units 对应条目和技术证据。用
-   telephony_core_service/docs/SIM_Development_Guide.md 中的短卡确认业务目标，再用 JSON 的 legacy_source、target_directory 和 permitted_scope 定位文件。先查适用的 AGENTS.md、
-   Git SHA、工作区、开发与提交授权，仅打开本任务需要的源码、设计、构建图和测试。
-2. 核对 status、stage_status、depends_on、successors、parallel_candidates、
-   shared_file_ownership 及适用 product_gate。继续最早尚未闭合且可执行的阶段：
-   T1 定向只读取证，T2 刻画行为和建回归，T3 在硬前置、契约和证据齐备后实现，
-   T4 由独立审查人审查。若被阻塞，推进许可范围内可分离的取证并记录缺口。
+1. 确认当前仓库根、分支、完整 Git SHA、工作区状态和授权，先读适用的 AGENTS.md。
+   从该检出读取 telephony_core_service/docs/SIM_Migration_Tasks.json，
+   用 JSON 解析器定向提取 tasks[任务编号]。仓库、文件或任务条目不可用时先报告。
+   按需查 sim_ids、writer_units 和证据。用 telephony_core_service/docs/SIM_Development_Guide.md
+   的短卡确认业务目标，依据 legacy_source、target_directory 和 permitted_scope 定位当前文件。
+2. 按 development_guide.status_definitions 解释 status，核对可用的 stage_status 和
+   claim_notes。逐项读取 depends_on 中前置任务的阶段、契约和证据。
+   parallel_candidates 和 successors 用于分工。同时核对顶层
+   shared_file_ownership、其他人的未提交改动和适用 product_gate。开工前先报告任务号、
+   选择的阶段、前置证据或缺口、拟改文件和共享维护人。继续最早尚未闭合且当前允许的阶段：
+   T1 定向只读取证，T2 刻画行为和建回归，T3 在硬前置、契约及测试证据齐备后实现，
+   T4 交独立审查人。仅在本卡明确允许时提前做可分离的取证或测试，记录其余阻塞。
 3. 从 legacy_source 和 legacy_entry 核对真实旧调用链。确认输入及校验次序、返回和 out、
    数据写入与部分效果、通知顺序、重试、迟到回包和关闭条件。读 Target 对应设计、
    target_existing_files 和实际 GN，明确 Owner、端口、请求与写权。证据矛盾时记录两边
@@ -150,13 +151,16 @@ P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立
 4. 检查既有测试、Fixture、Scenario、Oracle 和构建入口，制定 permitted_scope 内的
    最小方案。按当前阶段增加或调整正常、异常、边界以及适用并发/生命周期测试，
    复用正式对象图及外部 Mock。其他 Owner、共享源表和共同 Scenario 由对应维护人处理。
-5. 由 commands 和近期证据中的精确命令定位实际后端和目标，执行 list、run，必要时调试生产符号。
-   proposal_commands 要在实现并注册后使用。先固定 Legacy 可观察结果，再用 Target 校验；
-   有 Both 支持时使用共同 Scenario 和 Oracle，批准差异用对应契约。执行适用的构建、
-   回归、架构/GN/静态检查、并发 ASan/TSan 和产品验证，并检查外在行为。
-6. 逐项对照 acceptance_assertions。记录实际提交/输入、后端、环境、精确命令、源码/ELF
-   身份、结果、报告及未覆盖项。按证据更新任务状态和本轮变化报告。按 AGENTS.md 和本次
-   授权完成代码与文档提交，写权切换、产品接入、提交和推送遵守各自授权。
+5. 由 existing_tests、commands 和近期证据定位精确用例、后端和目标。按当前 CLI 帮助
+   核对参数，再 list 和 run，分别记录查询与执行结果。调试时从当前源码定位真实生产断点。仅在实现
+   并注册后运行 proposal_commands 或 t2_proposals 中的提议命令。先固定 Legacy 可观察结果，
+   再用 Target 校验。有 Both 支持时使用共同 Scenario 和 Oracle，批准差异用对应契约。
+   分别执行本阶段适用的构建、回归、架构/GN/静态检查、ASan/TSan 和产品验证。
+6. 逐项对照 acceptance_assertions。按阶段汇报 Diff、实际输入 SHA、后端、环境、精确命令、
+   源码/ELF 身份、结果、原始报告及剩余缺口。分开记录 Host、Both/Oracle、检测器、
+   产品构建和真机结果，未执行记 NOT_RUN，受阻记 BLOCKED 并给原因。只按实证更新
+   任务 JSON 和本轮变化报告，区分组件与整卡结论。产品接入、写权切换、提交和推送
+   各自遵守 AGENTS.md 和本次授权。
 7. 禁止越过架构边界、改变任务范围、改 Legacy 生产代码掩盖 Target 问题、降低 Golden
    或 Oracle 断言、遗漏异常和边界、把 Host 通过当作产品通过，或将未验证的内容标为完成。
 ```

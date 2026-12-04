@@ -122,19 +122,21 @@ python3 -B "$TEST/scripts/test.py" all --backend legacy --ci
 
 Testing 面板首次准备使用 `test.py editor`（VS Code 任务 `Prepare Testing Panel`）；源码定位及断点操作见[Host 使用说明](docs/Host_Usage.md#testing-面板源码定位和断点)。
 
-CLI `debug` 默认批量验证断点，可用 `--interactive` 进入 LLDB。VS Code 的
+CLI `debug` 默认批量验证断点。Target 按用例映射断点时可用 `--interactive` 进入 LLDB。VS Code 的
 **SIM Target (step-through)** 按同一份用例索引加载生产断点。已执行的 CLI/GUI
 验收及边界见[专项质量报告](docs/evidence/test_engineering/README.md)。
 
 ## 在独立工作区开发
 
-给每个 worktree 配置独立的 `--out`。在首次 build 时指定 [固定依赖](framework/internal/host/configs/dependency_lock.json)。
-切换到 `--debug-build` 后在同一构建根的 `debug/` 使用无 LTO 的 Developer 输出。
+给每个工作区配置独立的 `--out`。在首次 build 时指定固定依赖，或用现有构建目录的 `replacement.json` 作为依赖配置。切换到 `--debug-build` 后在同一构建根的 `debug/` 使用无 LTO 的 Developer 输出。 [固定依赖](framework/internal/host/configs/dependency_lock.json) · [首次构建配置](../../../docs/SIM_Test_Engineering_Developer_Guide.md#test-running)
+
+以下命令假定 `SIM_HOST_DEPENDENCY_CONFIG` 已指向验证过的 `replacement.json`。
 
 ```sh
 TEST=telephony_core_service/services/multisim/test
-SIM_BUILD=/tmp/sim-feature-build
-python3 -B "$TEST/scripts/test.py" build --backend both --out "$SIM_BUILD"
+SIM_BUILD=$(mktemp -d /tmp/sim-feature-build.XXXXXXXX)
+python3 -B "$TEST/scripts/test.py" build --backend both --out "$SIM_BUILD" \
+  --dependency-config "$SIM_HOST_DEPENDENCY_CONFIG"
 python3 -B "$TEST/scripts/test.py" run --backend both --out "$SIM_BUILD" --filter SIM028-LEGACY-C0-DUAL-PRIMARY0
 python3 -B "$TEST/scripts/test.py" debug --backend target --debug-build --out "$SIM_BUILD"   --filter AF2ImsPreference.LegacyProviderContract --breakpoint 'OHOS::Telephony::MultiSim::SimModule::SaveImsSwitch'
 python3 -B "$TEST/scripts/test.py" debug --backend legacy --out "$SIM_BUILD"   --filter RealSimPrimary.DefaultVoiceProviderAndNotificationContract   --breakpoint 'OHOS::Telephony::MultiSimController::SetDefaultVoiceSlotId'
