@@ -413,47 +413,57 @@ public:
             if (respond) Reply(request, CardStatus(slot));
             return 0;
         });
-        if (simDual_) {
-            // Successful device I/O during bootstrap only. These expectations
-            // are shadowed by Times(0) at the preparation boundary, before the
-            // unchanged business-specific strict expectations are installed.
-            EXPECT_CALL(*simRil_, SetPrimarySlot(testing::AnyOf(0, 1), _)).WillRepeatedly([this](int slot, const auto &event) {
-                TrackBootstrapRequest();
-                InitTrace("bootstrap_primary_request", slot, event->GetOwner().get(), event->GetInnerEventId());
-                EXPECT_THAT(slot, testing::AnyOf(0, 1));
-                EXPECT_TRUE(std::dynamic_pointer_cast<MultiSimController>(event->GetOwner()));
-                auto response = std::make_shared<RadioResponseInfo>(); response->error = ErrType::NONE;
-                Reply({slot, event->GetOwner(), event->GetInnerEventId()}, response);
-                return 0;
-            });
-            EXPECT_CALL(*simRil_, GetRadioProtocol(testing::AnyOf(0, 1), _)).WillRepeatedly([](int slot, const auto &event) {
-                EXPECT_THAT(slot, testing::AnyOf(0, 1));
-                auto response = std::make_shared<RadioProtocol>();
-                response->slotId = slot; response->modemId = slot;
-                response->technology = slot == 0 ? 0x11 : 0x22;
-                Reply({slot, event->GetOwner(), event->GetInnerEventId()}, response);
-                return 0;
-            });
-            EXPECT_CALL(*simRil_, SetRadioProtocol(testing::AnyOf(0, 1), _, _)).WillRepeatedly([this](int slot, RadioProtocol protocol, const auto &event) {
-                if (protocol.phase == RadioProtocolPhase::RADIO_PROTOCOL_PHASE_CHECK) TrackBootstrapRequest();
-                InitTrace("bootstrap_protocol_request", slot, event->GetOwner().get(), event->GetInnerEventId(), 0,
-                    "session=" + std::to_string(protocol.sessionId) + " phase=" + std::to_string(static_cast<int>(protocol.phase)));
-                EXPECT_EQ(protocol.slotId, slot);
-                EXPECT_THAT(protocol.phase, testing::AnyOf(RadioProtocolPhase::RADIO_PROTOCOL_PHASE_CHECK,
-                    RadioProtocolPhase::RADIO_PROTOCOL_PHASE_UPDATE, RadioProtocolPhase::RADIO_PROTOCOL_PHASE_COMPLETE));
-                if (protocol.phase == RadioProtocolPhase::RADIO_PROTOCOL_PHASE_UPDATE) {
-                    protocol.phase = RadioProtocolPhase::RADIO_PROTOCOL_PHASE_NOTIFY;
-                    protocol.status = RadioProtocolStatus::RADIO_PROTOCOL_STATUS_SUCCESS;
-                    std::weak_ptr<AppExecFwk::EventHandler> owner;
-                    { std::lock_guard<std::mutex> lock(simMutex_); owner = simNotifications_.at({slot, RADIO_SIM_RADIO_PROTOCOL_NOTIFY}); }
-                    Reply({slot, owner, RADIO_SIM_RADIO_PROTOCOL_NOTIFY}, std::make_shared<RadioProtocol>(protocol));
-                } else Reply({slot, event->GetOwner(), event->GetInnerEventId()}, std::make_shared<RadioProtocol>(protocol));
-                return 0;
-            });
-        }
+    }
+    void ArmDualBootstrapExpectations()
+    {
+        if (!simDual_) return;
+        // Each graph receives fresh bootstrap permissions. StartLockedCard
+        // shadows them with Times(0) once that generation is prepared.
+        EXPECT_CALL(*simRil_, SetPrimarySlot(testing::AnyOf(0, 1), _)).WillRepeatedly([this](int slot, const auto &event) {
+            TrackBootstrapRequest();
+            InitTrace("bootstrap_primary_request", slot, event->GetOwner().get(), event->GetInnerEventId());
+            EXPECT_THAT(slot, testing::AnyOf(0, 1));
+            EXPECT_TRUE(std::dynamic_pointer_cast<MultiSimController>(event->GetOwner()));
+            auto response = std::make_shared<RadioResponseInfo>(); response->error = ErrType::NONE;
+            Reply({slot, event->GetOwner(), event->GetInnerEventId()}, response);
+            return 0;
+        });
+        EXPECT_CALL(*simRil_, GetRadioProtocol(testing::AnyOf(0, 1), _)).WillRepeatedly([](int slot, const auto &event) {
+            EXPECT_THAT(slot, testing::AnyOf(0, 1));
+            auto response = std::make_shared<RadioProtocol>();
+            response->slotId = slot; response->modemId = slot;
+            response->technology = slot == 0 ? 0x11 : 0x22;
+            Reply({slot, event->GetOwner(), event->GetInnerEventId()}, response);
+            return 0;
+        });
+        EXPECT_CALL(*simRil_, SetRadioProtocol(testing::AnyOf(0, 1), _, _)).WillRepeatedly([this](int slot, RadioProtocol protocol, const auto &event) {
+            if (protocol.phase == RadioProtocolPhase::RADIO_PROTOCOL_PHASE_CHECK) TrackBootstrapRequest();
+            InitTrace("bootstrap_protocol_request", slot, event->GetOwner().get(), event->GetInnerEventId(), 0,
+                "session=" + std::to_string(protocol.sessionId) + " phase=" + std::to_string(static_cast<int>(protocol.phase)));
+            EXPECT_EQ(protocol.slotId, slot);
+            EXPECT_THAT(protocol.phase, testing::AnyOf(RadioProtocolPhase::RADIO_PROTOCOL_PHASE_CHECK,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_UPDATE, RadioProtocolPhase::RADIO_PROTOCOL_PHASE_COMPLETE));
+            if (protocol.phase == RadioProtocolPhase::RADIO_PROTOCOL_PHASE_UPDATE) {
+                protocol.phase = RadioProtocolPhase::RADIO_PROTOCOL_PHASE_NOTIFY;
+                protocol.status = RadioProtocolStatus::RADIO_PROTOCOL_STATUS_SUCCESS;
+                std::weak_ptr<AppExecFwk::EventHandler> owner;
+                { std::lock_guard<std::mutex> lock(simMutex_); owner = simNotifications_.at({slot, RADIO_SIM_RADIO_PROTOCOL_NOTIFY}); }
+                Reply({slot, owner, RADIO_SIM_RADIO_PROTOCOL_NOTIFY}, std::make_shared<RadioProtocol>(protocol));
+            } else Reply({slot, event->GetOwner(), event->GetInnerEventId()}, std::make_shared<RadioProtocol>(protocol));
+            return 0;
+        });
     }
     bool StartLockedCard()
     {
+        {
+            std::lock_guard<std::mutex> lock(simMutex_);
+            simAccountLoaded_ = false;
+            simAutoStatus_ = false;
+            simLoadedSlots_.clear();
+            simStatusRequests_.clear();
+            simUpdates_ = 0;
+        }
+        ArmDualBootstrapExpectations();
         simManager_ = std::make_shared<SimManager>(simRil_);
         InitTrace("manager_constructed", -1, simManager_.get());
         CoreManagerInner::GetInstance().OnInit(nullptr, simManager_, simRil_);

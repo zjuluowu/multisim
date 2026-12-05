@@ -431,10 +431,6 @@ TEST(ShutdownContract, HDestroyAndCreateNewGraph)
         s.simCore_.SetSimManager(nullptr); CoreManagerInner::GetInstance().OnInit(nullptr, nullptr, nullptr);
         s.simManager_.reset(); manager.reset(); EXPECT_TRUE(old.expired());
         // A new instance is supported; re-OnInit of a stopped instance is a separate contract.
-        {
-            std::lock_guard<std::mutex> lock(s.simMutex_);
-            s.simAccountLoaded_ = false; s.simAutoStatus_ = false; s.simStatusRequests_.clear(); s.simUpdates_ = 0;
-        }
         s.simAccountObserver_.reset();
         ASSERT_TRUE(s.StartLockedCard());
         auto replacement = std::static_pointer_cast<typename std::decay_t<decltype(manager)>::element_type>(s.simManager_);

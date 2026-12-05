@@ -94,10 +94,31 @@ std::optional<bool> SimAssignmentService::WritePrimaryPreferenceBeforeDedicatedS
 
 - Target Host：287/287 PASS；完整 `all --backend target` PASS。
 - Legacy Host：164/164 PASS；完整 `all --backend legacy` PASS。
-- Both：冻结 Oracle 差异 0；总门禁仍保留修改前已知的 Legacy
-  `ShutdownContract.HDestroyAndCreateNewGraph` 生命周期失败。
+- Both：Target Host 287/287、Legacy Host 164/164，合计 451/451 PASS；完整
+  `all --backend both`、冻结 Oracle、Legacy/Target differential 和迁移等价检查全部 PASS。
 - ASan Target：287/287 PASS。
 - TSan Target：287/287 PASS。
 - 架构：结构、语言、迁移、目录、独立规则、独立 109 单元语法及 GN 64 actions PASS。
 - 命名、完整性、测试追溯、technical：PASS。
 - 独立反审：初次发现同名 inline 字段和架构豁免过宽；二者已修复并二次复审，结论为无剩余高置信问题。
+
+## Legacy 生命周期专项收口
+
+Both 的剩余失败被确定为 Host Fixture 复用缺陷，而非 Legacy 生产代码、业务断言或 Oracle
+差异：
+
+- `ShutdownContract.HDestroyAndCreateNewGraph` 在 `single-active` 下隔离执行与整组均通过；
+  `dual-active-primary0` 下首次完整初始化会在 `StartLockedCard` 结束时安装严格的
+  `SetPrimarySlot`、`GetRadioProtocol`、`SetRadioProtocol` 零调用约束。
+- 同一测试随后销毁首个真实 graph 并创建 replacement graph。第二代正常 bootstrap I/O
+  命中第一代残留的零调用约束，导致 `StartLockedCard()` 在 replacement 初始化时失败；同时触发
+  迁移基线中已记录的 `FAIL -> PASS` 批准修复检查失败。
+- `PrimaryEnvironment` 现按 graph generation 重新配装仅限 bootstrap 阶段的 RIL
+  expectations，并在每次 `StartLockedCard` 入口重置 account、slot、status queue 和 update
+  generation-local evidence。首次与 replacement 准备完成后仍立即安装相同零调用约束，业务测试的
+  严格边界、GoogleTest ID 和 Oracle 断言均未削弱。
+- 收口矩阵：单模 `ShutdownContract.*` 8/8 PASS；双模 `ShutdownContract.*` 8/8 PASS；
+  完整 Both 451/451 PASS；Oracle differences 0；migration-equivalence、profile-safety、
+  architecture、technical、integrity、device-static 和 mutation 全部 PASS。
+- 修复仅涉及 `test/framework/internal/host/primary/primary_environment.h` 与
+  `test/cases/internal/shutdown_test.cpp`，未修改 Legacy 或 Target 生产源码。
