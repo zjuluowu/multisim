@@ -6,6 +6,7 @@
 
 namespace SimGuard
 {
+/** @brief Public card state observed by the shared test interface. */
 enum class State
 {
     Unknown,
@@ -14,24 +15,28 @@ enum class State
     NotReady,
     Ready
 };
+/** @brief Card technology reported to shared business scenarios. */
 enum class CardKind
 {
     Unknown,
     Sim,
     Usim
 };
+/** @brief Card lock reason exposed by the shared test interface. */
 enum class Lock
 {
     None,
     Pin,
     Puk
 };
+/** @brief Controlled unlock decision returned by the fake device. */
 enum class Unlock
 {
     Ok,
     Incorrect,
     Failure
 };
+/** @brief Error, decision, and remaining-attempt Oracle for an unlock request. */
 struct UnlockResult
 {
     int simError_;

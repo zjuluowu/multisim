@@ -27,6 +27,12 @@ inline std::string Json(const Fields &fields)
     }
     return out + '}';
 }
+/**
+ * @brief Thread-safe recorder for Primary parameter/state/event observations.
+ *
+ * Events are copied before serialization so no fixture or production lock is
+ * held while building the Oracle JSON snapshot.
+ */
 class Observation {
 public:
     void Begin() { std::lock_guard<std::mutex> lock(simStateMutex_); simEvents_.clear(); simOrigin_ = std::chrono::steady_clock::now(); simIsActive_ = true; }

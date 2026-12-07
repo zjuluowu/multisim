@@ -34,6 +34,12 @@
 
 namespace OHOS::Telephony::MultiSim::Test {
 namespace {
+/**
+ * @brief Radio platform fake for formal module integration tests.
+ *
+ * It validates controlled routes and records accepted handoffs; it cannot prove
+ * real RIL delivery, modem completion, or hardware resource release.
+ */
 class FakeRadioPlatformPort final : public SimRadioPlatformPort {
 public:
     bool simRequiresDevice_ {false};
@@ -64,6 +70,13 @@ public:
     void EndLegacySenseSwitch(const SimStepRef &, const SimRadioDomainId &) override { ++simCommands_; }
 };
 
+/**
+ * @brief Inline/deferred scheduler fake with explicit retry and owner-seal faults.
+ *
+ * Scheduled retry delivery is advanced synchronously by the test. Deferred owner
+ * tasks remain test-owned until RunOwnerTasks executes them, so the fixture must
+ * drain them before discarding captured module references.
+ */
 class FakeModuleOwnerScheduler final : public SimRetrySchedulerPort, public SimRadioOwnerDispatchPort {
 public:
     bool simDefer_ {false};
@@ -200,6 +213,13 @@ private:
     size_t simOwnerRunning_ {0};
 };
 
+/**
+ * @brief Shared-port bundle for constructing the real SimModule object graph.
+ *
+ * Ports returned by Ports may contain aliased shared ownership so the real
+ * adapter remains alive with its borrowed parameter Provider. The owner is the
+ * test/module port graph, not this test bundle after transfer.
+ */
 struct ModuleTestPorts {
     std::shared_ptr<SimSlotCatalog> simCatalog_ = std::make_shared<SimSlotCatalog>(std::vector<SimSlotDescriptor> {
         {{0}, SimEndpointKind::Physical, 1, SimRadioDomainId {"m1"}, SimVisibilityClass::Ordinary, false},
@@ -702,6 +722,12 @@ TEST(AF2Module, SharedResourceAllowsOnlyOneCompetingOwner)
 }
 
 namespace {
+/**
+ * @brief Thread-safe in-memory account metadata Provider fake.
+ *
+ * It records writes/reads and can inject original evidence or read outcomes, but
+ * does not model DataShare transactions, URI authorization, or crash durability.
+ */
 class FakeAccountMetadataProviderPort final : public SimAccountMetadataProviderPort {
 public:
     struct Write {
@@ -778,6 +804,7 @@ private:
     std::map<std::string, int32_t> simIms_;
 };
 
+/** @brief Keeps the discovery fake alive while the real account adapter borrows it. */
 struct MetadataStoreTestPorts {
     MetadataStoreTestPorts(std::shared_ptr<FakeDiscoveryAccountStore> discoveryStore,
         std::shared_ptr<FakeAccountMetadataProviderPort> metadataProvider)
@@ -789,6 +816,12 @@ struct MetadataStoreTestPorts {
     SimAccountStoreAdapter simAdapter_;
 };
 
+/**
+ * @brief Creates a real module with live discovery and replaceable external ports.
+ *
+ * The constructor assembles the production object graph. Tests should call
+ * StopAcceptingAndDrain before releasing a module that still owns work.
+ */
 struct LiveCardDiscoveryTestFixture {
     ModuleTestPorts simInput_;
     std::shared_ptr<FakeDiscoveryAccountStore> simStore_ = std::make_shared<FakeDiscoveryAccountStore>();
@@ -827,6 +860,12 @@ struct LiveCardDiscoveryTestFixture {
     }
 };
 
+/**
+ * @brief Delegating role planner that injects selected reservation/finalization faults.
+ *
+ * Production planning remains owned by the real assignment service; the wrapper
+ * changes only the configured test observation at the port boundary.
+ */
 class FaultInjectingAccountRolePlanningPort final : public SimAccountRolePlanningPort {
 public:
     explicit FaultInjectingAccountRolePlanningPort(SimAssignmentService &owner) : simRuntimeOwner_(owner) {}
@@ -905,6 +944,7 @@ TEST(AF2Discovery, ApplicationPrecedesIdentityAndStalePromotionCannotCreateBindi
 
 namespace {
 
+/** @brief Live module fixture specialized for controlled ICCID EF replies. */
 struct IccidRecordsTestFixture {
     std::shared_ptr<FakeEfIoPort> simIo_ = std::make_shared<FakeEfIoPort>();
     LiveCardDiscoveryTestFixture simLive_ {{}, {}, {}, {}, {}, {}, simIo_};
@@ -2066,6 +2106,12 @@ TEST(AF2Discovery, LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance)
 }
 
 namespace {
+/**
+ * @brief Records Legacy Primary compatibility checks, errors, and notifications.
+ *
+ * It supplies host decisions and error translation only; Primary business and
+ * radio/store effects remain in the real module.
+ */
 class RecordingLegacyPrimaryHostPort final : public SimLegacyPrimaryHostPort {
 public:
     bool simSystem_ {true};
@@ -2105,6 +2151,12 @@ public:
     }
 };
 
+/**
+ * @brief Deterministic synchronous Legacy wait port with an explicit deadline gate.
+ *
+ * It waits for the original completion or a test-triggered expiry and never
+ * simulates a successful business result itself.
+ */
 class FakeLegacyPrimaryWaitPort final : public SimLegacyPrimaryWaitPort {
 public:
     uint64_t simExpectedBudget_ {LEGACY_DEDICATED_PRIMARY_WAIT_MS};
@@ -2146,6 +2198,12 @@ private:
     bool simExpired_ {false};
 };
 
+/**
+ * @brief Formal Legacy Primary-entry fixture with controllable wait and radio ports.
+ *
+ * The module owns real assignment and resource runtimes. Its tests must complete
+ * asynchronous sends or hold explicit recovery evidence before module teardown.
+ */
 struct DedicatedPrimaryTestFixture {
     ModuleTestPorts simInput_;
     std::shared_ptr<RecordingLegacyPrimaryHostPort> simHost_ = std::make_shared<RecordingLegacyPrimaryHostPort>();
@@ -2226,6 +2284,7 @@ struct DedicatedPrimaryTestFixture {
     }
 };
 
+/** @brief Live discovery plus formal Legacy Primary entry with two real bindings. */
 struct LivePrimaryTestFixture {
     std::shared_ptr<RecordingLegacyPrimaryHostPort> simHost_ = std::make_shared<RecordingLegacyPrimaryHostPort>();
     explicit LivePrimaryTestFixture(std::shared_ptr<SimSlotCatalog> catalog = {}, std::shared_ptr<FakeAssignmentRoleProviderPort> provider = {},
@@ -3259,6 +3318,12 @@ TEST(AF2Primary, OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost)
 }
 
 namespace {
+/**
+ * @brief Legacy PIN host recorder with manually executed asynchronous tasks.
+ *
+ * It retains callback tokens, task closures, result transfers, and credential
+ * observations but never decides PIN policy or generates device evidence.
+ */
 class RecordingLegacyPinHostPort final : public SimLegacyPinHostPort {
 public:
     struct Result {
@@ -3317,6 +3382,12 @@ public:
     std::vector<Credential> simCredentials_;
 };
 
+/**
+ * @brief Deterministic PIN/PUK transport fake with controllable device evidence.
+ *
+ * It records original credentials and routes. Reply helpers describe a test
+ * receipt only and do not prove a real card accepted or finished the command.
+ */
 class FakePinIoPort final : public SimPinIoPort {
 public:
     struct PukCommand {
@@ -3376,6 +3447,7 @@ private:
     const std::optional<SimResourceKey> simResource_;
 };
 
+/** @brief Live module fixture for formal PIN/PUK entry and manually delivered replies. */
 struct PinIoTestFixture {
     std::shared_ptr<RecordingLegacyPrimaryHostPort> simPermission_ = std::make_shared<RecordingLegacyPrimaryHostPort>();
     std::shared_ptr<RecordingLegacyPinHostPort> simHost_ = std::make_shared<RecordingLegacyPinHostPort>();
@@ -5985,6 +6057,12 @@ TEST(AF2ImsPreference, ConfirmedWriteAfterReplacementKeepsRawReturnWithoutAdvanc
 }
 
 namespace {
+/**
+ * @brief Legacy number host fake with manually scheduled entry tasks and callbacks.
+ *
+ * It records retained callback identities and transfers; caller code remains
+ * responsible for running queued tasks and closing all retained completions.
+ */
 class FakeLegacyNumberHostPort final : public SimLegacyNumberHostPort {
 public:
     std::vector<std::function<void()>> simQueue_;
@@ -6031,6 +6109,12 @@ public:
     void DeliverOriginalInt(const SimCompletionRoute &, int32_t) override { ADD_FAILURE(); }
 };
 
+/**
+ * @brief In-memory MSISDN platform fake with per-session cached records.
+ *
+ * It records original transport tickets and optional inline hooks, but it does
+ * not model SIM file persistence or physical completion by itself.
+ */
 class FakeMsisdnPlatformPort final : public SimMsisdnPlatformPort {
 public:
     explicit FakeMsisdnPlatformPort(std::string resource = "primary-shared") : simResource_(std::move(resource)) {}
@@ -6078,6 +6162,7 @@ private:
     const std::string simResource_;
 };
 
+/** @brief Live module fixture for account/show-number read, write, and fallback flows. */
 struct ShowNumberTestFixture {
     std::shared_ptr<FakeLegacyNumberHostPort> simHost_ = std::make_shared<FakeLegacyNumberHostPort>();
     std::shared_ptr<RecordingLegacyPrimaryHostPort> simPermissions_ = std::make_shared<RecordingLegacyPrimaryHostPort>();

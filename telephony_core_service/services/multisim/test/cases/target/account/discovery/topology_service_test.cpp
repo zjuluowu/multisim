@@ -42,6 +42,12 @@ auto AccountFields(const std::optional<SimAccountView> &account)
         account->simLegacyLabel_}};
 }
 
+/**
+ * @brief Assembles card observation, sessions, and topology for trusted-state tests.
+ *
+ * Only observation and role/output boundaries are recorded; account matching,
+ * session generation, and binding behavior remain production-owned.
+ */
 struct CardObservationTestFixture {
     TopologyDiscoveryTestFixture simGraph_;
     SimSessionRegistry simSessions_ {{5, 9}};

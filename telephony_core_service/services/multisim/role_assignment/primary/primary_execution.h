@@ -12,26 +12,53 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
+// Production write authority is not transferred.
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_PRIMARY_EXECUTION_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_PRIMARY_EXECUTION_H
 #include "infrastructure/assembly/slot_catalog.h"
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Selects the execution branch for a Primary assignment.
+ *
+ * ThreePhaseProtocol performs the Radio CHECK/UPDATE/COMPLETE sequence;
+ * WithoutModemRestart uses the dedicated Primary command; AlreadyPrimary only
+ * updates parameters; VendorRouteMapping delegates the target mapping first.
+ */
 enum class SimPrimarySwitchMode { ThreePhaseProtocol, WithoutModemRestart, AlreadyPrimary, VendorRouteMapping };
+/** @brief Legacy wait budget for a dedicated Primary switch, in milliseconds. */
 inline constexpr uint64_t LEGACY_DEDICATED_PRIMARY_WAIT_MS = 45000;
+/** @brief Per-protocol-round deadline used by the tracked-host path, in milliseconds. */
 inline constexpr uint64_t LEGACY_PRIMARY_PROTOCOL_DEADLINE_MS = 45000;
+/** @brief Legacy wait budget for an ordinary three-phase Primary switch, in milliseconds. */
 inline constexpr uint64_t LEGACY_ORDINARY_PRIMARY_WAIT_MS = 60000;
+/** @brief Legacy delay before a failed protocol round is retried, in milliseconds. */
 inline constexpr uint64_t LEGACY_PRIMARY_PROTOCOL_RETRY_MS = 1000;
+/**
+ * @brief Identifies where a plan writes Primary parameters relative to Radio work.
+ */
 enum class SimParameterWritePosition { BeforeDevice, AfterDevice, WithoutDevice };
+/**
+ * @brief Authoritative inputs used to choose one Primary-switch execution branch.
+ *
+ * Device capabilities and current routing observations are supplied by the
+ * Radio port; unknown capability is not interpreted as false, modem zero, or
+ * inferred from catalog size.
+ */
 struct SimPrimaryDecisionFacts {
+    /** @brief Requested slot and its required Radio resource domain. */
     SimSlotDescriptor simTarget_;
+    /** @brief Whether compatibility input marks the request as user initiated. */
     bool simUserSet_;
+    /** @brief Whether the dedicated no-modem-restart command is supported. */
     bool simDedicatedPrimaryRilSupported_;
+    /** @brief Whether current observation already places the target on modem zero. */
     bool simAlreadyOnPrimaryModem_;
+    /** @brief Whether account-owned vendor route mapping must run before assignment. */
     bool simVendorMappingRequired_;
-}; // R真实能力/观察由应用提供；未知不默认false或M0，不从目录数量推断。
+};
 } // namespace OHOS::Telephony::MultiSim
 #endif

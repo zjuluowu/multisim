@@ -16,6 +16,12 @@ constexpr auto kFirstRawIccid = "980000000000000000F1";
 constexpr auto kGid1Metadata = "000000020000040000000000000000";
 constexpr auto kImsiMetadata = "000000090000040000000000000000";
 
+/**
+ * @brief Deterministic EF transport fake with route and handoff controls.
+ *
+ * It records card commands and may deliver an inline reply, but it neither
+ * emulates RIL timing nor proves the real modem ended device work.
+ */
 class FakeEfIoPort final : public SimEfIoPort {
 public:
     explicit FakeEfIoPort(bool withGid1 = false) : simWithGid1_(withGid1) {}
@@ -76,6 +82,12 @@ private:
     bool simWithGid1_;
 };
 
+/**
+ * @brief Lightweight handle for the module used by records tests.
+ *
+ * Discovery calls are observed through the original module store; the fixture
+ * transfers module ownership to the caller, which must drain before destruction.
+ */
 struct EfModuleTestFixture {
     SimCoreModuleHandle simModule_;
     // ICCID can reach discovery; independent Records fields cannot.

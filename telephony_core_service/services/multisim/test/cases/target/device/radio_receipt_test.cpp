@@ -13,6 +13,7 @@ const SimResourceKey key{"same-physical-modem"};
 const SimRadioSendQualification kOnlyRadioQualification = [](const SimRadioPermissionRegistration &permit) {
     return permit([] { return true; });
 };
+/** @brief Records owner-delivered original radio receipts without duplicating policy. */
 struct RecordingRadioResultSink : SimRadioResultSink {
     std::vector<uint64_t> simDeliveries_;
     std::function<void()> simOnDelivery_;
@@ -23,6 +24,12 @@ struct RecordingRadioResultSink : SimRadioResultSink {
     }
     void AcceptLateRadioEvidence(const SimRadioSwitchResult &) override {}
 };
+/**
+ * @brief Owner dispatcher that blocks the first post and retains the second.
+ *
+ * It creates a deterministic queue/post race; it does not stand in for production
+ * thread safety or prove task destruction on a real host executor.
+ */
 struct FakeRadioOwnerDispatchPort : SimRadioOwnerDispatchPort {
     mutable std::mutex simMutex_;
     std::condition_variable simChanged_;
@@ -51,6 +58,7 @@ struct FakeRadioOwnerDispatchPort : SimRadioOwnerDispatchPort {
         return !simSecond_;
     }
 };
+/** @brief Radio platform fake with configurable submit evidence and permit checks. */
 struct FakeRadioPlatformPort : SimRadioPlatformPort {
     std::function<SimRadioSubmitResult(const SimRadioSwitchRequest &, uint64_t)> simOnSubmit_;
     SimPrimaryRadioObservation ReadPrimaryRadioObservation(SimSlotId slot) const override { return {slot}; }
@@ -63,6 +71,7 @@ struct FakeRadioPlatformPort : SimRadioPlatformPort {
     }
     void EndLegacySenseSwitch(const SimStepRef &, const SimRadioDomainId &) override {}
 };
+/** @brief Owner dispatcher that executes inline unless a test selects another hook. */
 struct FakeInlineRadioOwnerDispatchPort final : SimRadioOwnerDispatchPort {
     std::function<void(std::function<void()>)> simOnPost_;
     std::function<bool()> simOnAudit_;
@@ -85,6 +94,7 @@ SimRadioDeviceResult Reply(uint64_t id)
     return {id, {req.simStep_, req.simTarget_, req.simExpectedBinding_, req.simProtocolSession_, req.simPhase_, false,
         SimEffectKnowledge::ConfirmedApplied, 0}, true, true, true, static_cast<int32_t>(id)};
 }
+/** @brief Selects the Oracle path used to observe owner-task drain. */
 enum class OwnerDrainObservationPath { OBSERVE_CALLBACKS, FLUSH_DELIVERIES, STOP_AND_OBSERVE };
 const char *OwnerDrainObservationPathName(OwnerDrainObservationPath path)
 {

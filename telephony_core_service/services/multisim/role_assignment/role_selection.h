@@ -12,9 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
+// Production write authority is not transferred.
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.3、§8.2、§9.3。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_DOMAIN_ROLE_SELECTION_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_DOMAIN_ROLE_SELECTION_H
@@ -24,13 +25,21 @@
 #include "role_assignment/assignment_types.h"
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Captures the requested and effective subscription for one SIM role.
+ *
+ * An absent value means that no preference or effective assignment has been
+ * accepted; it is not an error sentinel. The assignment owner is the sole
+ * authority for accepting these values into its projection.
+ */
 struct SimRoleSelection {
+    /** @brief Role whose preference and effective subscription are represented. */
     SimDefaultRole simRole_;
+    /** @brief Persisted or requested default subscription, if one has been accepted. */
     std::optional<SimSubscriptionId> simPreference_;
+    /** @brief Subscription currently effective for the role, if one is resolvable. */
     std::optional<SimSubscriptionId> simEffective_;
 };
-// A的角色约束域中的纯值；AssignmentAggregate唯一接纳，api命令复用角色枚举。
-// Voice无命中为INVALID、SMS有首个active回退等旧投影规则不在此统一。
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_DOMAIN_ROLE_SELECTION_H

@@ -25,6 +25,12 @@
 #include "infrastructure/assembly/slot_catalog.h"
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Snapshot of one slot's assembly, binding, and source-session state.
+ *
+ * The revision survives an empty slot, so a reinserted card cannot satisfy a
+ * stale binding request through revision reuse.
+ */
 struct SimSlotRuntimeEntry {
     SimSlotId simSlot_;
     bool simInstanceAssembled_ {false};
@@ -32,25 +38,84 @@ struct SimSlotRuntimeEntry {
     std::optional<SimBindingRef> simAcceptedBinding_;
     std::optional<SimSessionRef> simSource_ {};
 };
-// T 维护已接受绑定/空位置版本；R 维护原始设备会话。目录不证明对象已装配。
-// 一位置一当前绑定沿旧契约；Port映到不同逻辑槽不自动要求新schema。
+/**
+ * @brief Owns accepted Account-to-slot bindings and slot revisions.
+ *
+ * Card runtime owns device-session facts. This index accepts observations and
+ * assembly facts while enforcing one current binding per slot and subscription.
+ *
+ * @note The topology commit domain serializes access; the index itself is not
+ *       internally synchronized.
+ */
 class SimBindingIndex final {
 public:
+    /**
+     * @brief Initializes all catalog slots as unassembled and revision-zero.
+     * @param[in] catalog Borrowed slot catalog retained for this index's lifetime.
+     */
     explicit SimBindingIndex(const SimSlotCatalog &catalog);
+    /**
+     * @brief Returns the accepted binding.
+     * @param[in] slot Sparse logical slot identity.
+     * @return The binding, or nullopt if the slot is unknown/unbound.
+     */
     std::optional<SimBindingRef> Find(SimSlotId slot) const;
+    /**
+     * @brief Returns the slot revision, including while empty.
+     * @param[in] slot Sparse logical slot identity.
+     * @return Current revision, or nullopt for an unknown slot.
+     */
     std::optional<uint64_t> ReadPositionRevision(SimSlotId slot) const;
+    /**
+     * @brief Returns the source session for a bound slot.
+     * @param[in] slot Sparse logical slot identity.
+     * @return Source session, or nullopt when unbound/unknown.
+     */
     std::optional<SimSessionRef> Source(SimSlotId slot) const;
+    /** @brief Checks @p expected identity. @param[in] expected Original binding. @return True when both dimensions match. */
     bool StillMatches(const SimBindingRef &expected) const;
+    /**
+     * @brief Records assembly state; clearing a bound slot is rejected.
+     * @param[in] slot Sparse logical slot identity.
+     * @param[in] assembled New assembly fact.
+     * @return True on acceptance.
+     */
     bool AcceptAssemblyState(SimSlotId slot, bool assembled);
+    /**
+     * @brief Prepares a binding if assembly, revision, and uniqueness checks hold.
+     * @param[in] slot Target slot.
+     * @param[in] subscription Provider-assigned account identity.
+     * @param[in] expectedRevision Exact current slot generation.
+     * @return Prepared binding or nullopt.
+     */
     std::optional<SimBindingRef> PrepareBinding(SimSlotId slot, SimSubscriptionId subscription, uint64_t expectedRevision) const;
+    /**
+     * @brief Publishes a prepared binding and optional source session.
+     * @param[in] binding Exact prepared binding identity.
+     * @param[in] source Optional source session; absence retains the existing source.
+     * @pre @p binding was prepared for the current runtime entry.
+     */
     void PublishBinding(const SimBindingRef &binding, std::optional<SimSessionRef> source) noexcept;
+    /** @brief Invalidates binding originating from exact @p session. */
     void InvalidateSource(const SimSessionRef &session);
+    /** @brief Tests @p application publication. @param[in] application Exact Card target. @return Eligibility. */
     bool CanObserve(const SimCardApplicationTarget &application) const;
+    /**
+     * @brief Publishes a newly prepared binding.
+     * @param[in] slot Target slot.
+     * @param[in] subscription Account identity.
+     * @param[in] expectedRevision Exact slot generation.
+     * @return False for stale or conflicting inputs.
+     */
     bool AcceptBinding(SimSlotId slot, SimSubscriptionId subscription, uint64_t expectedRevision);
+    /** @brief Removes exact @p expected binding. @param[in] expected Original binding. @return False if stale/exhausted. */
     bool RemoveBinding(const SimBindingRef &expected);
+    /** @brief Returns a value snapshot of every slot runtime entry. @return Sparse-key snapshots. */
     std::vector<SimSlotRuntimeEntry> ReadRuntimeSlots() const;
 private:
+    /** @brief Borrowed catalog whose lifetime covers this index. */
     const SimSlotCatalog &simSlotCatalog_;
+    /** @brief Runtime state indexed by sparse logical slot identity. */
     std::map<SimSlotId, SimSlotRuntimeEntry> simSlots_;
 };
 } // namespace OHOS::Telephony::MultiSim

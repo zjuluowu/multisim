@@ -20,15 +20,26 @@
 
 namespace OHOS::Telephony::MultiSim {
 namespace {
+/**
+ * @brief Checks whether the lease policy permits release with the supplied effect knowledge.
+ * @param[in] requirement Effect obligation selected when the resource set was acquired.
+ * @param[in] effect Settled or recovered business effect for the original command.
+ * @return True for a no-business-write lease regardless of an unknown read payload,
+ *         or for a write lease once effect knowledge is no longer Unknown.
+ */
 bool EffectAllowsRelease(SimEffectRequirement requirement, SimEffectKnowledge effect)
 {
-    // 只读命令结束且资源可复用时，不因查询载荷丢失永久隔离；写命令仍需效果核对。
+    // A read-only command may release after real termination and reuse evidence even
+    // when its query payload is unavailable. A business write still needs its effect
+    // reconciled before release.
     return requirement == SimEffectRequirement::NoBusinessWrite || effect != SimEffectKnowledge::Unknown;
 }
 } // namespace
 
 bool SimResourceBarrier::RegisterForInitialCheck(const SimResourceKey &key)
 {
+    // Registration and the initial state are one barrier operation, so a concurrent
+    // acquisition cannot observe the key before its Checking record exists.
     std::lock_guard<std::mutex> guard(simStateMutex_);
     if (key.simVerifiedPhysicalDomain_.empty()) {
         return false;
@@ -40,6 +51,8 @@ bool SimResourceBarrier::RegisterForInitialCheck(const SimResourceKey &key)
 bool SimResourceBarrier::AcceptInitialRecoveryEvidence(const SimResourceKey &key,
     const SimInitialRecoveryEvidence &evidence)
 {
+    // The guard protects the Checking-to-Available transition. Evidence from an old
+    // runtime cannot enable a rebuilt barrier, and timeout alone never reaches here.
     std::lock_guard<std::mutex> guard(simStateMutex_);
     auto record = simResourceBarrier_.find(key);
     if (record == simResourceBarrier_.end() || record->second.simState_ != SimResourceState::Checking ||
@@ -53,6 +66,8 @@ bool SimResourceBarrier::AcceptInitialRecoveryEvidence(const SimResourceKey &key
 std::optional<SimResourceLease> SimResourceBarrier::Acquire(const std::vector<SimResourceKey> &keys, SimStepRef requester,
     SimEffectRequirement requirement)
 {
+    // Admission stays inside this short critical section: validation, ordering,
+    // complete-set availability, and publication form one atomic decision.
     std::lock_guard<std::mutex> guard(simStateMutex_);
     if (keys.empty() || requester.simRequest_.simValue_ == 0 || requester.simRequest_.simOwner_ == SimRequestOwner::Unspecified ||
         requester.simRequest_.simEpoch_ != simRuntimeEpoch_ || simNextResourceFence_ == std::numeric_limits<uint64_t>::max()) {
@@ -75,7 +90,9 @@ std::optional<SimResourceLease> SimResourceBarrier::Acquire(const std::vector<Si
         }
         records.push_back(&record->second);
     }
-    // The return value and the one immutable record shared by all keys are ready before publication.
+    // Allocate the immutable lease identity before publishing any record. Every
+    // resource shares this control block, so one fence and holder identify the
+    // complete acquisition rather than unrelated per-key leases.
     const auto registration = std::make_shared<const SimResourceLease>(*lease);
     for (auto *record : records) {
         *record = {SimResourceState::InFlight, simNextResourceFence_, registration, SimEffectKnowledge::NotSent, false};
@@ -101,7 +118,9 @@ bool SimResourceBarrier::MatchesAll(const SimResourceLease &lease, SimResourceSt
         const auto &registeredKeys = record->second.simLease_->simResources_;
         for (size_t i = 0; i < registeredKeys.size(); ++i) {
             if (registeredKeys[i].simVerifiedPhysicalDomain_ != lease.simResources_[i].simVerifiedPhysicalDomain_) {
-                return false; // 不能用同长度的重复/替换键伪造租约的全资源集合。
+                // Equal-sized duplicate or substituted key lists must not impersonate
+                // the complete resource set registered for the fence.
+                return false;
             }
         }
     }
@@ -110,6 +129,8 @@ bool SimResourceBarrier::MatchesAll(const SimResourceLease &lease, SimResourceSt
 
 bool SimResourceBarrier::MarkSent(const SimResourceLease &lease)
 {
+    // Mark the whole lease sent atomically. A partial transition would allow one
+    // caller to cancel a member while another record correctly requires recovery.
     std::lock_guard<std::mutex> guard(simStateMutex_);
     if (!MatchesAll(lease, SimResourceState::InFlight)) {
         return false;
@@ -128,6 +149,9 @@ bool SimResourceBarrier::MarkSent(const SimResourceLease &lease)
 
 void SimResourceBarrier::Release(const SimResourceLease &lease, SimEffectKnowledge effect)
 {
+    // This helper is called only after the caller has validated the complete
+    // lease under simStateMutex_. Dropping shared lease ownership on every key
+    // is the barrier's final release of that acquisition identity.
     for (const auto &key : lease.simResources_) {
         auto &record = simResourceBarrier_.at(key);
         record.simState_ = SimResourceState::Available;
@@ -148,6 +172,8 @@ bool SimResourceBarrier::CancelConfirmedNotSent(const SimResourceLease &lease)
             return false;
         }
     }
+    // Cancellation is safe only while every member still proves NotSent. Once
+    // MarkSent publishes, the old command must be settled by completion or recovery.
     Release(lease, SimEffectKnowledge::NotSent);
     return true;
 }
@@ -180,6 +206,8 @@ bool SimResourceBarrier::Quarantine(const SimResourceLease &lease, SimEffectKnow
         record.simState_ = SimResourceState::Quarantined;
         record.simEffect_ = effect;
     }
+    // Keep the shared lease and fence owned by all records. A later recovery
+    // must resolve the original command rather than admit a replacement lease.
     return true;
 }
 
@@ -193,7 +221,9 @@ bool SimResourceBarrier::AcceptRecoveryEvidence(const SimResourceLease &lease, c
     }
     for (const auto &key : lease.simResources_) {
         if (simResourceBarrier_.at(key).simSent_ && evidence.simEffect_ == SimEffectKnowledge::NotSent) {
-            return false; // 已登记发出，恢复只能用ConfirmedNotApplied等效果，不能改写成未发送。
+            // A sent command cannot be rewritten as NotSent during recovery;
+            // recovery must establish a concrete applied/not-applied/rejected effect.
+            return false;
         }
     }
     Release(lease, evidence.simEffect_);

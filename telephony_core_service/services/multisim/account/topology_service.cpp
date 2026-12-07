@@ -15,37 +15,47 @@
 // TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.3、§10.1。
 // 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+/** @file Implements Account discovery, binding publication, reload, and Primary fact exposure. */
 
 #include "account/topology_service.h"
 #include <set>
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Constructs Account-owned state with the catalog-selected legacy role policy. */
 SimTopologyService::SimTopologyService(const SimSlotCatalog &catalog, SimAccountStore &store, SimRuntimeEpoch epoch)
     : simBindingIndex_(catalog), simDiscoveryObservationLedger_(epoch), simStorePort_(store),
       simUseLegacySingleSlotRoles_(catalog.Capacities().simConfigured_ == 1), simDiscoveryEpoch_(epoch),
       simSupportsMetadata_(store.SupportsMetadata()), simHasIndependentMetadataFields_(store.HasIndependentMetadataFields()),
       simMetadataOperations_(epoch, SimRequestOwner::AccountMetadata), simActivationProgress_(epoch) {}
 
+/** @brief Publishes a one-time non-owning Role Assignment dependency. */
 void SimTopologyService::BindRolePlanner(SimAccountRolePlanningPort &roles)
 {
     simAccountRolePlanningPort_ = &roles; // H仅在发布前绑定一次；它和TopologyService不互相拥有生命周期。
 }
+/** @brief Records assembly state in the binding index's short commit domain. */
 bool SimTopologyService::AcceptSlotAssembly(SimSlotId slot, bool assembled)
 { std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     return simBindingIndex_.AcceptAssemblyState(slot, assembled); }
 
+/** @brief Delegates activation preparation to the Account-owned progress ledger. */
 std::optional<SimActivationTransition> SimTopologyService::PrepareActivationProgress(const SimActivationTransition &transition)
 { return simActivationProgress_.Prepare(transition); }
+/** @brief Starts the exact previously prepared activation transition. */
 bool SimTopologyService::BeginActivationProgress(const SimActivationTransition &transition)
 { return simActivationProgress_.Begin(transition); }
+/** @brief Applies a matching legacy progress update for the original owner/session. */
 bool SimTopologyService::AcceptActivationProgress(const SimStepRef &owner, const SimSessionRef &session, bool inProgress)
 { return simActivationProgress_.Accept(owner, session, inProgress); }
+/** @brief Exposes the current compatibility activation-progress fact. */
 bool SimTopologyService::ReadLegacyActivationProgress(SimSlotId slot) const
 { return simActivationProgress_.ReadLegacy(slot); }
 
+/** @brief Reserved route-mapping entry; the skeleton intentionally admits no route. */
 std::optional<SimRequestId> SimTopologyService::BeginRouteMapping(const SimStepRef &, SimSlotTarget)
 { return std::nullopt; }
 
+/** @brief Projects exact binding, ICCID, and active facts for Primary planning. */
 std::optional<SimPrimaryTargetFacts> SimTopologyService::ReadPrimaryTarget(SimSlotId slot) const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
@@ -59,6 +69,13 @@ std::optional<SimPrimaryTargetFacts> SimTopologyService::ReadPrimaryTarget(SimSl
     return SimPrimaryTargetFacts {*binding, account->simIccid_, account->simCurrent_->simActive_};
 }
 
+/**
+ * @brief Runs a Role Assignment admission registration against revalidated Account facts.
+ *
+ * The callback must only register the short effect under Role Assignment. The
+ * Account lock deliberately spans the check and callback to prevent a binding
+ * or active-projection change between them.
+ */
 bool SimTopologyService::WithCurrentPrimaryTarget(const SimPrimaryTargetFacts &expected,
     const std::function<void()> &admit) const
 {
@@ -72,11 +89,13 @@ bool SimTopologyService::WithCurrentPrimaryTarget(const SimPrimaryTargetFacts &e
     return true;
 }
 
+/** @brief Routes a Card observation through the normal discovery pipeline. */
 void SimTopologyService::AcceptCardDiscoveryObservation(const SimCardDiscoveryObservation &observation)
 {
     (void)DiscoverAccount(observation);
 }
 
+/** @brief Registers an observation without admitting provider I/O. */
 bool SimTopologyService::RegisterCardDiscoveryObservation(const SimCardDiscoveryObservation &observation)
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
@@ -84,12 +103,14 @@ bool SimTopologyService::RegisterCardDiscoveryObservation(const SimCardDiscovery
         simDiscoveryObservationLedger_.AcceptDiscovery(observation);
 }
 
+/** @brief Compares a session's registered identity without exposing another session. */
 std::optional<bool> SimTopologyService::MatchesObservedIdentity(const SimSessionRef &session, const std::string &iccid) const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     return simDiscoveryObservationLedger_.MatchesIdentity(session, iccid);
 }
 
+/** @brief Revokes only a non-current binding source and exact observation identity. */
 bool SimTopologyService::RevokePendingIdentity(const SimSessionRef &session, uint64_t sequence)
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
@@ -97,6 +118,13 @@ bool SimTopologyService::RevokePendingIdentity(const SimSessionRef &session, uin
     return (!source || !(*source == session)) && simDiscoveryObservationLedger_.RevokeIdentity(session, sequence);
 }
 
+/**
+ * @brief Executes discovery's match, role planning, original write, and final acceptance.
+ *
+ * Observation/admission state is fixed under the commit lock. Match and write
+ * calls run unlocked, with current observation, binding revision, pending
+ * metadata, and Role reservation rechecked before and after each Owner transfer.
+ */
 SimDiscoveryAcceptance SimTopologyService::DiscoverAccount(const SimCardDiscoveryObservation &observation)
 {
     SimDiscoveryAcceptance rejected {};
@@ -182,6 +210,7 @@ SimDiscoveryAcceptance SimTopologyService::DiscoverAccount(const SimCardDiscover
     return accepted;
 }
 
+/** @brief Converts an executing discovery into its waiting phase after external return. */
 void SimTopologyService::MarkDiscoveryReturned(SimDiscoveryCallRef call)
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
@@ -193,6 +222,7 @@ void SimTopologyService::MarkDiscoveryReturned(SimDiscoveryCallRef call)
     pending.simExecuting_ = false;
 }
 
+/** @brief Settles a no-write discovery directly or through Role reservation finalization. */
 void SimTopologyService::FinishWithoutWrite(SimDiscoveryCallRef call)
 {
     {
@@ -210,6 +240,14 @@ void SimTopologyService::FinishWithoutWrite(SimDiscoveryCallRef call)
     (void)FinalizeDiscovery(call);
 }
 
+/**
+ * @brief Accumulates storage evidence and, once complete, publishes Account effects.
+ *
+ * Partial column evidence is merged only when it does not contradict the planned
+ * mask or prior identity. A complete applied write is accepted into Role
+ * Assignment, Account, and Binding in that order; final receipt remains retained
+ * until Role Assignment acknowledges it.
+ */
 SimDiscoveryAcceptance SimTopologyService::ContinueDiscovery(SimDiscoveryCallRef call,
     const std::optional<SimAccountDiscoveryStoreResult> &result)
 {
@@ -306,6 +344,12 @@ SimDiscoveryAcceptance SimTopologyService::ContinueDiscovery(SimDiscoveryCallRef
     return acceptance;
 }
 
+/**
+ * @brief Finalizes and confirms the original Role reservation after Account disposition.
+ *
+ * Until both finalization and receipt confirmation succeed, the discovery
+ * responsibility remains retained for an exact retry.
+ */
 bool SimTopologyService::FinalizeDiscovery(SimDiscoveryCallRef call)
 {
     std::optional<SimAccountRoleFragment> role;
@@ -329,6 +373,12 @@ bool SimTopologyService::FinalizeDiscovery(SimDiscoveryCallRef call)
     return true;
 }
 
+/**
+ * @brief Advances retained matching, evidence, or finalization for one discovery call.
+ *
+ * Late work must match the epoch and be idle. Already-proven storage masks avoid
+ * a duplicate provider operation while preserving original result correlation.
+ */
 bool SimTopologyService::ReconcileDiscovery(SimDiscoveryCallRef call)
 {
     DiscoveryPhase phase;
@@ -362,6 +412,7 @@ bool SimTopologyService::ReconcileDiscovery(SimDiscoveryCallRef call)
     return false;
 }
 
+/** @brief Finds the retained call by complete original observation identity. */
 bool SimTopologyService::ReconcileDiscovery(const SimCardDiscoveryObservation &observation)
 {
     std::optional<SimDiscoveryCallRef> call;
@@ -382,18 +433,21 @@ bool SimTopologyService::ReconcileDiscovery(const SimCardDiscoveryObservation &o
     return call && ReconcileDiscovery(*call);
 }
 
+/** @brief Seals discovery admission without discarding pending evidence responsibilities. */
 void SimTopologyService::SealDiscovery()
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     simIsAcceptingDiscovery_ = false;
 }
 
+/** @brief Counts retained discovery responsibilities under the commit domain. */
 size_t SimTopologyService::PendingDiscoveryCount() const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     return simPendingDiscoveries_.size();
 }
 
+/** @brief Builds a diagnostic receipt for the exact discovery epoch and admission. */
 std::optional<SimTopologyService::DiscoveryReceipt> SimTopologyService::ReadDiscoveryReceipt(SimDiscoveryCallRef call) const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
@@ -402,6 +456,7 @@ std::optional<SimTopologyService::DiscoveryReceipt> SimTopologyService::ReadDisc
     return MakeDiscoveryReceipt(call, found->second);
 }
 
+/** @brief Copies the retained phase, mask, reservation, and publication state. */
 SimTopologyService::DiscoveryReceipt SimTopologyService::MakeDiscoveryReceipt(SimDiscoveryCallRef call,
     const PendingDiscovery &pending)
 {
@@ -409,6 +464,7 @@ SimTopologyService::DiscoveryReceipt SimTopologyService::MakeDiscoveryReceipt(Si
         pending.simRolePlan_ ? std::make_optional(pending.simRolePlan_->simReservation_.simToken_) : std::nullopt, pending.simPublished_};
 }
 
+/** @brief Returns stable value snapshots of all retained discovery receipts. */
 std::vector<SimTopologyService::DiscoveryReceipt> SimTopologyService::ReadPendingDiscoveries() const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
@@ -420,6 +476,7 @@ std::vector<SimTopologyService::DiscoveryReceipt> SimTopologyService::ReadPendin
     return receipts;
 }
 
+/** @brief Invalidates the exact Card observation and source binding in one commit. */
 void SimTopologyService::AcceptCardSessionInvalidation(const SimCardSessionInvalidation &invalidation)
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
@@ -427,17 +484,20 @@ void SimTopologyService::AcceptCardSessionInvalidation(const SimCardSessionInval
         simBindingIndex_.InvalidateSource(invalidation.simInvalidatedSession_);
     }
 }
+/** @brief Removes only the exact currently accepted binding. */
 void SimTopologyService::AcceptCardRemoval(const SimBindingRef &expected)
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     simBindingIndex_.RemoveBinding(expected);
 }
 
+/** @brief Reads a binding snapshot under the Account commit lock. */
 std::optional<SimBindingRef> SimTopologyService::FindBinding(SimSlotId slot) const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     return simBindingIndex_.Find(slot);
 }
+/** @brief Builds a read-only account view from the selected projection. */
 std::optional<SimAccountView> SimTopologyService::ReadAccount(SimSubscriptionId subscription, SimAccountReadView view) const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
@@ -448,6 +508,7 @@ std::optional<SimAccountView> SimTopologyService::ReadAccount(SimSubscriptionId 
         projection->simActive_, record->simIdentityRevision_, projection->simRevisions_, projection->simLegacyLabel_};
 }
 
+/** @brief Accepts and protects an activation-owned active projection change. */
 SimAccountAcceptance SimTopologyService::AcceptActivationProjection(SimSubscriptionId subscription,
     SimAccountReadView view, uint64_t expectedActiveRevision, bool active)
 {
@@ -460,6 +521,7 @@ SimAccountAcceptance SimTopologyService::AcceptActivationProjection(SimSubscript
     return accepted;
 }
 
+/** @brief Revokes all not-yet-accepted weak Role reload delivery permits. */
 void SimTopologyService::RevokeReloadRoles()
 {
     for (auto &permit : simReloadDeliveries_) {
@@ -467,6 +529,7 @@ void SimTopologyService::RevokeReloadRoles()
     }
 }
 
+/** @brief Seals reload admission and invalidates outstanding delivery permits. */
 void SimTopologyService::SealReload()
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
@@ -474,6 +537,12 @@ void SimTopologyService::SealReload()
     RevokeReloadRoles();
 }
 
+/**
+ * @brief Captures one Account reload ticket and matching Role projection revision.
+ *
+ * Current and Historical attempts are independent. A stale delivery for the
+ * same view is revoked before the new attempt is issued.
+ */
 SimReloadRequest SimTopologyService::PrepareAccountReload(SimAccountReadView view)
 {
     const bool historical = view == SimAccountReadView::Historical;
@@ -490,6 +559,7 @@ SimReloadRequest SimTopologyService::PrepareAccountReload(SimAccountReadView vie
     return {{view, attempt, simDiscoveryEpoch_}, std::move(ticket), expectedRoleRevision, std::move(affected)};
 }
 
+/** @brief Runs one complete prepare/load/accept sequence without caching partial failures. */
 SimReloadResult SimTopologyService::ReloadAccounts(SimAccountReadView view)
 {
     const auto request = PrepareAccountReload(view);
@@ -500,6 +570,16 @@ SimReloadResult SimTopologyService::ReloadAccounts(SimAccountReadView view)
     return AcceptAccountReload(request, loaded);
 }
 
+/**
+ * @brief Validates and accepts an exact provider load into Account and Role Assignment.
+ *
+ * Current position, row identities, role-row identity sets, image coverage, and
+ * pending operations are checked before the Account registry merge. A weak
+ * delivery permit preserves its short lifetime until Role Assignment accepts it.
+ *
+ * @note std::shared_ptr provides only the delivery-permit lifetime. Role
+ *       Assignment receives the value payload; Account does not retain it strongly.
+ */
 SimReloadResult SimTopologyService::AcceptAccountReload(const SimReloadRequest &request, const SimAccountLoadResult &loaded)
 {
     SimReloadResult result {true, loaded.simLegacyResult_, loaded.simLegacyReturn_};
@@ -579,6 +659,13 @@ SimReloadResult SimTopologyService::AcceptAccountReload(const SimReloadRequest &
     return result;
 }
 
+/**
+ * @brief Accepts a provider-confirmed discovery ingress as a complete Account fact.
+ *
+ * Existing identity and the stored subscription must agree. The function
+ * registers the observation, imports only a new account, and publishes the
+ * binding from the same original source session.
+ */
 std::optional<SimBindingRef> SimTopologyService::AcceptStoredDiscovery(const SimCardDiscoveryObservation &observation,
     const SimAccountRecord &account, const SimAccountDiscoveryStoreResult &stored)
 {

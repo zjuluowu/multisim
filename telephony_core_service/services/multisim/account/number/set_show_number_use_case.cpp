@@ -15,14 +15,23 @@
 // TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §5.3、§9.3～9.5、§11.1～11.3、§16.2。
 // 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+/** @file Implements ordinary Card-number execution, completion, and late evidence settlement. */
 
 #include "account/number/set_show_number_use_case.h"
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Retains borrowed owner ports and scopes operation correlation to this use case. */
 SimSetShowNumberUseCase::SimSetShowNumberUseCase(SimTopologyService &topology, SimShowNumberRuntimePort &runtime,
     SimShowNumberCompletionPort &completion, SimRuntimeEpoch epoch)
     : simTopologyService_(topology), simRuntimePort_(runtime), simCompletionPort_(completion), simRuntimeOperationStore_(epoch, SimRequestOwner::ShowNumber) {}
 
+/**
+ * @brief Resolves and submits a Card-number write at the legacy execution point.
+ *
+ * Session, Card cache, binding, and Account target are read before registering
+ * the original step. The pending payload is moved out of the request map only
+ * after a matching ordinary Card result is accepted.
+ */
 void SimSetShowNumberUseCase::StartAtExecutionPoint(const SimSetShowNumberCommand &command, const SimNumberLegacyErrors &errors)
 {
     const auto session = simTopologyService_.ReadNumberSession(command.simOrigin_.simSlot_);
@@ -48,6 +57,12 @@ void SimSetShowNumberUseCase::StartAtExecutionPoint(const SimSetShowNumberComman
     simRuntimePort_.WriteMsisdn({step, *session, card->simAlphaTag_, command.simNumber_});
 }
 
+/**
+ * @brief Accepts a normal Card result and conditionally performs Account persistence.
+ *
+ * Unknown effect is never converted into success or a safe retry. The operation
+ * is retired and the compatibility completion is emitted only once.
+ */
 void SimSetShowNumberUseCase::AcceptMsisdnResult(const SimMsisdnWriteResult &result)
 {
     std::optional<PendingNumber> pending;
@@ -85,6 +100,7 @@ void SimSetShowNumberUseCase::AcceptMsisdnResult(const SimMsisdnWriteResult &res
     simCompletionPort_.CompleteShowNumber({*completion, legacyResult, result.simEffect_, account});
 }
 
+/** @brief Settles matching late evidence without replaying Account write or completion. */
 void SimSetShowNumberUseCase::AcceptLateEvidence(const SimMsisdnWriteResult &result)
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);

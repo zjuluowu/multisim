@@ -6,10 +6,17 @@
 #include <limits>
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Captures borrowed Card authorities and the runtime epoch. */
 SimCardObservationRuntime::SimCardObservationRuntime(const SimSlotCatalog &catalog, SimSessionRegistry &sessions,
     SimCardObservationSink &sink, SimRuntimeEpoch epoch)
     : simSlotCatalog_(catalog), simSessionRegistry_(sessions), simResultSink_(sink), simRuntimeEpoch_(epoch) {}
 
+/**
+ * @brief Atomically accepts a physical application and retires a verified predecessor.
+ *
+ * The caller holds `simStateMutex_`. Invalidating the Account observation before
+ * registry replacement preserves the ordering needed by consumers of the session.
+ */
 bool SimCardObservationRuntime::AcceptApplication(const SimSessionRef &session)
 {
     const auto &application = session.simApplication_;
@@ -43,6 +50,8 @@ std::optional<SimSessionRef> SimCardObservationRuntime::ObserveVerifiedCard(cons
     {
         std::lock_guard<std::mutex> guard(simStateMutex_);
         if (!AcceptApplication(session) || simSessionRegistry_.IdentityPublished(session)) { return std::nullopt; }
+        // Reserve registration and publication sequence in the same serialized
+        // domain; Account discovery runs only after the local registry commit.
         observation.simObservationSequence_ = ++simSequence_;
         if (!simResultSink_.RegisterCardDiscoveryObservation(observation)) { return std::nullopt; }
         if (!simSessionRegistry_.PublishVerifiedSession(session)) { return std::nullopt; }
@@ -84,6 +93,8 @@ bool SimCardObservationRuntime::StillCurrent(const SimSessionRef &session)
 bool SimCardObservationRuntime::WithCurrentApplication(const SimSessionRef &session,
     const std::function<bool()> &commit)
 {
+    // The reference commit executes before the lock can release, providing one
+    // authoritative check/use domain for local scope registration and mutation.
     std::lock_guard<std::mutex> guard(simStateMutex_);
     return simSessionRegistry_.StillCurrent(session) && commit();
 }
@@ -113,8 +124,8 @@ bool SimCardObservationRuntime::PublishRecordIdentity(const SimSessionRef &sessi
         }
     }
     if (!simResultSink_.DiscoverAccount(observation).simObservationAdmitted_) {
-        // A previous original reservation can still own this identity. Retire only
-        // our unadmitted observation so a fresh Records load can try after it settles.
+        // Another original reservation may own the identity. Revoke only this
+        // unadmitted publication so a later Records load can retry.
         std::lock_guard<std::mutex> guard(simStateMutex_);
         if (simSessionRegistry_.StillCurrent(session) && simResultSink_.RevokePendingIdentity(session, observation.simObservationSequence_)) {
             simSessionRegistry_.WithdrawPublishedIdentity(session);

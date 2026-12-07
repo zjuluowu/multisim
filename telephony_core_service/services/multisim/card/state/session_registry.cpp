@@ -12,20 +12,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// PROPOSED: R原短执行域串行保护的会话/期望纯逻辑，不发令、不恢复旧EF、不释放资源。
+// Proposed Card logic for sessions and expectations in an existing serialized
+// short-execution domain. It sends no commands, restores no old EF, and releases no resources.
 #include "card/state/session_registry.h"
 #include <algorithm>
 
 namespace OHOS::Telephony::MultiSim {
 namespace {
+/** @brief Compares the complete original request/step/attempt identity. */
 bool SameStep(const SimStepRef &left, const SimStepRef &right)
 {
     return left == right;
 }
+/** @brief Compares slot and application key without substituting slot identity for an account. */
 bool SameApplication(const SimCardApplicationTarget &left, const SimCardApplicationTarget &right)
 {
     return left.simSlot_ == right.simSlot_ && left.simApplicationKey_ == right.simApplicationKey_;
 }
+/** @brief Compares the runtime epoch, application, and exact session generation. */
 bool SameSession(const SimSessionRef &left, const SimSessionRef &right)
 {
     return left.simEpoch_ == right.simEpoch_ && SameApplication(left.simApplication_, right.simApplication_) &&
@@ -59,7 +63,7 @@ bool SimSessionRegistry::MayPublishVerifiedSession(const SimSessionRef &session)
     const ApplicationKey key {session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_};
     const auto generation = simGenerations_.find(key);
     if (generation != simGenerations_.end() && session.simSessionGeneration_ <= generation->second) {
-        return StillCurrent(session); // 只允许当前完全相同会话幂等，不复活撤销代次。
+        return StillCurrent(session); // Only the exact current session may be idempotently republished.
     }
     return true;
 }
@@ -85,6 +89,9 @@ void SimSessionRegistry::WithdrawPublishedIdentity(const SimSessionRef &session)
 std::optional<SimPhysicalCardUpdate> SimSessionRegistry::ObservePhysicalCard(SimSlotId slot, uint64_t sequence,
     SimPhysicalIccStatus raw, SimPhysicalCardType type, const std::optional<SimSessionRef> &source)
 {
+    // A source session binds a physical observation to the exact current
+    // application. Source-free observations are accepted only for a verified
+    // empty-slot absence path.
     if (slot.simLegacySlotId_ < 0 || sequence == 0) { return std::nullopt; }
     if (source) {
         if (!(source->simApplication_.simSlot_ == slot) || !StillCurrent(*source)) { return std::nullopt; }
@@ -93,6 +100,8 @@ std::optional<SimPhysicalCardUpdate> SimSessionRegistry::ObservePhysicalCard(Sim
     }
     const auto found = simPhysicalCards_.find(slot);
     const auto *prior = found == simPhysicalCards_.end() ? nullptr : &found->second;
+    // Sequence regression, or a still-current different source, cannot replace
+    // the ordered physical observation.
     if (prior && (sequence <= prior->simSequence_ ||
         (prior->simSource_ && !(prior->simSource_ == source) && StillCurrent(*prior->simSource_)))) {
         return std::nullopt;
@@ -153,6 +162,8 @@ std::optional<bool> SimSessionRegistry::AcceptPinUnlock(const SimSessionRef &ses
     if (!StillCurrent(session)) { return std::nullopt; }
     auto &state = simSessionRegistry_.at({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_}).simLockState_;
     if (state != SimCardLockState::Locked) { return false; }
+    // A successful unlock moves the internal state away from Locked. Public card
+    // state stays paired with the original physical source when that source remains.
     state = SimCardLockState::NotReady;
     const auto physical = simPhysicalCards_.find(session.simApplication_.simSlot_);
     if (physical != simPhysicalCards_.end() && physical->second.simSource_ == session &&
@@ -181,6 +192,8 @@ bool SimSessionRegistry::PublishSession(const SimSessionRef &session, bool ident
         if (identityPublished) { simSessionRegistry_.at(key).simIdentityPublished_ = true; }
         return true;
     }
+    // Publication and terminal generation replacement are one registry-domain
+    // operation; invalidation retains the generation map entry.
     const SessionEntry candidate {session, identityPublished};
     simGenerations_.try_emplace(key, 0);
     simSessionRegistry_.insert_or_assign(key, candidate);
@@ -203,11 +216,12 @@ bool SimSessionRegistry::RegisterExpectedTransition(const SimExpectedTransition 
         expected.simAffected_.empty()) {
         return false;
     }
+    // A duplicate cannot extend the budget or reopen advancement eligibility.
     const auto duplicate = std::find_if(simExpected_.begin(), simExpected_.end(), [&](const auto &item) {
         return SameStep(item.simStep_, expected.simStep_);
     });
     if (duplicate != simExpected_.end()) {
-        return false; // 重复登记不得延长预算或重新开启旧用例推进资格。
+        return false;
     }
     auto registered = expected;
     registered.simWaitEnded_ = false;
@@ -235,8 +249,10 @@ void SimSessionRegistry::EndExpectedWait(const SimStepRef &origin, SimEffectKnow
         effect == SimEffectKnowledge::ConfirmedNotApplied) {
         simExpected_.erase(found);
     } else {
+        // Unknown or retained effects end only the wait. Bounded reconciliation
+        // remains available without restoring old request advancement authority.
         found->simWaitEnded_ = true;
-        found->simEffect_ = effect; // 有界核对保留，不恢复旧请求推进/完成资格。
+        found->simEffect_ = effect;
     }
 }
 
@@ -276,7 +292,9 @@ std::optional<SimExpectedContinuation> SimSessionRegistry::AcceptExpectedContinu
         return std::nullopt;
     }
     SimExpectedContinuation accepted {*evidence.simObservedSession_, !found->simWaitEnded_};
-    simExpected_.erase(found); // 一次消费；不会重新接纳旧EF或重复推进请求。
+    // Expectations are single-use: consuming one cannot reopen old EF records or
+    // repeat the original request continuation.
+    simExpected_.erase(found);
     return accepted;
 }
 } // namespace OHOS::Telephony::MultiSim

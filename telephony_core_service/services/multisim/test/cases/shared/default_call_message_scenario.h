@@ -10,12 +10,26 @@
 #include "telephony_errors.h"
 
 namespace SimGuard {
+/** @brief Captures results that a backend-specific wrapper returns to its test. */
 struct DefaultCallMessageResult {
     int simSelected_;
     int simCleared_;
     int simClearResult_;
 };
 
+/**
+ * @brief Runs the shared default voice/SMS selection Oracle.
+ *
+ * Callbacks isolate provider and publication controls. The scenario fixes
+ * failure ordering, unchanged-slot behavior, and the Legacy/Target clear result.
+ *
+ * @param[in] setRole Executes role selection or clearing.
+ * @param[in] getSlot Reads the visible role slot.
+ * @param[in] providerFailure Controls the next Provider failure.
+ * @param[in] rejectPublication Controls publication rejection.
+ * @param[in] clearedSlot Backend-specific slot observed after publication failure.
+ * @return Selected, cleared, and clear-result observations for the caller.
+ */
 template<class SetRole, class GetSlot, class SetProviderFailure, class RejectPublication>
 DefaultCallMessageResult ExerciseDefaultCallMessage(SetRole setRole, GetSlot getSlot,
     SetProviderFailure providerFailure, RejectPublication rejectPublication, int clearedSlot)
@@ -42,6 +56,12 @@ DefaultCallMessageResult ExerciseDefaultCallMessage(SetRole setRole, GetSlot get
     return {selected, cleared, clearResult};
 }
 
+/**
+ * @brief Returns the expected Provider write sequence for a selected SIM.
+ *
+ * @param[in] selectedSim Persisted identity written for a selected role.
+ * @return Ordered Provider integer writes expected by the scenario.
+ */
 inline std::vector<int> DefaultCallMessageWrites(int selectedSim)
 {
     return {selectedSim, selectedSim, 0, 0, 0};

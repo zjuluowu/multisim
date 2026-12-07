@@ -25,19 +25,34 @@
 
 namespace OHOS::Telephony { class ITelRilManager; class ISimManager; class IEsimManager; }
 namespace OHOS::Telephony::MultiSim {
-// H的Core侧实现保留在 services/core/，本文件仅是SIM私有工厂所需契约。
-// Core创建并注册一个共享RIL，原搜网/IMS等消费者继续使用同一实例。
+/**
+ * @brief Host dependencies borrowed by the SIM-private factory during assembly.
+ *
+ * Core owns shared RIL creation and registration. Original network-search, IMS, and other consumers continue to use
+ * that same instance; SIM retains only a reference and never stops the host-owned RIL.
+ */
 struct SimHostPorts {
+    // Shared ownership keeps the host RIL alive; the SIM module never owns RIL shutdown.
     std::shared_ptr<ITelRilManager> simSharedRil_;
     SimLegacyIngressPort &simLegacyIngress_;
     SimCallbackHostPort &simCallbacks_;
     SimNumberQueryHostPort &simNumberQuery_;
 };
-// 最终SIM创建工厂按原时点回交既有管理器；Core只发布接口，不取得Controller/store内部对象。
+/**
+ * @brief Publishes initialized legacy managers to Core without exposing Target internals.
+ */
 class SimServicePublicationPort {
 public:
     virtual ~SimServicePublicationPort() = default;
+    /**
+     * @brief Publishes the already-initialized eSIM manager at the original host sequence point.
+     * @param[in] euicc Host object that completed the original initialization path.
+     */
     virtual void PublishInitializedEuicc(const std::shared_ptr<IEsimManager> &euicc) = 0;
+    /**
+     * @brief Publishes the already-initialized SIM manager at the original host sequence point.
+     * @param[in] sim Host object that completed the original initialization path.
+     */
     virtual void PublishInitializedSim(const std::shared_ptr<ISimManager> &sim) = 0;
 };
 // sharedRil只保留引用，不在SIM Init/Stop共享RIL；Core端口的代码/对象必须活到SIM排空结束。

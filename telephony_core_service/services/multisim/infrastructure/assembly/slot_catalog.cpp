@@ -20,9 +20,11 @@
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Adopts the host-provided immutable slot and capacity snapshots. */
 SimSlotCatalog::SimSlotCatalog(std::vector<SimSlotDescriptor> slots, SimLegacyCapacityMeasures capacities)
     : simSlots_(std::move(slots)), simCapacities_(std::move(capacities)) {}
 
+    /** @brief Performs exact sparse-slot lookup and returns a catalog-lifetime descriptor borrow. */
 const SimSlotDescriptor *SimSlotCatalog::Find(SimSlotId slot) const
 {
     for (const auto &entry : simSlots_) {

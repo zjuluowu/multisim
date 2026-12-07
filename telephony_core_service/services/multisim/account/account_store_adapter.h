@@ -24,68 +24,128 @@
 
 namespace OHOS::Telephony { class SimRdbHelper; }
 namespace OHOS::Telephony::MultiSim {
-// Narrow legacy-provider bridge. The production implementation calls the existing
-// SimRdbHelper; it is linked by the future owning assembly, not by the closed skeleton.
+/**
+ * @brief Loads provider rows through the legacy SimRdbHelper implementation.
+ * @return The exact request correlation, legacy result, and normalized rows.
+ */
 SimAccountLoadResult LoadLegacyAccounts(OHOS::Telephony::SimRdbHelper &store,
     const SimAccountLoadRequest &request);
+/** @brief Matches an existing provider row by ICCID through the legacy helper. */
 SimAccountIdentityMatch MatchLegacyAccountByIccid(OHOS::Telephony::SimRdbHelper &store,
     const std::string &iccid);
+/** @brief Executes the prepared discovery plan through the legacy helper. */
 SimAccountDiscoveryStoreResult WriteLegacyDiscoveredAccount(OHOS::Telephony::SimRdbHelper &store,
     const SimAccountDiscoveryWritePlan &plan);
+/** @brief Type-safe values accepted by the metadata provider boundary. */
 using SimAccountMetadataValue = std::variant<std::u16string, int32_t>;
+/**
+ * @brief Narrow provider port for tracked Account metadata writes and queries.
+ *
+ * Implementations preserve original operation correlation and do not infer a
+ * successful write from a later matching query.
+ */
 class SimAccountMetadataProviderPort {
 public:
+    /** @brief Destroys the borrowed provider port. */
     virtual ~SimAccountMetadataProviderPort() = default;
+    /** @brief Reports whether separate metadata fields can be observed independently. */
     virtual bool HasIndependentMetadataFields() const = 0;
+    /**
+     * @brief Updates one provider field under the original operation identity.
+     *
+     * The first, unnamed declaration input is the operation identity retained
+     * by the provider implementation for correlation and later evidence lookup.
+     *
+     * @param[in] uri Provider URI selected by the adapter.
+     * @param[in] predicateColumn Provider column used to select the original row.
+     * @param[in] predicateValue Value that identifies the row in the predicate column.
+     * @param[in] field Provider field to replace.
+     * @param[in] value Typed replacement value encoded for that field.
+     * @return The provider outcome with its actual effect knowledge preserved.
+     */
     virtual SimAccountMetadataOutcome UpdateAccountField(const SimAccountMetadataOperation &, std::string_view uri,
         std::string_view predicateColumn, const std::string &predicateValue, std::string_view field,
         const SimAccountMetadataValue &value) = 0;
     // A found row can carry the original UNKNOWN value. Query results never attribute a write.
+    /** @brief Queries one metadata field while preserving failure and no-row states. */
     virtual SimImsPreferenceRead QueryAccountField(std::string_view, std::string_view,
         const std::string &, std::string_view) { return {}; }
+    /** @brief Reads retained evidence for the exact operation, if available. */
     virtual std::optional<SimAccountMetadataEvidence> ReadMetadataEvidence(const SimAccountMetadataOperation &) = 0;
 };
 // The platform port encodes the typed value in the original DataShare values bucket.
 
+/**
+ * @brief Adapts legacy discovery and metadata provider ports to SimAccountStore.
+ *
+ * All pointers are borrowed for the adapter's lifetime. The adapter translates
+ * prepared requests; it owns no account state and does not decide binding or
+ * role outcomes.
+ */
 class SimAccountStoreAdapter final : public SimAccountStore {
 public:
+    /** @brief Builds an adapter around the legacy SimRdbHelper bridge. */
     explicit SimAccountStoreAdapter(SimRdbHelper &legacyStore)
         : simLegacy_ {&legacyStore, LoadLegacyAccounts, MatchLegacyAccountByIccid, WriteLegacyDiscoveredAccount} {}
+    /** @brief Builds an adapter around independent discovery and metadata ports. */
     SimAccountStoreAdapter(SimAccountStore &discovery, SimAccountMetadataProviderPort &metadata)
         : simDiscovery_(&discovery), simMetadata_(&metadata) {}
+    /** @brief Reports whether a tracked metadata provider is configured. */
     bool SupportsMetadata() const override { return simMetadata_ != nullptr; }
+    /** @brief Reports whether configured metadata fields are independent. */
     bool HasIndependentMetadataFields() const override
     { return simMetadata_ && simMetadata_->HasIndependentMetadataFields(); }
+    /** @brief Writes a tracked display name through the metadata provider. */
     SimAccountMetadataOutcome WriteDisplayName(const SimAccountMetadataOperation &, const SimAccountNamePatch &) override;
+    /** @brief Writes a tracked label through the metadata provider. */
     SimAccountMetadataOutcome WriteLabel(const SimAccountMetadataOperation &, const SimAccountLabelPatch &) override;
+    /** @brief Reads evidence from the metadata provider for the original operation. */
     std::optional<SimAccountMetadataEvidence> ReadMetadataEvidence(const SimAccountMetadataOperation &) override;
+    /** @brief Rejects the untracked legacy display-number route. */
     SimAccountStoreWriteResult WriteDisplayNumber(const SimAccountNumberPatch &patch) override;
+    /** @brief Writes a tracked display number through the metadata provider. */
     SimAccountMetadataOutcome WriteDisplayNumber(const SimAccountMetadataOperation &, const SimAccountNumberPatch &) override;
+    /** @brief Rejects the not-yet-implemented active projection route. */
     SimAccountStoreWriteResult WriteActiveProjection(const SimAccountActivePatch &patch) override;
+    /** @brief Rejects the untracked legacy display-name route. */
     SimAccountStoreWriteResult WriteDisplayName(const SimAccountNamePatch &patch) override;
+    /** @brief Rejects the untracked legacy label route. */
     SimAccountStoreWriteResult WriteLabel(const SimAccountLabelPatch &patch) override;
+    /** @brief Writes a tracked IMS preference through the metadata provider. */
     SimAccountMetadataOutcome WriteImsPreference(const SimAccountMetadataOperation &operation,
         const SimAccountImsPreferencePatch &patch) override;
+    /** @brief Delegates the exact account load to the configured source. */
     SimAccountLoadResult LoadAccounts(const SimAccountLoadRequest &request) override;
+    /** @brief Delegates an ICCID match to the configured discovery source. */
     SimAccountIdentityMatch MatchAccountByIccid(const std::string &iccid) override;
+    /** @brief Delegates a correlated discovery match when the source supports it. */
     SimAccountIdentityMatch MatchDiscoveryAccount(SimDiscoveryCallRef call, const std::string &iccid) override
     { return simDiscovery_ ? simDiscovery_->MatchDiscoveryAccount(call, iccid) : MatchAccountByIccid(iccid); }
+    /** @brief Reports whether the configured source observed the match return. */
     bool DiscoveryMatchReturned(SimDiscoveryCallRef call) override
     { return simDiscovery_ && simDiscovery_->DiscoveryMatchReturned(call); }
+    /** @brief Returns retained discovery evidence from the configured source. */
     std::optional<SimAccountDiscoveryStoreResult> ReadDiscoveryEvidence(SimDiscoveryCallRef call) override
     { return simDiscovery_ ? simDiscovery_->ReadDiscoveryEvidence(call) : std::nullopt; }
+    /** @brief Executes the prepared discovery plan through the configured source. */
     SimAccountDiscoveryStoreResult WriteDiscoveredAccount(const SimAccountDiscoveryWritePlan &plan) override;
+    /** @brief Rejects the not-yet-implemented removal route. */
     SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &patch) override;
+    /** @brief Queries IMS preference by ICCID through the metadata provider. */
     SimImsPreferenceRead QueryImsPreferenceByIccid(const std::string &iccid) override;
 private:
+    /** @brief Borrowed legacy helper and stateless bridge function pointers. */
     struct LegacyDiscoveryBridge {
         SimRdbHelper *simStore_ {nullptr};
         decltype(&LoadLegacyAccounts) simLoad_ {nullptr};
         decltype(&MatchLegacyAccountByIccid) simMatch_ {nullptr};
         decltype(&WriteLegacyDiscoveredAccount) simWrite_ {nullptr};
     };
+    /** @brief Mutually exclusive legacy bridge configuration. */
     LegacyDiscoveryBridge simLegacy_;
+    /** @brief Optional borrowed discovery implementation. */
     SimAccountStore *simDiscovery_ {nullptr};
+    /** @brief Optional borrowed tracked metadata implementation. */
     SimAccountMetadataProviderPort *simMetadata_ {nullptr};
 };
 } // namespace OHOS::Telephony::MultiSim

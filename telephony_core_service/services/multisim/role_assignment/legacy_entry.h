@@ -12,9 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
+// Production write authority is not transferred.
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_LEGACY_ENTRY_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_LEGACY_ENTRY_H
@@ -23,10 +24,35 @@
 
 namespace OHOS::Telephony::MultiSim {
 class SimAssignmentService;
-// No new owner, retry policy, completion route or runtime wrapper object.
+/**
+ * @brief Starts a legacy Primary-switch request through the assignment owner.
+ *
+ * This adapter only forwards the compatibility entry. It does not introduce a
+ * second owner, retry policy, completion route, or runtime wrapper.
+ *
+ * @param[in] entry Assignment service that owns the request.
+ * @param[in] command Primary target, compatibility completion, and expected binding.
+ * @return Request identity allocated by the assignment service.
+ */
 SimRequestId StartLegacyPrimarySwitch(SimAssignmentService &entry, const SimSwitchPrimaryCommand &command);
+/**
+ * @brief Forwards a legacy Voice or SMS role update to the assignment owner.
+ *
+ * @param[in] entry Assignment service that executes the role update.
+ * @param[in] command Requested role, subscription, and legacy slot.
+ * @param[in] binding Original binding required by the Provider-backed path, or
+ *                    no value for the legacy "clear/default" path.
+ * @param[in] completion Compatibility completion route.
+ */
 void SetLegacyDefaultCallMessage(SimAssignmentService &entry, const SimSetRoleCommand &command,
     const std::optional<SimBindingRef> &binding, const SimCompletionPlan &completion);
+/**
+ * @brief Constructs and forwards the legacy default-Data role update.
+ *
+ * @param[in] entry Assignment service that owns default-Data parameters.
+ * @param[in] binding Original account/slot binding accepted at entry.
+ * @param[in] completion Compatibility completion route.
+ */
 void SetLegacyDefaultData(SimAssignmentService &entry, const SimBindingRef &binding, const SimCompletionPlan &completion);
 } // namespace OHOS::Telephony::MultiSim
 

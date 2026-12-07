@@ -23,18 +23,46 @@
 #include "role_assignment/assignment_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
-// T发现/重载实际所需A应用入口；H注入，资格覆盖原存储调用全过程。
-// 父子关联且不嵌套等待；A提供角色字段，不成为T账户写者。
+/**
+ * @brief Narrow Account-to-Role-Assignment contract for discovery and reload.
+ *
+ * Assembly supplies the implementation after assignment is created. Role
+ * reservations and receipts remain owned by Role Assignment; Account never
+ * writes role fields directly.
+ *
+ * @note Returning from a store call alone does not finish an outstanding role
+ *       reservation or prove that Account projections were accepted.
+ */
 class SimAccountRolePlanningPort {
 public:
+    /** @brief Destroys the borrowed polymorphic port. */
     virtual ~SimAccountRolePlanningPort() = default;
+    /**
+     * @brief Returns the role projection revision for the selected reload view.
+     * @param[in] historicalView True for Historical, false for Current.
+     * @return Projection revision captured for reload acceptance.
+     */
     virtual uint64_t ReadRoleProjectionRevision(bool historicalView) const = 0;
+    /**
+     * @brief Delivers role rows from the same completed account-store load.
+     * @param[in] delivery Epoch, attempt, expected revision, image, and rows.
+     */
     virtual void AcceptReloadedRoleProjectionSet(const SimRoleReloadDelivery &delivery) = 0;
+    /** @brief Prepares role fields for @p input. @param[in] input Discovery role inputs. @return Fragment or nullopt. */
     virtual std::optional<SimAccountRoleFragment> PrepareAccountRoleFragment(const SimAccountRolePlanningInput &input) = 0;
+    /**
+     * @brief Accepts a planned role fragment for the provider identity.
+     * @param[in] planned Exact original reservation.
+     * @param[in] assigned Provider-assigned subscription.
+     * @return True when the original plan still owns the role write.
+     */
     virtual bool AcceptDiscoveredRoleProjection(const SimAccountRoleFragment &planned, SimSubscriptionId assigned) = 0;
+    /** @brief Checks ownership of original @p planned reservation. @param[in] planned Original reservation. @return True while owned. */
     virtual bool StillOwnsInitialRoleReservation(const SimAccountRoleFragment &planned) const = 0;
+    /** @brief Settles an initial-role reservation from its original execution evidence. */
     virtual bool FinalizeInitialRoleReservation(const SimAccountRoleFragment &planned,
         const SimInitialRoleFinalizationEvidence &evidence) = 0;
+    /** @brief Optionally acknowledges final @p planned/@p evidence; the default is a no-op. */
     virtual void ConfirmInitialRoleReceipt(const SimAccountRoleFragment &, const SimInitialRoleFinalizationEvidence &) {}
     // 调用结束不等于可释放：已写但观察失效时保留资格直至投影接纳或核对完成。
 };

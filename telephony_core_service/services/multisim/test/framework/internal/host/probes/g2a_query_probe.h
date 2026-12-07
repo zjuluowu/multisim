@@ -1,6 +1,9 @@
 #ifndef SIM_HOST_G2A_QUERY_PROBE_H
 #define SIM_HOST_G2A_QUERY_PROBE_H
 namespace SimHost {
+/**
+ * @brief Read-only attachment/query observations for Legacy Core/Manager linkage.
+ */
 struct G2aQueryObservation {
     int simEmptyManagerCount_;
     int simDirectManagerCount_;
@@ -25,7 +28,12 @@ struct G2aQueryObservation {
     bool simNonNullReplacementReleasedOldManager_;
     bool simReplacementRilReleased_;
 };
-// Real CoreServiceSim, SimManager constructor/query and EXT execute. This does not call Manager::OnInit.
+/**
+ * @brief Probes real Core, manager query, and EXT behavior without OnInit.
+ *
+ * @param[in] vendorBoundaryEnabled Whether the controlled EXT boundary is enabled.
+ * @return Read-only attachment, query, and ownership observations.
+ */
 G2aQueryObservation ObserveReadOnlyAttachment(bool vendorBoundaryEnabled);
 }
 #endif

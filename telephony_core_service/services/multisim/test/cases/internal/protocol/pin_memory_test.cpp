@@ -1,6 +1,12 @@
 #include "sim_protocol_test.h"
 #include "internal/host/pin_memory_spy.h"
 namespace SimGuard {
+/**
+ * @brief Characterizes the Legacy PIN credential hook without changing it.
+ *
+ * Teardown drains/destroys the production object graph before restoring the
+ * external callback pointer, preventing callbacks from crossing fixture lifetime.
+ */
 class PinMemoryContract : public SimTest {
 protected:
     StateProtocol simProtocol_{*this};

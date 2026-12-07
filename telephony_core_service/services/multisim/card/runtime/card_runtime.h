@@ -12,9 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.1～4.2、§6.2、§10～12、§17.1。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
+// It is not production-wired and transfers no write authority.
+// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 4.1-4.2, 6.2, 10-12, and 17.1.
+// Undefined methods are intentionally declarations only; this file supplies no false success or device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_CARD_RUNTIME_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_CARD_RUNTIME_H
@@ -44,6 +45,12 @@ class EsimManager;
 class ITelRilManager;
 }
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Legacy production services borrowed for one physical slot.
+ *
+ * These bindings identify the existing Card-side owners. They do not authorize
+ * `SimCardRuntime` to construct duplicate managers or migrate write authority.
+ */
 struct SimProductionSlotBindings {
     SimSlotId simSlot_;
     SimStateManager &simState_;
@@ -51,68 +58,181 @@ struct SimProductionSlotBindings {
     SimSmsManager *simSmsStorage_;
     IccDiallingNumbersManager *simPhonebook_;
     StkManager *simStk_;
-    SimAccountManager *simCarrierConfig_; // 原类是运营商配置/APN/能力，不整类迁 T账户。
+    /** Legacy carrier/APN/capability owner; this entire manager is not an Account input. */
+    SimAccountManager *simCarrierConfig_;
 };
+/** @brief Legacy phonebook operation associated with a card application target. */
 struct SimPhonebookReadRequest {
     SimRequestContext simContext_;
     SimCardApplicationTarget simTarget_;
     int32_t simFileType_;
 };
+/** @brief Legacy STK terminal response associated with a slot target. */
 struct SimStkTerminalResponse {
     SimRequestContext simContext_;
     SimSlotTarget simTarget_;
     std::string simResponse_;
 };
 
-// R 是完整生产卡运行支撑，不是几层透传的薄 Adapter：
-// - StateManager/Handle/Tracker 维护卡/锁态；FileManager + IccFile/各卡型File/Controller
-//   保留 EF、安全、编码、MSISDN、语音信箱、CFIS、Refresh/LOADED协议及输出偏序；
-// - IccDiallingNumbers*/UsimDiallingNumbersService 保留PBR/ANR/IAP；SimSms*/Stk*保留卡侧协议；
-// - SimAccountManager、OperatorConfig*/MatchingRule/Privilege 保留配置、APN和权限匹配；
-// - EsimManager/File/Controller 保留通道/APDU/本地Profile/BPP/通知及原双结果；
-// - RadioProtocolController保留三阶段协议/session；专用Primary RIL沿共享ITelRilManager；
-//   激活旧串行由activeSimMutex_形成，ctx_在cv.wait期间释放，不能误称全程持有ctx_；
-// 新 SimSessionRegistry/SimLoadSession/SimResourceBarrier 是其作用域治理位置，不另造成熟类空壳。
-// 本批构造仅表达借用关系，工厂未实现，绝不在旧Owner旁创建第二套活动对象/缓存/发令路径。
+/**
+ * @brief Proposed Card runtime façade over existing production card owners.
+ *
+ * The implementation borrows legacy State/File/SMS/STK/Account/eSIM managers and
+ * reuses their protocol paths. Session, load, and resource-governance types
+ * define Target authority boundaries; they are not replacement device caches or
+ * command dispatchers. This skeleton is not production-wired and does not
+ * transfer write ownership from the legacy managers.
+ *
+ * @warning Borrowed managers, Radio, RIL, and eSIM objects must outlive this
+ *          runtime. Shared RIL remains host-owned and is not initialized or
+ *          stopped here.
+ */
 class SimCardRuntime final : public SimShowNumberRuntimePort, public SimActivationRuntimePort,
     public SimRadioExecutionPort, public SimLocalCardPort {
 public:
+    /**
+     * @brief Constructs a facade that borrows existing per-slot and shared production services.
+     * @param[in] catalog Static slot connectivity catalog.
+     * @param[in] epoch Runtime instance identifier.
+     * @param[in] slots Legacy per-slot service bindings moved into value ownership.
+     * @param[in] radio Existing Radio protocol owner.
+     * @param[in] sharedRil Host-owned shared RIL.
+     * @param[in] euicc Optional borrowed legacy eSIM manager.
+     */
     SimCardRuntime(const SimSlotCatalog &catalog, SimRuntimeEpoch epoch, std::vector<SimProductionSlotBindings> slots,
         RadioProtocolController &radio, ITelRilManager &sharedRil, EsimManager *euicc);
+    /**
+     * @brief Reads a current-session MSISDN cache value.
+     * @param[in] session Exact session to query.
+     * @return A current cached number view, or no value.
+     */
     std::optional<SimCardNumberView> ReadMsisdnCache(const SimSessionRef &session) const override;
+    /**
+     * @brief Starts the existing MSISDN card-write path for the original request.
+     * @param[in] request Original request/session and number values.
+     */
     void WriteMsisdn(const SimMsisdnWriteRequest &request) override;
-    void AcceptMsisdnWriteCompletion(const SimMsisdnWriteResult &result); // 原事件桥结果接纳点。
+    /**
+     * @brief Accepts an MSISDN result from the original production event bridge.
+     * @param[in] result Correlated result or late evidence.
+     */
+    void AcceptMsisdnWriteCompletion(const SimMsisdnWriteResult &result);
+    /**
+     * @brief Requests activation through the existing ordinary-SIM path.
+     * @param[in] request Original activation request.
+     */
     void SetOrdinarySimActive(const SimActivationDeviceRequest &request) override;
+    /**
+     * @brief Reads the sourced primary-radio observation for a slot.
+     * @param[in] target Slot whose modem/capability observation is requested.
+     * @return Capability/current-modem observation from the installed source.
+     */
     SimPrimaryRadioObservation ReadPrimaryRadioObservation(SimSlotId target) const override;
+    /**
+     * @brief Executes an owner-qualified primary-radio switch.
+     * @param[in] request Original role-assignment request.
+     * @param[in] qualify Device/resource send qualification supplied by the owner.
+     * @return Submitted, confirmed-not-sent, or unknown handoff disposition.
+     */
     SimRadioSubmitDisposition SwitchPrimaryRadio(const SimRadioSwitchRequest &request,
         const SimRadioSendQualification &qualify) override;
+    /**
+     * @brief Ends only the original legacy SENSE_SWITCH responsibility.
+     * @param[in] origin Exact original request step.
+     * @param[in] domain Radio domain being closed.
+     */
     void EndLegacySenseSwitch(const SimStepRef &origin, const SimRadioDomainId &domain) override;
+    /**
+     * @brief Starts a PIN verification through the local card path.
+     * @param[in] request Original compatibility request.
+     */
     void VerifyPin(const SimVerifyPinRequest &request) override;
+    /**
+     * @brief Starts a bounded elementary-file read for the original target.
+     * @param[in] request Original compatibility request.
+     */
     void ReadElementaryFile(const SimReadEfRequest &request) override;
+    /**
+     * @brief Registers a session transition expected from a local profile operation.
+     * @param[in] request Original profile operation and transition metadata.
+     * @return Original transition correlation, or no value when not registered.
+     */
     std::optional<SimLocalProfileTransitionRef> RegisterExpectedProfileTransition(
         const SimSwitchProfileRequest &request) override;
+    /**
+     * @brief Executes the existing eSIM profile-switch primitive and preserves its dual legacy result.
+     * @param[in] request Original profile operation.
+     * @return Legacy results plus preference-node, effect, and channel facts.
+     */
     SimLocalProfileExecutionResult SwitchLocalProfile(const SimSwitchProfileRequest &request) override;
+    /**
+     * @brief Ends the registered wait using evidence; it does not prove resource reuse.
+     * @param[in] transition Exact original step/session association.
+     * @param[in] effect Reconciled command effect.
+     */
     void EndLocalProfileWait(const SimLocalProfileTransitionRef &transition, SimEffectKnowledge effect) override;
+    /**
+     * @brief Starts the proposed phonebook read through the existing card owner.
+     * @param[in] request Original request and card application target.
+     */
     void ReadPhonebook(const SimPhonebookReadRequest &request);
+    /**
+     * @brief Forwards an STK terminal response through the existing card owner.
+     * @param[in] response Original slot target and terminal payload.
+     */
     void SendStkTerminalResponse(const SimStkTerminalResponse &response);
+    /**
+     * @brief Begins records loading for an approved file dependency closure.
+     * @param[in] target Card application to load.
+     * @param[in] fileDependencyClosure Approved affected file set and dependencies.
+     */
     void BeginRecordsLoad(SimCardApplicationTarget target, const std::vector<int32_t> &fileDependencyClosure);
+    /**
+     * @brief Invalidates only records in the refreshed scope and starts scoped recovery.
+     * @param[in] session Original card session.
+     * @param[in] scope Logical records scope.
+     * @param[in] files Affected file identities in that scope.
+     */
     void OnScopedRefresh(const SimSessionRef &session, const std::string &scope, const std::vector<int32_t> &files);
+    /**
+     * @brief Publishes verified discovery in the same card observation sequence as invalidation.
+     * @param[in] session Verified card session being published.
+     * @param[in] iccid Verified identity supplied by the Card source.
+     */
     void PublishAcceptedCardDiscovery(const SimSessionRef &session, const std::string &iccid);
+    /**
+     * @brief Invalidates the old verified session before exposing a replacement.
+     * @param[in] oldSession Exact current session being replaced.
+     */
     void InvalidateVerifiedCardSession(const SimSessionRef &oldSession);
-    // 由原生产事件桥在发送时关联，不重新发请求；有意义的结果回到对应应用Owner。
+    /**
+     * @brief Binds narrow result routes; it does not reconnect or resend commands.
+     * @param[in] numbers Number-result owner.
+     * @param[in] activation Activation-result owner.
+     * @param[in] assignment Radio/result owner.
+     * @param[in] observations Card discovery/invalidation owner.
+     * @note Callers must preserve the original request/session association in the
+     *       production event bridge and keep the sinks alive for result delivery.
+     */
     void BindResultSinks(SimMsisdnResultSink &numbers, SimActivationResultSink &activation, SimRadioResultSink &assignment,
         SimCardObservationSink &observations);
 private:
     const SimSlotCatalog &simSlotCatalog_;
     std::vector<SimProductionSlotBindings> simSlots_;
     RadioProtocolController &simRadioPort_;
-    ITelRilManager &simSharedRil_; // 同一Core宿主实例；SIM不Init/Stop该共享资源。
-    EsimManager *simEuicc_; // 原单一Manager内部已拥有普通/低优先级两套EsimFile，不重复创建Manager。
+    /** Shared host RIL borrowed by the runtime; Card does not initialize or stop it. */
+    ITelRilManager &simSharedRil_;
+    /** Optional borrowed legacy manager containing the normal and low-priority eSIM files. */
+    EsimManager *simEuicc_;
     SimSessionRegistry simSessionRegistry_;
-    std::map<std::string, SimLoadSession> simLoads_; // 仅在完整R写权切换后接管，不与旧加载计数并行写。
-    std::map<uint64_t, SimMsisdnWriteRequest> simMsisdnAssociations_; // 原请求输入元数据，非另一份RIL requestMap。
-    std::map<std::pair<int32_t, std::string>, uint64_t> simObservationSequences_; // 每应用发现/失效共序。
-    std::optional<SimRuntimeResultSinks> simResultSinks_; // H绑定窄出口，真实桥仍需epoch/weak owner/排空。
+    /** Proposed Target load state; inactive until full Card write-authority transfer. */
+    std::map<std::string, SimLoadSession> simLoads_;
+    /** Original-request metadata only, not a second RIL request map. */
+    std::map<uint64_t, SimMsisdnWriteRequest> simMsisdnAssociations_;
+    /** Per-application sequence shared by verified discovery and invalidation. */
+    std::map<std::pair<int32_t, std::string>, uint64_t> simObservationSequences_;
+    /** Optional assembly-bound routes; production callbacks still require lifetime and drain wiring. */
+    std::optional<SimRuntimeResultSinks> simResultSinks_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

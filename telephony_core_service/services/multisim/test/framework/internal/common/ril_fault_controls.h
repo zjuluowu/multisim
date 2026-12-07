@@ -7,7 +7,12 @@
 #include <mutex>
 #include <stdexcept>
 namespace SimGuard {
-// Wire delivery controls only. They never read or repair an SUT observation.
+/**
+ * @brief Thread-safe delivery faults for controlled RIL status and PIN replies.
+ *
+ * These controls affect wire scheduling only; they neither read nor repair SUT
+ * observations. A held PIN closure must be released before fixture teardown.
+ */
 class RilFaultControls {
 public:
     void NextStatus(StatusFault value) { std::lock_guard<std::mutex> g(simRuntimeMutex_); simStatusFault_ = value; }

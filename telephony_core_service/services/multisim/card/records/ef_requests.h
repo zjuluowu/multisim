@@ -12,9 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.2 SIM-005～019/046～054、§7.2、§17.1。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
+// It is not production-wired and transfers no write authority.
+// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 4.2, 6.2, 7.2, and 17.1.
+// This file declares requests only and supplies no false success or device execution path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_RECORDS_EF_REQUESTS_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_RECORDS_EF_REQUESTS_H
@@ -23,6 +24,12 @@
 #include "infrastructure/request/request_context.h"
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief A bounded request to read one elementary file from an original card target.
+ *
+ * `simFileId_` and `simPath_` preserve the legacy request values; Card does not
+ * derive account identity from either field.
+ */
 struct SimReadEfRequest { SimRequestContext simContext_; SimCardApplicationTarget simTarget_; int32_t simFileId_; std::string simPath_; };
 } // namespace OHOS::Telephony::MultiSim
 

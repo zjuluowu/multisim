@@ -12,13 +12,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// PROPOSED: C的原双结果/out参数投影；没有业务执行、等待或状态写权。
+// Proposed projection of the legacy dual result/output parameter only. This file
+// has no execution, wait, or business-state write authority.
 #ifndef OHOS_TELEPHONY_MULTISIM_COMPATIBILITY_OUTPUT_LEGACY_PROFILE_RESULT_H
 #define OHOS_TELEPHONY_MULTISIM_COMPATIBILITY_OUTPUT_LEGACY_PROFILE_RESULT_H
 
 #include "card/esim/local_card_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Projects the eSIM primitive's dual result into the legacy output shape.
+ *
+ * The enum output is changed only when the card primitive supplied one. The
+ * outer legacy result is always returned for the existing API contract.
+ *
+ * @param[in] result Original primitive dual-result payload.
+ * @param[out] enumResult Existing card-enum output; unchanged when no value was supplied.
+ * @return Outer legacy result from the primitive.
+ */
 inline int32_t AssignLocalProfileLegacyResult(const SimEuiccPrimitiveResult &result, int32_t &enumResult)
 {
     if (result.simCardEnumResult_) { enumResult = *result.simCardEnumResult_; }

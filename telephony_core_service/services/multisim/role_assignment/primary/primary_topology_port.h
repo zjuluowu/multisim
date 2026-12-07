@@ -12,9 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
+// Production write authority is not transferred.
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_PRIMARY_TOPOLOGY_PORT_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_PRIMARY_TOPOLOGY_PORT_H
@@ -25,17 +26,50 @@
 #include "infrastructure/request/request_ref.h"
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Narrow account/topology snapshot needed to assign a Primary slot.
+ *
+ * The binding identifies the original account relation; the ICCID is raw input
+ * for the Store adapter, and active states whether the relation may be used.
+ */
 struct SimPrimaryTargetFacts { SimBindingRef simBinding_; std::string simIccid_; bool simActive_; };
-// A实际需要的T查询/映射入口，T实现，H注入；不暴露TopologyService具体类。
+/**
+ * @brief Supplies account-qualified topology facts and ordered target checks.
+ *
+ * Implementations own account binding truth. The assignment owner borrows this
+ * port and must not infer topology or synchronously wait on the account owner.
+ */
 class SimPrimaryTopologyPort {
 public:
     virtual ~SimPrimaryTopologyPort() = default;
+    /**
+     * @brief Reads current facts for a slot on the compatibility topology path.
+     * @param[in] slot Logical slot to resolve.
+     * @return Current binding, raw ICCID, and active state, or no value when the
+     *         slot cannot currently supply a usable target.
+     */
     virtual std::optional<SimPrimaryTargetFacts> ReadPrimaryTarget(SimSlotId slot) const = 0;
-    // The host-only C0 capability needs ordered local effect admission against source revocation.
+    /**
+     * @brief Runs a local effect while the original target remains current.
+     *
+     * The host-backed capability orders effect admission against account-source
+     * revocation; the callback must not retain references beyond this call.
+     * The first unnamed input supplies the original target snapshot, and the
+     * second unnamed input supplies the local effect to run while it is current.
+     *
+     * @return True when the current-target check admitted and ran the action.
+     */
     virtual bool WithCurrentPrimaryTarget(const SimPrimaryTargetFacts &, const std::function<void()> &) const
     { return false; }
+    /**
+     * @brief Starts the account-owned route-mapping request for a target.
+     *
+     * @param[in] parent Original assignment step that will receive the result.
+     * @param[in] target Slot target requiring vendor/account route mapping.
+     * @return Identity of the child request, or no value when mapping cannot be admitted.
+     */
     virtual std::optional<SimRequestId> BeginRouteMapping(const SimStepRef &parent, SimSlotTarget target) = 0;
-}; // 子请求以parent关联返回；A不得持角色/设备资格同步等待T。
+};
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_PRIMARY_TOPOLOGY_PORT_H

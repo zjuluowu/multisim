@@ -16,7 +16,14 @@ constexpr auto kIccid = "persist.telephony.MainCard.Iccid";
 constexpr auto kData = "persist.telephony.MainCellularDataSlotId";
 constexpr auto kPreference = "persist.telephony.userPreferPrimarySlot";
 
+/** @brief One controlled parameter call and the exact result returned to the adapter. */
 struct ParameterWriteTestRecord { std::string simKey_; std::string simValue_; SimAssignmentParameterResult simResult_; };
+/**
+ * @brief In-memory parameter Provider fake with per-key completion controls.
+ *
+ * It can model unfinished or externally applied writes but does not emulate
+ * system-parameter persistence, durability, or watchers.
+ */
 class FakeAssignmentParameterPort final : public SimAssignmentParameterPort {
 public:
     std::map<std::string, std::string> simValues_ {{kPrimary, "0"}, {kIccid, "previous"},
@@ -42,6 +49,7 @@ public:
         return result;
     }
 };
+/** @brief Supplies a fixed active target and fails if C0 attempts route mapping. */
 class StubPrimaryTopologyPort final : public SimPrimaryTopologyPort {
 public:
     std::optional<SimPrimaryTargetFacts> ReadPrimaryTarget(SimSlotId slot) const override
@@ -49,6 +57,7 @@ public:
     std::optional<SimRequestId> BeginRouteMapping(const SimStepRef &, SimSlotTarget) override
     { ADD_FAILURE(); return {}; }
 };
+/** @brief Records any unexpected Radio command while returning stable observations. */
 class RecordingRadioExecutionPort final : public SimRadioExecutionPort {
 public:
     unsigned simSwitches_ {0};
@@ -58,6 +67,7 @@ public:
     { ++simSwitches_; return SimRadioSubmitDisposition::HandoffAccepted; }
     void EndLegacySenseSwitch(const SimStepRef &, const SimRadioDomainId &) override { ++simSwitches_; }
 };
+/** @brief Records the two C0 notification categories expected by the Oracle. */
 class RecordingAssignmentOutputPort final : public SimAssignmentOutputPort {
 public:
     std::vector<std::string> simEvents_;
@@ -66,6 +76,7 @@ public:
     void ReportDefaultDataSelection(SimSlotId) override {}
     void PublishDefaultDataChanged(SimSlotId, SimSubscriptionId) override { simEvents_.emplace_back("data"); }
 };
+/** @brief Records adapter-to-Legacy completion values. */
 class RecordingLegacyIntCompletionPort final : public SimLegacyIntCompletionPort {
 public:
     std::vector<int32_t> simResults_;
@@ -84,6 +95,12 @@ SimSwitchPrimaryCommand Command()
         {SimSynchronousCompletionRoute {SimSynchronousWaitRef {7}}, false}, std::nullopt,
         SimBindingRef {{1}, {1}, 4}};
 }
+/**
+ * @brief Runs the real assignment store adapter between service and fake Provider.
+ *
+ * The adapter borrows the parameter port for the fixture lifetime; all members
+ * are value-owned and synchronous.
+ */
 struct PrimaryStoreAdapterTestFixture {
     FakeAssignmentParameterPort simParameters_;
     SimAssignmentStoreAdapter simStore_ {simParameters_};

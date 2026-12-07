@@ -24,13 +24,27 @@
 #include "account/number/number_query_host_port.h"
 
 namespace OHOS::Telephony::MultiSim {
-// 无需统一编排器：只读卡缓存 -> T账户 -> Core IMS IMPU；查询不等待异步回写。
+/**
+ * @brief Reads numbers in Card-cache, Account-display, IMS-IMPU priority.
+ *
+ * A fallback mismatch may submit an independent Account backwrite, but this
+ * query never waits for that asynchronous persistence operation.
+ */
 class SimShowNumberQuery final {
 public:
+    /** @brief Constructs the query over borrowed Account, Card, and host ports. */
     SimShowNumberQuery(SimTopologyService &topology, SimShowNumberRuntimePort &runtime, SimNumberQueryHostPort &host);
-    // Returns the legacy-priority read result and may independently submit a stale number backwrite.
+    /**
+     * @brief Returns the legacy-priority result and conditionally submits a backwrite.
+     * @param[in] origin Legacy slot target.
+     * @param[in] errors Legacy result mapping.
+     * @param[in] submitBackwrite Synchronously invoked submission callback; called
+     *            only with a successful non-empty result differing from Account.
+     * @note The callback is not retained beyond this call.
+     */
     SimShowNumberRead QueryWithConditionalBackwrite(SimSlotTarget origin, const SimNumberLegacyErrors &errors,
         const std::function<void(SimNumberBackwrite)> &submitBackwrite);
+    /** @brief Stores captured @p backwrite if its original target still matches. */
     void RunIndependentBackwrite(const SimNumberBackwrite &backwrite);
 private:
     SimTopologyService &simTopologyService_;

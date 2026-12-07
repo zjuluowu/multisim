@@ -8,6 +8,15 @@
 #include <gtest/gtest.h>
 
 namespace SimGuard {
+/**
+ * @brief Runs the wrong-then-successful PUK Oracle on either backend.
+ *
+ * The backend executes each unlock attempt; this scenario owns error, decision,
+ * remaining-attempt, and locked-state expectations.
+ *
+ * @param[in] unlockPuk Executes one backend PUK attempt.
+ * @param[in] verifyLocked Checks that the wrong attempt retained locked state.
+ */
 template<class UnlockPuk, class VerifyLocked>
 void ExerciseWrongThenSuccessfulPuk(UnlockPuk unlockPuk, VerifyLocked verifyLocked)
 {

@@ -24,8 +24,13 @@
 #include "infrastructure/sim_identity.h"
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Describes the physical, eSIM, virtual, restricted, or distributed nature of a slot endpoint. */
 enum class SimEndpointKind { Physical, EuiccCapable, Virtual, RestrictedPhysical, Distributed, Unknown };
+/** @brief Describes the legacy caller visibility policy for a slot. */
 enum class SimVisibilityClass { Ordinary, CallerCapabilityRequired, Internal, Unknown };
+/**
+ * @brief Immutable host-authored routing, capability, radio-domain, and visibility facts for one slot.
+ */
 struct SimSlotDescriptor {
     SimSlotId simSlot_;
     SimEndpointKind simKind_;
@@ -34,6 +39,12 @@ struct SimSlotDescriptor {
     SimVisibilityClass simVisibility_;
     bool simMayJoinAtRuntime_;
 };
+/**
+ * @brief Preserves distinct legacy capacity interpretations supplied by the host.
+ *
+ * Each optional value has an independent contract; callers must not silently collapse product-specific notions of
+ * configured, routable, assembled, visible, or radio-stack capacity.
+ */
 struct SimLegacyCapacityMeasures {
     std::optional<uint32_t> simConfigured_;
     std::optional<uint32_t> simRoutable_;
@@ -41,14 +52,29 @@ struct SimLegacyCapacityMeasures {
     std::optional<uint32_t> simExternallyVisible_;
     std::optional<uint32_t> simRadioStackSlots_;
 };
-// H 构建后以 const 引用注入 T/A/R/C；不维护在位/绑定，不是新 Manager。
-// 来源：multi_sim_controller.h / sim_utils / capability_mgr / EXT 槽与容量规则。
-// 各调用点旧容量不一致的产品组合需单列裁决，不能静默统一。
+/**
+ * @brief Immutable slot and capacity view assembled once by the host and borrowed by all Target Owners.
+ *
+ * It contains endpoint capability, not current card/account binding. It is not a manager and must not be updated to
+ * reflect live radio allocation or a card-session generation.
+ */
 class SimSlotCatalog final {
 public:
+    /**
+     * @brief Takes ownership of the host-authored slot and capacity value snapshots.
+     * @param[in] slots Slot descriptors; moved into the catalog at construction.
+     * @param[in] capacities Independent legacy capacity measures; moved into the catalog.
+     */
     SimSlotCatalog(std::vector<SimSlotDescriptor> slots, SimLegacyCapacityMeasures capacities);
+    /**
+     * @brief Finds an exact slot identity without inferring dense array indexing.
+     * @return Borrowed descriptor owned by the catalog, or nullptr when the slot is absent.
+     * @note The returned pointer is stable for the catalog's immutable lifetime.
+     */
     const SimSlotDescriptor *Find(SimSlotId slot) const;
+    /** @return Immutable descriptor list in host-provided order. */
     const std::vector<SimSlotDescriptor> &Slots() const { return simSlots_; }
+    /** @return Immutable set of host-authored legacy capacity measures. */
     const SimLegacyCapacityMeasures &Capacities() const { return simCapacities_; }
 private:
     const std::vector<SimSlotDescriptor> simSlots_;

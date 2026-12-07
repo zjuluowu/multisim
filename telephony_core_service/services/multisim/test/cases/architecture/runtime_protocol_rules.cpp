@@ -81,7 +81,12 @@ void ExpectedTransitionScenarios()
     assert(sessions.ExpireExpectedTransitions(100) == 0);
 }
 
-// 独立结果消费方：无需认识SetShowNumberUseCase/SimActivateUseCase/SimAssignmentService。
+/**
+ * @brief Independent sink Oracle for runtime result routing.
+ *
+ * It records delivery/late-evidence effects without depending on the producing
+ * number, activation, radio, or assignment use case.
+ */
 struct RecordingSinks final : SimMsisdnResultSink, SimActivationResultSink, SimRadioResultSink, SimCardObservationSink {
     int advances = 0;
     int lateEvidence = 0;
@@ -145,7 +150,7 @@ void ScopedRecordReadScenarios()
     assert(peerIccid.TryConsumeRead({peer, "ICCID", 1, 1}, true));
 }
 
-// 只分配不透明测试存储；没有伪造ISimManager/IEsimManager定义或业务返回。
+/** @brief Opaque allocation used to verify publication ownership and destruction. */
 struct OpaqueStorage {
     int &destroyed;
     ~OpaqueStorage() { ++destroyed; }

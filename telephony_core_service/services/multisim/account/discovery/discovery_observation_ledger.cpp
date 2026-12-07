@@ -15,12 +15,14 @@
 // TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.3、§10.1。
 // 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+/** @file Implements observation ordering, storage admission, and late-effect reconciliation. */
 
 #include "account/discovery/discovery_observation_ledger.h"
 #include <limits>
 
 namespace OHOS::Telephony::MultiSim {
 namespace {
+/** @brief Compares epoch, application, slot, and session generation as one source identity. */
 bool SameSession(const SimSessionRef &left, const SimSessionRef &right)
 {
     return left.simEpoch_ == right.simEpoch_ && left.simApplication_.simSlot_ == right.simApplication_.simSlot_ &&
@@ -29,6 +31,7 @@ bool SameSession(const SimSessionRef &left, const SimSessionRef &right)
 }
 } // namespace
 
+/** @brief Accepts only a newer ordered valid observation for the application key. */
 bool SimDiscoveryObservationLedger::AcceptDiscovery(const SimCardDiscoveryObservation &observation)
 {
     if (observation.simSession_.simEpoch_ != simRuntimeEpoch_ || observation.simObservationSequence_ == 0 || observation.simIccid_.empty()) {
@@ -48,6 +51,7 @@ bool SimDiscoveryObservationLedger::AcceptDiscovery(const SimCardDiscoveryObserv
     return true;
 }
 
+/** @brief Records invalidation without allowing an old session to clear a newer one. */
 bool SimDiscoveryObservationLedger::AcceptInvalidation(const SimCardSessionInvalidation &invalidation)
 {
     if (invalidation.simInvalidatedSession_.simEpoch_ != simRuntimeEpoch_ || invalidation.simObservationSequence_ == 0) {
@@ -65,6 +69,7 @@ bool SimDiscoveryObservationLedger::AcceptInvalidation(const SimCardSessionInval
     return true;
 }
 
+/** @brief Checks that all original observation identity fields still describe the ledger entry. */
 bool SimDiscoveryObservationLedger::StillCurrent(const SimCardDiscoveryObservation &observation) const
 {
     Key key {observation.simSession_.simApplication_.simSlot_, observation.simSession_.simApplication_.simApplicationKey_};
@@ -73,6 +78,7 @@ bool SimDiscoveryObservationLedger::StillCurrent(const SimCardDiscoveryObservati
         current->second.simSequence_ == observation.simObservationSequence_ && current->second.simIccid_ == observation.simIccid_ &&
         SameSession(current->second.simSession_, observation.simSession_);
 }
+/** @brief Returns ICCID equality for an exact active source session. */
 std::optional<bool> SimDiscoveryObservationLedger::MatchesIdentity(const SimSessionRef &session,
     const std::string &iccid) const
 {
@@ -81,6 +87,7 @@ std::optional<bool> SimDiscoveryObservationLedger::MatchesIdentity(const SimSess
     return found->second.simIccid_ == iccid;
 }
 
+/** @brief Invalidates an exact identity observation while retaining sequence history. */
 bool SimDiscoveryObservationLedger::RevokeIdentity(const SimSessionRef &session, uint64_t sequence)
 {
     const auto found = simAccepted_.find({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_});
@@ -92,6 +99,7 @@ bool SimDiscoveryObservationLedger::RevokeIdentity(const SimSessionRef &session,
     return true;
 }
 
+/** @brief Revalidates the storage ticket's revision, observation, and admission ownership. */
 bool SimDiscoveryObservationLedger::MatchesStore(const SimDiscoveryStoreTicket &ticket, const SimBindingIndex &bindings) const
 {
     const auto revision = bindings.ReadPositionRevision(ticket.simObservation_.simSession_.simApplication_.simSlot_);
@@ -100,6 +108,7 @@ bool SimDiscoveryObservationLedger::MatchesStore(const SimDiscoveryStoreTicket &
     return revision && *revision == ticket.simBindingRevision_ && StillCurrent(ticket.simObservation_) &&
         found != simAccepted_.end() && found->second.simAdmission_ == ticket.simAdmission_;
 }
+/** @brief Reserves one ICCID and admission token for a still-current observation. */
 std::optional<SimDiscoveryStoreTicket> SimDiscoveryObservationLedger::BeginStore(
     const SimCardDiscoveryObservation &observation, const SimBindingIndex &bindings)
 {
@@ -116,12 +125,14 @@ std::optional<SimDiscoveryStoreTicket> SimDiscoveryObservationLedger::BeginStore
     entry.simPending_ = true;
     return SimDiscoveryStoreTicket {observation, entry.simAdmission_, *revision};
 }
+/** @brief Releases an ended preparation failure that issued no storage write. */
 void SimDiscoveryObservationLedger::ReleaseStore(const SimDiscoveryStoreTicket &ticket)
 {
     const auto found = simActiveIccids_.find(ticket.simObservation_.simIccid_);
     if (found != simActiveIccids_.end() && found->second == ticket.simAdmission_) { simActiveIccids_.erase(found); }
 }
 
+/** @brief Marks a known-returned no-send preparation as completed. */
 bool SimDiscoveryObservationLedger::EndPreparationFailure(const SimDiscoveryStoreTicket &ticket, bool callFinished,
     const SimBindingIndex &bindings)
 {
@@ -135,6 +146,7 @@ bool SimDiscoveryObservationLedger::EndPreparationFailure(const SimDiscoveryStor
     ReleaseStore(ticket);
     return true;
 }
+/** @brief Grants a new token only after a completed known-no-effect prior attempt. */
 std::optional<SimDiscoveryStoreTicket> SimDiscoveryObservationLedger::RetryAfterKnownNoEffect(
     const SimDiscoveryStoreTicket &ticket, const SimBindingIndex &bindings)
 {
@@ -153,6 +165,13 @@ std::optional<SimDiscoveryStoreTicket> SimDiscoveryObservationLedger::RetryAfter
     simActiveIccids_.emplace(ticket.simObservation_.simIccid_, entry.simAdmission_);
     return SimDiscoveryStoreTicket {ticket.simObservation_, entry.simAdmission_, ticket.simBindingRevision_};
 }
+/**
+ * @brief Settles the original storage effect and publishes a binding only while current.
+ *
+ * Unknown or applied effects retain reconciliation responsibility when the
+ * observation is no longer publishable. Known no-effect outcomes release the
+ * ICCID reservation immediately.
+ */
 SimDiscoveryStoreAcceptance SimDiscoveryObservationLedger::CompleteStored(const SimDiscoveryStoreTicket &ticket,
     SimEffectKnowledge effect, std::optional<SimSubscriptionId> identity, bool callFinished, SimBindingIndex &bindings,
     bool allowBinding)
@@ -178,6 +197,7 @@ SimDiscoveryStoreAcceptance SimDiscoveryObservationLedger::CompleteStored(const 
     return {accepted, !accepted, false};
 }
 
+/** @brief Settles late evidence without publishing a binding from a stale source. */
 SimDiscoveryStoreAcceptance SimDiscoveryObservationLedger::ReconcileStored(const SimDiscoveryStoreTicket &ticket,
     SimEffectKnowledge effect, std::optional<SimSubscriptionId> identity, bool callFinished)
 {

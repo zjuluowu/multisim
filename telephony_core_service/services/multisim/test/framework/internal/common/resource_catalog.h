@@ -6,12 +6,14 @@
 #include <vector>
 namespace SimGuard
 {
+/** @brief Physical or logical form of test equipment, independent of SIM identity. */
 enum class ResourceForm
 {
     Removable,
     EmbeddedProfile,
     Virtual
 };
+/** @brief Location attributes used to allocate a declared test resource. */
 struct ResourceLocation
 {
     ResourceForm simForm_;
@@ -21,13 +23,17 @@ struct ResourceLocation
     std::optional<int> simModem_;
     std::string simVirtualEndpoint_{};
 };
+/** @brief Named test resource and its equipment-level location. */
 struct TestResource
 {
     std::string simName_;
     ResourceLocation simLocation_;
 };
-// Resource declarations describe test equipment, not production SIM identity.
-// Cardinality is independent of the selected Legacy/product capability.
+/**
+ * @brief Catalog of declared test equipment, not production SIM identities.
+ *
+ * Resource cardinality is independent of the selected Legacy/product capability.
+ */
 class ResourceCatalog
 {
   public:

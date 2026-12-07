@@ -15,6 +15,12 @@ constexpr auto kFirstImsi = "080910102143658709";
 constexpr auto kSecondImsi = "0801101021436587f9";
 constexpr auto kShortImsi = "04011010f2ffffffff";
 
+/**
+ * @brief Fixture for real EF records loading with a controllable module.
+ *
+ * The fake handles transport only; decoding, session lifetime, and resource
+ * semantics remain production behavior. Each test tears down its module.
+ */
 class ImsiRecordsTestFixture : public testing::Test {
 protected:
     const std::shared_ptr<FakeEfIoPort> simDevice_ = std::make_shared<FakeEfIoPort>(true);

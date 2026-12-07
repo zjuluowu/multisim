@@ -12,11 +12,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/** @file Implements Account metadata, IMS preference, and number acceptance flows. */
 #include "account/topology_service.h"
 
 #include <algorithm>
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Resolves a still-current binding to its Current account projection. */
 std::optional<SimAccountView> SimTopologyService::ReadAccountAtSlot(SimSlotTarget origin) const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
@@ -24,12 +26,14 @@ std::optional<SimAccountView> SimTopologyService::ReadAccountAtSlot(SimSlotTarge
     return binding && simBindingIndex_.StillMatches(*binding) ? ReadAccount(binding->simSubscription_) : std::nullopt;
 }
 
+/** @brief Starts a tracked display-name update at the current Account binding. */
 SimAccountMetadataResult SimTopologyService::SetDisplayName(SimSlotTarget origin, const std::u16string &name,
     const SimCompletionPlan &completion)
 {
     return UpdateMetadata(SimAccountMetadataField::DisplayName, origin, name, completion).simAcceptance_;
 }
 
+/** @brief Validates the legacy label and starts an ICCID-selected tracked update. */
 SimAccountMetadataResult SimTopologyService::SetSimLabel(const std::string &iccid, int32_t legacyLabel,
     const SimCompletionPlan &completion)
 {
@@ -37,11 +41,18 @@ SimAccountMetadataResult SimTopologyService::SetSimLabel(const std::string &icci
     return UpdateMetadata(SimAccountMetadataField::Label, iccid, legacyLabel, completion).simAcceptance_;
 }
 
+/** @brief Starts a tracked IMS preference update and returns its original call result. */
 int32_t SimTopologyService::SaveImsPreference(SimSlotTarget origin, int32_t preference, const SimCompletionPlan &completion)
 {
     return UpdateMetadata(SimAccountMetadataField::ImsPreference, origin, preference, completion).RawResult();
 }
 
+/**
+ * @brief Reads IMS preference without conflating no row, failure, and value.
+ *
+ * The output preserves the legacy UNKNOWN sentinel on every path except a
+ * provider Value response; the return remains the legacy success interpretation.
+ */
 int32_t SimTopologyService::QueryImsPreference(SimSlotTarget origin, int32_t &preference)
 {
     preference = -1; // Legacy UNKNOWN, also the fallback for a missing Provider row or failed query.
@@ -63,12 +74,14 @@ int32_t SimTopologyService::QueryImsPreference(SimSlotTarget origin, int32_t &pr
     return 0;
 }
 
+/** @brief Reads the Account-owned source session used by number operations. */
 std::optional<SimSessionRef> SimTopologyService::ReadNumberSession(SimSlotId slot) const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     return simBindingIndex_.Source(slot);
 }
 
+/** @brief Captures a number target under the same lock used to validate identity. */
 std::optional<SimNumberExecutionTarget> SimTopologyService::PrepareNumberTarget(SimSlotTarget origin,
     const SimSessionRef &session) const
 {
@@ -76,6 +89,7 @@ std::optional<SimNumberExecutionTarget> SimTopologyService::PrepareNumberTarget(
     return PrepareNumberTargetLocked(origin, session);
 }
 
+/** @brief Captures number identity facts; caller must already protect the commit domain. */
 std::optional<SimNumberExecutionTarget> SimTopologyService::PrepareNumberTargetLocked(SimSlotTarget origin,
     const SimSessionRef &session) const
 {
@@ -89,6 +103,7 @@ std::optional<SimNumberExecutionTarget> SimTopologyService::PrepareNumberTargetL
             std::make_optional(account->simHistorical_->simRevisions_.simNumber_) : std::nullopt}};
 }
 
+/** @brief Revalidates the target's binding, identity revision, and both number revisions. */
 bool SimTopologyService::StillMatchesNumberTarget(const SimNumberExecutionTarget &target) const
 {
     const auto current = PrepareNumberTargetLocked({target.simBinding_.simSlot_}, target.simSession_);
@@ -97,12 +112,14 @@ bool SimTopologyService::StillMatchesNumberTarget(const SimNumberExecutionTarget
         current->simIdentityRevision_ == target.simIdentityRevision_ && current->simNumberRevisions_ == target.simNumberRevisions_;
 }
 
+/** @brief Accepts a number after the Card write and original runtime step settled. */
 SimNumberAcceptance SimTopologyService::AcceptNumberAfterCardWrite(const SimNumberExecutionTarget &target,
     const std::u16string &number, SimStepRef original)
 {
     return WriteNumber(target, number, original);
 }
 
+/** @brief Runs tracked number persistence and converts its result to number acceptance. */
 SimNumberAcceptance SimTopologyService::WriteNumber(const SimNumberExecutionTarget &target, const std::u16string &number,
     std::optional<SimStepRef> parent)
 {
@@ -112,12 +129,14 @@ SimNumberAcceptance SimTopologyService::WriteNumber(const SimNumberExecutionTarg
     return {result.simAcceptance_, result.simOutcome_, result.simCurrentAccepted_, result.simHistoricalAccepted_};
 }
 
+/** @brief Persists a query-derived number without adding a Card-write step. */
 SimNumberAcceptance SimTopologyService::AcceptIndependentNumberBackwrite(const SimNumberExecutionTarget &target,
     const std::u16string &number)
 {
     return WriteNumber(target, number, std::nullopt);
 }
 
+/** @brief Detects metadata/discovery overlap for the stable account identified by ICCID. */
 bool SimTopologyService::MetadataConflictsWithDiscovery(const std::string &iccid) const
 {
     if (simPendingMetadata_.empty()) { return false; }
@@ -129,6 +148,13 @@ bool SimTopologyService::MetadataConflictsWithDiscovery(const std::string &iccid
     });
 }
 
+/**
+ * @brief Admits one metadata operation, performs store I/O unlocked, then accepts its effect.
+ *
+ * The request and expected identity are fixed before the external call. The
+ * service re-locks to validate Account facts, mark the request terminal, and
+ * retain Unknown effects for later reconciliation. No lock spans provider I/O.
+ */
 SimTopologyService::MetadataWriteResult SimTopologyService::UpdateMetadata(SimAccountMetadataField field,
     const MetadataTarget &target, const MetadataValue &value, const SimCompletionPlan &completion,
     const SimNumberExecutionTarget *number, std::optional<SimStepRef> parent)
@@ -254,6 +280,7 @@ SimTopologyService::MetadataWriteResult SimTopologyService::UpdateMetadata(SimAc
     return result;
 }
 
+/** @brief Applies confirmed metadata to each still-matching original account projection. */
 SimTopologyService::MetadataWriteResult SimTopologyService::AcceptMetadata(const SimAccountRecord &original,
     const std::optional<SimBindingRef> &binding, SimAccountMetadataField field, const MetadataValue &value,
     std::optional<SimStorePosition> position)
@@ -310,6 +337,7 @@ SimTopologyService::MetadataWriteResult SimTopologyService::AcceptMetadata(const
     return acceptance;
 }
 
+/** @brief Maps Account metadata identity to the corresponding reload protection bit. */
 uint8_t SimTopologyService::ReloadField(SimAccountMetadataField field)
 {
     switch (field) {
@@ -321,12 +349,14 @@ uint8_t SimTopologyService::ReloadField(SimAccountMetadataField field)
     return 0;
 }
 
+/** @brief Counts requests that retain unresolved metadata evidence. */
 size_t SimTopologyService::PendingMetadataCount() const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     return simPendingMetadata_.size();
 }
 
+/** @brief Copies pending evidence values while holding the Account commit lock. */
 std::vector<SimAccountMetadataEvidence> SimTopologyService::ReadPendingMetadata() const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
@@ -336,6 +366,13 @@ std::vector<SimAccountMetadataEvidence> SimTopologyService::ReadPendingMetadata(
     return receipts;
 }
 
+/**
+ * @brief Reconciles retained late provider evidence without replaying the write.
+ *
+ * Matching is repeated before and after the unlocked evidence read. A retained
+ * operation is retired only for settled, non-conflicting evidence from the exact
+ * original operation.
+ */
 bool SimTopologyService::ReconcileMetadata(const SimAccountMetadataOperation &operation)
 {
     std::unique_lock<std::recursive_mutex> guard(simCommitMutex_);

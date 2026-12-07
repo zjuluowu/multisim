@@ -7,6 +7,7 @@
 #include "parameter_mock.h"
 #include "telephony_ext_wrapper.h"
 
+/** @brief Parameterized fixture for the original upstream Core/Manager query path. */
 class UpstreamRealSimCount : public SimHost::QueryTest {};
 TEST_P(UpstreamRealSimCount, OriginalCoreAndManager)
 {

@@ -12,9 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.2 SIM-005～019/046～054、§7.2、§17.1。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
+// It is not production-wired and transfers no write authority.
+// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 4.2, 6.2, 7.2, and 17.1.
+// These request facts do not provide a false success or a device execution path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_EUICC_PROFILE_REQUESTS_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_EUICC_PROFILE_REQUESTS_H
@@ -23,28 +24,56 @@
 #include "infrastructure/request/request_context.h"
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Verified physical eUICC domain and port routing for one product revision.
+ *
+ * It must be supplied by an authoritative device/product mapping, not derived
+ * from legacy port arguments or labels.
+ */
 struct SimVerifiedPortRoute {
+    /** Verified physical eUICC endpoint domain. */
     std::string simPhysicalEuiccDomain_;
+    /** Product-defined port index within that domain. */
     int32_t simPortIndex_;
+    /** Product route revision matching the verification source. */
     uint64_t simRouteRevision_;
-}; // 仅有经设备/产品证实的映射时提供；不由旧port参数或标签反推。
+};
+/** @brief Inputs retained across one local eSIM profile switch primitive. */
 struct SimSwitchProfileRequest {
+    /** Original request association and step identity. */
     SimRequestContext simContext_;
+    /** Current Card application target supplied by compatibility. */
     SimCardApplicationTarget simTarget_;
+    /** ICCID expected for the transition; not a generic account identity. */
     std::string simIccid_;
-    int32_t simLegacyPortIndex_; // 原实参原样透传；是否编码Port沿原产品MEP分支。
-    bool simForceDisableProfile_; // 保留原契约；现生产保存该值，不据此声称已参与APDU编码。
-    std::optional<SimVerifiedPortRoute> simVerifiedRoute_; // 未知不填0，也不覆盖legacyPortIndex。
-    uint64_t simExpectedTransitionDeadline_; // 发起者的真实单调预算；不统一秒数或推断设备已结束。
+    /** Legacy argument preserved exactly for the installed product MEP branch. */
+    int32_t simLegacyPortIndex_;
+    /** Original compatibility flag; its presence does not prove APDU encoding. */
+    bool simForceDisableProfile_;
+    /** Missing route remains absent; it never substitutes zero for the legacy port. */
+    std::optional<SimVerifiedPortRoute> simVerifiedRoute_;
+    /** Initiator-provided monotonic deadline; its unit is defined by the owner clock. */
+    uint64_t simExpectedTransitionDeadline_;
 };
+/** @brief Legacy outer result and optional card-enum output from the primitive. */
 struct SimEuiccPrimitiveResult { int32_t simOuterLegacyResult_; std::optional<int32_t> simCardEnumResult_; };
-// 非法槽/File未调用时cardEnumResult为空，C保留旧out参数；有效File失败仍有enum。
+/**
+ * @brief Execution facts retained before projecting a local profile legacy result.
+ *
+ * A card-enum value is absent when the invalid slot/File path did not call the
+ * primitive. A valid File failure can still reach the legacy preference node.
+ */
 struct SimLocalProfileExecutionResult {
+    /** Original outer/card legacy result pair. */
     SimEuiccPrimitiveResult simLegacy_;
-    bool simReachedLegacyPreferenceNode_; // 有效槽File调用返回；卡enum失败仍到该节点。
+    /** A valid slot/File returned, even when its card-enum result reports failure. */
+    bool simReachedLegacyPreferenceNode_;
+    /** Command effect knowledge retained for session/resource reconciliation. */
     SimEffectKnowledge simEffect_;
-    bool simChannelUseEnded_; // 只是内部观察，完整资源恢复仍由R按命令证据负责。
+    /** Local channel observation; full resource reuse still requires command evidence. */
+    bool simChannelUseEnded_;
 };
+/** @brief Original step and card session for an expected local profile transition. */
 struct SimLocalProfileTransitionRef { SimStepRef simStep_; SimSessionRef simOriginalSession_; };
 } // namespace OHOS::Telephony::MultiSim
 

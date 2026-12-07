@@ -8,7 +8,11 @@
 #include <functional>
 namespace SimGuard
 {
-// Protocol facts, not production objects or transport-owner pointers.
+/**
+ * @brief Correlates one controlled Primary protocol request.
+ *
+ * Values are test observations, not production transport-owner pointers.
+ */
 struct PrimaryRequest
 {
     size_t simToken_;
@@ -18,6 +22,7 @@ struct PrimaryRequest
     int simModem_;
     int simTechnology_;
 };
+/** @brief Reply modes that the controlled Primary transport may emit. */
 enum class PrimaryReply
 {
     Success,
@@ -25,11 +30,19 @@ enum class PrimaryReply
     Notify,
     Hold
 };
+/** @brief Selects the native direct or three-phase Primary protocol. */
 enum class PrimaryPath
 {
     Direct,
     ThreePhase
 };
+/**
+ * @brief Driver for deterministic asynchronous Primary protocol tests.
+ *
+ * It controls request and reply scheduling through the fixture while leaving
+ * production service/resource decisions intact. Callers must finish or reject
+ * every retained request before teardown.
+ */
 class PrimaryProtocol
 {
   public:
@@ -53,9 +66,12 @@ class PrimaryProtocol
     SimTest &simTest_;
 };
 
-// Exact card-wire control. No Fake, Host type or scheduler escapes this API.
+/**
+ * @brief Raw ICC state exposed at the exact device/state boundary.
+ */
 enum class ObservedIccState { Unknown = -1, Absent = 0, Ready = 1, Pin = 2, Puk = 3 };
 
+/** @brief Observable state/projection values at one controlled checkpoint. */
 struct StateCheckpoint {
     CardObservation simCard_;
     int simAcceptedIccStatus_;
@@ -66,6 +82,13 @@ struct StateCheckpoint {
     unsigned simCommonEvents_;
     int64_t simLastStatusRequest_;
 };
+/**
+ * @brief Driver for exact card-state and reply ordering tests.
+ *
+ * It prevents tests from depending on Host scheduler types and owns deterministic
+ * completion of retained device replies. Teardown must release held PIN work and
+ * drain the underlying fixture before its environment is destroyed.
+ */
 class StateProtocol {
 public:
     explicit StateProtocol(SimTest &test):simTest_(test) {}

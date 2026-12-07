@@ -68,7 +68,12 @@ using ::RADIO_SIM_RADIO_PROTOCOL_NOTIFY;
 using ::RadioEvent;
 using testing::_;
 using Value = DataShare::DataShareValueObject::Type;
-// External relational row storage only: no SIM state transitions, selection, or business decisions.
+/**
+ * @brief Minimal relational Provider row used by the Legacy Host fixture.
+ *
+ * It supports the tested predicates only and owns no SIM state transition,
+ * role selection, or production business decision.
+ */
 class ProviderRow {
 public:
     std::map<std::string, Value> simCells_;
@@ -130,6 +135,7 @@ public:
         return std::make_shared<DataShare::DataShareResultSet>(columns, rows);
     }
 };
+/** @brief Captures account-loaded events for deterministic environment startup. */
 class AccountObserver final : public TelEventHandler {
 public:
     explicit AccountObserver(std::function<void()> loaded) : AccountObserver(
@@ -146,6 +152,13 @@ public:
 private:
     std::function<void(int)> simLoaded_;
 };
+/**
+ * @brief Host fixture owning controlled external ports around real Legacy objects.
+ *
+ * It installs scoped Parameter, identity, Provider, RIL, watcher, and scheduler
+ * controls before starting real SimManager/Core behavior. Destruction releases
+ * scopes and must follow explicit stop/unregistration of in-flight Legacy work.
+ */
 class PrimaryEnvironment {
 public:
     testing::StrictMock<SimHost::MockParameterService> simParameters_;

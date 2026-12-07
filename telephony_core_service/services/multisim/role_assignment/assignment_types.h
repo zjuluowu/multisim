@@ -12,15 +12,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
+// Production write authority is not transferred.
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.3、§8.2、§9.3。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_TYPES_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_TYPES_H
 
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Identifies the business role whose default subscription can be selected.
+ *
+ * Voice and SMS are independently writable role-provider selections. Data is
+ * projection-derived from the Primary/default-data path in the assignment owner.
+ */
 enum class SimDefaultRole { Voice, Sms, Data };
 } // namespace OHOS::Telephony::MultiSim
 

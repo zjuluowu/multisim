@@ -23,16 +23,29 @@
 #include "account/topology_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Legacy number completion plus independent Card and Account facts.
+ *
+ * The optional Account acceptance is absent when the Card write did not qualify
+ * for store/cache processing.
+ */
 struct SimShowNumberCompletion {
     SimCompletionPlan simPlan_;
     int32_t simLegacyResult_;
     SimEffectKnowledge simCardEffect_;
     std::optional<SimNumberAcceptance> simAccount_;
 };
-// T SimSetShowNumberUseCase 的输出契约；C LegacyCompletion解释，C输出Adapter/宿主交付原出口。
+/**
+ * @brief Output port from the show-number use case to compatibility delivery.
+ *
+ * The completion preserves original routing and legacy result interpretation;
+ * the port performs no Account acceptance itself.
+ */
 class SimShowNumberCompletionPort {
 public:
+    /** @brief Destroys the borrowed completion port. */
     virtual ~SimShowNumberCompletionPort() = default;
+    /** @brief Delivers original show-number @p completion once. */
     virtual void CompleteShowNumber(const SimShowNumberCompletion &completion) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim

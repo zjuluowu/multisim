@@ -32,6 +32,7 @@ using OHOS::Telephony::TELEPHONY_ERR_RIL_CMD_FAIL;
 using OHOS::sptr;
 using namespace std::chrono_literals;
 
+/** @brief Controllable RDB Helper fake for Provider result and write characterization. */
 class ControlledSimRdb final : public SimRdbHelper {
 public:
     MOCK_METHOD(int32_t, QueryDataByIccId, (std::string, SimRdbInfo &), (override));
@@ -41,6 +42,7 @@ public:
     MOCK_METHOD(int32_t, QueryAllValidData, (std::vector<SimRdbInfo> &), (override));
 };
 
+/** @brief Callback fake that can hold the original response path until the test releases it. */
 class BlockingRawCallback final : public OHOS::Telephony::IRawParcelCallback {
 public:
     explicit BlockingRawCallback(bool requestStopFromCallback=false)

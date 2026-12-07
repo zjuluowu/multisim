@@ -12,9 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
+// Production write authority is not transferred.
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_RADIO_EXECUTION_PORT_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_RADIO_EXECUTION_PORT_H
@@ -27,28 +28,37 @@
 #include "role_assignment/primary/primary_execution.h"
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Modem identifier and technology observed for one protocol member. */
 struct SimRadioProtocolCapability {
     int32_t simModemId_;
     int32_t simTechnology_;
     bool operator==(const SimRadioProtocolCapability &other) const
     { return simModemId_ == other.simModemId_ && simTechnology_ == other.simTechnology_; }
 };
+/** @brief One native member, route, route revision, and optional modem capability. */
 struct SimRadioProtocolMember {
     uint32_t simNativeMember_;
     SimSlotId simRoute_;
     uint64_t simRouteRevision_;
     std::optional<SimRadioProtocolCapability> simCapability_ {};
+    /** @brief Returns whether native member, slot route, and route revision match. */
     bool MatchesRoute(const SimRadioProtocolMember &other) const
     { return simNativeMember_ == other.simNativeMember_ && simRoute_ == other.simRoute_ && simRouteRevision_ == other.simRouteRevision_; }
+    /** @brief Returns whether route identity and capability both match. */
     bool operator==(const SimRadioProtocolMember &other) const
     { return MatchesRoute(other) && simCapability_ == other.simCapability_; }
 };
-// Platform routing facts. Target member describes a route for the requested endpoint.
-// Multiple endpoints can select the same native member.
+/**
+ * @brief Routing image for a three-phase Primary protocol round.
+ *
+ * The target member identifies the selected native endpoint; multiple logical
+ * slots/endpoints may route to the same native member.
+ */
 struct SimPrimaryProtocolRouting {
     uint32_t simTargetMember_;
     std::vector<SimRadioProtocolMember> simMembers_;
 };
+/** @brief Revision-qualified Radio observation used to choose and execute a Primary mode. */
 struct SimPrimaryRadioObservation {
     SimSlotId simSlot_;
     std::optional<int32_t> simCurrentModemId_;
@@ -58,11 +68,20 @@ struct SimPrimaryRadioObservation {
     bool simOrdinarySwitchAllowed_ {true};
     std::optional<SimPrimaryProtocolRouting> simRouting_ {};
 };
+/** @brief UPDATE payload status for the three-phase protocol; None is used before COMPLETE. */
 enum class SimRadioProtocolStatus { None, Success, Fail };
+/** @brief Capability and protocol status encoded in an UPDATE/COMPLETE request. */
 struct SimRadioProtocolPayload {
     SimRadioProtocolCapability simCapability_;
     SimRadioProtocolStatus simStatus_;
 };
+/**
+ * @brief Correlated Radio command for one Primary switch member and phase.
+ *
+ * Step, binding, protocol session, phase, member, and capability associate
+ * callbacks with the original request. Vectors are value snapshots for the round
+ * and do not transfer device ownership.
+ */
 struct SimRadioSwitchRequest {
     SimStepRef simStep_;
     SimSlotId simTarget_;
@@ -76,18 +95,29 @@ struct SimRadioSwitchRequest {
     std::optional<SimRadioProtocolPayload> simPayload_ {};
     std::vector<SimRadioProtocolMember> simRoundMembers_ {};
 };
+/**
+ * @brief Result returned for one correlated Primary Radio step/member.
+ *
+ * For protocol phase 2, UPDATE is delivered as a notification and its
+ * compatibility result can be attached to the result. Effect knowledge,
+ * recovery verification, and the completed CHECK reference are independent facts.
+ */
 struct SimRadioSwitchResult {
     SimStepRef simStep_;
     SimSlotId simMemberSlot_;
     std::optional<SimBindingRef> simExpectedBinding_;
     uint32_t simProtocolSession_;
     uint32_t simPhase_;
-    bool simNotify_; // R delivers UPDATE as a NOTIFY and can attach the original error ACK to legacyResult.
+    /** @brief True for the protocol UPDATE notification shape. */
+    bool simNotify_;
     SimEffectKnowledge simEffect_;
     int32_t simLegacyResult_;
-    bool simRecoveryVerified_ {false}; // Set by R after accepting the original transport's state evidence.
-    std::optional<SimStepRef> simCompletedProtocolCheck_ {}; // R sets this on the last accepted COMPLETE.
+    /** @brief True after Radio accepts state evidence for recovery of the original transport. */
+    bool simRecoveryVerified_ {false};
+    /** @brief Original CHECK reference set on the last accepted COMPLETE. */
+    std::optional<SimStepRef> simCompletedProtocolCheck_ {};
 };
+/** @brief Transport, command-ended, resource-reuse, and state-verification evidence. */
 struct SimRadioDeviceResult {
     uint64_t simTransportToken_;
     SimRadioSwitchResult simResult_;
@@ -96,9 +126,13 @@ struct SimRadioDeviceResult {
     bool simCurrentStateVerified_ {false};
     std::optional<int32_t> simTransportSerial_ {std::nullopt};
 };
-// Platform evidence for a stopped C1 protocol session and its complete original
-// member set. Individual CHECK acknowledgments and UPDATE notifications carry
-// no claim about the end or reuse of the whole session.
+/**
+ * @brief Recovery evidence for a stopped three-phase protocol session.
+ *
+ * The original CHECK, protocol session, and complete member set qualify recovery.
+ * Individual CHECK acknowledgements or UPDATE notifications do not prove whole
+ * round end, current-state verification, or resource reuse.
+ */
 struct SimRadioProtocolRoundRecovery {
     SimStepRef simOriginalCheck_;
     uint32_t simProtocolSession_;
@@ -108,79 +142,132 @@ struct SimRadioProtocolRoundRecovery {
     bool simCurrentStateVerified_;
     bool simResourcesReusable_;
 };
+/** @brief Result sink implemented by the assignment owner for Radio outcomes. */
 class SimRadioResultSink {
 public:
     virtual ~SimRadioResultSink() = default;
+    /** @brief Accepts a normal result only when the original request identity still matches. */
     virtual void AcceptRadioStep(const SimRadioSwitchResult &result) = 0;
+    /** @brief Accepts late, independently qualified device evidence after timeout/reconciliation. */
     virtual void AcceptLateRadioEvidence(const SimRadioSwitchResult &result) = 0;
+    /** @brief Accepts whole-round recovery evidence when supported by the Radio owner. */
     virtual void ForwardRadioProtocolRoundRecovery(const SimRadioProtocolRoundRecovery &) {}
 };
+/** @brief Synchronous, one-use admission check executed immediately before a Radio send. */
 using SimRadioSendPermit = std::function<bool()>;
-// A validates the original business target and grants R a short, synchronous registration domain.
-// R evaluates stillAccepting at registration under its lock. It is a caller-safe A gate read.
+/**
+ * Registers a short synchronous permit under the Radio owner's admission lock.
+ *
+ * The assignment owner validates the original business target before invoking
+ * this registration callback. Radio must evaluate the permit in the same
+ * irreversible-send domain and must not retain the callback.
+ */
 using SimRadioPermissionRegistration = std::function<bool(const SimRadioSendPermit &stillAccepting)>;
+/** @brief Qualification callback passed from assignment to the Radio execution owner. */
 using SimRadioSendQualification = std::function<bool(const SimRadioPermissionRegistration &registerPermission)>;
+/**
+ * @brief Platform handoff disposition, not the final device effect.
+ *
+ * ConfirmedNotSent proves the handoff boundary was not crossed. HandoffAccepted
+ * proves association-table entry. HandoffUnknown requires reconciliation because
+ * a failing return may still have crossed the transport boundary.
+ */
 enum class SimRadioSubmitDisposition {
-    ConfirmedNotSent, // strict proof that the platform handoff boundary was not crossed
-    HandoffAccepted,   // request+token entered the transport association table
-    HandoffUnknown,    // return failed/ended without proof that the handoff did not occur
+    ConfirmedNotSent,
+    HandoffAccepted,
+    HandoffUnknown,
 };
-// A消费；R复用三阶段控制器或原共享RIL专用命令，不反调旧混合Controller。
+/**
+ * @brief Device boundary consumed by the assignment owner.
+ *
+ * Radio implementations reuse the three-phase controller or dedicated shared
+ * RIL command without re-entering a legacy mixed controller. Business state and
+ * retry decisions remain in the assignment owner.
+ */
 class SimRadioExecutionPort {
 public:
     virtual ~SimRadioExecutionPort() = default;
+    /** @brief Reads a revision-qualified Radio observation for one slot. */
     virtual SimPrimaryRadioObservation ReadPrimaryRadioObservation(SimSlotId slot) const = 0;
-    // ConfirmedNotSent closes the entire original group. If an earlier member may
-    // still have an effect, an unsent member returns HandoffUnknown instead.
+    /**
+     * @brief Qualifies and submits one correlated Radio request.
+     *
+     * ConfirmedNotSent closes the entire original group only when every preceding
+     * member is proven unsent; otherwise return HandoffUnknown for reconciliation.
+     */
     virtual SimRadioSubmitDisposition SwitchPrimaryRadio(const SimRadioSwitchRequest &request,
         const SimRadioSendQualification &qualify) = 0;
+    /** @brief Ends legacy sense-switch ownership for the original step/domain. */
     virtual void EndLegacySenseSwitch(const SimStepRef &owner, const SimRadioDomainId &domain) = 0;
+    /** @brief Acknowledges a fully completed protocol round when supported. */
     virtual void AcknowledgeCompletedProtocolRound(const SimStepRef &, uint32_t) {}
 };
-// Narrow platform seam below R. The platform reports an opaque transport token and
-// does not make A/R business decisions. Real RIL serial can be retained by an adapter.
+/**
+ * @brief Submission receipt at the low platform boundary.
+ *
+ * The token remains opaque to business code; a real RIL adapter may retain the
+ * transport serial separately for correlation.
+ */
 struct SimRadioSubmitResult {
     SimRadioSubmitDisposition simDisposition_;
     std::optional<int32_t> simTransportSerial_;
 };
+/** @brief Owner-queue posting disposition, preserving uncertainty when queue state is unknown. */
 enum class SimRadioOwnerTaskDisposition { ConfirmedNotQueued, Queued, QueueStateUnknown };
+/** @brief Queue receipt returned by a Radio owner dispatcher. */
 struct SimRadioOwnerTaskPost {
     SimRadioOwnerTaskDisposition simDisposition_;
+    /** @brief Returns true only for proven queue admission. */
     bool ConfirmedQueued() const { return simDisposition_ == SimRadioOwnerTaskDisposition::Queued; }
+    /** @brief Returns true unless the operation is proven not to have queued. */
     bool MayHaveQueued() const { return simDisposition_ != SimRadioOwnerTaskDisposition::ConfirmedNotQueued; }
 };
+/** @brief Thread/queue boundary owned by the Radio implementation. */
 class SimRadioOwnerDispatchPort {
 public:
     virtual ~SimRadioOwnerDispatchPort() = default;
-    // QueueStateUnknown retains the original receipt until the Owner proves quiescence.
+    /** @brief Posts a task; the returned disposition controls retention of its receipt. */
     virtual SimRadioOwnerTaskPost PostRadioOwnerTask(std::function<void()> task) = 0;
-    // A missing value means the drain audit was unavailable; true proves quiescence.
+    /** @brief Audits callback drain; no value means quiescence was not observable. */
     virtual std::optional<bool> RadioOwnerCallbacksDrained() const = 0;
 };
+/** @brief Platform adapter seam below the Radio owner; it does not make business decisions. */
 class SimRadioPlatformPort {
 public:
     virtual ~SimRadioPlatformPort() = default;
     virtual SimPrimaryRadioObservation ReadPrimaryRadioObservation(SimSlotId slot) const = 0;
-    // For a routed request the adapter must verify the original native member,
-    // endpoint and route revision in the same domain as irreversible send admission.
-    // Call permit once, synchronously, in that domain, immediately before accepting the send.
-    // A denied permit or invalidated route requires ConfirmedNotSent. The adapter cannot retain permit.
+    /**
+     * @brief Submits an already-correlated request at the irreversible platform boundary.
+     *
+     * The adapter verifies native member, endpoint, and route revision in the
+     * send domain, calls the permit once synchronously immediately before send,
+     * and returns ConfirmedNotSent when qualification denies the handoff.
+     * It must not retain the permit.
+     */
     virtual SimRadioSubmitResult SubmitPrimaryRadio(const SimRadioSwitchRequest &request,
         uint64_t transportToken, const SimRadioSendPermit &permit) = 0;
     virtual void EndLegacySenseSwitch(const SimStepRef &owner, const SimRadioDomainId &domain) = 0;
 };
+/** @brief Legacy Primary phase notification state; FINISHED is not device success. */
 enum class SimPrimaryPhaseNotification { STARTED, FINISHED };
+/** @brief Output boundary for compatibility phase, role, and notification effects. */
 class SimAssignmentOutputPort {
 public:
     virtual ~SimAssignmentOutputPort() = default;
+    /** @brief Publishes the legacy STARTED/FINISHED Primary phase. */
     virtual void PublishPrimaryPhase(SimPrimaryPhaseNotification phase, bool isUserSet) = 0;
+    /** @brief Publishes a Primary slot change without an account identity. */
     virtual void PublishMainCardChanged(SimSlotId slot) = 0;
+    /** @brief Compatibility forwarding overload for a subscription-qualified change. */
     virtual void PublishMainCardChanged(SimSlotId slot, SimSubscriptionId)
     { PublishMainCardChanged(slot); }
+    /** @brief Publishes an accepted default-Data slot/subscription projection. */
     virtual void PublishDefaultDataChanged(SimSlotId slot, SimSubscriptionId subscription) = 0;
+    /** @brief Reports which slot is selected for default cellular data. */
     virtual void ReportDefaultDataSelection(SimSlotId slot) = 0;
+    /** @brief Publishes a default Voice/SMS role change when implemented. */
     virtual bool PublishDefaultRoleChanged(SimDefaultRole, std::optional<SimSubscriptionId>) { return false; }
-}; // FINISHED表示旧阶段结束，不冒充设备成功。
+};
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_RADIO_EXECUTION_PORT_H

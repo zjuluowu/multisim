@@ -1,8 +1,13 @@
 #pragma once
 #include "primary_environment.h"
 namespace Sim028Host {
-// Test-owned composition, using only public unregistration APIs while all owners
-// are valid. This is NOT a Stop implementation for the opaque SimManager graph.
+/**
+ * @brief RAII composition of one real Legacy card subgraph for lifetime evidence.
+ *
+ * Stop unregisters only through public APIs while all owners remain valid. This
+ * is deliberately not a substitute Stop implementation for the opaque
+ * SimManager graph and must not be used to infer complete device drain.
+ */
 class OwnedCardGraph {
 public:
     std::shared_ptr<SimStateManager> simState_;

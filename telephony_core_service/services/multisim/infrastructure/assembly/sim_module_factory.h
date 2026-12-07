@@ -32,9 +32,14 @@ struct SimConfirmedSlotAccount;
 
 using SimCoreModuleHandle = std::shared_ptr<SimModule>;
 
+/** @brief Delete function paired with the module's private destructor and factory-friend ownership. */
 struct SimModuleDeleter { void operator()(SimModule *module) const; };
 using SimModuleHandle = std::unique_ptr<SimModule, SimModuleDeleter>;
+/**
+ * @brief Reports the initialization milestone that failed and the corresponding legacy result observation.
+ */
 struct SimModuleInitFailure {
+    /** @brief Ordered factory/attachment stages used for diagnostic attribution. */
     enum class Stage {
         ValidateCatalog, BindExistingRuntime, BindHostPorts, RegisterCallbacks,
         CreateLegacyObjects, InitializeEuicc, PublishEuicc, InitializeSim, PublishSim,
@@ -43,24 +48,42 @@ struct SimModuleInitFailure {
     Stage simStage_;
     int32_t simLegacyResult_;
 };
+/** @brief Shared-owner creation result: a complete module graph or a precise initialization failure. */
 using SimCoreModuleCreationResult = std::variant<SimCoreModuleHandle, SimModuleInitFailure>;
-// Returns the first usable handle only after all required bindings and evidence are in place.
+/**
+ * @brief Constructs and validates one complete Target module object graph.
+ * @param[in] ports Required/optional host and platform ports; required pointers must all be present.
+ * @param[in] catalog Immutable host-authored sparse slot view.
+ * @param[in] accounts Startup-confirmed sessions/accounts to seed after resource recovery.
+ * @return First usable shared handle only after all required bindings, resource evidence, and seeds succeed; otherwise
+ *         the exact failed initialization stage.
+ * @note The module uses shared ownership because asynchronous call frames and pending effects may retain it.
+ */
 SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
     std::shared_ptr<const SimSlotCatalog> catalog, const std::vector<SimConfirmedSlotAccount> &accounts);
 
 using SimModuleCreationResult = std::variant<SimModuleHandle, SimModuleInitFailure>;
-// 同SO迁移附着契约，无工厂/销毁定义、无生产调用者，不创建第二套活动对象。
-// H未来构建并校验SlotCatalog、提供新epoch、沿原初始化发布时点创建模块；
-// 返回失败须报告具体初始化阶段，不能用空句柄伪装成功。
+/**
+ * @brief Planned same-SO attachment boundary for migrating an existing legacy host.
+ * @note It is intentionally declaration-only in this architecture slice and must never create a second active graph.
+ */
 SimModuleCreationResult AttachSimModuleToExisting(SimHostPorts host, std::shared_ptr<const SimSlotCatalog> catalog,
     SimRuntimeEpoch epoch, const SimExistingBindings &existing);
-// G2b最终创建边界与上述G3迁移附着分开：Core不传store/monitor/radio内部对象。
-// 机械拆分不强制先引入SlotCatalog；startup沿每产品旧容量/Feature与首次取值时点。
+/** @brief Legacy startup inputs preserved when the owned-services factory is attached. */
 struct SimLegacyStartup { int32_t simOriginalSlotCount_; bool simEuiccFeatureEnabled_; };
+/**
+ * @brief Owns the SIM and eSIM manager objects created for one legacy startup sequence.
+ *
+ * The managers retain their concrete implementation control blocks. Interface pointers are never independently
+ * deleted, and the publication record preserves the exact host-published ownership identity.
+ */
 class SimOwnedServices final {
 public:
+    /** @return Owned initialized SIM manager object. */
     const std::shared_ptr<ISimManager> &Sim() const { return sim_; }
+    /** @return Owned initialized eSIM manager object, or no object for a product without eSIM. */
     const std::shared_ptr<IEsimManager> &Euicc() const { return simEuicc_; }
+    /** @return Legacy eSIM-before-SIM initialization/publication sequence record. */
     const SimManagerPublicationSequence &Publication() const { return simPublication_; }
 private:
     friend struct OwnedSimServicesFactoryAccess;
@@ -72,9 +95,14 @@ private:
     // 最终创建侧逐阶段记录原OnInit返回和宿主所发布控制块；不升级旧false返回。
     SimManagerPublicationSequence simPublication_;
 };
+/** @brief Delete function paired with the private destructor of the owned-service aggregate. */
 struct SimOwnedServicesDeleter { void operator()(SimOwnedServices *services) const; };
 using SimOwnedServicesHandle = std::unique_ptr<SimOwnedServices, SimOwnedServicesDeleter>;
 using SimOwnedServicesCreationResult = std::variant<SimOwnedServicesHandle, SimModuleInitFailure>;
+/**
+ * @brief Planned factory for the original eSIM initialization/publication followed by SIM initialization/publication.
+ * @note A legacy false `OnInit` observation is recorded but is not promoted to a new hard factory failure.
+ */
 SimOwnedServicesCreationResult CreateOwnedSimServices(SimHostPorts host, const SimLegacyStartup &startup,
     SimServicePublicationPort &publication);
 // SIM工厂按原顺序创建/Init Euicc -> 交Core发布 -> 创建/Init Sim -> 交Core发布；搜网/CMI仍留Core。

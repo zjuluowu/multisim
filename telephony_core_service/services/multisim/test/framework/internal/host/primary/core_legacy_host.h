@@ -7,8 +7,12 @@
 #include <mutex>
 
 namespace Sim028Host {
-// Narrow Host-only bridge for the real CoreServiceSim and real Legacy SimManager.
-// It is not a production Core coordinator and deliberately has no RIL stop right.
+/**
+ * @brief Narrow Host-only coordinator for real Core and Legacy manager shutdown.
+ *
+ * It sequences Core call drain before manager Stop. It is not a production Core
+ * coordinator, has no RIL stop right, and reports only the boundaries it observes.
+ */
 class CoreLegacyHostStop final {
 public:
     enum class Result { Drained, CoreCallbacksInFlight, ManagerStopFailed, AlreadyStopping };

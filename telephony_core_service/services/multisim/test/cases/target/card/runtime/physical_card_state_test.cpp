@@ -6,6 +6,7 @@ namespace OHOS::Telephony::MultiSim::Test {
 namespace {
 using namespace SimGuard;
 
+/** @brief Oracle sink that records only production-emitted card state/type changes. */
 struct RecordingPhysicalCardUpdates {
     int simStates_ = 0;
     int simTypes_ = 0;

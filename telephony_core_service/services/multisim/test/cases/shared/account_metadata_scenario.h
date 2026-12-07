@@ -10,6 +10,17 @@
 #include "telephony_errors.h"
 
 namespace SimGuard {
+/**
+ * @brief Runs the shared account metadata Oracle on either backend.
+ *
+ * The callbacks adapt Legacy and Target entry points while this scenario owns
+ * the input sequence and expected return, cache, and provider-failure effects.
+ *
+ * @param[in] setName Backend operation that writes an account name.
+ * @param[in] getName Backend operation that reads an account name.
+ * @param[in] setLabel Backend operation that writes an account label.
+ * @param[in] rejectWrites Control that makes subsequent Provider writes fail.
+ */
 template<typename SetName, typename GetName, typename SetLabel, typename RejectWrites>
 void ExerciseAccountMetadata(SetName setName, GetName getName, SetLabel setLabel, RejectWrites rejectWrites)
 {

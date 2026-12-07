@@ -9,8 +9,13 @@ using OHOS::Telephony::PinOperationType;
 using OHOS::Telephony::TelephonyExtWrapper;
 using Hook = OHOS::Telephony::TelephonyExtWrapper::CacheAssetPinForUpgrade;
 
-// Expected credentials are synthetic and remain in memory. Only boolean comparison
-// results and call counts reach GoogleTest; never print either actual or expected PIN.
+/**
+ * @brief Scoped observer for the Legacy PIN credential memory hook.
+ *
+ * Synthetic expected credentials remain in memory; only match booleans and
+ * call counts reach GoogleTest, so credentials are never printed. Destruction
+ * restores the previous hook, and only one spy may be active process-wide.
+ */
 class PinMemorySpy {
 public:
     PinMemorySpy() : simPrevious_(TELEPHONY_EXT_WRAPPER.cacheAssetPinForUpgrade_)

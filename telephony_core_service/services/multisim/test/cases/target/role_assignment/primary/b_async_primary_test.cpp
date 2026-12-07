@@ -33,6 +33,7 @@ constexpr auto kIccid = "persist.telephony.MainCard.Iccid";
 constexpr auto kData = "persist.telephony.MainCellularDataSlotId";
 constexpr auto kPreference = "persist.telephony.userPreferPrimarySlot";
 
+/** @brief Account-store stub that rejects writes and never supplies a stored row. */
 class StubRejectingAccountStore final : public SimAccountStore {
 public:
     SimAccountStoreWriteResult WriteDisplayNumber(const SimAccountNumberPatch &) override { return {-1,false,true}; }
@@ -45,6 +46,12 @@ public:
     { return {-1,std::nullopt,false,true,SimEffectKnowledge::Rejected}; }
     SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &) override { return {-1,false,true}; }
 };
+/**
+ * @brief Parameter fake for Primary write, restore, and uncertain-effect cases.
+ *
+ * It records exact tracked operations and can hold evidence, but it does not
+ * model Provider durability, watcher delivery, or system-parameter races.
+ */
 class FakeAssignmentParameterPort final : public SimAssignmentParameterPort {
 public:
     std::map<std::string,std::string> simValues_ {{kPrimary,"0"},{kData,"0"},{kIccid,kEncoded0},{kPreference,"false"}};
@@ -90,6 +97,7 @@ const SimRadioSendQualification kOnlyRadioQualification = [](const SimRadioPermi
     return permit([] { return true; });
 };
 
+/** @brief Records qualified Primary radio submissions without device I/O. */
 class RecordingRadioExecutionPort final : public SimRadioExecutionPort {
 public:
     bool simDirectSupported_ {true};
@@ -111,6 +119,7 @@ public:
     std::vector<SimRadioSwitchRequest> simRequests_;
     unsigned simEnded_ {0};
 };
+/** @brief Records Primary/data notifications and exposes deterministic reentry hooks. */
 class RecordingAssignmentOutputPort final : public SimAssignmentOutputPort {
 public:
     std::vector<std::pair<std::string,bool>> simPhases_;
@@ -139,6 +148,7 @@ public:
         if (simOnEvent_) { simOnEvent_("data"); }
     }
 };
+/** @brief Records Legacy results and permits completion-time reentry. */
 class RecordingLegacyIntCompletionPort final : public SimLegacyIntCompletionPort {
 public:
     std::vector<int32_t> simResults_;
@@ -160,6 +170,15 @@ SimCardDiscoveryObservation Discovery(int slot,uint64_t generation,const std::st
 SimAccountDiscoveryStoreResult Stored(SimSubscriptionId id)
 { return {0,id,true,true,SimEffectKnowledge::ConfirmedApplied}; }
 
+/**
+ * @brief Single-worker deterministic retry and owner-dispatch scheduler.
+ *
+ * Tests control logical time and queue gates. The worker protects scheduler
+ * state with its mutex and is canceled and joined before destruction, so no task
+ * may retain the service or fixture after teardown.
+ *
+ * @warning This proves scheduling contracts, not the production FFRT executor.
+ */
 class FakeRetryScheduler final : public SimRetrySchedulerPort, public SimRadioOwnerDispatchPort {
 public:
     FakeRetryScheduler() { simWorker_ = std::thread([this] { Worker(); }); }
@@ -411,6 +430,7 @@ private:
     std::optional<SimScheduledRetryEvent> simLastDelivered_;
 };
 
+/** @brief Value-owned real Primary service fixture for synchronous service tests. */
 struct PrimaryServiceTestFixture {
     SimSlotCatalog simCatalog_ {{
         {SimSlotId{0},SimEndpointKind::Physical,0,SimRadioDomainId{"m0"},SimVisibilityClass::Ordinary,false},
@@ -447,6 +467,12 @@ struct PrimaryServiceTestFixture {
 SimRadioSwitchResult Result(const SimRadioSwitchRequest &request, SimEffectKnowledge effect, int32_t legacyResult,
     bool notify = false);
 
+/**
+ * @brief Radio platform fake with route, handoff, and synchronous-reply controls.
+ *
+ * It records original requests and can produce unknown or rejected handoff
+ * outcomes; it does not prove modem acceptance or physical command completion.
+ */
 class FakeRadioPlatformPort final : public SimRadioPlatformPort {
 public:
     bool simSubmitAllowed_ {true};
@@ -492,6 +518,13 @@ public:
     unsigned simEnded_ {0};
 };
 
+/**
+ * @brief Real radio-resource/runtime fixture with an owned deterministic scheduler.
+ *
+ * Construction registers and initializes the shared resource. Destruction joins
+ * the scheduler; tests must deliver or explicitly quarantine all admitted device
+ * work before expecting the resource to drain.
+ */
 struct RadioResourceTestFixture {
     SimSlotCatalog simCatalog_;
     StubRejectingAccountStore simAccountStore_;
@@ -581,6 +614,12 @@ struct RadioResourceTestFixture {
     }
 };
 
+/**
+ * @brief Asynchronous assignment fixture with a service-scoped retry scheduler.
+ *
+ * Teardown stops and joins the scheduler before releasing the shared service
+ * so queued callbacks cannot access a destroyed sink.
+ */
 struct AsyncPrimaryTestFixture {
     SimSlotCatalog simCatalog_ {{
         {SimSlotId{0},SimEndpointKind::Physical,0,SimRadioDomainId{"m0"},SimVisibilityClass::Ordinary,false},

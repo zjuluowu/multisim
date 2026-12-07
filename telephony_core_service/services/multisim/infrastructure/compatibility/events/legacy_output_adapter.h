@@ -23,12 +23,21 @@
 
 namespace OHOS::Telephony { class MultiSimMonitor; }
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Bridges legacy compatibility output to the original monitor and callback host.
+ *
+ * It holds borrowed host objects and no business cache. Output errors do not trigger Target business/device retries.
+ */
 class SimLegacyOutputAdapter final : public SimLegacyOutputPort {
 public:
+    /** @brief Borrows the original monitor and callback host for this adapter's lifetime. */
     SimLegacyOutputAdapter(MultiSimMonitor &monitor, SimCallbackHostPort &callbacks)
         : simMonitor_(monitor), simCallbacks_(callbacks) {}
+    /** @brief Requests the original account-changed monitor notification. */
     void NotifyOriginalAccountChanged() override;
+    /** @brief Transfers a show-number result through the original retained callback route. */
     void TransferOriginalShowNumberResult(SimCompletionId completion, int32_t legacyResult) override;
+    /** @brief Delivers a legacy integer through the host's original route semantics. */
     void DeliverOriginalInt(const SimCompletionRoute &route, int32_t legacyResult) override;
 private:
     MultiSimMonitor &simMonitor_;

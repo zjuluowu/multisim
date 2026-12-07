@@ -10,8 +10,10 @@
 #include "telephony_errors.h"
 
 namespace SimGuard {
+/** @brief Controls the Provider read condition exposed to the shared scenario. */
 enum class ImsReadMode { Row, NoRow, Failure };
 
+/** @brief Aggregated observations used to compare backend-specific IMS behavior. */
 struct ImsPreferenceResult {
     int32_t simFirst_;
     int32_t simRepeat_;
@@ -23,6 +25,19 @@ struct ImsPreferenceResult {
     int32_t simValue_;
 };
 
+/**
+ * @brief Runs the shared bound-account IMS preference Oracle.
+ *
+ * The controls model Provider outcomes only; production binding checks remain
+ * in the selected backend, and this scenario owns return and value semantics.
+ *
+ * @param[in] save Executes a preference save for a bound account.
+ * @param[in] query Executes a preference query.
+ * @param[in] setWriteResult Controls subsequent Provider write completion.
+ * @param[in] setStoredValue Controls the Provider value returned by reads.
+ * @param[in] setReadMode Controls row, no-row, or read-failure behavior.
+ * @return Aggregated return and value observations for backend assertions.
+ */
 template<class Save, class Query, class SetWriteResult, class SetStoredValue, class SetReadMode>
 ImsPreferenceResult ExerciseBoundImsPreference(Save save, Query query, SetWriteResult setWriteResult,
     SetStoredValue setStoredValue, SetReadMode setReadMode)

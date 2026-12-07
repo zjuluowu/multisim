@@ -19,8 +19,16 @@
 #include "account/number/show_number_query.h"
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Stores the three borrowed query sources for synchronous use. */
 SimShowNumberQuery::SimShowNumberQuery(SimTopologyService &topology, SimShowNumberRuntimePort &runtime,
     SimNumberQueryHostPort &host) : simTopologyService_(topology), simRuntimePort_(runtime), simHostPort_(host) {}
+/**
+ * @brief Reads Card, Account, then IMS while preserving legacy failure precedence.
+ *
+ * A successful fallback differing from the Account value is submitted through
+ * the callback after the target facts are captured; the callback itself is never
+ * retained and the function does not wait for persistence.
+ */
 SimShowNumberRead SimShowNumberQuery::QueryWithConditionalBackwrite(SimSlotTarget origin,
     const SimNumberLegacyErrors &errors, const std::function<void(SimNumberBackwrite)> &submitBackwrite)
 {
@@ -48,6 +56,7 @@ SimShowNumberRead SimShowNumberQuery::QueryWithConditionalBackwrite(SimSlotTarge
     return result;
 }
 
+/** @brief Revalidates and stores a previously selected independent backwrite target. */
 void SimShowNumberQuery::RunIndependentBackwrite(const SimNumberBackwrite &backwrite)
 {
     simTopologyService_.AcceptIndependentNumberBackwrite({backwrite.simBinding_, backwrite.simSourceSession_,

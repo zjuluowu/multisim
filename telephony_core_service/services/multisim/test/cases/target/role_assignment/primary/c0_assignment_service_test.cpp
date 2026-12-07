@@ -16,10 +16,12 @@ constexpr auto kUserWriteFailure = 41;
 constexpr auto kPrimaryWriteFailure = 42;
 constexpr auto kDataWriteFailure = 43;
 
+/** @brief Records the interleaving of store writes, notifications, and completion. */
 struct AssignmentTestTimeline {
     std::vector<std::string> simEvents_;
 };
 
+/** @brief Records C0 persistence order and injects controlled parameter outcomes. */
 class RecordingAssignmentStore final : public SimAssignmentStore {
 public:
     explicit RecordingAssignmentStore(AssignmentTestTimeline &timeline) : simTimeline_(timeline) {}
@@ -76,6 +78,7 @@ private:
     AssignmentTestTimeline &simTimeline_;
 };
 
+/** @brief Records assignment notifications without replacing service decisions. */
 class RecordingAssignmentOutputPort final : public SimAssignmentOutputPort {
 public:
     explicit RecordingAssignmentOutputPort(AssignmentTestTimeline &timeline) : simTimeline_(timeline) {}
@@ -97,6 +100,7 @@ private:
     AssignmentTestTimeline &simTimeline_;
 };
 
+/** @brief Supplies one active target and rejects route mapping that C0 must not use. */
 class StubPrimaryTopologyPort final : public SimPrimaryTopologyPort {
 public:
     bool simPresent_ {true};
@@ -112,6 +116,7 @@ public:
     { ADD_FAILURE() << "C0 must not route-map"; return {}; }
 };
 
+/** @brief Records that C0 performs no modem switch while exposing radio facts. */
 class RecordingRadioExecutionPort final : public SimRadioExecutionPort {
 public:
     bool simKnown_ {true};
@@ -131,6 +136,7 @@ public:
     void EndLegacySenseSwitch(const SimStepRef &, const SimRadioDomainId &) override { ++simSwitches_; }
 };
 
+/** @brief Records Legacy integer completion in the shared assignment timeline. */
 class RecordingLegacyIntCompletionPort final : public SimLegacyIntCompletionPort {
 public:
     explicit RecordingLegacyIntCompletionPort(AssignmentTestTimeline &timeline) : simTimeline_(timeline) {}
@@ -182,6 +188,12 @@ std::string Observation(const RecordingAssignmentStore &store, const RecordingAs
         (view.simPrimarySwitchInProgress_ ? "true" : "false") + "}";
 }
 
+/**
+ * @brief Assembles the real assignment service with C0-only controlled ports.
+ *
+ * Members are destroyed in reverse declaration order after each test; no
+ * asynchronous worker is owned by this fixture.
+ */
 struct PrimaryAssignmentTestFixture {
     AssignmentTestTimeline simTimeline_;
     RecordingAssignmentStore simStore_ {simTimeline_};

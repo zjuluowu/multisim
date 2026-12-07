@@ -23,13 +23,22 @@
 #include "infrastructure/sim_identity.h"
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Ordered owner nodes in the legacy show-number update path. */
 enum class SimNumberUpdateNode { CardMsisdn, SimAccountStore, CurrentAccountCache, HistoricalAccountCache };
+/**
+ * @brief Fixed legacy partial order for a show-number update.
+ *
+ * The plan is not a cross-device/database transaction and does not merge Card
+ * and Account number facts into a second authority.
+ */
 struct SimShowNumberPlan {
     std::array<SimNumberUpdateNode, 4> simOrderedNodes_;
     bool simRollbackCardOnAccountFailure_;
 };
-// 使用方：T SimSetShowNumberUseCase。只表达旧路径必要偏序，不验证平台号码格式，
-// 不把卡号码与账户号码合并为事实，也不创造跨设备/DB 原子事务。
+/**
+ * @brief Returns the approved Card, store, Current-cache, Historical-cache order.
+ * @note Phone-number format validation remains owned by the caller/protocol.
+ */
 SimShowNumberPlan PlanShowNumberUpdate();
 } // namespace OHOS::Telephony::MultiSim
 

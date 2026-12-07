@@ -17,62 +17,164 @@
 #include "card/runtime/card_command_transport.h"
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Card elementary-file fields currently supported by the records runtime.
+ *
+ * Values are protocol file IDs: ICCID, GID1, and IMSI are independently scoped
+ * and decoded records.
+ */
 enum class SimEfField : uint16_t { Iccid = 0x2fe2, Gid1 = 0x6f3e, Imsi = 0x6f07 };
 
+/**
+ * @brief Device resource and card route snapshot for one EF load.
+ *
+ * The route revision is part of the original route snapshot; a load must not be
+ * rebound to a different route when late evidence arrives.
+ */
 struct SimEfIoRoute {
     std::vector<SimResourceKey> simResources_;
     std::string simPath_;
     uint64_t simRevision_;
 };
+/** @brief Platform command selecting a transparent-EF metadata or data read. */
 struct SimEfIoCommand {
+    /** Protocol phase required before payload decoding can proceed. */
     enum class Code { GetResponse, ReadBinary };
     Code simCode_;
     uint16_t simFileId_;
     std::string simPath_;
     uint16_t simRequestedBytes_;
 };
+/**
+ * @brief Platform bridge for resolving and submitting EF I/O.
+ */
 class SimEfIoPort {
 public:
+    /** @brief Allows polymorphic platform bridges to be destroyed through this interface. */
     virtual ~SimEfIoPort() = default;
+    /**
+     * @brief Returns resources needed before an EF route is known.
+     * @return Initial resource keys required by this platform bridge.
+     */
     virtual std::vector<SimResourceKey> InitialResources() const = 0;
+    /**
+     * @brief Resolves a route for the exact session and requested field.
+     * @param[in] session Original card session.
+     * @param[in] field Requested EF identity.
+     * @return The resolved route, or no value when unavailable.
+     */
     virtual std::optional<SimEfIoRoute> ResolveEfRoute(const SimSessionRef &session, SimEfField field) = 0;
-    // Compare the original application and route at irreversible transport admission.
-    // False proves the original command did not enter transport.
+    /**
+     * @brief Submits an EF command through the resolved route.
+     * @param[in] ticket Original command correlation.
+     * @param[in] route Exact resolved resources/path/revision.
+     * @param[in] command Protocol phase and request length.
+     * @note The bridge compares the original application and route at its
+     *       irreversible transport-admission point.
+     * @return `false` only when it proves the original command was not sent.
+     */
     virtual bool SubmitEfIo(const SimCardCommandTicket &ticket, const SimEfIoRoute &route, const SimEfIoCommand &command) = 0;
 };
 
+/**
+ * @brief Loads and caches ICCID, GID1, and IMSI records for a current card session.
+ *
+ * Each application/field scope owns its generation and accepted cache value.
+ * Two-stage EF I/O is correlated by the transport step and load token so old
+ * GET_RESPONSE or READ_BINARY results cannot populate a refreshed scope.
+ */
 class SimEfRecordsRuntime final {
 public:
+    /**
+     * @brief Borrows the card-session, command, and EF platform authorities.
+     * @param[in] card Current-session authority.
+     * @param[in] transport Card command and resource owner.
+     * @param[in] io Installed EF route/I/O bridge.
+     */
     SimEfRecordsRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport, SimEfIoPort &io);
+    /**
+     * @brief Starts an EF load and returns its local request identity.
+     * @param[in] session Exact current card session.
+     * @param[in] field Supported EF identity to load.
+     * @return The registered local request, or no value for rejection.
+     * @warning Async callbacks borrow `this`; the enclosing owner must drain work before destruction.
+     */
     std::optional<SimRequestId> Load(const SimSessionRef &session, SimEfField field);
+    /**
+     * @brief Invalidates one field and revokes any pending ICCID identity observation.
+     * @param[in] session Exact current card session.
+     * @param[in] field Field scope to refresh.
+     * @return Whether the scoped refresh commit succeeded.
+     */
     bool Refresh(const SimSessionRef &session, SimEfField field);
+    /**
+     * @brief Reads accepted ICCID records for the exact current session.
+     * @param[in] session Exact session whose cache is requested.
+     * @return Accepted records, or no value for stale/missing identity.
+     */
     std::optional<SimIccidRecords> ReadIccid(const SimSessionRef &session);
+    /**
+     * @brief Reads accepted GID1 text for the exact current session.
+     * @param[in] session Exact session whose cache is requested.
+     * @return Accepted hexadecimal GID1 text, or no value.
+     */
     std::optional<std::string> ReadGid1(const SimSessionRef &session);
+    /**
+     * @brief Reads the accepted decoded IMSI for the exact current session.
+     * @param[in] session Exact session whose cache is requested.
+     * @return Accepted decimal IMSI, or no value.
+     */
     std::optional<std::string> ReadImsi(const SimSessionRef &session);
+    /**
+     * @brief Extracts the three-digit MCC prefix from an accepted IMSI.
+     * @param[in] session Exact session whose IMSI is requested.
+     * @return MCC digits, or no value when IMSI is unavailable or too short.
+     */
     std::optional<std::string> ReadImsiMcc(const SimSessionRef &session);
+    /**
+     * @brief Extracts the compatibility two-digit MNC prefix from an accepted IMSI.
+     * @param[in] session Exact session whose IMSI is requested.
+     * @return Two-digit compatibility MNC, or no value when IMSI is too short.
+     */
     std::optional<std::string> ReadImsiMnc(const SimSessionRef &session);
 private:
+    /** Accepted cache alternatives indexed by field. */
     using Record = std::variant<SimIccidRecords, std::string>;
+    /** Mutable state for one application/field generation. */
     struct Scope {
         SimSessionRef simSession_;
+        /** Monotonic records generation invalidating prior async tokens. */
         uint64_t simGeneration_ {0};
+        /** Eligibility state for the original load member set. */
         std::optional<SimLoadSession> simLoading_ {};
+        /** Exact token currently owning this field's transport phase. */
         std::optional<SimLoadToken> simInFlight_ {};
+        /** Last decoded record accepted for this generation. */
         std::optional<Record> simAccepted_ {};
+        /** Pending discovery sequence associated with accepted ICCID. */
         std::optional<uint64_t> simIdentityObservation_ {};
     };
+    /** Keyed by stable card target and EF field rather than array position. */
     using Key = std::tuple<SimSlotId, std::string, SimEfField>;
+    /** @brief Builds the stable scope key for a session and field. */
     static Key ApplicationKey(const SimSessionRef &session, SimEfField field);
+    /** @brief Checks the token against the scope's current session, member, and generation. */
     bool IsCurrentLoad(const Scope &scope, const SimLoadToken &token) const;
+    /** @brief Submits one GET_RESPONSE or READ_BINARY phase and retains phase continuity. */
     void Submit(const SimStepRef &step, const SimLoadToken &token, SimEfField field, SimCardCommandKind kind,
         const SimEfIoRoute &route, SimEfIoCommand::Code code, uint16_t requestedBytes);
+    /** @brief Decodes and conditionally accepts the terminal raw read for its original token. */
     void AcceptRead(const SimLoadToken &token, SimEfField field, const std::optional<std::string> &raw);
+    /** @brief Reads one accepted record alternative under the current-application commit domain. */
     std::optional<Record> Read(const SimSessionRef &session, SimEfField field);
 
     SimCardObservationRuntime &simCardObservationRuntime_;
     SimCardCommandTransport &simCommandTransport_;
     SimEfIoPort &simCardIoPort_;
-    // Scope generation and the accepted field are guarded by the application's commit domain.
+    /**
+     * Scope generation and accepted fields are changed only inside
+     * `SimCardObservationRuntime::WithCurrentApplication` commits.
+     */
     std::map<Key, Scope> simScopes_;
 };
 } // namespace OHOS::Telephony::MultiSim

@@ -19,6 +19,11 @@
 #include "infrastructure/compatibility/events/legacy_output_adapter.h"
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @note The adapter declarations deliberately remain implementation sketches in this architecture slice.
+ * Production attachment must forward `DeliverOriginalInt` to the host callback port, publish monitor account changes,
+ * and preserve the original output-failure semantics without modifying or retrying business effects.
+ */
 /* DeliverOriginalInt仍仅声明：沿host simCallbacks_.DeliverOriginalInt(route, legacyResult)
  * 分别交付原callback、同步等待结果或内部回执；不把RequestId当旧int返回值。
  * 同步等待由C在原调用线程/预算处理，不占用T/A接纳域；输出失败不回滚卡/DB效果。

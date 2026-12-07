@@ -10,7 +10,12 @@ namespace SimGuard
 {
 class StateProtocol;
 class PrimaryProtocol;
-// A card is a test resource, not a subscription/slot/simId mapping model.
+/**
+ * @brief Opaque card resource prepared for a business test.
+ *
+ * A Card identifies the controlled physical endpoint; it does not model a
+ * persistent subscription, dense slot index, or Target binding.
+ */
 struct Card
 {
     std::string simName_;
@@ -27,6 +32,13 @@ struct Card
     {
     }
 };
+/**
+ * @brief Fixture for ordinary Legacy/Target SIM business scenarios.
+ *
+ * The environment owns the backend resources and tears them down after each
+ * test. Tests prepare cards through this API rather than reaching Host queues,
+ * scheduler state, Provider mocks, or RIL implementation details.
+ */
 class SimTest : public testing::Test
 {
   public:

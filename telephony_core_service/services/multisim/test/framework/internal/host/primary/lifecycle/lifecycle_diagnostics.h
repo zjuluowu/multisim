@@ -5,7 +5,14 @@
 #include <map>
 #include <mutex>
 namespace Sim028Host {
+/** @brief Weak lifetime evidence for one production object and address. */
 struct TelLifetimeSample { uintptr_t simAddress_; std::string simType_; std::weak_ptr<void> simObject_; };
+/**
+ * @brief Process-local weak registry used to observe Legacy object release.
+ *
+ * The registry never retains production objects, and its evidence cannot prove
+ * that device work or an executor owned elsewhere has drained.
+ */
 class TelLifetimeEvidence {
     struct Registry { std::mutex simMutex_; std::map<uintptr_t, TelLifetimeSample> simRecords_; };
     static Registry &Data() { static Registry registry; return registry; }

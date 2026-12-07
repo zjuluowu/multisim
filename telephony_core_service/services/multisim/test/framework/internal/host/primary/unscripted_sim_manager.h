@@ -1,4 +1,3 @@
-// Generated from real ISimManager; unsupported calls throw, never fabricate business results.
 // Interface SHA256: 4fb0c439602a1542b4b5afe42f4400423b20b293d2f7587bc0709f101ee5e398
 #pragma once
 #include "i_sim_manager.h"
@@ -24,6 +23,12 @@ using OHOS::Telephony::SimLabel;
 using OHOS::Telephony::SimState;
 using OHOS::Telephony::SimType;
 using OHOS::sptr;
+/**
+ * @brief Generated fail-closed ISimManager base for Legacy interaction tests.
+ *
+ * Unsupported calls throw instead of fabricating a result. Derived strict mocks
+ * must explicitly script every business interaction expected by the test.
+ */
 class UnscriptedSimManager : public OHOS::Telephony::ISimManager {
 public:
     bool OnInit(int32_t slotCount) override

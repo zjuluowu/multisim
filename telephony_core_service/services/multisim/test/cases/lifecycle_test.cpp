@@ -2,6 +2,12 @@
 #include "shared/unlock_puk_scenario.h"
 #include <future>
 namespace SimGuard {
+/**
+ * @brief Fixture for protocol-driven session, callback, and recreation scenarios.
+ *
+ * Teardown may control retained replies, so each test must finish or explicitly
+ * stop pending protocol work before returning to the ordinary SimTest cleanup.
+ */
 class SessionLifecycle : public SimTest {
 protected:
     StateProtocol simProtocol_{*this};

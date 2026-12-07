@@ -15,6 +15,7 @@
 // TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§5.3、§9.3 SIM-023.b、§11～12、§16.2。
 // 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+/** @file Defines the Account-owned show-number Card/runtime and store-acceptance use case. */
 
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_PROFILE_SET_SHOW_NUMBER_USE_CASE_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_PROFILE_SET_SHOW_NUMBER_USE_CASE_H
@@ -27,31 +28,51 @@
 #include "account/number/show_number_completion_port.h"
 
 namespace OHOS::Telephony::MultiSim {
-// T 为唯一主编排 Owner；O 只提供 request/effect/wait 容器。
-// 来源：CoreServiceSim/SimManager/MultiSimController::SetShowNumber；
-// SimFileManager::SetSimTelephoneNumber、SimFile::UpdateMsisdnNumber 的协议留 R。
+/**
+ * @brief Owns the legacy show-number Card-write and Account-acceptance flow.
+ *
+ * The operation store supplies request/effect correlation only. The use case
+ * fixes the target at execution, preserves card-protocol ownership in Runtime,
+ * and prevents late evidence from replaying the Account write or completion.
+ *
+ * @note @c simStateMutex_ protects pending requests and operation-store state.
+ */
 class SimSetShowNumberUseCase final : public SimMsisdnResultSink {
 public:
+    /** @brief Constructs the use case over borrowed topology, runtime, and completion ports. */
     SimSetShowNumberUseCase(SimTopologyService &topology, SimShowNumberRuntimePort &runtime,
         SimShowNumberCompletionPort &completion, SimRuntimeEpoch epoch);
-    // C 的原异步任务执行点调用；不在 IPC 接收时提前解析账户。
-    // 本入口表达 G3b 固定执行目标与准入增强，尚未授权生产启用。
+    /**
+     * @brief Starts a show-number write at the original asynchronous execution point.
+     * @param[in] command Original slot target, requested number, and completion route.
+     * @param[in] errors Legacy error-code mapping for this execution.
+     * @note Target resolution occurs here rather than at IPC ingress.
+     */
     void StartAtExecutionPoint(const SimSetShowNumberCommand &command, const SimNumberLegacyErrors &errors);
+    /** @brief Accepts ordinary Card @p result and conditionally performs Account acceptance. */
     void AcceptMsisdnResult(const SimMsisdnWriteResult &result) override;
+    /** @brief Settles retained late @p result without replaying the original success path. */
     void AcceptLateEvidence(const SimMsisdnWriteResult &result) override; // 不复活账户写入/原成功完成。
 private:
+    /** @brief Original target, requested number, and legacy failure mapping. */
     struct PendingNumber {
         SimNumberExecutionTarget simTarget_;
         std::u16string simNumber_;
         SimNumberLegacyErrors simErrors_;
     };
 
+    /** @brief Borrowed Account owner. */
     SimTopologyService &simTopologyService_;
+    /** @brief Borrowed Card runtime port. */
     SimShowNumberRuntimePort &simRuntimePort_;
+    /** @brief Borrowed compatibility completion port. */
     SimShowNumberCompletionPort &simCompletionPort_;
+    /** @brief Serializes the pending map and operation-store transitions. */
     std::mutex simStateMutex_;
-    SimRuntimeOperationStore simRuntimeOperationStore_; // 无全局 OperationCoordinator。
-    std::map<uint64_t, PendingNumber> simPending_; // 请求输入，不是业务可写缓存。
+    /** @brief Request/effect lifecycle state; not a business coordinator. */
+    SimRuntimeOperationStore simRuntimeOperationStore_;
+    /** @brief Original request inputs retained until normal result acceptance. */
+    std::map<uint64_t, PendingNumber> simPending_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

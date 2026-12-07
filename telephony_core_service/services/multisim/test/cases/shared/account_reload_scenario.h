@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 namespace SimGuard {
+/** @brief Selects the account view observed by a shared reload scenario. */
 enum class ReloadView { Current, Historical };
 
 inline constexpr int kCurrentAccount = 2;
@@ -17,6 +18,16 @@ inline constexpr int kHistoricalAccount = 1;
 inline constexpr char kCurrentReloadIccid[] = "8900000000000000001";
 inline constexpr char kHistoricalReloadIccid[] = "8900000000000000009";
 
+/**
+ * @brief Checks that independently refreshed views retain their own snapshots.
+ *
+ * Legacy and Target provide storage, reload, and read callbacks; the scenario
+ * supplies the shared sequencing and stale-view Oracle.
+ *
+ * @param[in] setStorage Installs the current and historical Provider images.
+ * @param[in] reload Reloads the requested account view.
+ * @param[in] readName Reads a name by view and sparse subscription identity.
+ */
 template<class SetStorage, class Reload, class ReadName>
 void ExerciseFreshAccountReload(SetStorage setStorage, Reload reload, ReadName readName)
 {
@@ -42,8 +53,17 @@ void ExerciseFreshAccountReload(SetStorage setStorage, Reload reload, ReadName r
 inline constexpr int kSparseCurrentAccount = 41;
 inline constexpr int kSparseHistoricalAccount = 49;
 
-// CD-04 exercises the same Provider images on both backends. Legacy observation is
-// deliberately separate from the required Target result.
+/**
+ * @brief Runs the sparse-identity reload Oracle shared by both backends.
+ *
+ * CD-04 distinguishes the observed Legacy behavior from the Target contract
+ * through the caller-supplied historical-preservation expectation.
+ *
+ * @param[in] setStorage Installs sparse Provider rows.
+ * @param[in] reload Reloads the requested account view.
+ * @param[in] readName Reads a name by view and sparse identity.
+ * @param[in] preservesHistorical Whether this backend promises historical rows.
+ */
 template<class SetStorage, class Reload, class ReadName>
 void ExerciseSparseAccountReload(SetStorage setStorage, Reload reload, ReadName readName, bool preservesHistorical)
 {
@@ -79,6 +99,7 @@ void ExerciseSparseAccountReload(SetStorage setStorage, Reload reload, ReadName 
     EXPECT_EQ(readName(V::Current, kSparseCurrentAccount), u"Current C");
 }
 
+/** @brief Sparse persisted account identity and its currently observed card placement. */
 struct SparseCardPlacement {
     int simId;
     int simSlot_;
@@ -86,6 +107,18 @@ struct SparseCardPlacement {
     const char16_t *simName_;
 };
 
+/**
+ * @brief Verifies that slot movement does not replace sparse account identity.
+ *
+ * Backend callbacks only control placement and reload; this scenario owns the
+ * stable-ID Oracle and the expected absence of an unlisted dense row.
+ *
+ * @param[in] setPlacement Installs sparse card placements.
+ * @param[in] reload Reloads the requested account view.
+ * @param[in] readSlot Reads the slot projection for a sparse identity.
+ * @param[in] readName Reads a projected name by view and sparse identity.
+ * @param[in] preservesHistorical Whether this backend preserves historical names.
+ */
 template<class SetPlacement, class Reload, class ReadSlot, class ReadName>
 void ExerciseSparseCardRebind(SetPlacement setPlacement, Reload reload, ReadSlot readSlot, ReadName readName,
     bool preservesHistorical)

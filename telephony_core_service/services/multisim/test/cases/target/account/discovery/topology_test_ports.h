@@ -26,6 +26,7 @@ inline constexpr auto kIccid = "persist.telephony.MainCard.Iccid";
 inline constexpr auto kData = "persist.telephony.MainCellularDataSlotId";
 inline constexpr auto kPreference = "persist.telephony.userPreferPrimarySlot";
 
+/** @brief Store stub that reports supported calls as rejected without persistence. */
 class StubRejectingAccountStore final : public SimAccountStore {
 public:
     SimAccountStoreWriteResult WriteDisplayNumber(const SimAccountNumberPatch &) override { return {-1, false, true}; }
@@ -39,6 +40,12 @@ public:
     SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &) override { return {-1, false, true}; }
 };
 
+/**
+ * @brief Controllable account discovery/store boundary for topology tests.
+ *
+ * It retains plans, match/write counts, optional persisted rows, and original
+ * evidence; it does not implement production account policy or row ownership.
+ */
 class FakeDiscoveryAccountStore final : public SimAccountStore {
 public:
     std::optional<SimAccountStorageRow> simMatched_;
@@ -142,6 +149,12 @@ private:
     }
 };
 
+/**
+ * @brief In-memory assignment parameter port with controllable completion proof.
+ *
+ * It records writes and can inject tracked evidence, but does not model the real
+ * provider, system parameters, or persistence durability.
+ */
 class FakeAssignmentParameterPort final : public SimAssignmentParameterPort {
 public:
     std::map<std::string, std::string> simValues_ {{kPrimary, "0"}, {kData, "0"},
@@ -175,6 +188,7 @@ public:
         return result;
     }
 };
+/** @brief Recording radio port that accepts switch handoff without real hardware. */
 class RecordingRadioExecutionPort final : public SimRadioExecutionPort {
 public:
     unsigned simSwitches_ {0};
@@ -191,6 +205,12 @@ public:
     { ++simSwitches_; return SimRadioSubmitDisposition::HandoffAccepted; }
     void EndLegacySenseSwitch(const SimStepRef &, const SimRadioDomainId &) override { ++simSwitches_; }
 };
+/**
+ * @brief Controllable role Provider port for role-planning tests.
+ *
+ * It records operations and can return original evidence; cross-process Provider
+ * persistence and notification delivery remain outside this fake.
+ */
 class FakeAssignmentRoleProviderPort final : public SimAssignmentRoleProviderPort {
 public:
     bool simIndependent_ {true};
@@ -225,6 +245,7 @@ public:
         return simOriginalEvidence_;
     }
 };
+/** @brief Records production output intents and exposes synchronous test hooks. */
 class RecordingAssignmentOutputPort final : public SimAssignmentOutputPort {
 public:
     std::vector<std::string> simEvents_;
@@ -265,6 +286,7 @@ public:
         if (simOnDataChanged_) { simOnDataChanged_(subscription); }
     }
 };
+/** @brief Records the integer results routed to a Legacy caller. */
 class RecordingLegacyIntCompletionPort final : public SimLegacyIntCompletionPort {
 public:
     std::vector<int32_t> simResults_;
@@ -290,6 +312,12 @@ inline SimCardDiscoveryObservation Discovery(int slot, uint64_t generation, cons
 inline SimAccountDiscoveryStoreResult Stored(SimSubscriptionId subscription)
 { return {0, subscription, true, true, SimEffectKnowledge::ConfirmedApplied}; }
 
+/**
+ * @brief Assembles real topology and assignment services with controlled ports.
+ *
+ * The fixture binds the assignment planner but contains no test-owned business
+ * state; teardown relies on value-member destruction after each test.
+ */
 struct TopologyDiscoveryTestFixture {
     SimSlotCatalog simCatalog_ {{
         {SimSlotId {0}, SimEndpointKind::Physical, 1, SimRadioDomainId {"modem-1"}, SimVisibilityClass::Ordinary, false},
@@ -310,6 +338,12 @@ struct TopologyDiscoveryTestFixture {
     }
 };
 
+/**
+ * @brief Seeds real bindings for Primary service tests without a Provider write.
+ *
+ * The rejecting store prevents discovery I/O; tests use the accepted stored
+ * discovery path and own the resulting role-operation lifecycle.
+ */
 struct PrimaryTopologyTestFixture {
     SimSlotCatalog simCatalog_ {{
         {SimSlotId {0}, SimEndpointKind::Physical, 1, SimRadioDomainId {"modem-1"}, SimVisibilityClass::Ordinary, false},

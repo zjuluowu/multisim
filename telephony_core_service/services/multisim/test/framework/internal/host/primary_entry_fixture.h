@@ -28,6 +28,7 @@ using testing::_;
 using testing::Return;
 using testing::DoAll;
 using testing::SetArgReferee;
+/** @brief Strict GMock seam for the Legacy manager calls used by Core entry tests. */
 class ManagerSeam : public UnscriptedSimManager {
 public:
     MOCK_METHOD(int32_t, GetRealSimCount, (), (override));
@@ -35,6 +36,13 @@ public:
     MOCK_METHOD(bool, IsSimActive, (int32_t), (override));
     MOCK_METHOD(int32_t, SetPrimarySlotId, (int32_t, bool), (override));
 };
+/**
+ * @brief Fixture for the real CoreServiceSim Primary-entry checks.
+ *
+ * It substitutes identity and manager ports with strict mocks while retaining the
+ * production Core entry logic. Identity and manager scopes are restored with the
+ * fixture's member destruction order.
+ */
 class PrimaryEntry : public testing::Test {
 protected:
     testing::StrictMock<ExternalIdentity> simIdentity_;

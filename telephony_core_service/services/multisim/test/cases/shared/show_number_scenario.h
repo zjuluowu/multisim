@@ -14,6 +14,7 @@ namespace SimGuard {
 inline constexpr char kStoredPhoneNumber[] = "555123";
 inline constexpr char16_t kStoredDisplayNumber[] = u"555123";
 
+/** @brief Observations retained after the failed-write show-number Oracle. */
 struct FailedShowNumberResult {
     int simWriteResult_;
     int simReadResult_;
@@ -21,6 +22,18 @@ struct FailedShowNumberResult {
     std::u16string simNumber_;
 };
 
+/**
+ * @brief Checks that a failed show-number write neither repeats nor loses data.
+ *
+ * @p set and @p get use backend entry points; @p count observes the device
+ * command count. The shared scenario owns the error, fallback, and command
+ * ordering expectations.
+ *
+ * @param[in] set Executes the failing show-number write.
+ * @param[in] get Executes the fallback account read.
+ * @param[in] count Returns the number of issued device commands.
+ * @param[out] result Retains write/read results, command count, and fallback data.
+ */
 template<class Set, class Get, class CountCommands>
 void ExerciseFailedShowNumber(Set set, Get get, CountCommands count, FailedShowNumberResult &result)
 {

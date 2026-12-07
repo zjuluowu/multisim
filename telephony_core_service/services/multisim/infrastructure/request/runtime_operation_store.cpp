@@ -15,6 +15,10 @@
 #include "infrastructure/request/runtime_operation_store.h"
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Marks an operation terminal without allowing a contradictory terminal transition.
+ * @return True for a successful open-to-terminal transition or an idempotent identical state.
+ */
 bool SimRuntimeOperationStore::TryMarkTerminal(SimRequestId request, SimTerminalState terminal)
 {
     if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return false; }
@@ -27,6 +31,10 @@ bool SimRuntimeOperationStore::TryMarkTerminal(SimRequestId request, SimTerminal
     return true;
 }
 
+/**
+ * @brief Admits primary step evidence exactly once in the original epoch/Owner namespace.
+ * @return `Accepted`, or a precise stale/foreign/terminal/step/duplicate rejection.
+ */
 SimRuntimeOperationStore::ResultAdmission SimRuntimeOperationStore::AcceptResult(
     SimStepRef step, SimEffectKnowledge evidence)
 {
@@ -43,6 +51,10 @@ SimRuntimeOperationStore::ResultAdmission SimRuntimeOperationStore::AcceptResult
     return ResultAdmission::Accepted;
 }
 
+/**
+ * @brief Retains one conclusive late effect for the original step awaiting reconciliation.
+ * @note `Unknown` is rejected because it adds no evidence that would make retirement safe.
+ */
 bool SimRuntimeOperationStore::AcceptLateEvidence(SimStepRef step, SimEffectKnowledge evidence)
 {
     if (step.simRequest_.simEpoch_ != simRuntimeEpoch_ || step.simRequest_.simOwner_ != simRuntimeOwner_) { return false; }
@@ -58,6 +70,7 @@ bool SimRuntimeOperationStore::AcceptLateEvidence(SimStepRef step, SimEffectKnow
     return true;
 }
 
+/** @brief Reads only late evidence belonging to this store's epoch and Owner. */
 std::optional<SimEffectKnowledge> SimRuntimeOperationStore::ReadLateEvidence(SimRequestId request) const
 {
     if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return std::nullopt; }
@@ -65,6 +78,7 @@ std::optional<SimEffectKnowledge> SimRuntimeOperationStore::ReadLateEvidence(Sim
     return found == simLateEffects_.end() ? std::nullopt : std::make_optional(found->second);
 }
 
+/** @brief Claims a terminal operation's completion route exactly once. */
 bool SimRuntimeOperationStore::ClaimCompletion(SimRequestId request)
 {
     if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return false; }
@@ -77,6 +91,7 @@ bool SimRuntimeOperationStore::ClaimCompletion(SimRequestId request)
     return true;
 }
 
+/** @brief Claims an allowed completion while the business operation remains open. */
 bool SimRuntimeOperationStore::ClaimEarlyCompletion(SimRequestId request)
 {
     if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return false; }

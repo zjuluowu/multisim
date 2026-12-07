@@ -12,9 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.2 SIM-005～019/046～054、§7.2、§17.1。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
+// It is not production-wired and transfers no write authority.
+// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 4.2, 6.2, 7.2, and 17.1.
+// Undefined runtime methods are intentionally declarations only; no false success or device path is provided.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_API_LOCAL_CARD_REQUESTS_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_API_LOCAL_CARD_REQUESTS_H
@@ -25,33 +26,84 @@
 #include "role_assignment/profile_preference_port.h"
 
 namespace OHOS::Telephony::MultiSim {
-// C 的短应用请求所需，R SimCardRuntime 实现；不强制 PIN/APDU 创建账户或多步操作聚合。
+/**
+ * @brief Card operations required by short compatibility requests.
+ *
+ * The runtime reuses existing PIN, EF, and eSIM profile paths without forcing
+ * account creation or multi-step APDU aggregation into the Card request layer.
+ */
 class SimLocalCardPort {
 public:
+    /** @brief Allows polymorphic Card implementations to be destroyed through this interface. */
     virtual ~SimLocalCardPort() = default;
+    /**
+     * @brief Starts the original PIN verification request.
+     * @param[in] request Original card target, credential, and request context.
+     */
     virtual void VerifyPin(const SimVerifyPinRequest &request) = 0;
+    /**
+     * @brief Starts the original elementary-file read.
+     * @param[in] request Original card target, file identity, and request context.
+     */
     virtual void ReadElementaryFile(const SimReadEfRequest &request) = 0;
-    // R先保持原Manager的slot/File校验；非法槽不登记，未知路由不新增旧错误。
+    /**
+     * @brief Registers the expected session transition before a profile command.
+     * @param[in] request Original profile operation and expected transition metadata.
+     * @return The original transition reference, or no expectation when existing
+     *         Manager slot/File checks reject registration.
+     */
     virtual std::optional<SimLocalProfileTransitionRef> RegisterExpectedProfileTransition(
         const SimSwitchProfileRequest &request) = 0;
+    /**
+     * @brief Executes the legacy profile primitive and returns its dual result and effect evidence.
+     * @param[in] request Original profile operation.
+     */
     virtual SimLocalProfileExecutionResult SwitchLocalProfile(const SimSwitchProfileRequest &request) = 0;
+    /**
+     * @brief Ends the original expectation wait without releasing device resources.
+     * @param[in] transition Exact original step/session association.
+     * @param[in] effect Reconciled command effect.
+     */
     virtual void EndLocalProfileWait(const SimLocalProfileTransitionRef &transition, SimEffectKnowledge effect) = 0;
 };
+/**
+ * @brief Coordinates short local-card requests without becoming their business owner.
+ *
+ * Profile preference notification is sent at the legacy preference node only.
+ * The primitive's outer/card result and profile/session effect are intentionally
+ * kept distinct.
+ */
 class SimLocalCardRequests final {
 public:
+    /**
+     * @brief Borrows the Card runtime and profile-preference owner.
+     * @param[in] runtime Card operation implementation.
+     * @param[in] preferences Preference-change owner.
+     */
     SimLocalCardRequests(SimLocalCardPort &runtime, SimProfilePreferencePort &preferences);
+    /**
+     * @brief Forwards one PIN verification request to the runtime.
+     * @param[in] request Original PIN request.
+     */
     void VerifyPin(const SimVerifyPinRequest &request);
+    /**
+     * @brief Forwards one EF read request to the runtime.
+     * @param[in] request Original EF request.
+     */
     void ReadElementaryFile(const SimReadEfRequest &request);
+    /**
+     * @brief Runs local profile switching and preserves the legacy dual-result projection.
+     * @param[in] request Original profile operation and compatibility values.
+     * @return The primitive's outer/card legacy result pair.
+     */
     SimEuiccPrimitiveResult SwitchLocalProfile(const SimSwitchProfileRequest &request);
 private:
     SimLocalCardPort &simRuntimePort_;
     SimProfilePreferencePort &simPreferences_;
-    // 仅短请求关联/完成门控；不持久 PIN、认证数据或完整BPP。
+    // Only short-request association is retained; credentials and full BPP state are not persisted here.
 };
-// LocalCardRequests拥有本地短请求的期望登记/等待结束，R负责签发新Session与未知效果保留。
-// G3b桥未闭合的用例保持旧构建；不因缺期望证据新增旧错误或以任意READY作接续。
-// SwitchLocalProfile 外层成功 != 卡成功；偏好在原节点交A，绑定观察交T而非从返回码推断。
-// 下载/OSU仍走既有 EsimServiceClient/66250；不在此复制远端任务状态机。
+// Download/OSU operations continue through the existing EsimServiceClient/66250 path;
+// this short-request type intentionally does not duplicate that remote state machine.
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_RUNTIME_API_LOCAL_CARD_REQUESTS_H

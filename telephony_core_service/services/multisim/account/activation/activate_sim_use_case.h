@@ -25,22 +25,45 @@
 #include "infrastructure/request/runtime_operation_store.h"
 
 namespace OHOS::Telephony::MultiSim {
-// 第二条流程的关键入口：T 拥有 active 及激活进行中；A 仅作切换准入/偏好/后续主卡复核。
+/**
+ * @brief Coordinates ordinary SIM activation across Account, Assignment, and Runtime ports.
+ *
+ * Account owns activation progress and active projections. Role Assignment owns
+ * conflict admission and primary recheck, while the runtime owns the device call.
+ */
 class SimActivateUseCase final : public SimActivationResultSink {
 public:
+    /** @brief Constructs a use case over borrowed owner and adapter ports. */
     SimActivateUseCase(SimTopologyService &topology, SimActivationAssignmentPort &assignment,
         SimActivationRuntimePort &runtime, SimActivationHookPort &hooks, SimLegacyIntCompletionPort &completion, SimRuntimeEpoch epoch);
+    /**
+     * @brief Starts the legacy ordinary activation path.
+     * @param[in] command Origin, target state, mode, and completion routing.
+     * @return The request identity issued by the use case.
+     */
     SimRequestId StartOrdinaryActivation(const SimActivateCommand &command);
+    /**
+     * @brief Accepts a correlated device result for an activation step.
+     * @param[in] result Original step/session plus legacy and effect facts.
+     */
     void AcceptDeviceResult(const SimActivationDeviceResult &result) override;
     // force/卫星有独立轨迹，仅保留声明，不能套用普通 non-force 的计划。
+    /** @brief Starts the separate force @p command path. @param[in] command Force request. @return Request identity. */
     SimRequestId StartForceActivation(const SimActivateCommand &command);
+    /** @brief Starts the separate satellite @p command path. @param[in] command Satellite request. @return Request identity. */
     SimRequestId StartSatelliteActivation(const SimActivateCommand &command);
 private:
+    /** @brief Borrowed Account owner for binding, progress, and active acceptance. */
     SimTopologyService &simTopologyService_;
+    /** @brief Borrowed Role Assignment port for conflict and primary responsibilities. */
     SimActivationAssignmentPort &simAssignmentService_;
+    /** @brief Borrowed Card/Device execution port. */
     SimActivationRuntimePort &simRuntimePort_;
+    /** @brief Borrowed vendor hook port used only at original compatibility nodes. */
     SimActivationHookPort &simHooks_;
+    /** @brief Borrowed legacy completion delivery port. */
     SimLegacyIntCompletionPort &simCompletionPort_;
+    /** @brief Correlates activation requests and late device evidence. */
     SimRuntimeOperationStore simRuntimeOperationStore_;
 };
 } // namespace OHOS::Telephony::MultiSim

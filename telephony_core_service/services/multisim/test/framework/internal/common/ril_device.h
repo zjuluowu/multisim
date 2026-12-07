@@ -7,7 +7,16 @@
 #include <utility>
 
 namespace SimGuard {
-// Device facts and transport scheduling only; never produces an SUT observation.
+/**
+ * @brief Controlled RIL fact and reply scheduler for business/protocol tests.
+ *
+ * It snapshots device facts at request admission and delivers only test-triggered
+ * replies. It does not generate production observations, validate modem state,
+ * or stand in for real device completion.
+ *
+ * @note The mutex protects cards, pending requests, PIN state, and notification
+ *       binding. Callbacks execute after releasing that mutex.
+ */
 class FakeRil {
 public:
     using Reply = std::function<void(const DeviceCard &, bool)>;

@@ -5,6 +5,7 @@
 #include "g2a_query_probe.h"
 #include "parameter_mock.h"
 
+/** @brief Parameterized fixture for the copied Legacy G2A query implementation. */
 class G2aReadOnlyQuery : public SimHost::QueryTest {};
 TEST_P(G2aReadOnlyQuery, OriginalManagerAttachment)
 {

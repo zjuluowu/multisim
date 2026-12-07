@@ -17,6 +17,13 @@
 
 namespace OHOS::Telephony::MultiSim {
 namespace {
+/**
+ * @brief Maps an Account metadata result to the original Primary-host error category.
+ * @param[in] result Account Owner outcome.
+ * @param[in] host Legacy result mapper.
+ * @param[in] slotTarget Whether a missing account represents `NoCard` rather than an invalid ICCID argument.
+ * @return Legacy integer result.
+ */
 int32_t MetadataError(SimAccountMetadataResult result, SimLegacyPrimaryHostPort &host, bool slotTarget)
 {
     switch (result) {
@@ -31,6 +38,14 @@ int32_t MetadataError(SimAccountMetadataResult result, SimLegacyPrimaryHostPort 
     return host.PrimaryError(SimLegacyPrimaryError::Failed);
 }
 
+/**
+ * @brief Completes an account write through a one-time module waiter.
+ * @param[in,out] completion Legacy completion adapter that owns the temporary waiter cell.
+ * @param[in] issue Callback that submits the Account-owned write and returns its immediate legacy result.
+ * @param[in] notify Whether whole-operation success publishes the legacy account-change event.
+ * @param[in] unavailable Result returned when no waiter/result is available.
+ * @return Mapped legacy result.
+ */
 int32_t CompleteAccountWrite(SimLegacyCompletion &completion, const std::function<int32_t(const SimCompletionPlan &)> &issue,
     bool notify, int32_t unavailable)
 {
@@ -43,6 +58,10 @@ int32_t CompleteAccountWrite(SimLegacyCompletion &completion, const std::functio
 }
 } // namespace
 
+/**
+ * @brief Applies the original number-entry checks in caller, permission, availability, callback, then slot order.
+ * @return Zero for admission or the first applicable mapped legacy error.
+ */
 int32_t SimLegacyFacade::CheckNumberEntry(SimSlotId slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback,
     bool writing, bool available, SimLegacyPrimaryHostPort &host)
 {
@@ -54,6 +73,7 @@ int32_t SimLegacyFacade::CheckNumberEntry(SimSlotId slot, SimLegacyCallerRef cal
     return host.SupportsPrimarySlot(slot) ? 0 : host.PrimaryError(SimLegacyPrimaryError::InvalidSlot);
 }
 
+/** @brief Builds the immutable legacy number-error bundle from the host's exact mappings. */
 SimNumberLegacyErrors SimLegacyFacade::NumberErrors(const SimLegacyPrimaryHostPort &host)
 {
     return {host.PrimaryError(SimLegacyPrimaryError::NoCard), host.PrimaryError(SimLegacyPrimaryError::Unavailable),
@@ -61,6 +81,7 @@ SimNumberLegacyErrors SimLegacyFacade::NumberErrors(const SimLegacyPrimaryHostPo
         host.PrimaryError(SimLegacyPrimaryError::DatabaseWriteFailed), host.PrimaryError(SimLegacyPrimaryError::HistoricalMissing)};
 }
 
+/** @brief Writes an IMS preference after validating the compatibility slot. */
 int32_t SimLegacyFacade::SaveImsSwitch(SimSlotId slot, const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host,
     SimLegacyCompletion &completion, const std::function<int32_t(const SimCompletionPlan &)> &issue)
 {
@@ -68,6 +89,7 @@ int32_t SimLegacyFacade::SaveImsSwitch(SimSlotId slot, const SimSlotCatalog &cat
     return CompleteAccountWrite(completion, issue, false, -1);
 }
 
+/** @brief Reads an IMS preference after validating the compatibility slot. */
 int32_t SimLegacyFacade::QueryImsSwitch(SimSlotId slot, const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host,
     const std::function<int32_t()> &read)
 {
@@ -75,6 +97,10 @@ int32_t SimLegacyFacade::QueryImsSwitch(SimSlotId slot, const SimSlotCatalog &ca
     return read();
 }
 
+/**
+ * @brief Validates a legacy display-name update before the Account Owner submits the write.
+ * @note Success requests the original account-change notification; output failure does not roll back data.
+ */
 int32_t SimLegacyFacade::SetShowName(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
     SimLegacyPrimaryHostPort &host, SimLegacyCompletion &completion, const std::function<bool(SimSlotId)> &hasCard,
     const std::function<SimAccountMetadataResult(const SimCompletionPlan &)> &issue)
@@ -89,6 +115,7 @@ int32_t SimLegacyFacade::SetShowName(SimSlotId slot, SimLegacyCallerRef caller, 
         true, host.PrimaryError(SimLegacyPrimaryError::Failed));
 }
 
+/** @brief Adapts the original ICCID label route while preserving Account metadata result priority. */
 int32_t SimLegacyFacade::SetSimLabelIndexByIccId(SimLegacyPrimaryHostPort &host, SimLegacyCompletion &completion,
     const std::function<SimAccountMetadataResult(const SimCompletionPlan &)> &issue)
 {
@@ -98,6 +125,21 @@ int32_t SimLegacyFacade::SetSimLabelIndexByIccId(SimLegacyPrimaryHostPort &host,
         true, host.PrimaryError(SimLegacyPrimaryError::Failed));
 }
 
+/**
+ * @brief Validates and reads a current account's display name in the original legacy order.
+ *
+ * Validation preserves the historical caller, permission, slot, catalog, and
+ * card error precedence. The provider is invoked only after all checks pass.
+ *
+ * @param[in] slot Legacy slot requested by the caller.
+ * @param[in] caller Identity and token used for legacy permission checks.
+ * @param[in] catalog Installed-slot view used to resolve the requested slot.
+ * @param[in,out] host Legacy permission checker and error-code mapper.
+ * @param[out] name Overwritten only after a successful current-account read.
+ * @param[in] hasCard Synchronous predicate for an available physical card.
+ * @param[in] read Callback that reads the current Account view without allocating identity.
+ * @return Zero after a successful read; otherwise the first applicable legacy error.
+ */
 int32_t SimLegacyFacade::GetShowName(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
     SimLegacyPrimaryHostPort &host, std::u16string &name, const std::function<bool(SimSlotId)> &hasCard,
     const std::function<std::optional<SimAccountView>()> &read)

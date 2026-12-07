@@ -12,19 +12,23 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §10.2、§11.2。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
+// It is not production-wired and transfers no write authority.
+// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 10.2 and 11.2.
+// The load protocol is not a production write owner or a source of synthetic device success.
 
 #include "card/records/load_session.h"
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Captures the immutable session, scope, and records generation for this load. */
 SimLoadSession::SimLoadSession(SimSessionRef session, std::string scope, uint64_t generation)
     : simSession_(std::move(session)), simScope_(std::move(scope)), simSessionGeneration_(generation) {}
 
 bool SimLoadSession::AddMember(const SimLoadMember &member)
 {
+    // Only a pending member can be registered, and an optional dependency must
+    // already exist in this load rather than a neighboring generation.
     if (member.simState_ != SimLoadMemberState::Pending ||
         (member.simParent_ && simMembers_.find(*member.simParent_) == simMembers_.end())) {
         return false;
@@ -34,7 +38,9 @@ bool SimLoadSession::AddMember(const SimLoadMember &member)
 
 bool SimLoadSession::TryConsumeRead(const SimLoadToken &token, bool decodedSuccessfully)
 {
-    // 纯资格示例；未来调用方须在 R 同一 FFRT 短提交域内消费并接纳对应 Records。
+    // The full token is checked before a read may consume its pending member.
+    // The caller accepts the decoded record in the same serialized Card commit
+    // domain as this eligibility transition.
     if (token.simSession_.simEpoch_ != simSession_.simEpoch_ ||
         !(token.simSession_.simApplication_.simSlot_ == simSession_.simApplication_.simSlot_) ||
         token.simSession_.simApplication_.simApplicationKey_ != simSession_.simApplication_.simApplicationKey_ ||
@@ -53,6 +59,8 @@ bool SimLoadSession::TryConsumeRead(const SimLoadToken &token, bool decodedSucce
 
 void SimLoadSession::InvalidateAffectedReadMembers()
 {
+    // Refresh changes pending read eligibility only. It never cancels a transport
+    // command or releases the command's resource responsibility.
     for (auto &[id, member] : simMembers_) {
         if (member.simAccess_ == SimLoadAccess::Read && member.simState_ == SimLoadMemberState::Pending) {
             member.simState_ = SimLoadMemberState::Invalidated;

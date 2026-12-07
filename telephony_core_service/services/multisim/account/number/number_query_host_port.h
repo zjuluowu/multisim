@@ -22,11 +22,17 @@
 #include "account/topology_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief IMS IMPU query result; the number is interpreted only if the call ended. */
 struct SimImpuNumberResult {
     int32_t simLegacyResult_;
     std::u16string simNumber_;
     bool simCallFinished_ {true};
 };
+/**
+ * @brief Independent query-derived account backwrite pinned to original target facts.
+ *
+ * The source identifies the selected fallback; it is not a Card write receipt.
+ */
 struct SimNumberBackwrite {
     SimBindingRef simBinding_;
     SimSessionRef simSourceSession_;
@@ -35,11 +41,17 @@ struct SimNumberBackwrite {
     std::u16string simNumber_;
     SimNumberSource simSource_;
 };
-// T SimShowNumberQuery 所需的窄宿主端口。Core 实现 IMS 查询及既有队列投递，H 注入。
-// IMPU 是回退来源，不是 T/A 持有 IMS 注册状态；投递返回不代表存储完成。
+/**
+ * @brief Narrow host port for the final IMS IMPU fallback of number queries.
+ *
+ * Core owns IMS registration state and the host queue. A returned result reports
+ * the original query call; it is not evidence that any account backwrite ended.
+ */
 class SimNumberQueryHostPort {
 public:
+    /** @brief Destroys the borrowed host port. */
     virtual ~SimNumberQueryHostPort() = default;
+    /** @brief Reads the IMPU number for @p slot. @return Call result and optional number. */
     virtual SimImpuNumberResult ReadImpuNumber(SimSlotId slot) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim

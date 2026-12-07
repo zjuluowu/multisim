@@ -25,8 +25,16 @@ namespace OHOS::Telephony::MultiSim {
 class SimSetShowNumberUseCase;
 class SimShowNumberQuery;
 class SimActivateUseCase;
-// C sees only this delegation seam; the original business method remains declaration-only.
-// H owns the concrete object; this API adds no runtime object or business state.
+/**
+ * @brief Delegates the legacy ordinary-activation entry to the Account use case.
+ *
+ * Compatibility sees only this seam, while the concrete use-case lifetime is
+ * owned by Assembly. The function creates no additional runtime object or state.
+ *
+ * @param[in,out] entry Borrowed activation use-case owner.
+ * @param[in] command Original ordinary activation command.
+ * @return The original activation request identity issued by the use case.
+ */
 SimRequestId StartLegacyOrdinaryActivation(SimActivateUseCase &entry, const SimActivateCommand &command);
 } // namespace OHOS::Telephony::MultiSim
 

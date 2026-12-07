@@ -12,13 +12,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
+// Production write authority is not transferred.
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// C0参数/转换投影已实现；设备切换及业务重试未由本文件执行。
+// Parameter and projection admission is implemented here; Radio switching and business retry are owned elsewhere.
 
 #include "role_assignment/assignment_aggregate.h"
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Accepts a revision-qualified Voice or SMS selection and advances aggregate revision. */
 bool SimAssignmentAggregate::AcceptRoleSelection(const SimRoleSelection &selection, uint64_t expectedAssignmentRevision)
 {
     if (selection.simRole_ == SimDefaultRole::Data || expectedAssignmentRevision != simAssignmentRevision_) { return false; }
@@ -27,6 +29,7 @@ bool SimAssignmentAggregate::AcceptRoleSelection(const SimRoleSelection &selecti
     return true;
 }
 
+/** @brief Reads an accepted Voice/SMS value or derives Data from the accepted Data projection. */
 std::optional<SimRoleSelection> SimAssignmentAggregate::ReadRoleSelection(SimDefaultRole role) const
 {
     if (role == SimDefaultRole::Data) {
@@ -36,6 +39,7 @@ std::optional<SimRoleSelection> SimAssignmentAggregate::ReadRoleSelection(SimDef
     return role == SimDefaultRole::Voice ? simVoiceRoleSelection_ : simSmsRoleSelection_;
 }
 
+/** @brief Reserves nonoverlapping write members for one owner token. */
 bool SimAssignmentAggregate::AdmitRoleWriteSet(uint64_t ownerToken, uint32_t members)
 {
     if (members == 0) { return false; }
@@ -48,6 +52,7 @@ bool SimAssignmentAggregate::AdmitRoleWriteSet(uint64_t ownerToken, uint32_t mem
     return true;
 }
 
+/** @brief Releases only members currently owned by the original token. */
 bool SimAssignmentAggregate::ReleaseRoleWriteSet(uint64_t ownerToken, uint32_t members)
 {
     const auto found = simRoleWriteOwners_.find(ownerToken);
@@ -57,12 +62,14 @@ bool SimAssignmentAggregate::ReleaseRoleWriteSet(uint64_t ownerToken, uint32_t m
     return true;
 }
 
+/** @brief Checks exact write-member ownership for a token. */
 bool SimAssignmentAggregate::OwnsRoleWriteSet(uint64_t ownerToken, uint32_t members) const
 {
     const auto found = simRoleWriteOwners_.find(ownerToken);
     return found != simRoleWriteOwners_.end() && (found->second & members) == members;
 }
 
+/** @brief Atomically admits a domain transition and its role write set. */
 SimTransitionAdmission SimAssignmentAggregate::AdmitTransitionWithRoleWriteSet(const SimSlotDescriptor &target,
     uint64_t transitionToken, uint32_t members)
 {
@@ -79,6 +86,7 @@ SimTransitionAdmission SimAssignmentAggregate::AdmitTransitionWithRoleWriteSet(c
     return SimTransitionAdmission::Admitted;
 }
 
+/** @brief Admits one transition after Radio-domain availability checks. */
 SimTransitionAdmission SimAssignmentAggregate::AdmitTransition(const SimSlotDescriptor &target, uint64_t transitionToken)
 {
     if (!target.simRadioDomain_) { return SimTransitionAdmission::UnknownResourceDomain; }
@@ -93,6 +101,7 @@ SimTransitionAdmission SimAssignmentAggregate::AdmitTransition(const SimSlotDesc
     return SimTransitionAdmission::Admitted;
 }
 
+/** @brief Advances only a token/current-phase-qualified domain transition. */
 bool SimAssignmentAggregate::AcceptTransitionPhase(const SimRadioDomainId &domain, uint64_t transitionToken,
     SimTransitionPhase expected, SimTransitionPhase next)
 {
@@ -106,6 +115,7 @@ bool SimAssignmentAggregate::AcceptTransitionPhase(const SimRadioDomainId &domai
     return true;
 }
 
+/** @brief Reports live work, excluding terminal and NeedsReconciliation phases. */
 bool SimAssignmentAggregate::IsSwitchInProgress(const SimRadioDomainId &domain) const
 {
     const auto found = simTransitions_.find(domain);
@@ -113,12 +123,14 @@ bool SimAssignmentAggregate::IsSwitchInProgress(const SimRadioDomainId &domain) 
         found->second.simPhase_ != SimTransitionPhase::Failed && found->second.simPhase_ != SimTransitionPhase::NeedsReconciliation;
 }
 
+/** @brief Records an accepted Primary slot and advances revision. */
 void SimAssignmentAggregate::AcceptPrimaryParameterProjection(SimSlotId lastPrimary)
 {
     simLastPrimarySelection_ = lastPrimary;
     ++simAssignmentRevision_;
 }
 
+/** @brief Suppresses duplicate announcements for the same slot/subscription pair. */
 bool SimAssignmentAggregate::ClaimPrimaryAnnouncement(SimSlotId slot, SimSubscriptionId subscription)
 {
     const auto target = std::make_pair(slot, subscription);
@@ -127,6 +139,7 @@ bool SimAssignmentAggregate::ClaimPrimaryAnnouncement(SimSlotId slot, SimSubscri
     return true;
 }
 
+/** @brief Records an accepted Data slot/subscription and advances revision. */
 void SimAssignmentAggregate::AcceptDataParameterProjection(SimSlotId lastData, SimSubscriptionId subscription)
 {
     simLastDataSelection_.emplace(lastData, subscription);

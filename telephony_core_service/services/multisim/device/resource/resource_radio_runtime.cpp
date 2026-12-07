@@ -9,21 +9,43 @@
 
 namespace OHOS::Telephony::MultiSim {
 namespace {
+/**
+ * @brief Returns whether this request is the device-changing UPDATE phase.
+ * @param[in] request Candidate radio switch request.
+ * @return True for phase 2 of the three-phase protocol.
+ */
 bool IsUpdate(const SimRadioSwitchRequest &request)
 {
     return request.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol && request.simPhase_ == 2;
 }
 
+/**
+ * @brief Recognizes the distinct UPDATE error ACK that precedes its NOTIFY completion.
+ * @param[in] request Original UPDATE request.
+ * @param[in] result Candidate result for that request.
+ * @return True only for a non-NOTIFY, non-zero legacy UPDATE result.
+ */
 bool IsUpdateErrorAck(const SimRadioSwitchRequest &request, const SimRadioSwitchResult &result)
 {
     return IsUpdate(request) && !result.simNotify_ && result.simLegacyResult_ != 0;
 }
 
+/**
+ * @brief Identifies phases that retain the physical lease for the next protocol submission.
+ * @param[in] request Candidate protocol request.
+ * @return True for three-phase CHECK or UPDATE.
+ */
 bool IsIntermediateProtocolPhase(const SimRadioSwitchRequest &request)
 {
     return request.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol && (request.simPhase_ == 1 || request.simPhase_ == 2);
 }
 
+/**
+ * @brief Compares the stable identity that binds all phases and members of one protocol round.
+ * @param[in] left First protocol request.
+ * @param[in] right Second protocol request.
+ * @return True for the same mode, original step request/attempt, session, domain, and member count.
+ */
 bool SameProtocolRound(const SimRadioSwitchRequest &left, const SimRadioSwitchRequest &right)
 {
     return left.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol && right.simMode_ == left.simMode_ &&
@@ -32,6 +54,15 @@ bool SameProtocolRound(const SimRadioSwitchRequest &left, const SimRadioSwitchRe
         left.simMemberCount_ == right.simMemberCount_;
 }
 
+/**
+ * @brief Validates that a request contains one complete, unambiguous protocol member set.
+ *
+ * Native member IDs and routes are both unique, the request names an actual
+ * target member, and the declared member count matches the supplied vector.
+ *
+ * @param[in] request Candidate complete protocol-round request.
+ * @return True only for a self-consistent member vector containing the target.
+ */
 bool HasValidProtocolMemberSet(const SimRadioSwitchRequest &request)
 {
     if (request.simRoundMembers_.size() != request.simMemberCount_ || !request.simMember_) { return false; }
@@ -58,6 +89,8 @@ bool SimResourceRadioRuntime::Initialize(const SimResourceKey &key, const SimIni
 
 void SimResourceRadioRuntime::OwnerDeliveryFrame::Begin()
 {
+    // Begin is called while simRuntimeMutex_ is held. The revision makes a later
+    // stop audit retry if delivery activity changed after it unlocked.
     ++simRuntimeOwner_.simOwnerDeliveryFrames_;
     if (simRuntimeOwner_.simOwnerDeliveryRevision_ != std::numeric_limits<uint64_t>::max()) {
         ++simRuntimeOwner_.simOwnerDeliveryRevision_;
@@ -68,6 +101,8 @@ void SimResourceRadioRuntime::OwnerDeliveryFrame::Begin()
 SimResourceRadioRuntime::OwnerDeliveryFrame::~OwnerDeliveryFrame()
 {
     if (simIsActive_) {
+        // Returning the frame by RAII covers every Submit/accept/delivery return
+        // path and keeps close auditing on the same runtime lock.
         std::lock_guard<std::mutex> guard(simRuntimeOwner_.simRuntimeMutex_);
         --simRuntimeOwner_.simOwnerDeliveryFrames_;
     }
@@ -75,6 +110,8 @@ SimResourceRadioRuntime::OwnerDeliveryFrame::~OwnerDeliveryFrame()
 
 bool SimResourceRadioRuntime::LocalOwnerCallbacksDrained() const
 {
+    // This function requires simRuntimeMutex_. Delivered queue receipts may be
+    // retired, while an undelivered shared receipt remains close responsibility.
     simOwnerDeliveryReceipts_.erase(std::remove_if(simOwnerDeliveryReceipts_.begin(), simOwnerDeliveryReceipts_.end(),
         [](const auto &receipt) { return receipt->simDelivered_.load(std::memory_order_acquire); }),
         simOwnerDeliveryReceipts_.end());
@@ -92,12 +129,18 @@ std::optional<bool> SimResourceRadioRuntime::ObserveOwnerCallbacksDrained(uint64
     if (simOwnerDeliveryRevision_ == std::numeric_limits<uint64_t>::max() || !LocalOwnerCallbacksDrained()) {
         return false;
     }
+    // Locking the weak dispatcher creates only a local strong reference for this
+    // audit. The dispatcher is consulted outside simRuntimeMutex_ to avoid holding
+    // runtime state across an external callback-domain call.
     const auto dispatch = simRadioOwnerDispatchPort_.lock();
     const auto activity = simOwnerDeliveryRevision_;
     guard.unlock();
     const auto ownerDrained = dispatch ? dispatch->RadioOwnerCallbacksDrained() : std::optional<bool> {};
     if (!ownerDrained) { return std::nullopt; }
     if (!*ownerDrained) { return false; }
+    // Recheck binding identity, local activity, and the generation captured above.
+    // Any delivery transition invalidates this observation rather than being
+    // mistaken for a stable close point.
     guard.lock();
     if (simRadioOwnerDispatchPort_.lock() != dispatch || activity != simOwnerDeliveryRevision_ || !LocalOwnerCallbacksDrained()) {
         return false;
@@ -108,6 +151,9 @@ std::optional<bool> SimResourceRadioRuntime::ObserveOwnerCallbacksDrained(uint64
 
 SimResourceRadioRuntime::CloseReceipt SimResourceRadioRuntime::ReadCloseReceipt() const
 {
+    // The receipt is a synchronized snapshot of unresolved Device and Owner
+    // responsibility. It records ended protocol rounds separately because their
+    // physical lease is already released but business receipt acknowledgement is not.
     std::lock_guard<std::mutex> guard(simRuntimeMutex_);
     CloseReceipt receipt {simOwnerDeliveryRevision_, simOwnerDeliveryFrames_, {}, {}, {}};
     for (const auto &[fence, group] : simGroups_) {
@@ -130,6 +176,9 @@ SimResourceRadioRuntime::CloseReceipt SimResourceRadioRuntime::ReadCloseReceipt(
 
 SimPrimaryRadioObservation SimResourceRadioRuntime::ReadPrimaryRadioObservation(SimSlotId slot) const
 {
+    // The platform observation is authoritative input, but ambiguous duplicate
+    // native members, routes, revisions, or a missing target are removed here
+    // rather than interpreted as a valid executable routing fact.
     auto observed = simPlatformPort_.ReadPrimaryRadioObservation(slot);
     if (!observed.simRouting_) { return observed; }
     std::map<uint32_t, SimRadioProtocolMember> byNativeMember;
@@ -177,6 +226,8 @@ bool SimResourceRadioRuntime::SameCommand(const SimRadioSwitchRequest &request, 
 
 SimResourceRadioRuntime::Group *SimResourceRadioRuntime::FindGroup(const SimRadioSwitchRequest &request)
 {
+    // Group lookup accepts the exact phase or another phase of the same protocol
+    // round so duplicate/misordered member submissions cannot acquire a second lease.
     for (auto &[fence, group] : simGroups_) {
         if (SameGroup(group.simFirst_, request) || SameProtocolRound(group.simFirst_, request)) { return &group; }
         (void)fence;
@@ -193,6 +244,8 @@ bool SimResourceRadioRuntime::AdvanceProtocolPhase(Group &group, const SimRadioS
         !nextPhase || request.simStep_.simStep_ != previous.simStep_.simStep_ + 1) {
         return false;
     }
+    // Only an already-completed CHECK/UPDATE phase may advance. Resetting these
+    // sets advances the protocol phase while preserving the original fence and lease.
     group.simFirst_ = request;
     group.simAwaitingProtocolPhase_ = false;
     group.simAdmittedMembers_.clear();
@@ -208,6 +261,8 @@ SimRadioSubmitDisposition SimResourceRadioRuntime::SwitchPrimaryRadio(const SimR
     uint64_t fence = 0;
     uint64_t transport = 0;
     {
+        // Validate business gates and reserve the complete physical set while
+        // holding the one runtime state lock. No platform call occurs here.
         std::lock_guard<std::mutex> guard(simRuntimeMutex_);
         Group *group = FindGroup(request);
         const bool usesThreePhaseProtocol = request.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol;
@@ -242,6 +297,12 @@ SimRadioSubmitDisposition SimResourceRadioRuntime::SwitchPrimaryRadio(const SimR
         ++group->simSubmitting_;
     }
 
+    // The platform call is deliberately outside simRuntimeMutex_. The token is
+    // already associated and marked submitting, so a reentrant result can be
+    // buffered until this call's disposition is known. The permit captures only
+    // the original local token/fence; qualify must remain a short synchronous
+    // gate and cannot be retained as an asynchronous callback.
+    //
     // HandoffUnknown does not prove the original handoff was never entered.
     const auto handoff = simPlatformPort_.SubmitPrimaryRadio(request, transport, [&] {
         return qualify([&](const SimRadioSendPermit &stillAccepting) {
@@ -266,6 +327,9 @@ SimRadioSubmitDisposition SimResourceRadioRuntime::SwitchPrimaryRadio(const SimR
     std::shared_ptr<SimRadioResultSink> sink;
     std::shared_ptr<SimRadioOwnerDispatchPort> dispatch;
     {
+        // Classify the Submit disposition before retiring the submitting marker.
+        // Callbacks observed during Submit stay buffered until handoff serial and
+        // state uncertainty have been resolved.
         std::lock_guard<std::mutex> guard(simRuntimeMutex_);
         simSubmittingTransmissions_.erase(transport);
         const auto found = simGroups_.find(fence);
@@ -330,8 +394,8 @@ SimRadioSubmitDisposition SimResourceRadioRuntime::SwitchPrimaryRadio(const SimR
             std::sort(pending.begin(), pending.end(), [](const auto &left, const auto &right) {
                 return left.simOrder_ < right.simOrder_;
             });
-            // Classify the original buffered callbacks before any live callback
-            // can overtake them. Release the lock before calling the Owner.
+            // Classify original buffered callbacks before any live callback can
+            // overtake them. Owner delivery occurs only after the lock is released.
             for (const auto &evidence : pending) {
                 (void)AcceptDeviceResultLocked(evidence.simFirst_, normal, late);
             }
@@ -380,12 +444,17 @@ void SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound(const SimStepRef
 
 void SimResourceRadioRuntime::Quarantine(Group &group, SimEffectKnowledge effect)
 {
+    // Quarantine preserves the original lease/fence so late evidence can settle
+    // the old command. It does not authorize replacement work or imply retry safety.
     group.simQuarantined_ = true;
     (void)simRadioResourceBarrier_.Quarantine(group.simLease_, effect);
 }
 
 std::optional<int32_t> SimResourceRadioRuntime::CloseUpdateAssociations(const SimStepRef &owner)
 {
+    // UPDATE's ended association may outlive its last notification while its
+    // error ACK is retained. Remove only associations belonging to the original
+    // request and attempt, preserving the resulting legacy error for the Owner.
     std::optional<int32_t> error;
     for (auto entry = simTransmissions_.begin(); entry != simTransmissions_.end();) {
         const auto &transmission = entry->second;
@@ -425,6 +494,9 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
     bool accepted = false;
     const auto original = simTransmissions_.find(deviceResult.simTransportToken_);
     const auto originalGroup = original == simTransmissions_.end() ? simGroups_.end() : simGroups_.find(original->second.simFence_);
+    // A callback can race the platform Submit return. In that interval, correlate
+    // the original command but defer state mutation; duplicate buffering uses an
+    // exact key so materially conflicting evidence marks the original group unsafe.
     if (simSubmittingTransmissions_.count(deviceResult.simTransportToken_) ||
         (originalGroup != simGroups_.end() && !original->second.simUpdateGroupEnded_ &&
          originalGroup->second.simQuarantined_ && originalGroup->second.simSubmitting_)) {
@@ -473,6 +545,7 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
     if (!SameCommand(request, result)) { ++simRejectedStaleResults_; return false; }
     auto &updateError = transmission->second.simUpdateError_;
     if (transmission->second.simUpdateGroupEnded_) {
+        // Once UPDATE is group-ended, only its single retained error ACK may arrive.
         if (!IsUpdateErrorAck(request, result) || updateError) { ++simRejectedStaleResults_; return false; }
         updateError = result.simLegacyResult_;
         return true;
@@ -488,8 +561,8 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
     if (IsUpdateErrorAck(request, result)) {
         if (updateError || group.simQuarantined_) { ++simRejectedStaleResults_; return false; }
         updateError = result.simLegacyResult_;
-        // An error ACK is part of the original round's result. Only the
-        // member's NOTIFY certifies completion and consumes its command.
+        // An error ACK is part of the original round's result. Only the member's
+        // NOTIFY certifies completion and consumes its command.
         const auto notified = std::find_if(group.simAccepted_.begin(), group.simAccepted_.end(), [&](const auto &item) {
             return item.simMemberSlot_ == request.simTarget_;
         });
@@ -527,7 +600,8 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
                 std::all_of(group.simAccepted_.begin(), group.simAccepted_.end(), noEffect) &&
                 std::all_of(group.simRecovered_.begin(), group.simRecovered_.end(), noEffect);
             if (!provenCheckAbort) {
-                // Settling a command cannot certify the end of a C1 session.
+                // Settling a command cannot certify the end of a three-phase session.
+                // Member results stay as late evidence until the whole round is reconciled.
                 late.push_back(result);
                 return true;
             }
@@ -582,6 +656,8 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
                     }
                 }
                 const bool isIntermediateProtocolPhase = IsIntermediateProtocolPhase(request);
+                // Only the final phase releases the physical lease. CHECK and
+                // UPDATE retain it while waiting for the same protocol round's next phase.
                 if (!isIntermediateProtocolPhase && !simRadioResourceBarrier_.Complete(group.simLease_, {group.simLease_.simHolder_, effect, true, true})) {
                     Quarantine(group, effect);
                     return false;
@@ -591,8 +667,9 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
                     simTransmissions_.at(token).simUpdateGroupEnded_ = true;
                 }
                 if (request.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol && request.simPhase_ == 4) {
-                    // The physical lease is available. Preserve the original round
-                    // identity until the Owner claims its COMPLETE or reconciles.
+                    // The physical lease is available, but the original round
+                    // identity remains until the Owner acknowledges COMPLETE or
+                    // supplies whole-round recovery. Device end is not business completion.
                     group.simDeviceEnded_ = true;
                     normal.back().simCompletedProtocolCheck_ = group.simLease_.simHolder_;
                     const auto updateFailure = CloseUpdateAssociations(request.simStep_);
@@ -618,6 +695,8 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
 
 void SimResourceRadioRuntime::OwnerDelivery::Deliver(SimRadioResultSink &sink) const
 {
+    // Variant type and simLate_ select the Owner contract. No new business state
+    // is created inside Device; the sink remains the Role Assignment authority.
     if (const auto *round = std::get_if<SimRadioProtocolRoundRecovery>(&simEvidence_)) {
         sink.ForwardRadioProtocolRoundRecovery(*round);
     } else if (const auto *result = std::get_if<SimRadioSwitchResult>(&simEvidence_)) {
@@ -651,22 +730,32 @@ bool SimResourceRadioRuntime::DeliverOwnerResults(const std::vector<OwnerDeliver
     const std::shared_ptr<SimRadioResultSink> &sink, const std::shared_ptr<SimRadioOwnerDispatchPort> &dispatch)
 {
     if (!sink || !dispatch) {
+        // Weak references may expire independently. Retaining undelivered values
+        // (rather than borrowing a pointer) is safe but keeps their original
+        // identity pending until bindings and quiescence allow replay.
         std::lock_guard<std::mutex> guard(simRuntimeMutex_);
         simPendingOwnerDeliveries_.insert(simPendingOwnerDeliveries_.end(), deliveries.begin(), deliveries.end());
         return !sink;
     }
     for (auto item = deliveries.begin(); item != deliveries.end(); ++item) {
+        // The runtime receipt and queued lambda share one control block. The
+        // lambda's strong captures keep the sink and receipt alive only for the
+        // queued task; the weak runtime bindings do not own the Owner graph.
         auto receipt = std::make_shared<OwnerDeliveryReceipt>(*item);
         {
             std::lock_guard<std::mutex> guard(simRuntimeMutex_);
             simOwnerDeliveryReceipts_.push_back(receipt);
         }
         const auto post = dispatch->PostRadioOwnerTask([sink, receipt] {
+            // The atomic publication happens after the sink has consumed the
+            // original delivery, allowing drain audits to retire the receipt.
             receipt->simDelivery_.Deliver(*sink);
             receipt->simDelivered_.store(true, std::memory_order_release);
         });
         if (post.simDisposition_ == SimRadioOwnerTaskDisposition::QueueStateUnknown) {
-            // This receipt may still run. Only replay it once the Owner reports quiescence.
+            // QueueStateUnknown means this task may be queued. Retain its receipt
+            // and do not replay later evidence until Owner quiescence proves the
+            // uncertain interval empty.
             std::lock_guard<std::mutex> guard(simRuntimeMutex_);
             simPendingOwnerDeliveries_.insert(simPendingOwnerDeliveries_.end(), item + 1, deliveries.end());
             return false;
@@ -689,6 +778,9 @@ bool SimResourceRadioRuntime::FlushOwnerDeliveries()
     std::shared_ptr<SimRadioOwnerDispatchPort> dispatch;
     std::vector<OwnerDelivery> deliveries;
     {
+        // Only replay after the Owner dispatcher reports quiescence for a stable
+        // binding revision. Pending receipts are copied out before the external
+        // queue call, under an active delivery frame.
         std::unique_lock<std::mutex> guard(simRuntimeMutex_);
         sink = simResultSink_.lock();
         dispatch = simRadioOwnerDispatchPort_.lock();
@@ -746,6 +838,8 @@ bool SimResourceRadioRuntime::RecoverProtocolRound(const SimRadioProtocolRoundRe
     std::shared_ptr<SimRadioOwnerDispatchPort> dispatch;
     {
         std::lock_guard<std::mutex> guard(simRuntimeMutex_);
+        // The complete original member set is part of the round identity. A partial
+        // or permuted-but-incomplete recovery cannot release a physically shared lease.
         const auto found = std::find_if(simGroups_.begin(), simGroups_.end(), [&](const auto &entry) {
             const auto &group = entry.second;
             return group.simFirst_.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol &&
@@ -781,6 +875,9 @@ bool SimResourceRadioRuntime::StopAcceptingAndObserveDrained()
 
 std::optional<bool> SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate()
 {
+    // Stop first seals new admission. It marks incomplete groups unavailable to
+    // later members while preserving admitted Submit calls and already-sent
+    // commands for their original completion or quarantine path.
     std::unique_lock<std::mutex> guard(simRuntimeMutex_);
     simIsStopping_ = true;
     for (auto &[fence, group] : simGroups_) {
@@ -798,12 +895,18 @@ std::optional<bool> SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate()
         const auto state = simRadioResourceBarrier_.ReadState(resource);
         if (!state || *state != SimResourceState::Available) { return false; }
     }
+    // All lock-protected local gates and barrier states passed. Unlock before
+    // consulting the Owner execution domain; a second stable audit is required
+    // because activity can enter while this check is external.
     guard.unlock();
     return ObserveOwnerCallbacksDrained();
 }
 
 bool SimResourceRadioRuntime::DeviceResourcesDrained() const
 {
+    // This predicate intentionally excludes business delivery. Device drain
+    // requires every borrowed barrier key Available and every active submission,
+    // command, buffer, or non-receipted group settled.
     std::lock_guard<std::mutex> guard(simRuntimeMutex_);
     for (const auto &resource : simResourceBarrier_) {
         const auto state = simRadioResourceBarrier_.ReadState(resource);

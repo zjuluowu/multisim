@@ -7,6 +7,7 @@
 #include <tuple>
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Captures weak asynchronous Owners and shared lifecycle task state while borrowing synchronous ports. */
 SimPrimaryHostLifecycle::SimPrimaryHostLifecycle(const std::shared_ptr<SimAssignmentService> &assignment,
     SimResourceRadioRuntime &radio, SimRetrySchedulerPort &scheduler,
     const std::shared_ptr<SimRadioOwnerDispatchPort> &ownerDispatch)
@@ -14,6 +15,10 @@ SimPrimaryHostLifecycle::SimPrimaryHostLifecycle(const std::shared_ptr<SimAssign
       simLifecycleState_(std::make_shared<State>())
 {}
 
+/**
+ * @brief Advances Stop/Drain once and latches the stopped state only after a drained observation.
+ * @return Current result; repeated calls after a successful stop are idempotent.
+ */
 SimPrimaryHostLifecycle::DrainResult SimPrimaryHostLifecycle::StopAcceptingAndDrain()
 {
     {
@@ -28,6 +33,7 @@ SimPrimaryHostLifecycle::DrainResult SimPrimaryHostLifecycle::StopAcceptingAndDr
     return observation.simResult_;
 }
 
+/** @brief Compares scheduler and Owner activity counters for stability across close observations. */
 bool SimPrimaryHostLifecycle::CloseObservation::SameActivity(const CloseObservation &other) const
 {
     return simRadioOwnerActivity_ == other.simRadioOwnerActivity_ &&
@@ -36,10 +42,19 @@ bool SimPrimaryHostLifecycle::CloseObservation::SameActivity(const CloseObservat
             other.simScheduler_.simRejected_);
 }
 
+/**
+ * @brief Seals Primary work, posts one Owner close step, and observes remaining resources and effects.
+ *
+ * Locks cover only state transitions and are never held across scheduler, Radio, or dispatcher calls. The posted lambda
+ * captures the Assignment and lifecycle `State` strongly, runs the Owner seal off the caller path, and retries posting
+ * after rejection or unacknowledged cancellation. Two observations are used by SimModule to detect callbacks that enter
+ * and finish between checks.
+ */
 SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose()
 {
     bool sealGates = false;
     bool sealScheduler = false;
+    // A single close attempt owns gate sealing; concurrent attempts only report work still in flight.
     {
         std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
         if (simLifecycleState_->simGateSealStarted_) { return {DrainResult::CallbacksStillInFlight}; }
@@ -72,6 +87,7 @@ SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose(
     }
 
     bool postClose = false;
+    // Reserve the one asynchronous Owner-close task before releasing the state lock.
     {
         std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
         if (!simLifecycleState_->simClosePosted_ && !simLifecycleState_->simSealsComplete_) {
@@ -85,6 +101,7 @@ SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose(
         const auto state = simLifecycleState_;
         bool posted = false;
         if (dispatch && assignment) {
+            // The closure owns the callback dependencies only until this posted task executes.
             const auto submitted = dispatch->PostRadioOwnerTask([assignment, state] {
                 {
                     std::lock_guard<std::mutex> guard(state->simMutex_);
@@ -132,6 +149,7 @@ SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose(
     return {DrainResult::Drained, scheduler, radioOwnerActivity};
 }
 
+/** @brief Reads the stopped latch under the lifecycle mutex. */
 bool SimPrimaryHostLifecycle::IsStopped() const
 {
     std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);

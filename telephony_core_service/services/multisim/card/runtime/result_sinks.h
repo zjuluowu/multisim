@@ -21,13 +21,24 @@
 #include "role_assignment/primary/radio_execution_port.h"
 
 namespace OHOS::Telephony::MultiSim {
-// H同模块内绑定的窄出口集合；不是总线，不持应用聚合，不决定结果接纳资格。
-// R实际事件桥先核对原serial/发起session等，再选择推进或仅证据出口。
+/**
+ * @brief Non-owning result routes bound by the module assembly.
+ *
+ * This is a narrow sink set, not an application event bus. The Card event bridge
+ * validates the original serial and session before deciding whether a result may
+ * advance its request or is late evidence only.
+ */
 struct SimRuntimeResultSinks {
+    /** Borrowed owner-specific result consumers. */
     SimMsisdnResultSink &simNumbers_;
     SimActivationResultSink &simActivation_;
     SimRadioResultSink &simAssignment_;
     SimCardObservationSink &simObservations_;
+    /**
+     * @brief Routes a number result to active completion or late-evidence handling.
+     * @param[in] result Original number-write result.
+     * @param[in] mayAdvanceRequest Whether the original request still has completion authority.
+     */
     void DeliverMsisdn(const SimMsisdnWriteResult &result, bool mayAdvanceRequest) const
     {
         if (mayAdvanceRequest) {
@@ -36,8 +47,17 @@ struct SimRuntimeResultSinks {
             simNumbers_.AcceptLateEvidence(result);
         }
     }
+    /**
+     * @brief Delivers an activation device result to the Activation owner.
+     * @param[in] result Original activation device result.
+     */
     void DeliverActivation(const SimActivationDeviceResult &result) const
     { simActivation_.AcceptDeviceResult(result); }
+    /**
+     * @brief Routes a radio result to active completion or late-evidence handling.
+     * @param[in] result Original radio result.
+     * @param[in] mayAdvanceRequest Whether the original request still has completion authority.
+     */
     void DeliverRadio(const SimRadioSwitchResult &result, bool mayAdvanceRequest) const
     {
         if (mayAdvanceRequest) { simAssignment_.AcceptRadioStep(result); }

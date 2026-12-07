@@ -12,16 +12,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 无生产调用或设备流程定义。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: no production call or device flow is defined here.
 
 #include "card/esim/local_card_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Captures the runtime and preference owner used by short Card requests. */
 SimLocalCardRequests::SimLocalCardRequests(SimLocalCardPort &runtime, SimProfilePreferencePort &preferences)
     : simRuntimePort_(runtime), simPreferences_(preferences) {}
 
 SimEuiccPrimitiveResult SimLocalCardRequests::SwitchLocalProfile(const SimSwitchProfileRequest &request)
 {
+    // Expectation registration precedes the primitive so a new session observation
+    // can be correlated without granting completion from arbitrary card readiness.
     const auto transition = simRuntimePort_.RegisterExpectedProfileTransition(request);
     const auto result = simRuntimePort_.SwitchLocalProfile(request);
     if (result.simReachedLegacyPreferenceNode_) {
@@ -31,20 +34,20 @@ SimEuiccPrimitiveResult SimLocalCardRequests::SwitchLocalProfile(const SimSwitch
     if (transition) { simRuntimePort_.EndLocalProfileWait(*transition, result.simEffect_); }
     return result.simLegacy_;
 }
-/* 原语义的具名续接顺序：
- * 1. 复用原入口检查与发起时RequestContext；R在原调用点保存legacyPortIndex/force/ICCID。
- * 2. 本短请求在发出设备步骤前调用RegisterExpectedProfileTransition。
- *    R以发起时会话、目标ICCID、受影响应用、原预算及因果证据登记ExpectedTransition；
- *    不能以当前slot/任意READY补造接续。未具备桥的切片不启用新会话门控。
- * 3. simRuntimePort_.SwitchLocalProfile复用原EsimManager/File的通道/APDU/双结果，
- *    reachedLegacyPreferenceNode才调用preferences_.AcceptLocalProfilePreference(step, slot)。
- *    非法槽不提示；有效槽File返回后即到该节点，即使cardEnum失败也仍提示。
- *    由A按原SetParameter节点处理；不把提示写入改成卡成功条件，不反转原双结果。
- * 4. 结束本地等待时EndLocalProfileWait；Unknown或通道关闭未证实转R保留原关联/租约，
- *    不因短请求返回而清除恢复责任，不复活旧调用者。返回result.legacy原双结果。
- * 5. 由带Session/观察序号的R观察到T接受实际绑定；原语成功不是Profile/Radio就绪。
+/* Named continuation order for the existing compatibility behavior:
+ * 1. Reuse installed entry checks and the initiating RequestContext.
+ * 2. RegisterExpectedProfileTransition runs before the device step.
+ *    It uses the original session, ICCID, affected applications, budget, and
+ *    causal evidence. Current slot or arbitrary READY cannot fabricate continuation.
+ * 3. SwitchLocalProfile reuses the installed eSIM channel/APDU and dual result.
+ *    The preference owner is notified only at the legacy preference node; a
+ *    valid File failure may reach it, while an invalid slot does not.
+ * 4. EndLocalProfileWait ends this wait only. Unknown effect or unproven
+ *    channel closure retains original association/resource responsibility.
+ * 5. Account accepts binding only from real Card observations carrying a
+ *    session and sequence; primitive success does not prove Profile or Radio ready.
  *
- * 高层Download/OSU及同层补偿归66250，本地请求不复制其状态机或超时重跑任务。
- * DisableProfile按槽标签恢复提示经T桥；无后缀参数按原节点作旧外部输出，R不直写。
+ * Download/OSU and same-layer compensation remain in the 66250 state machine.
+ * DisableProfile compatibility hints remain on the Account bridge.
  */
 } // namespace OHOS::Telephony::MultiSim

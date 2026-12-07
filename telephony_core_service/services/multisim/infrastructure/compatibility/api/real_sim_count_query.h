@@ -19,19 +19,30 @@
 #include <cstdint>
 
 namespace OHOS::Telephony::MultiSim {
-// G2a read-only seam. The host preserves the existing Manager read source and
-// result; the application neither calculates capacity nor introduces a cache.
+/**
+ * @brief Read-only seam for the legacy Manager's real-SIM count.
+ *
+ * The host remains the source of the value and result; this port must not derive capacity or add a cache.
+ */
 class SimRealCountHostPort {
 public:
     virtual ~SimRealCountHostPort() = default;
+    /** @return Exact legacy real-SIM count, including its existing failure/sentinel semantics. */
     virtual int32_t ReadLegacyRealSimCount() = 0;
 };
 
+/** @brief Applies the original third-slot visibility policy to the host-owned count. */
 class SimRealCountQuery final {
 public:
+    /** @brief Borrows the immutable read source for the query lifetime. */
     explicit SimRealCountQuery(SimRealCountHostPort &host) : simHostPort_(host) {}
-    // Raw read used by the historical G2a attachment.
+    /** @return Unmodified value from the historical Manager read source. */
     int32_t Read();
+    /**
+     * @brief Applies legacy caller visibility to the raw three-slot count.
+     * @param[in] mayAccessThirdSlot Whether the caller has the original third-slot capability.
+     * @return Raw count, except a visible count of three becomes two when third-slot access is denied.
+     */
     int32_t ReadForCaller(bool mayAccessThirdSlot);
 
 private:

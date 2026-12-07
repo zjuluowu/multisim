@@ -12,9 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
+// Production write authority is not transferred.
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_REQUESTS_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_REQUESTS_H
@@ -27,20 +28,45 @@
 #include "role_assignment/assignment_types.h"
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Legacy-compatible result categories for default role commands.
+ */
 enum class SimLegacyRoleResult : int32_t { Success = 0, Failed = -1, StoreFailed = -2, PublicationFailed = -3 };
+/** @brief Command accepted at the legacy or Provider-backed role entry. */
 struct SimSetRoleCommand { SimDefaultRole simRole_; std::optional<SimSubscriptionId> simSubscription_; SimSlotId simLegacySlot_; };
+/**
+ * @brief Original Primary-switch input and compatibility correlation.
+ *
+ * The expected binding, when present, prevents a late request from applying to a
+ * replacement account relation. The completion route remains owned by the
+ * compatibility caller and is only invoked according to request ownership.
+ */
 struct SimSwitchPrimaryCommand {
     SimSlotTarget simTarget_;
+    /** @brief True when the legacy entry reports an explicit user preference. */
     bool simUserSet_;
+    /** @brief Compatibility callback/waiter route for the original request. */
     SimCompletionPlan simCompletion_;
+    /** @brief Parent step when the switch is a child of another owner. */
     std::optional<SimStepRef> simParent_;
-    std::optional<SimBindingRef> simExpectedBinding_; // C0 requires the T binding accepted at request origin.
+    /** @brief Binding revision accepted at request origin; absence is rejected by StartPrimarySwitch. */
+    std::optional<SimBindingRef> simExpectedBinding_;
 };
+/** @brief One Radio routing observation attached to an assignment compatibility view. */
 struct SimRadioAssignmentView {
+    /** @brief Observed logical slot. */
     SimSlotId simSlot_;
+    /** @brief Observed modem identifier; zero denotes the Primary modem in this protocol. */
     int32_t simModemId_;
+    /** @brief Revision that qualifies the observation. */
     uint64_t simObservationRevision_;
-}; // 当前Radio观察归A接纳，不放只读SlotCatalog。
+};
+/**
+ * @brief Snapshot of legacy-observable role and assignment projections.
+ *
+ * Optional identities remain absent when the corresponding accepted fact is not
+ * known. Sparse subscription identities are preserved without positional indexing.
+ */
 struct SimAssignmentView {
     std::optional<SimSubscriptionId> simDefaultVoice_;
     std::optional<SimSubscriptionId> simDefaultSms_;
@@ -48,18 +74,28 @@ struct SimAssignmentView {
     std::optional<SimSlotId> simLastData_;
     bool simPrimarySwitchInProgress_;
     uint64_t simAssignmentRevision_;
-    std::vector<SimRadioAssignmentView> simRadioAssignments_; // C按原规则做第三卡投影。
+    /** @brief Radio observations used only by compatibility projection logic. */
+    std::vector<SimRadioAssignmentView> simRadioAssignments_;
     std::optional<SimSubscriptionId> simDefaultData_ {};
     std::optional<SimSubscriptionId> simVoicePreference_ {};
     std::optional<SimSubscriptionId> simSmsPreference_ {};
 };
+/** @brief Inputs from account discovery used to reserve the initial role projection. */
 struct SimAccountRolePlanningInput {
     std::optional<SimSubscriptionId> simExistingSubscription_;
     SimSlotId simDiscoveredSlot_;
     bool simUseLegacySingleSlotRoles_;
     std::optional<SimDiscoveryCallRef> simDiscoveryCall_ {};
 };
+/** @brief Opaque token and assignment revision protecting one discovery role reservation. */
 struct SimAccountRoleReservation { uint64_t simToken_; uint64_t simAssignmentRevision_; };
+/**
+ * @brief Planned initial Voice/SMS/default-Card columns for an account discovery.
+ *
+ * The reservation is retained across asynchronous insertion I/O. A newly
+ * discovered subscription remains optional until the original insertion
+ * returns its identity; a late result may only complete the matching reservation.
+ */
 struct SimAccountRoleFragment {
     std::optional<SimSubscriptionId> simSubscription_;
     SimAccountRoleReservation simReservation_;
@@ -67,9 +103,11 @@ struct SimAccountRoleFragment {
     bool simSms_;
     bool simMainCardColumn_;
     bool simDataCardColumn_;
-    bool simIncludeInStorage_; // 新行和单卡旧卡恢复写角色，多卡旧卡重绑定保留角色。
+    /** @brief Whether this fragment must participate in storage finalization. */
+    bool simIncludeInStorage_;
     std::optional<SimDiscoveryCallRef> simDiscoveryCall_ {};
-}; // 新simId由原Insert返回；A资格覆盖建行I/O，不是只读快照后任意写。
+};
+/** @brief Persisted current or historical role columns returned by a Legacy-shaped read. */
 struct SimStoredAccountRoleFragment {
     SimSubscriptionId simSubscription_;
     bool simVoice_;
@@ -81,10 +119,18 @@ struct SimStoredAccountRoleFragment {
         return simSubscription_ == other.simSubscription_ && simVoice_ == other.simVoice_ && simSms_ == other.simSms_ &&
             simMainCardColumn_ == other.simMainCardColumn_ && simDataCardColumn_ == other.simDataCardColumn_;
     }
-}; // 原DB读取载荷；不能以A当前态填回旧DB读取结果。
+};
+/** @brief Receipt state for asynchronous role-projection reload publication. */
 enum class SimRoleReloadDisposition {
     Available, Revoked, Applying, Accepted, Rejected, StaleRevision, InsufficientCoverage, InvalidBatch
 };
+/**
+ * @brief One reload batch awaiting revision and coverage-qualified acceptance.
+ *
+ * The atomic receipt is the handoff between producer and assignment owner:
+ * Available may be revoked or consumed once, while Accepted/Rejected and the
+ * validation failures describe the final batch disposition.
+ */
 struct SimRoleReloadDelivery {
     SimRuntimeEpoch simEpoch_;
     uint64_t simAttempt_;
@@ -92,23 +138,38 @@ struct SimRoleReloadDelivery {
     bool simHistorical_;
     std::optional<SimStorePosition> simPosition_;
     std::vector<SimStoredAccountRoleFragment> simRows_;
+    /** @brief Atomically published receipt; transitions originate from a one-batch handoff. */
     mutable std::atomic<SimRoleReloadDisposition> simReceipt_ {SimRoleReloadDisposition::Available};
+    /**
+     * @brief Revokes an unconsumed batch.
+     * @note A batch is revoked only while its receipt is still Available.
+     */
     void Revoke() const
     {
         auto expected = SimRoleReloadDisposition::Available;
         (void)simReceipt_.compare_exchange_strong(expected, SimRoleReloadDisposition::Revoked);
     }
 };
+/** @brief Confirmed persisted discovery roles associated with the original discovery call. */
 struct SimConfirmedDiscoveryRoles {
     SimDiscoveryCallRef simCall_;
     SimStoredAccountRoleFragment simStored_;
     bool simHistoricalOnly_;
 };
+/** @brief Legacy bounded-wait observation; expiry does not create an activation lease. */
 struct SimLegacyActivationWaitResult {
     bool simPrimaryStillInProgress_;
     bool simBoundedWaitExpired_;
-}; // 仅描述G2原有界等待，超时仍继续；不授予新执行租约。
+};
+/** @brief Original activation step and Card session whose device work is proposed. */
 struct SimActivationConflictRequest { SimStepRef simStep_; SimSessionRef simSentSession_; };
+/**
+ * @brief Assignment-owned qualification for activation/Primary resource conflict.
+ *
+ * The lease is not a Radio resource lease. A matching owner, Card session,
+ * domain, and token are required before release or transfer can settle the
+ * registration.
+ */
 struct SimActivationConflictLease {
     SimStepRef simOwner_;
     SimSessionRef simSentSession_;
@@ -122,12 +183,25 @@ struct SimActivationConflictLease {
             simSentSession_.simSessionGeneration_ == other.simSentSession_.simSessionGeneration_ &&
             simDomain_.simKey_ == other.simDomain_.simKey_ && simToken_ == other.simToken_;
     }
-}; // A登记的应用冲突资格，不替代R真实设备租约。
+};
+/** @brief Device-ended and effect evidence required to release an activation conflict. */
 struct SimActivationConflictEndEvidence { SimEffectKnowledge simEffect_; bool simDeviceStepEnded_; };
+/**
+ * @brief Returns whether activation conflict evidence permits release.
+ * @param[in] evidence Device completion and effect knowledge for the original step.
+ * @return True only when the device step ended and the effect is not Unknown.
+ */
 inline bool MayReleaseActivationConflict(const SimActivationConflictEndEvidence &evidence)
 {
     return evidence.simDeviceStepEnded_ && evidence.simEffect_ != SimEffectKnowledge::Unknown;
 }
+/**
+ * @brief Evidence required to finish an initial account-role reservation.
+ *
+ * Storage, projection, discovery-call, assigned identity, historical scope, and
+ * Store position are all qualified independently; call completion alone is not
+ * sufficient to release the reservation.
+ */
 struct SimInitialRoleFinalizationEvidence {
     bool simCallFinished_;
     SimEffectKnowledge simStorageEffect_;
@@ -144,11 +218,18 @@ struct SimInitialRoleFinalizationEvidence {
             simPosition_ == other.simPosition_;
     }
 };
+/**
+ * @brief Returns whether initial-role storage and projections are settled.
+ * @param[in] evidence Finalization evidence from the original asynchronous write.
+ * @return True when the call ended, storage effect is not Unknown, and both role
+ *         projections were accepted or reconciled.
+ */
 inline bool MayFinalizeInitialRoles(const SimInitialRoleFinalizationEvidence &evidence)
 {
     return evidence.simCallFinished_ && evidence.simStorageEffect_ != SimEffectKnowledge::Unknown &&
         evidence.simProjectionsAcceptedOrReconciled_;
 }
+/** @brief Account-change cause that may require the assignment owner to recheck Primary. */
 struct SimPrimaryRecheck { SimSlotId simChangedSlot_; bool simCausedByActivation_; };
 } // namespace OHOS::Telephony::MultiSim
 

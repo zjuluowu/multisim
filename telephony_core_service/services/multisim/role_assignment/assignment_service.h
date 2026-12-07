@@ -12,9 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
+// Production write authority is not transferred.
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_ASSIGNMENT_SERVICE_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_ASSIGNMENT_SERVICE_H
@@ -35,110 +36,250 @@
 #include "account/activation/activation_assignment_port.h"
 
 namespace OHOS::Telephony::MultiSim {
-// A唯一应用写入口；跨Owner只依消费方所需窄端口，不认识T具体Service。
+/**
+ * @brief Sole assignment owner for Primary, Data, Voice, and SMS switching state.
+ *
+ * The service coordinates narrow Store, Radio, topology, output, and account
+ * ports behind one recursive commit mutex. Request/step tokens, binding revisions,
+ * protocol sessions, and write-set ownership qualify every mutable handoff.
+ * Shared ownership is enabled only so scheduler callbacks may weakly observe the
+ * already-published service; no port takes lasting ownership here.
+ */
 class SimAssignmentService final : public SimRadioResultSink, public SimProfilePreferencePort,
     public SimAccountRolePlanningPort, public SimActivationAssignmentPort, public SimScheduledRetrySink,
     public std::enable_shared_from_this<SimAssignmentService> {
 public:
+    /** @brief Deployment scope controlling tracked-host and legacy compatibility paths. */
     enum class SimPrimarySwitchScope { ExistingBranches, DirectPrimaryUpdateOnly, TrackedHost };
+    /** @brief Observable unresolved stage of a tracked Primary/default-Data projection. */
     enum class SimPrimaryProjectionStage { Preference, PrimaryParameters, MainNotification, DataParameters, DataNotification, Completion };
+    /** @brief Receipt retaining original writes, binding, restore data, and unresolved stage. */
     struct SimPrimaryProjectionReceipt {
+        /** @brief Request that owns all writes and the possible restoration. */
         SimRequestId simRequest_;
+        /** @brief Current externally visible/close-relevant outstanding stage. */
         SimPrimaryProjectionStage simOutstanding_;
+        /** @brief Original account binding used to qualify Store and projection effects. */
         SimBindingRef simBinding_;
+        /** @brief Per-key original operation/effect evidence indexed by SimTrackedParameterKey. */
         std::array<std::optional<SimTrackedParameterEvidence>, static_cast<size_t>(SimTrackedParameterKey::Count)> simWrites_ {};
+        /** @brief Whether the accepted business projection reached its intended success point. */
         bool simBusinessSucceeded_ {false};
+        /** @brief Role write members reserved by this receipt's request. */
         uint32_t simWriteSet_ {kPrimaryRoleWriteSet};
+        /** @brief True only while a Store call is running outside the commit lock. */
         bool simStoreCallInFlight_ {false};
+        /** @brief Original parameters to restore after a failed/unsent prewrite. */
         std::optional<SimPrimaryParameterSnapshot> simRestore_ {};
+        /** @brief Distinguishes restore-after-prewrite from restore of an earlier phase. */
         bool simRestoreAfterPrewrite_ {false};
     };
 
+    /**
+     * @brief Constructs a service that borrows all execution/output ports.
+     * @param[in] catalog Static slot/domain catalog.
+     * @param[in] store Assignment Store implementation.
+     * @param[in] radio Radio execution implementation.
+     * @param[in] output Compatibility output implementation.
+     * @param[in] topology Account-qualified target lookup.
+     * @param[in] completion Legacy integer completion sink.
+     * @param[in] epoch Runtime epoch isolating reloaded state.
+     * @param[in] primaryScope Compatibility/tracked scope selected for this graph.
+     * @note Every reference must outlive the service; the scheduler may be weakly retained.
+     */
     SimAssignmentService(const SimSlotCatalog &catalog, SimAssignmentStore &store, SimRadioExecutionPort &radio,
         SimAssignmentOutputPort &output, SimPrimaryTopologyPort &topology, SimLegacyIntCompletionPort &completion,
         SimRuntimeEpoch epoch, SimPrimarySwitchScope primaryScope = SimPrimarySwitchScope::ExistingBranches);
+    /**
+     * @brief Legacy untracked Voice/SMS Store entry used by older recording-store graphs.
+     * @return Legacy result, or -1 when this graph requires the tracked/Provider path.
+     */
     int32_t SetDefaultRole(const SimSetRoleCommand &command);
+    /**
+     * @brief Starts a tracked default-Data write for a binding-qualified request.
+     * @param[in] command Data role command.
+     * @param[in] binding Original account/slot revision.
+     * @param[in] completion Compatibility completion route.
+     * @note Unknown Store effect remains represented by a retained projection receipt.
+     */
     void SetDefaultRole(const SimSetRoleCommand &command, const SimBindingRef &binding, const SimCompletionPlan &completion);
+    /**
+     * @brief Starts a Voice/SMS Provider role operation.
+     * @param[in] command Requested role and optional subscription.
+     * @param[in] binding Original binding, or no value for the legacy clear/default path.
+     * @param[in] completion Compatibility completion route.
+     */
     void SetDefaultRole(const SimSetRoleCommand &command, const std::optional<SimBindingRef> &binding,
         const SimCompletionPlan &completion);
+    /** @brief Reads retained unresolved Provider evidence for a Voice/SMS role. */
     std::optional<SimRoleProviderEvidence> ReadRoleProviderReceipt(SimDefaultRole role) const;
+    /**
+     * @brief Reconciles one exact retained Provider role operation.
+     * @return True when settled matching evidence releases the original responsibility.
+     */
     bool ReconcileRoleProvider(const SimRoleProviderOperation &operation);
+    /** @brief Reads an unresolved default-Data tracked parameter receipt. */
     std::optional<SimTrackedParameterEvidence> ReadDataParameterReceipt() const;
+    /**
+     * @brief Admits and starts a binding-qualified Primary switch.
+     * @param[in] command Target, user preference, expected binding, and completion route.
+     * @return Allocated request identity, including for immediately completed rejection.
+     * @note The recursive commit mutex serializes admission, state transitions, and receipt retention.
+     */
     SimRequestId StartPrimarySwitch(const SimSwitchPrimaryCommand &command);
+    /** @brief Accepts a normal Radio result for the matching original step/protocol session. */
     void AcceptRadioStep(const SimRadioSwitchResult &result) override;
+    /** @brief Accepts token/phase-qualified evidence after timeout or reconciliation. */
     void AcceptLateRadioEvidence(const SimRadioSwitchResult &result) override;
+    /** @brief Accepts whole-round recovery evidence for a stopped CHECK session. */
     void ForwardRadioProtocolRoundRecovery(const SimRadioProtocolRoundRecovery &evidence) override;
+    /** @brief Reads retained late device-effect knowledge for one original step. */
     std::optional<SimEffectKnowledge> ReadPrimaryDeviceEvidence(const SimStepRef &original) const;
+    /** @brief Reads the mode-specific wait budget, in milliseconds, for a live request. */
     std::optional<uint64_t> ReadLegacyPrimaryWaitBudget(SimRequestId request) const;
+    /**
+     * @brief Applies a legacy wait-budget timeout to a live Primary request.
+     * @param[in] request Original request identity.
+     * @param[in] elapsedMilliseconds Elapsed wait duration in milliseconds.
+     * @return True when the request qualified for timeout handling.
+     */
     bool AcceptPrimarySwitchTimeout(SimRequestId request, uint64_t elapsedMilliseconds);
+    /** @brief Starts one ready retry round when its request/owner/token still qualifies. */
     bool AcceptProtocolRetryDue(SimRequestId request);
+    /**
+     * @brief Binds the optional scheduler used for retry and protocol deadlines.
+     * @param[in] scheduler Shared scheduler lifetime; the service stores only a weak reference.
+     */
     void BindRetryScheduler(const std::shared_ptr<SimRetrySchedulerPort> &scheduler);
+    /** @brief Accepts a scheduler event only when request, generation, attempt, and purpose match. */
     bool AcceptScheduledProtocolRetry(const SimScheduledRetryEvent &event) override;
+    /** @brief Atomically seals new Primary admissions and scheduler event acceptance. */
     void RequestStopAccepting();
+    /** @brief Observation returned after Stop and scheduler cancellation are requested. */
     struct ScheduledRetryStopResult {
+        /** @brief No Primary request record remains after Stop processing. */
         bool simNoPending_;
+        /** @brief Scheduler acknowledged cancellation for this owner/epoch. */
         bool simCancellationAcknowledged_;
     };
+    /**
+     * @brief Seals new work, retires only cancellable retry-waiting requests, and audits pending/scheduler state.
+     * @return Independent observations of no pending Primary work and owner cancellation acknowledgement.
+     */
     ScheduledRetryStopResult StopAcceptingAndObserveScheduledRetries();
+    /** @brief Compatibility wrapper returning only whether no Primary request remains pending. */
     bool StopAcceptingAndCancelScheduledRetries();
+    /** @brief Returns whether new Primary admission has been atomically sealed. */
     bool IsStoppingPrimaryRequests() const;
+    /** @brief Returns whether any Primary device step has not reached a proven end. */
     bool HasPendingDeviceEffects() const;
+    /** @brief Device, Store, and completed-device reconciliation flags needed during close/drain. */
     struct PrimaryCloseEffects {
+        /** @brief A device step has not proven its end. */
         bool simDevice_;
+        /** @brief A tracked Store write-set receipt remains owned. */
         bool simStore_;
+        /** @brief A completed protocol device step still requires reconciliation/settlement. */
         bool simCompletedDeviceNeedsReconciliation_;
+        /** @brief Returns whether Store or completed-device reconciliation remains. */
         bool HasBusinessEffects() const { return simStore_ || simCompletedDeviceNeedsReconciliation_; }
     };
+    /** @brief Returns a synchronized snapshot of close-relevant effects. */
     PrimaryCloseEffects ReadPrimaryCloseEffects() const;
+    /** @brief Audit snapshot of one live Primary step, protocol identity, tasks, and device end. */
     struct PendingPrimaryWork {
+        /** @brief Current correlated request step. */
         SimStepRef simCurrent_;
+        /** @brief Original protocol CHECK step, if a round was started. */
         std::optional<SimStepRef> simOriginalCheck_;
+        /** @brief Protocol session isolating this Radio round. */
         uint32_t simProtocolSession_;
+        /** @brief Scheduler task identity for an armed retry, if any. */
         std::optional<uint64_t> simRetryTask_;
+        /** @brief Scheduler task identity for a protocol deadline, if any. */
         std::optional<uint64_t> simProtocolDeadline_;
+        /** @brief Whether the protocol device end has been observed. */
         bool simDeviceEnded_;
     };
+    /** @brief Aggregate close audit receipt across Primary, parameter, Provider, and discovery work. */
     struct CloseReceipt {
+        /** @brief Pending Primary rounds and their scheduler/device-end audit state. */
         std::vector<PendingPrimaryWork> simPrimary_;
+        /** @brief Outstanding tracked parameter writes, if retained. */
         std::optional<SimPrimaryProjectionReceipt> simParameterWrites_;
+        /** @brief Retained Voice/SMS Provider write evidence. */
         std::vector<SimRoleProviderEvidence> simProviderWrites_;
+        /** @brief Retained asynchronous account discovery role reservations. */
         std::vector<SimAccountRoleFragment> simDiscoveryRoles_;
     };
+    /** @brief Returns a synchronized value snapshot of all retained close responsibilities. */
     CloseReceipt ReadCloseReceipt() const;
+    /** @brief Reads the retained Primary write receipt, excluding default-Data-only receipts. */
     std::optional<SimPrimaryProjectionReceipt> ReadPrimaryProjectionReceipt() const;
+    /**
+     * @brief Reconciles one exact parameter operation against Store evidence.
+     * @return True when the operation matched and the evidence was accepted for retry/settlement.
+     */
     bool ReconcileTrackedParameter(const SimTrackedParameterOperation &operation);
+    /** @brief Placeholder hook; the current implementation intentionally does not retry. */
     void RetryPrimaryAfterReconciliation(SimRequestId request);
+    /** @brief Returns the accepted legacy-observable assignment projection. */
     SimAssignmentView ReadLegacyAssignment() const;
+    /** @brief Returns the existing bounded-wait observation; this method grants no new lease. */
     SimLegacyActivationWaitResult WaitForLegacyPrimaryBeforeActivation(SimSlotId slot) override;
+    /** @brief Admits no activation conflict in the current skeleton and returns no lease. */
     std::optional<SimActivationConflictLease> AdmitActivationBeforeDevice(
         const SimActivationConflictRequest &request) override;
+    /** @brief Current skeleton rejects conflict release because it admits no leases. */
     bool ReleaseActivationConflict(const SimActivationConflictLease &lease,
         const SimActivationConflictEndEvidence &evidence) override;
+    /** @brief Current skeleton rejects conflict transfer because it admits no leases. */
     bool TransferActivationConflictToReconciliation(const SimActivationConflictLease &lease,
         SimEffectKnowledge effect) override;
+    /** @brief Forwards an entry preference update to the Store without role-state caching. */
     void AcceptEntryPrimaryPreference(bool userSet) override;
+    /** @brief Current skeleton intentionally performs no Primary recheck. */
     void RecheckPrimaryAfterAccountChange(const SimPrimaryRecheck &cause) override;
+    /** @brief Writes the local profile result as user-set preference after the original File call. */
     void AcceptLocalProfilePreference(const SimStepRef &source, SimSlotId slot) override;
+    /** @brief Reserves an initial account-role fragment under the commit mutex. */
     std::optional<SimAccountRoleFragment> PrepareAccountRoleFragment(const SimAccountRolePlanningInput &input) override;
+    /** @brief Associates a newly inserted subscription with its exact role reservation. */
     bool AcceptDiscoveredRoleProjection(const SimAccountRoleFragment &planned, SimSubscriptionId assigned) override;
+    /** @brief Returns whether the original account discovery reservation remains owned. */
     bool StillOwnsInitialRoleReservation(const SimAccountRoleFragment &planned) const override;
+    /** @brief Accepts final evidence and releases/retains the original reservation as qualified. */
     bool FinalizeInitialRoleReservation(const SimAccountRoleFragment &planned,
         const SimInitialRoleFinalizationEvidence &evidence) override;
+    /** @brief Removes an exact retained finalized receipt after the account owner observes it. */
     void ConfirmInitialRoleReceipt(const SimAccountRoleFragment &planned,
         const SimInitialRoleFinalizationEvidence &evidence) override;
+    /** @brief Counts role reservations retained for asynchronous discovery finalization. */
     size_t PendingDiscoveryRoles() const;
+    /** @brief Reads confirmed persisted discovery roles for one subscription. */
     std::optional<SimConfirmedDiscoveryRoles> ReadConfirmedDiscoveryRoles(SimSubscriptionId id) const;
+    /** @brief Reads the selected current/historical role projection revision. */
     uint64_t ReadRoleProjectionRevision(bool historicalView) const override;
+    /** @brief Reads one row from the selected Legacy-shaped role projection. */
     std::optional<SimStoredAccountRoleFragment> ReadStoredAccountRoles(SimSubscriptionId id, bool historical) const;
+    /** @brief Atomically accepts a runtime-epoch and conflict-qualified role reload batch. */
     void AcceptReloadedRoleProjectionSet(const SimRoleReloadDelivery &delivery) override;
 private:
+    /** @brief Serializes all service-owned projections, receipts, pending rounds, and write sets. */
     mutable std::recursive_mutex simPrimaryCommitMutex_;
+    /** @brief Start-time snapshots assembled before request admission into a device branch. */
     struct SimPrimarySwitchStartContext {
+        /** @brief Borrowed immutable compatibility command. */
         const SimSwitchPrimaryCommand &simCommand_;
+        /** @brief Request allocated for this start. */
         SimRequestId simRequest_;
+        /** @brief Catalog target borrowed only while the catalog remains alive. */
         const SimSlotDescriptor *simTarget_ {nullptr};
+        /** @brief Account/binding facts revalidated before effects. */
         std::optional<SimPrimaryTargetFacts> simFacts_;
+        /** @brief Radio observation used to select the branch. */
         std::optional<SimPrimaryRadioObservation> simObservation_;
+        /** @brief Routing member selected for the target logical endpoint. */
         std::optional<SimRadioProtocolMember> simTargetMember_;
     };
     bool ReadInitialPrimarySwitchTarget(SimPrimarySwitchStartContext &context);
@@ -182,30 +323,47 @@ private:
     bool ArmProtocolDeadline(const SimStepRef &step, std::unique_lock<std::recursive_mutex> &guard);
     void CancelProtocolDeadline(const SimStepRef &step, std::unique_lock<std::recursive_mutex> &guard);
     void CancelScheduledTask(std::optional<uint64_t> task, std::unique_lock<std::recursive_mutex> &guard);
+    /** @brief Distinguishes legacy compatibility timeout from scheduler deadline expiry. */
     enum class PrimarySwitchExpirationSource { LEGACY_WAIT_BUDGET, PROTOCOL_DEADLINE };
     bool ExpirePrimarySwitch(SimRequestId request, PrimarySwitchExpirationSource source,
         std::unique_lock<std::recursive_mutex> &guard);
+    /** @brief Provider write receipt and its protected role write members. */
     struct RoleProviderReceipt {
+        /** @brief Exact original operation and latest outcome. */
         SimRoleProviderEvidence simEvidence_;
+        /** @brief Conflict-admission members owned by the request. */
         uint32_t simWriteSet_;
+        /** @brief Whether the receipt has entered asynchronous Provider reconciliation. */
         bool simReconcilable_ {false};
     };
+    /** @brief Voice/SMS Provider receipts indexed by the role enum order. */
     std::array<std::optional<RoleProviderReceipt>, 2> simRoleProviderReceipts_;
     const bool simSupportsRoleProvider_;
     const bool simHasIndependentRoleTransactions_;
     const SimSlotCatalog &simSlotCatalog_;
     const SimPrimarySwitchScope simPrimarySwitchScope_;
     const SimRuntimeEpoch simReloadEpoch_;
+    /** @brief Sole outstanding tracked Primary or default-Data projection receipt. */
     std::optional<SimPrimaryProjectionReceipt> simPrimaryProjectionReceipt_;
+    /** @brief Non-thread-safe aggregate state owned under the commit mutex. */
     SimAssignmentAggregate simAssignmentService_;
+    /** @brief Request/step terminal and evidence-retention owner for this assignment epoch. */
     SimRuntimeOperationStore simRuntimeOperationStore_;
+    /** @brief Borrowed Store boundary; caller retains it for the service lifetime. */
     SimAssignmentStore &simStorePort_;
+    /** @brief Borrowed Radio owner boundary; caller retains it for the service lifetime. */
     SimRadioExecutionPort &simRadioPort_;
+    /** @brief Borrowed compatibility output boundary. */
     SimAssignmentOutputPort &simOutputPort_;
+    /** @brief Borrowed account-qualified topology boundary. */
     SimPrimaryTopologyPort &simTopologyService_;
+    /** @brief Borrowed compatibility completion sink. */
     SimLegacyIntCompletionPort &simCompletionPort_;
-    SimAccountRoleProtocol simAccountRoleProtocol_; // 原角色资格/两投影唯一状态，不与另一套角色缓存并存。
+    /** @brief Sole initial-role reservation and current/historical role projection owner. */
+    SimAccountRoleProtocol simAccountRoleProtocol_;
+    /** @brief Assignment conflict ownership categories. */
     enum class ConflictKind { Primary, Activation };
+    /** @brief One complete token-qualified conflict registration. */
     struct AssignmentConflictRegistration {
         SimStepRef simOwner_;
         ConflictKind simKind_;
@@ -214,9 +372,19 @@ private:
         bool simReservesPrimaryParameterDomain_;
         bool simReconciling_;
     };
-    // Primary与Activation在这一个A准入登记处核验完整冲突集合并一次预留，不先后持域嵌套等。
-    // Release/Transfer核验epoch/owner/request/step、domain和token；旧完成不清新登记。
+    /**
+     * Complete Primary/Activation conflict registrations must be admitted once;
+     * release/transfer requires the original owner, step, session, domain, and
+     * token so a late completion cannot clear a replacement registration.
+     */
     std::map<uint64_t, AssignmentConflictRegistration> simAssignmentConflictsByToken_;
+    /**
+     * @brief Mutable state retained for one in-flight or reconciling Primary switch.
+     *
+     * Step, binding, protocol session, member set, old parameters, scheduler
+     * generations, and late evidence all belong to the original request. The
+     * entry is erased only after its device/Store responsibility is settled.
+     */
     struct PendingPrimarySwitch {
         SimStepRef simStep_;
         SimPrimaryTargetFacts simFacts_;
@@ -249,8 +417,11 @@ private:
         bool simProtocolDeviceEnded_ {false};
     };
     using PendingPrimaryIterator = std::map<uint64_t, PendingPrimarySwitch>::iterator;
+    /** @brief Minimum facts needed to acknowledge an original completed protocol CHECK. */
     struct SimRadioProtocolRoundAcknowledgement {
+        /** @brief Original CHECK step after COMPLETE ended the round. */
         std::optional<SimStepRef> simCompletedCheck_;
+        /** @brief Session isolating the completed round. */
         uint32_t simProtocolSession_;
     };
     bool MatchesPendingPrimaryRadioResult(const PendingPrimarySwitch &pending, const SimRadioSwitchResult &result) const;
@@ -284,9 +455,12 @@ private:
     void AcceptLateRadioEvidenceLocked(const SimRadioSwitchResult &result, std::unique_lock<std::recursive_mutex> &guard);
     bool SubmitProtocolCheck(const SimStepRef &step, std::unique_lock<std::recursive_mutex> &guard);
     bool SubmitProtocolRound(const PendingPrimarySwitch &round, std::unique_lock<std::recursive_mutex> &guard);
+    /** @brief Original request state keyed by request token; retained until effects settle. */
     std::map<uint64_t, PendingPrimarySwitch> simPendingPrimarySwitches_;
+    /** @brief Weak scheduler observation; callbacks do not prolong scheduler lifetime. */
     std::weak_ptr<SimRetrySchedulerPort> simAssignmentRetrySchedulerPort_;
     bool simRetrySchedulerIsBound_ {false};
+    /** @brief Atomic admission seal observed before and during scheduler/device handoffs. */
     std::atomic<bool> simIsStopping_ {false};
     uint64_t simNextRetryScheduleGeneration_ {1};
     uint32_t simNextRadioProtocolSession_ {1};

@@ -22,16 +22,34 @@
 #include "account/topology_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
-// T应用声明、TopologyService实现，H绑定给R；不让R认识具体应用服务。
+/**
+ * @brief Sink through which Card reports ordered observations to Account.
+ *
+ * Assembly binds the concrete TopologyService without exposing that type to
+ * Card. Registration is intended to be short; provider calls run after Card
+ * leaves its observation domain.
+ */
 class SimCardObservationSink {
 public:
+    /** @brief Destroys the borrowed observation sink. */
     virtual ~SimCardObservationSink() = default;
     // These registrations are short; the provider call runs after R leaves its observation domain.
+    /** @brief Registers ordered @p observation. @param[in] observation Card event. @return Admissibility. */
     virtual bool RegisterCardDiscoveryObservation(const SimCardDiscoveryObservation &observation) = 0;
+    /**
+     * @brief Reports ICCID equality for an exact registered session.
+     * @param[in] session Exact Card source session.
+     * @param[in] iccid Observed stable identity.
+     * @return Equality, or nullopt when no exact session is registered.
+     */
     virtual std::optional<bool> MatchesObservedIdentity(const SimSessionRef &session, const std::string &iccid) const = 0;
+    /** @brief Revokes exact @p session/@p sequence. @return Acceptance. */
     virtual bool RevokePendingIdentity(const SimSessionRef &session, uint64_t sequence) = 0;
+    /** @brief Runs discovery for @p observation. @param[in] observation Exact source. @return Disposition. */
     virtual SimDiscoveryAcceptance DiscoverAccount(const SimCardDiscoveryObservation &observation) = 0;
+    /** @brief Accepts and starts @p observation. @param[in] observation Exact Card event. */
     virtual void AcceptCardDiscoveryObservation(const SimCardDiscoveryObservation &observation) = 0;
+    /** @brief Invalidates session/binding in @p invalidation. @param[in] invalidation Ordered event. */
     virtual void AcceptCardSessionInvalidation(const SimCardSessionInvalidation &invalidation) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim

@@ -26,13 +26,18 @@
 #include "infrastructure/request/request_context.h"
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Describes one immutable retry event scheduled by a retry-capable Owner.
+ */
 struct SimScheduledRetryEvent {
+    /** @brief Distinguishes ordinary retry from a protocol deadline callback. */
     enum class Purpose { Retry, ProtocolDeadline };
     SimRequestId simRequest_;
     uint64_t simScheduleGeneration_;
     uint32_t simAttempt_;
     Purpose simPurpose_ {Purpose::Retry};
 };
+/** @brief Snapshots scheduler admission, queue, delivery, cancellation, and execution counters. */
 struct SimRetrySchedulerAudit {
     uint64_t simScheduled_ {0};
     uint64_t simDelivered_ {0};
@@ -42,55 +47,163 @@ struct SimRetrySchedulerAudit {
     size_t simRunning_ {0};
     bool simAccepting_ {true};
 };
+/** @brief Receives retry events previously admitted for an Owner. */
 class SimScheduledRetrySink {
 public:
     virtual ~SimScheduledRetrySink() = default;
+    /**
+     * @brief Accepts a scheduled event if its owner and generation still match.
+     * @param[in] event Original request, generation, attempt, and purpose captured at scheduling.
+     * @return True when the Owner accepts the event.
+     */
     virtual bool AcceptScheduledProtocolRetry(const SimScheduledRetryEvent &event) = 0;
 };
-// H owns queue/thread/cancel/drain. A supplies immutable business identity and policy decision.
+/**
+ * @brief Host-owned retry queue contract; business policy and operation identity remain with the Owner.
+ *
+ * The scheduler owns queueing, execution, cancellation, and drain. A weak sink avoids retaining an expired Owner;
+ * the scheduler must treat lock failure as an obsolete event rather than reconstructing business state.
+ */
 class SimRetrySchedulerPort {
 public:
     virtual ~SimRetrySchedulerPort() = default;
+    /**
+     * @brief Schedules an immutable retry event after the supplied delay.
+     * @param[in] event Original operation identity and retry purpose.
+     * @param[in] delayMilliseconds Delay in milliseconds.
+     * @param[in] sink Weak owner sink; execution promotes it only for the callback access interval.
+     * @return Scheduler task identity, or no value when admission is sealed or the event cannot be scheduled.
+     */
     virtual std::optional<uint64_t> ScheduleRetry(const SimScheduledRetryEvent &event,
         uint64_t delayMilliseconds, const std::weak_ptr<SimScheduledRetrySink> &sink) = 0;
+    /**
+     * @brief Cancels one previously admitted scheduler task.
+     * @param[in] schedulerTask Scheduler-issued task identity.
+     * @return True when the cancellation is acknowledged by the scheduler.
+     */
     virtual bool CancelRetry(uint64_t schedulerTask) = 0;
+    /**
+     * @brief Cancels retry work belonging to one module epoch and Owner.
+     * @param[in] epoch Module generation used to isolate old work.
+     * @param[in] owner Business Owner namespace to cancel.
+     * @return True when cancellation was accepted.
+     */
     virtual bool CancelAllForOwner(SimRuntimeEpoch epoch, SimRequestOwner owner) = 0;
+    /**
+     * @brief Seals new scheduler admissions and cancels pending work.
+     * @return True when the scheduler accepts the stop request.
+     */
     virtual bool StopAcceptingAndCancel() = 0;
+    /** @return Snapshot of scheduler admission, pending/running work, and delivery/cancellation counters. */
     virtual SimRetrySchedulerAudit Audit() const = 0;
 };
 // 消费方：T SetShowNumber/ActivateSim，A SimAssignmentService。每个 Owner 自有容器。
 // 不是业务聚合/持久日志，不存账户、角色、进行中标志，不安排重试或调用端口。
 class SimRuntimeOperationStore final {
 public:
+    /** @brief Classifies acceptance of evidence for the expected current request step. */
     enum class ResultAdmission { Accepted, Duplicate, WrongStep, AlreadyTerminal, UnknownRequest };
+    /**
+     * @brief Binds this store to one epoch and business Owner.
+     * @param[in] epoch Module instance identity.
+     * @param[in] owner Business namespace whose operations may be recorded here.
+     */
     SimRuntimeOperationStore(SimRuntimeEpoch epoch, SimRequestOwner owner) : simRuntimeEpoch_(epoch), simRuntimeOwner_(owner) {}
+    /** @return Runtime epoch that qualifies every request stored in this instance. */
     SimRuntimeEpoch ReadRuntimeEpoch() const { return simRuntimeEpoch_; }
+    /**
+     * @brief Creates an open operation at step zero and captures its original routing target.
+     * @param[in] origin Original slot, application, or subscription target.
+     * @param[in] completion Original legacy completion route and notification policy.
+     * @param[in] parent Optional original step whose parent relationship is preserved for cross-Owner work.
+     * @return Request identity qualified by this store's epoch and Owner.
+     */
     SimRequestId Begin(SimResolvedTarget origin, SimCompletionPlan completion, std::optional<SimStepRef> parent = std::nullopt);
+    /**
+     * @brief Advances an open operation from the exact expected step.
+     * @param[in] expected Current step and attempt.
+     * @param[in] nextStep New step number, which must increase.
+     * @param[in] attempt Attempt associated with the new step.
+     * @param[in] sentSession Original session used by a card-device step, if any.
+     * @return True when the expected step is still current and was advanced.
+     */
     bool AdvanceStep(SimStepRef expected, uint32_t nextStep, uint32_t attempt,
-        std::optional<SimSessionRef> sentSession); // 同域推进，禁止外部直接改Context。
+        std::optional<SimSessionRef> sentSession);
+    /**
+     * @brief Advances a terminal operation awaiting reconciliation.
+     * @param[in] expected Current terminal step.
+     * @param[in] nextStep New reconciliation step.
+     * @return True when the exact expected step is awaiting reconciliation and was advanced.
+     */
     bool AdvanceReconciliationStep(SimStepRef expected, uint32_t nextStep)
     {
         return AdvanceStepAtTerminal(expected, nextStep, expected.simAttempt_, std::nullopt,
             SimTerminalState::NeedsReconciliation);
     }
+    /** @brief Registers the original card session for an already-issued device step. */
     bool RecordSent(SimStepRef expected, const SimSessionRef &sentSession)
     { return RegisterDeviceStep(expected, sentSession); }
+    /** @brief Marks the expected step as having issued a radio operation without a card session. */
     bool RecordRadioStep(SimStepRef expected)
     { return RegisterDeviceStep(expected, std::nullopt); }
+    /**
+     * @brief Reads a snapshot when the request belongs to this epoch and Owner.
+     * @param[in] request Qualified request identity.
+     * @return A copy of the operation, or no value for a stale, foreign, or retired request.
+     */
     std::optional<SimRuntimeOperation> Read(SimRequestId request) const;
+    /**
+     * @brief Consumes primary evidence once for the exact current step.
+     * @param[in] step Original step and attempt expected to produce the result.
+     * @param[in] evidence Observed transport/device effect.
+     * @return Admission classification; only `Accepted` mutates the current step.
+     */
     ResultAdmission AcceptResult(SimStepRef step, SimEffectKnowledge evidence);
+    /**
+     * @brief Accepts one conclusive late result for a step awaiting reconciliation.
+     * @param[in] step Original step whose initial effect remained unknown.
+     * @param[in] evidence Conclusive late effect; `Unknown` is rejected.
+     * @return True only once for a matching reconciliation step.
+     */
     bool AcceptLateEvidence(SimStepRef step, SimEffectKnowledge evidence);
+    /**
+     * @brief Reads retained conclusive late evidence for one operation.
+     * @return Evidence if retained, otherwise no value for missing, stale, or foreign requests.
+     */
     std::optional<SimEffectKnowledge> ReadLateEvidence(SimRequestId request) const;
+    /**
+     * @brief Claims final completion for a terminal operation exactly once.
+     * @return True when this caller acquired the completion responsibility.
+     */
     bool ClaimCompletion(SimRequestId request);
+    /**
+     * @brief Claims an allowed early completion while the operation remains open.
+     * @return True when this caller acquired the completion responsibility.
+     */
     bool ClaimEarlyCompletion(SimRequestId request);
+    /**
+     * @brief Records the legacy wait termination without changing business terminal state.
+     * @param[in] request Qualified request identity.
+     * @param[in] reason Final wait state.
+     */
     void EndWait(SimRequestId request, SimWaitState reason)
     {
         if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return; }
         const auto found = simRuntimeOperationStore_.find(request.simValue_);
         if (found != simRuntimeOperationStore_.end()) { found->second.simWait_ = reason; }
     }
+    /** @brief Attempts to mark an operation terminal, ignoring a failed transition. */
     void MarkTerminal(SimRequestId request, SimTerminalState terminal) { (void)TryMarkTerminal(request, terminal); }
+    /**
+     * @brief Transitions an open operation to a terminal state or confirms an idempotent terminal state.
+     * @return True for a successful transition or the same existing terminal state.
+     */
     bool TryMarkTerminal(SimRequestId request, SimTerminalState terminal);
+    /**
+     * @brief Retires a terminal operation after its external effect is known or transport end is verified.
+     * @param[in] request Qualified request identity.
+     * @param[in] verifiedTransportEnd Whether the transport owner confirmed that no delayed evidence remains.
+     */
     void RetireAfterEvidenceRetention(SimRequestId request, bool verifiedTransportEnd = false)
     {
         if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return; }
@@ -105,8 +218,10 @@ public:
         }
     }
 private:
+    /** @brief Advances an operation to a new step only from the specified terminal state. */
     bool AdvanceStepAtTerminal(SimStepRef expected, uint32_t nextStep, uint32_t attempt,
         std::optional<SimSessionRef> sentSession, SimTerminalState terminal);
+    /** @brief Registers one device step while preserving the current request and step identity. */
     bool RegisterDeviceStep(SimStepRef expected, std::optional<SimSessionRef> sentSession)
     {
         const auto found = simRuntimeOperationStore_.find(expected.simRequest_.simValue_);

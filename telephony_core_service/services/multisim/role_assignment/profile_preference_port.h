@@ -12,9 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
+// Production write authority is not transferred.
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_PROFILE_PREFERENCE_PORT_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_PROFILE_PREFERENCE_PORT_H
@@ -22,10 +23,22 @@
 #include "infrastructure/request/request_ref.h"
 
 namespace OHOS::Telephony::MultiSim {
-// 本地Profile短请求消费，A实现；在原有效File调用返回节点提示，卡enum失败仍适用。
+/**
+ * @brief Receives the result of a local profile preference operation.
+ *
+ * The assignment owner implements this narrow port at the original successful
+ * File-call return point. This notification is not a role-provider write and
+ * does not create card-application or device resource ownership.
+ */
 class SimProfilePreferencePort {
 public:
     virtual ~SimProfilePreferencePort() = default;
+    /**
+     * @brief Records that a local profile selected a slot as the user preference.
+     *
+     * @param[in] source Original step reference from the profile operation.
+     * @param[in] slot Slot selected by the completed local profile operation.
+     */
     virtual void AcceptLocalProfilePreference(const SimStepRef &source, SimSlotId slot) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim

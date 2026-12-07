@@ -6,6 +6,14 @@
 #include <string>
 
 namespace SimGuard {
+/**
+ * @brief Runs the caller-visible real-SIM-count Oracle.
+ *
+ * The read callback supplies each raw Host/Legacy count and caller capability;
+ * this shared scenario owns third-slot visibility and pass-through semantics.
+ *
+ * @param[in] read Returns the backend-visible count for raw count and capability.
+ */
 template<typename Read>
 void ExerciseRealSimCountForCaller(Read read)
 {

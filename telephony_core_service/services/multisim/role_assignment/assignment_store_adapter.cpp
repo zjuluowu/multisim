@@ -36,7 +36,9 @@ constexpr std::array<uint32_t, 64> k {
     0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
     0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
     0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
+/** @brief Rotates a 32-bit SHA-256 word right by the requested bit count. */
 uint32_t Rotr(uint32_t x, uint32_t n) { return (x >> n) | (x << (32 - n)); }
+/** @brief Hashes raw ICCID input with SHA-256 and returns uppercase hexadecimal Legacy encoding. */
 std::string Sha256Hex(const std::string &input)
 {
     std::vector<uint8_t> data(input.begin(), input.end());
@@ -80,6 +82,7 @@ std::string Sha256Hex(const std::string &input)
 }
 } // namespace
 
+/** @brief Correlates the semantic operation with its platform write result and effect knowledge. */
 SimTrackedParameterOutcome SimAssignmentParameterPort::WriteTrackedParameter(const SimTrackedParameterOperation &,
     const std::string &key, const std::string &value)
 {
@@ -88,6 +91,7 @@ SimTrackedParameterOutcome SimAssignmentParameterPort::WriteTrackedParameter(con
         SimEffectKnowledge::ConfirmedApplied : SimEffectKnowledge::Unknown};
 }
 
+/** @brief Correlates the semantic operation with its platform write result and effect knowledge. */
 SimTrackedParameterOutcome SimAssignmentStoreAdapter::WriteTrackedParameter(const SimTrackedParameterOperation &operation, SimSlotId slot,
     const std::string &rawIccid, bool userSet)
 {
@@ -106,12 +110,14 @@ SimTrackedParameterOutcome SimAssignmentStoreAdapter::WriteTrackedParameter(cons
     return {};
 }
 
+/** @brief Forwards reconciliation lookup to the borrowed parameter port. */
 std::optional<SimTrackedParameterEvidence> SimAssignmentStoreAdapter::ReadTrackedParameterEvidence(
     const SimTrackedParameterOperation &operation)
 {
     return simAssignmentParameterPort_.ReadTrackedParameterEvidence(operation);
 }
 
+/** @brief Writes one original Primary key or returns the invalid-snapshot no-effect outcome. */
 SimTrackedParameterOutcome SimAssignmentStoreAdapter::RestorePrimaryParameter(const SimTrackedParameterOperation &operation,
     const SimPrimaryParameterSnapshot &old)
 {
@@ -125,6 +131,7 @@ SimTrackedParameterOutcome SimAssignmentStoreAdapter::RestorePrimaryParameter(co
     return {{-1, true}, SimEffectKnowledge::ConfirmedNotApplied};
 }
 
+/** @brief Executes the overload-specific Provider or legacy role write behavior. */
 SimRoleProviderOutcome SimAssignmentStoreAdapter::WriteDefaultRole(const SimRoleProviderOperation &operation)
 {
     if (!simRoleProviderPort_ || operation.simRole_ == SimDefaultRole::Data) {
@@ -136,15 +143,18 @@ SimRoleProviderOutcome SimAssignmentStoreAdapter::WriteDefaultRole(const SimRole
     return simRoleProviderPort_->UpdateDefaultCard(operation, uri, {{{"sim_id", simId}, {"card_type", cardType}}});
 }
 
+/** @brief Forwards exact Provider evidence lookup when a Provider port exists. */
 std::optional<SimRoleProviderEvidence> SimAssignmentStoreAdapter::ReadRoleProviderEvidence(
     const SimRoleProviderOperation &operation)
 {
     return simRoleProviderPort_ ? simRoleProviderPort_->ReadRoleProviderEvidence(operation) : std::nullopt;
 }
 
+/** @brief Executes the overload-specific Provider or legacy role write behavior. */
 SimRoleStoreResult SimAssignmentStoreAdapter::WriteDefaultRole(const SimSetRoleCommand &)
 { return {-1, false, true}; }
 
+/** @brief Reads both Primary keys and marks the snapshot unconfirmed if either read fails. */
 SimPrimaryParameterSnapshot SimAssignmentStoreAdapter::ReadPrimaryParameters()
 {
     SimPrimaryParameterSnapshot result;
@@ -156,6 +166,7 @@ SimPrimaryParameterSnapshot SimAssignmentStoreAdapter::ReadPrimaryParameters()
     return result;
 }
 
+/** @brief Writes slot then ICCID in Legacy order and preserves nonfinished/error evidence. */
 SimAssignmentParameterResult SimAssignmentStoreAdapter::WritePrimaryParameters(SimSlotId slot, const std::string &rawIccid)
 {
     const auto slotWrite = simAssignmentParameterPort_.Write(kPrimarySlot, std::to_string(slot.simLegacySlotId_));
@@ -167,6 +178,7 @@ SimAssignmentParameterResult SimAssignmentStoreAdapter::WritePrimaryParameters(S
     return iccidWrite.simParameterResult_ != 0 ? iccidWrite : slotWrite;
 }
 
+/** @brief Restores slot then ICCID only for a restorable confirmed snapshot. */
 SimAssignmentParameterResult SimAssignmentStoreAdapter::RestorePrimaryIfLegacyValid(const SimPrimaryParameterSnapshot &old)
 {
     if (!old.CanRestore()) { return {0, true}; }
@@ -177,9 +189,11 @@ SimAssignmentParameterResult SimAssignmentStoreAdapter::RestorePrimaryIfLegacyVa
     return iccid.simParameterResult_ != 0 ? iccid : slot;
 }
 
+/** @brief Writes the Legacy default-Data slot parameter. */
 SimAssignmentParameterResult SimAssignmentStoreAdapter::WriteDefaultData(SimSlotId slot)
 { return simAssignmentParameterPort_.Write(kDefaultDataSlot, std::to_string(slot.simLegacySlotId_)); }
 
+/** @brief Writes the Legacy user-preference flag. */
 SimAssignmentParameterResult SimAssignmentStoreAdapter::WriteUserPrimaryPreference(bool userSet)
 { return simAssignmentParameterPort_.Write(kUserPreference, userSet ? "true" : "false"); }
 } // namespace OHOS::Telephony::MultiSim

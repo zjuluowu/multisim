@@ -23,12 +23,15 @@
 #include "infrastructure/sim_identity.h"
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Selects the active-location or historical/all-record account projection. */
 enum class SimAccountReadView { Current, Historical };
+/** @brief Bit mask for independently valid account reload columns. */
 enum SimAccountReloadColumn : uint8_t {
     ReloadName = 1 << 0, ReloadNumber = 1 << 1, ReloadActive = 1 << 2,
     ReloadLabel = 1 << 3, ReloadIms = 1 << 4, ReloadPosition = 1 << 5,
     ReloadAllFields = (1 << 6) - 1
 };
+/** @brief Correlates a store load with its read view, attempt, and runtime epoch. */
 struct SimAccountLoadRequest {
     SimAccountReadView simView_;
     uint64_t simLoadAttempt_;
@@ -36,6 +39,7 @@ struct SimAccountLoadRequest {
     bool operator==(const SimAccountLoadRequest &other) const
     { return simView_ == other.simView_ && simLoadAttempt_ == other.simLoadAttempt_ && simEpoch_ == other.simEpoch_; }
 };
+/** @brief Describes the provider image position and covered data dimensions. */
 struct SimAccountLoadImage {
     SimAccountLoadRequest simSample_;
     SimStorePosition simPosition_;
@@ -43,6 +47,11 @@ struct SimAccountLoadImage {
     bool simCoversMembership_;
     bool simCoversRoles_;
 };
+/**
+ * @brief Independently advanced revisions for mutable account fields.
+ *
+ * A change to one field does not invalidate operations on unrelated fields.
+ */
 struct SimAccountFieldRevisions {
     uint64_t simName_ {0};
     uint64_t simNumber_ {0};

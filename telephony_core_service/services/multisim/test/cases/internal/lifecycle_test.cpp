@@ -7,6 +7,12 @@ namespace {
 using namespace Sim028Host;
 using namespace std::chrono_literals;
 
+/**
+ * @brief Fixture for production runner lifetime and stop/drain tests.
+ *
+ * Teardown stops the runner, even after partial assertions, so worker closures
+ * and captured owners cannot escape into the next test.
+ */
 class RunnerLifetime : public testing::Test {
 protected:
     std::shared_ptr<AppExecFwk::EventHandler> simHandler_ = std::make_shared<AppExecFwk::EventHandler>();

@@ -7,6 +7,7 @@ namespace {
 using OHOS::Telephony::MultiSim::SimRealCountHostPort;
 using OHOS::Telephony::MultiSim::SimRealCountQuery;
 
+/** @brief Counts Legacy Host reads while returning a test-controlled raw SIM count. */
 class RecordingRealSimCountHostPort final : public SimRealCountHostPort {
 public:
     int32_t ReadLegacyRealSimCount() override

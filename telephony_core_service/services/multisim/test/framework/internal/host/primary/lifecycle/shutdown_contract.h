@@ -23,6 +23,14 @@ struct QueueBaseline {
         EXPECT_EQ(SimHost::GetSchedulerEvidence().taskFailures, simFailures_);
     }
 };
+/**
+ * @brief Runs a shutdown contract only when the production Stop API exists.
+ *
+ * A missing production contract is intentionally reported as BLOCKED; this
+ * helper never substitutes a mock lifecycle implementation.
+ *
+ * @param[in] body Contract assertions invoked when the production API exists.
+ */
 template<class Body> void ShutdownContract(Body body)
 {
     if constexpr (HasShutdown<OHOS::Telephony::SimManager>::value) {

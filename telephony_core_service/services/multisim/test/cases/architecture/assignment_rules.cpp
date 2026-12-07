@@ -181,6 +181,7 @@ void JointRowsAndIndependentRoles()
     roles.NoteLocalRoleMutation();
     assert(!roles.AcceptReloadSet({}, 3, current, false)); // load predating local role change is stale.
 }
+/** @brief Recording local-card boundary for profile transition ordering checks. */
 struct PrimitiveBoundary final : SimLocalCardPort {
     bool valid = true;
     SimLocalProfileExecutionResult result {{0, 47}, true, SimEffectKnowledge::ConfirmedNotApplied, true};
@@ -210,6 +211,7 @@ struct PrimitiveBoundary final : SimLocalCardPort {
         trace.push_back(4);
     }
 };
+/** @brief Recording preference boundary for the accepted profile transition. */
 struct PreferenceBoundary final : SimProfilePreferencePort {
     std::vector<int> &trace;
     explicit PreferenceBoundary(std::vector<int> &events) : trace(events) {}

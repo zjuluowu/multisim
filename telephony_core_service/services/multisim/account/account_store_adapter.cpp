@@ -20,12 +20,16 @@
 
 namespace OHOS::Telephony::MultiSim {
 namespace {
+/** @brief Provider URI used for original Account metadata field updates. */
 constexpr auto kSimInfoUri = "datashare:///com.ohos.simability/sim/sim_info";
+/** @brief Produces the explicit unimplemented store outcome without a false success. */
 SimAccountStoreWriteResult NotImplemented()
 { return {-1, false, false}; }
 }
 
+/** @brief Preserves failure for the untracked display-number overload. */
 SimAccountStoreWriteResult SimAccountStoreAdapter::WriteDisplayNumber(const SimAccountNumberPatch &) { return NotImplemented(); }
+/** @brief Translates the tracked number patch to the original provider field. */
 SimAccountMetadataOutcome SimAccountStoreAdapter::WriteDisplayNumber(const SimAccountMetadataOperation &operation,
     const SimAccountNumberPatch &patch)
 {
@@ -34,9 +38,13 @@ SimAccountMetadataOutcome SimAccountStoreAdapter::WriteDisplayNumber(const SimAc
         std::to_string(patch.simSubscription_.simLegacySimId_), "phone_number", patch.simNumber_);
 }
 
+/** @brief Preserves failure for the unimplemented active projection route. */
 SimAccountStoreWriteResult SimAccountStoreAdapter::WriteActiveProjection(const SimAccountActivePatch &) { return NotImplemented(); }
+/** @brief Preserves failure for the untracked display-name route. */
 SimAccountStoreWriteResult SimAccountStoreAdapter::WriteDisplayName(const SimAccountNamePatch &) { return NotImplemented(); }
+/** @brief Preserves failure for the untracked label route. */
 SimAccountStoreWriteResult SimAccountStoreAdapter::WriteLabel(const SimAccountLabelPatch &) { return NotImplemented(); }
+/** @brief Translates the tracked display-name patch to the provider field. */
 SimAccountMetadataOutcome SimAccountStoreAdapter::WriteDisplayName(const SimAccountMetadataOperation &operation,
     const SimAccountNamePatch &patch)
 {
@@ -45,6 +53,7 @@ SimAccountMetadataOutcome SimAccountStoreAdapter::WriteDisplayName(const SimAcco
         std::to_string(patch.simSubscription_.simLegacySimId_), "show_name", patch.simName_);
 }
 
+/** @brief Translates a tracked ICCID-selected label patch. */
 SimAccountMetadataOutcome SimAccountStoreAdapter::WriteLabel(const SimAccountMetadataOperation &operation,
     const SimAccountLabelPatch &patch)
 {
@@ -53,31 +62,38 @@ SimAccountMetadataOutcome SimAccountStoreAdapter::WriteLabel(const SimAccountMet
         "sim_label_index", patch.simLegacyLabel_);
 }
 
+/** @brief Delegates evidence lookup without deriving evidence from a fresh query. */
 std::optional<SimAccountMetadataEvidence> SimAccountStoreAdapter::ReadMetadataEvidence(
     const SimAccountMetadataOperation &operation)
 {
     return simMetadata_ ? simMetadata_->ReadMetadataEvidence(operation) : std::nullopt;
 }
 
+/** @brief Translates a tracked ICCID-selected IMS preference patch. */
 SimAccountMetadataOutcome SimAccountStoreAdapter::WriteImsPreference(const SimAccountMetadataOperation &operation,
     const SimAccountImsPreferencePatch &patch)
 {
     if (!simMetadata_) { return {-1, true, SimEffectKnowledge::NotSent}; }
     return simMetadata_->UpdateAccountField(operation, kSimInfoUri, "icc_id", patch.simIccid_, "ims_switch", patch.simPreference_);
 }
+/** @brief Delegates the exact load while preserving the configured source's result. */
 SimAccountLoadResult SimAccountStoreAdapter::LoadAccounts(const SimAccountLoadRequest &request)
 { return simDiscovery_ ? simDiscovery_->LoadAccounts(request) : simLegacy_.simLoad_(*simLegacy_.simStore_, request); }
+/** @brief Preserves failure for the unimplemented removal route. */
 SimAccountStoreWriteResult SimAccountStoreAdapter::WriteRemoval(const SimAccountRemovalPatch &) { return NotImplemented(); }
+/** @brief Delegates the ICCID-selected IMS preference query. */
 SimImsPreferenceRead SimAccountStoreAdapter::QueryImsPreferenceByIccid(const std::string &iccid)
 {
     return simMetadata_ ? simMetadata_->QueryAccountField(kSimInfoUri, "icc_id", iccid, "ims_switch") : SimImsPreferenceRead {};
 }
 
+/** @brief Delegates account matching without allocating or accepting an identity. */
 SimAccountIdentityMatch SimAccountStoreAdapter::MatchAccountByIccid(const std::string &iccid)
 {
     return simDiscovery_ ? simDiscovery_->MatchAccountByIccid(iccid) : simLegacy_.simMatch_(*simLegacy_.simStore_, iccid);
 }
 
+/** @brief Delegates one prepared discovery write without selecting new role fields. */
 SimAccountDiscoveryStoreResult SimAccountStoreAdapter::WriteDiscoveredAccount(const SimAccountDiscoveryWritePlan &plan)
 {
     return simDiscovery_ ? simDiscovery_->WriteDiscoveredAccount(plan) : simLegacy_.simWrite_(*simLegacy_.simStore_, plan);

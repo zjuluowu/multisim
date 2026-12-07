@@ -22,10 +22,16 @@
 #include "account/activation/activation_runtime_port.h"
 
 namespace OHOS::Telephony::MultiSim {
-// 厂商执行与通知分开；仅T激活用例可决定原Hook节点，不把Hook当业务完成。
+/**
+ * @brief Executes vendor hooks at the legacy nodes selected by the activation owner.
+ *
+ * A hook return is not device completion and does not accept any Account fact.
+ */
 class SimActivationHookAdapter final : public SimActivationHookPort {
 public:
+    /** @brief Applies the hook for @p slot/@p enable. @param[in] slot Target. @param[in] enable Requested state. */
     void ApplyLegacySubStateHook(SimSlotId slot, bool enable) override;
+    /** @brief Applies final hook for @p slot/@p enable. @param[in] slot Target. @param[in] enable Requested state. */
     void ApplyLegacyActiveCompleteHook(SimSlotId slot, bool enable) override;
 };
 // 仍仅声明：按T的原节点复用UpdateSubState/SetActiveSimFunc厂商Hook；

@@ -8,6 +8,15 @@
 #include <gtest/gtest.h>
 
 namespace SimGuard {
+/**
+ * @brief Runs the wrong-then-successful PIN Oracle on either backend.
+ *
+ * The backend executes each unlock attempt; this scenario owns error, decision,
+ * remaining-attempt, and locked-state expectations.
+ *
+ * @param[in] unlockPin Executes one backend PIN attempt.
+ * @param[in] verifyLocked Checks that the wrong attempt retained locked state.
+ */
 template<class UnlockPin, class VerifyLocked>
 void ExerciseWrongThenSuccessfulPin(UnlockPin unlockPin, VerifyLocked verifyLocked)
 {

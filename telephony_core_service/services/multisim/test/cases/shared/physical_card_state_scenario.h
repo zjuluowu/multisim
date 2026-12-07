@@ -5,10 +5,14 @@
 #include <string>
 
 namespace SimGuard {
+/** @brief Driver actions available at one physical-card observation checkpoint. */
 enum class CardStatusAction { Observe, UnlockPin, UnlockPuk, HoldReady, Replace, ReleaseReady };
+/** @brief Raw ICC condition supplied by the controlled physical observation. */
 enum class PhysicalInput { Unknown, Absent, Ready, Pin, Puk };
+/** @brief Raw card-application type supplied by the controlled observation. */
 enum class PhysicalType { Unknown, Sim, Usim };
 
+/** @brief One named backend-adapted physical-state transition. */
 struct CardStatusInput {
     const char *simName_;
     int simSlot_;
@@ -17,11 +21,24 @@ struct CardStatusInput {
     PhysicalType simType_;
 };
 
-// Two slot observations at each checkpoint, including reads of the unchanged slot.
-// Row: present, public state, raw ICC, type, Registry call count, last Registry
-// state/type/reason (or -1), type change count (Legacy Observer, Target output intent).
+/**
+ * @brief Canonical two-slot snapshot returned at each physical-state checkpoint.
+ *
+ * Each row contains presence, public state, raw ICC/type facts, Registry
+ * delivery counts, final Registry projection, and type-change count.
+ */
 using CardStatusRow = std::array<int, 9>;
 
+/**
+ * @brief Runs the shared physical-card trace for Legacy and Target.
+ *
+ * Backend callbacks perform the scheduled action and snapshot both slots. This
+ * scenario owns the transition order and trace as the comparison Oracle.
+ *
+ * @param[in] act Applies one scheduled physical-state transition.
+ * @param[in] read Captures a slot row after each transition.
+ * @return Complete JSON trace used by Legacy/Target comparison.
+ */
 template<class Act, class Read>
 std::string ExercisePhysicalCardState(Act act, Read read)
 {

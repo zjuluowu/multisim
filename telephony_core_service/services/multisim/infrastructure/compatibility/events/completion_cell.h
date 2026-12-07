@@ -26,6 +26,11 @@ namespace OHOS::Telephony::MultiSim {
 // 应用提交域不得等待，宿主在投递前建立cell，完成先于等待时也不能丢失结果。
 class SimCompletionCell final {
 public:
+    /**
+     * @brief Publishes one result while the wait is still open.
+     * @param[in] result Original legacy integer result.
+     * @return True when this call delivered the result; false for a duplicate or ended wait.
+     */
     bool Deliver(int32_t result)
     {
         if (simLifecycleState_ != SimWaitState::Waiting) { return false; }
@@ -33,8 +38,15 @@ public:
         simLifecycleState_ = SimWaitState::Delivered;
         return true;
     }
+    /** @return Delivered result, or no value before delivery. */
     std::optional<int32_t> Result() const { return simCompletionResult_; }
+    /** @return Current one-way wait lifecycle state. */
     SimWaitState State() const { return simLifecycleState_; }
+    /**
+     * @brief Ends an undelivered wait for an externally observed terminal reason.
+     * @param[in] reason Cancellation, caller death, or timeout reason.
+     * @return True when the waiting state was transitioned; false for invalid or duplicate termination.
+     */
     bool EndWait(SimWaitState reason)
     {
         if (reason != SimWaitState::CancelledWait && reason != SimWaitState::CallerDied &&

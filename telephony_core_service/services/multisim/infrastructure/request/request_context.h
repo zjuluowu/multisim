@@ -24,23 +24,43 @@
 #include "infrastructure/request/request_ref.h"
 
 namespace OHOS::Telephony::MultiSim {
-struct SimCompletionId { uint64_t simValue_; }; // 旧callback索引；不改变IPC。
+/** @brief Opaque legacy callback index retained by the Core host; it does not alter IPC ABI. */
+struct SimCompletionId { uint64_t simValue_; };
+/**
+ * @brief Identifies a synchronous waiter while retaining which boundary issued it.
+ */
 struct SimSynchronousWaitRef {
     enum class Origin { Host, ModuleRole };
     uint64_t simValue_;
     Origin simOrigin_ {Origin::Host};
 };
+/** @brief Identifies an internal reply route that remains within the owner graph. */
 struct SimInternalReplyRef { uint64_t simValue_; };
+/** @brief Routes completion to an original asynchronous legacy callback. */
 struct SimCallbackCompletionRoute { SimCompletionId simCallback_; };
+/** @brief Routes completion to the waiter for an original synchronous legacy call. */
 struct SimSynchronousCompletionRoute { SimSynchronousWaitRef simWaiter_; };
+/** @brief Routes completion to an internal request continuation. */
 struct SimInternalCompletionRoute { SimInternalReplyRef simReceiver_; };
+/** @brief Exhaustive completion destination selected by the original entry path. */
 using SimCompletionRoute = std::variant<SimCallbackCompletionRoute, SimSynchronousCompletionRoute, SimInternalCompletionRoute>;
+/** @brief State of a legacy wait cell, independent from whether the business request has completed. */
 enum class SimWaitState { Waiting, Delivered, TimedOut, CancelledWait, CallerDied };
+/** @brief Terminal bookkeeping state for one runtime operation. */
 enum class SimTerminalState { Open, Succeeded, Failed, NeedsReconciliation };
+/**
+ * @brief Specifies the destination and whole-operation notification policy for one completion.
+ */
 struct SimCompletionPlan {
     SimCompletionRoute simRoute_;
     bool simAccountNotificationOnWholeSuccess_;
 };
+/**
+ * @brief Stores immutable request correlation captured before asynchronous or device execution.
+ *
+ * Late responses must use the original target, session, parent, and completion route rather than reconstructing them
+ * from current topology.
+ */
 struct SimRequestContext {
     SimStepRef simStep_;
     std::optional<SimStepRef> simParent_; // 跨Owner子请求；原调用可早返回，不等于子请求或设备完成。
@@ -50,18 +70,31 @@ struct SimRequestContext {
     bool simDeviceStepRegistered_ {false};
     // R/I保存原serial/InnerEvent关联；不得在回包时读取当前会话补造。
 };
+/**
+ * @brief Runtime snapshot of one operation's context, side-effect knowledge, wait, and terminal state.
+ */
 struct SimRuntimeOperation {
     SimRequestContext simContext_;
     SimEffectKnowledge simDeviceEffect_;
     SimWaitState simWait_;
     SimTerminalState simTerminal_;
 };
-// 具名int结果出口：A切换与T激活消费，C适配旧同步/异步/内部出口。
-// 不含等待、通知重试或通用Execute；等待只在原宿主入口适配层。
+/**
+ * @brief Adapts an Owner's integer completion to the original legacy delivery route.
+ *
+ * Implementations must not retry notifications or reinterpret the operation as a generic execution manager; waiting
+ * remains the responsibility of the original host entry layer.
+ */
 class SimLegacyIntCompletionPort {
 public:
     virtual ~SimLegacyIntCompletionPort() = default;
+    /**
+     * @brief Delivers the legacy integer result through the supplied completion plan.
+     * @param[in] plan Original route and whole-success notification policy.
+     * @param[in] legacyResult Result code in the legacy API's contract.
+     */
     virtual void CompleteLegacyInt(const SimCompletionPlan &plan, int32_t legacyResult) = 0;
+    /** @brief Publishes the successful retried Primary update after the Owner confirms the whole operation. */
     virtual void NotifyRetriedPrimarySuccess() {}
 };
 } // namespace OHOS::Telephony::MultiSim

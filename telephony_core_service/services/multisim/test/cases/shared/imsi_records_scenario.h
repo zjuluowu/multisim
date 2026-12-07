@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 namespace SimGuard {
+/** @brief One EF/IMSI decode case recorded by the shared Oracle. */
 struct ImsiRecordsInput {
     const char *simProperty_;
     const char *simDigits_;
@@ -21,6 +22,15 @@ constexpr ImsiRecordsInput IMSI_RECORDS_INPUTS[] {
     {"imsi_short", "001012", "04011010F2FFFFFFFF"},
 };
 
+/**
+ * @brief Exercises the same IMSI record decoding cases on Legacy and Target.
+ *
+ * @p load installs a raw EF at the backend boundary; @p read returns the
+ * production-observed digits. The scenario owns expected decoding cases.
+ *
+ * @param[in] load Installs one raw EF observation for the selected backend.
+ * @param[in] read Returns the production-observed IMSI digits.
+ */
 template<typename Load, typename Read>
 void ExerciseImsiRecords(Load load, Read read)
 {

@@ -28,52 +28,85 @@
 #include "infrastructure/compatibility/events/legacy_completion.h"
 
 namespace OHOS::Telephony::MultiSim {
-// 目标 C 私有桥，未来原 CoreServiceSim/SimManager/CMI 委托至此；不替换它们的公开签名。
+/**
+ * @brief Preserves legacy CoreServiceSim/CMI entry semantics while delegating business work to Target Owners.
+ *
+ * The facade translates permissions, slot routing, error order, completion routes, and notifications. It owns no
+ * account, role, card-session, or device state and does not replace the public legacy ABI.
+ */
 class SimLegacyFacade final {
 public:
+    /** @brief Borrows the compatibility and Owner ports used for one assembled facade. */
     SimLegacyFacade(const SimSlotCatalog &catalog, SimLegacyIngressPort &ingress, SimCallbackHostPort &callbacks,
         SimSetShowNumberUseCase &numbers, SimShowNumberQuery &query, SimActivateUseCase &activation,
         SimAssignmentService &assignment, SimLocalCardRequests &localCards);
+    /** @brief Applies the original show-number entry contract and queues an accepted write. */
     int32_t SetShowNumber(int32_t slotId, const std::u16string &number,
         SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
+    /** @brief Executes a previously admitted show-number command at the host execution point. */
     void RunQueuedSetShowNumber(const SimSetShowNumberCommand &command);
+    /** @return Original-shaped show-number read at the host execution point. */
     SimShowNumberRead GetShowNumberAtExecutionPoint(int32_t slotId);
+    /** @brief Starts ordinary activation and takes the original host method's synchronous result. */
     int32_t RunOrdinaryActivationAtExecutionPoint(const SimActivateCommand &command);
-    // The H lease covers validation, dispatch and taking the original synchronous result.
+    /**
+     * @brief Result returned by the Primary issue callback after submission.
+     *
+     * The surrounding module call lease covers validation, dispatch, and consumption of the original result.
+     */
     struct PrimaryStart {
         SimRequestId simRequest_;
+        // No value means the original method does not impose a bounded wait.
         std::optional<uint64_t> simWaitMilliseconds_;
     };
+    /**
+     * @brief Validates and completes a legacy Primary-slot switch.
+     * @return Original Primary API result.
+     * @note `timeout` only handles an elapsed original budget; uncertain device effects remain with the Owner.
+     */
     static int32_t SetPrimarySlotId(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
         SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
         const std::function<bool(SimSlotId)> &hasVerifiedCard,
         const std::function<PrimaryStart(const SimSwitchPrimaryCommand &)> &issue,
         const std::function<bool(SimRequestId, uint64_t)> &timeout = {});
+    /** @brief Sets default cellular data through a validated current binding. */
     static int32_t SetDefaultCellularDataSlotId(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
         SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
         SimAssignmentService &assignment, const std::function<bool(SimSlotId)> &hasVerifiedCard);
+    /** @brief Sets the Voice/SMS role while preserving the legacy slot -1 no-default route. */
     static int32_t SetDefaultCallMessageRole(SimDefaultRole role, SimSlotId slot, SimLegacyCallerRef caller,
         const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology,
         SimLegacyCompletion &completion, SimAssignmentService &assignment,
         const std::function<bool(SimSlotId)> &hasVerifiedCard);
+    /** @brief Checks number-entry permission, availability, callback, and slot support in legacy order. */
     static int32_t CheckNumberEntry(SimSlotId slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback,
         bool writing, bool available, SimLegacyPrimaryHostPort &host);
+    /** @return Legacy error-code bundle for asynchronous number operations. */
     static SimNumberLegacyErrors NumberErrors(const SimLegacyPrimaryHostPort &host);
+    /** @brief Validates a slot and completes the legacy IMS preference write route. */
     static int32_t SaveImsSwitch(SimSlotId slot, const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host,
         SimLegacyCompletion &completion, const std::function<int32_t(const SimCompletionPlan &)> &issue);
+    /** @brief Validates a slot and executes the legacy IMS preference read. */
     static int32_t QueryImsSwitch(SimSlotId slot, const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host,
         const std::function<int32_t()> &read);
+    /** @brief Applies caller, slot, and card checks before updating display-name metadata. */
     static int32_t SetShowName(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
         SimLegacyPrimaryHostPort &host, SimLegacyCompletion &completion, const std::function<bool(SimSlotId)> &hasCard,
         const std::function<SimAccountMetadataResult(const SimCompletionPlan &)> &issue);
+    /** @brief Updates a label through the original in-process ICCID-based CMI route. */
     static int32_t SetSimLabelIndexByIccId(SimLegacyPrimaryHostPort &host, SimLegacyCompletion &completion,
         const std::function<SimAccountMetadataResult(const SimCompletionPlan &)> &issue);
+    /** @brief Reads the validated current account's display name into the legacy output. */
     static int32_t GetShowName(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
         SimLegacyPrimaryHostPort &host, std::u16string &name, const std::function<bool(SimSlotId)> &hasCard,
         const std::function<std::optional<SimAccountView>()> &read);
+    /** @return Assignment projection shaped for the original legacy reader. */
     SimAssignmentView ReadAssignmentForLegacyProjection() const;
+    /** @brief Delegates PIN verification at the original host execution point. */
     void VerifyPinAtExecutionPoint(const SimVerifyPinRequest &request);
+    /** @return Primitive local-profile switch result from the Card request Owner. */
     SimEuiccPrimitiveResult SwitchLocalProfileAtExecutionPoint(const SimSwitchProfileRequest &request);
+    /** @brief Maps a local-profile switch primitive to the legacy integer and enum outputs. */
     int32_t SwitchLocalProfileAndAssignAtExecutionPoint(const SimSwitchProfileRequest &request, int32_t &enumResult);
 private:
     const SimSlotCatalog &simSlotCatalog_;

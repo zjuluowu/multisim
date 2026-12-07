@@ -20,6 +20,10 @@
 #include <limits>
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Allocates a module-role waiter cell under the completion mutex.
+ * @return A unique waiter token, or no value when tokens are exhausted.
+ */
 std::optional<SimSynchronousWaitRef> SimLegacyCompletion::RetainRoleWaiter()
 {
     std::lock_guard<std::mutex> guard(simCompletionWaitersMutex_);
@@ -30,6 +34,10 @@ std::optional<SimSynchronousWaitRef> SimLegacyCompletion::RetainRoleWaiter()
     return SimSynchronousWaitRef {waiter, SimSynchronousWaitRef::Origin::ModuleRole};
 }
 
+/**
+ * @brief Consumes the ready result and removes its one-time waiter cell.
+ * @note The mutex serializes delivery and consumption so completion-before-wait cannot lose a result.
+ */
 std::optional<int32_t> SimLegacyCompletion::TakeRoleResult(SimSynchronousWaitRef waiter)
 {
     if (waiter.simOrigin_ != SimSynchronousWaitRef::Origin::ModuleRole) { return std::nullopt; }
@@ -41,6 +49,13 @@ std::optional<int32_t> SimLegacyCompletion::TakeRoleResult(SimSynchronousWaitRef
     return result;
 }
 
+/**
+ * @brief Marks a valid waiter as awaiting and delegates clock/thread waiting to the host.
+ * @param[in] waiter Original module-role waiter.
+ * @param[in] budgetMilliseconds Platform wait budget; no value requests an unbounded wait.
+ * @return True when ready was already true or the host observed readiness before its deadline.
+ * @note The waiter mutex is released before the host wait, allowing completion to publish readiness concurrently.
+ */
 bool SimLegacyCompletion::AwaitPrimaryResult(SimSynchronousWaitRef waiter, std::optional<uint64_t> budgetMilliseconds)
 {
     if (waiter.simOrigin_ != SimSynchronousWaitRef::Origin::ModuleRole) { return false; }
@@ -60,6 +75,12 @@ bool SimLegacyCompletion::AwaitPrimaryResult(SimSynchronousWaitRef waiter, std::
     return simPrimaryWaitPort_->AwaitPrimaryResult(waiter, budgetMilliseconds, ready);
 }
 
+/**
+ * @brief Completes a module-role waiter or forwards another route to the configured compatibility sink.
+ *
+ * For module waiters, notification is published only after the first successful whole-operation result is stored.
+ * Delivery marks readiness while still serialized; the host notification predicate rechecks that state after the lock.
+ */
 void SimLegacyCompletion::CompleteLegacyInt(const SimCompletionPlan &plan, int32_t legacyResult)
 {
     const auto *route = std::get_if<SimSynchronousCompletionRoute>(&plan.simRoute_);
@@ -91,6 +112,7 @@ void SimLegacyCompletion::CompleteLegacyInt(const SimCompletionPlan &plan, int32
     simOutputPort_->DeliverOriginalInt(plan.simRoute_, legacyResult);
 }
 
+/** @brief Publishes retried-Primary account change through the specialized host or fallback route. */
 void SimLegacyCompletion::NotifyRetriedPrimarySuccess()
 {
     if (simPrimaryHostPort_) {
@@ -102,6 +124,10 @@ void SimLegacyCompletion::NotifyRetriedPrimarySuccess()
     }
 }
 
+/**
+ * @brief Converts Target PIN status knowledge into the original callback's optional unlock result.
+ * @note Only API-success statuses carry `UNLOCK_OK`/`UNLOCK_INCORRECT`; all other replies map to legacy errors.
+ */
 void SimLegacyCompletion::CompletePin(SimCompletionId callback, const SimPinReply &result)
 {
     if (!simPinHostPort_) { return; }
@@ -118,24 +144,31 @@ void SimLegacyCompletion::CompletePin(SimCompletionId callback, const SimPinRepl
     simPinHostPort_->TransferOriginalPinResult(callback, simPinHostPort_->PinError(error), std::nullopt, 0);
 }
 
+/** @brief Forwards the successfully used credential without taking ownership of its storage. */
 void SimLegacyCompletion::PublishSuccessfulPinCredential(
     const SimSessionRef &session, SimPinCredentialKind kind, const std::u16string &credential)
 {
     if (simPinHostPort_) { simPinHostPort_->CacheSuccessfulPinCredential(session, kind, credential); }
 }
 
+/** @brief Publishes the IMSI-loaded event only when a number/output route was installed. */
 void SimLegacyCompletion::NotifyImsiLoaded(const SimSessionRef &session)
 {
     if (!simOutputPort_) { return; }
     simOutputPort_->NotifyOriginalImsiLoaded(session);
 }
 
+/** @brief Publishes a PIN lock-state observation through the installed PIN host port. */
 void SimLegacyCompletion::PublishPinStateChange(const SimSessionRef &session)
 {
     if (!simPinHostPort_) { return; }
     simPinHostPort_->NotifyPinStateChanged(session);
 }
 
+/**
+ * @brief Routes show-number callback completions to the specialized number output.
+ * @note Non-callback routes retain the generic legacy completion semantics.
+ */
 void SimLegacyCompletion::CompleteShowNumber(const SimShowNumberCompletion &completion)
 {
     if (simOutputPort_) {

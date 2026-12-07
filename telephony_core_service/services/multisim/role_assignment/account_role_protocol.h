@@ -12,9 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
+// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
+// Production write authority is not transferred.
 // Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_ACCOUNT_ROLES_ACCOUNT_ROLE_PROTOCOL_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_ACCOUNT_ROLES_ACCOUNT_ROLE_PROTOCOL_H
@@ -22,9 +23,22 @@
 #include <map>
 #include "role_assignment/assignment_requests.h"
 namespace OHOS::Telephony::MultiSim {
-// A受控域内的唯一建行资格及角色投影；不是provider CAS，未知效果不释放资格。
+/**
+ * @brief Assignment-owned reservations and projections for discovered account roles.
+ *
+ * Reservations span asynchronous account insertion and storage writes. Unknown
+ * storage effects retain the original token; this class is not a Provider
+ * compare-and-swap. Current and historical projections are separate and are
+ * protected by the caller's synchronization.
+ */
 class SimAccountRoleProtocol final {
 public:
+    /**
+     * @brief Reserves the initial role plan for account discovery.
+     * @param[in] input Discovery identity, slot, legacy role mode, and call correlation.
+     * @return A token/revision-qualified fragment, or no value for a conflict or
+     *         exhausted token space.
+     */
     std::optional<SimAccountRoleFragment> Prepare(const SimAccountRolePlanningInput &input)
     {
         for (const auto &[token, reserved] : simReservations_) {
@@ -46,6 +60,7 @@ public:
         ++simNextRoleReservationToken_;
         return plan;
     }
+    /** @brief Returns whether an exact reservation is still unresolved and owned. */
     bool StillOwns(const SimAccountRoleFragment &plan) const
     {
         const auto found = simReservations_.find(plan.simReservation_.simToken_);
@@ -53,6 +68,10 @@ public:
             (found->second.simResolvedIdentity_.has_value() ||
              plan.simReservation_.simAssignmentRevision_ == simRoleRevision_);
     }
+    /**
+     * @brief Binds a discovered subscription identity to its original reservation.
+     * @return True for an owned, compatible, unique identity; false otherwise.
+     */
     bool AcceptDiscovered(const SimAccountRoleFragment &plan, SimSubscriptionId identity)
     {
         if (!StillOwns(plan) || (plan.simSubscription_ && !(*plan.simSubscription_ == identity))) { return false; }
@@ -65,8 +84,14 @@ public:
             }
         }
         reserved.simResolvedIdentity_ = identity;
-        return true; // 原Insert不是current/all发布点；后续原重载才替换角色缓存。
+        return true;
     }
+    /**
+     * @brief Accepts final storage/projection evidence for an original reservation.
+     * Discovery reservations retain equal receipts until confirmation; ordinary
+     * plans are removed immediately. Applied discovery evidence is recorded
+     * separately from Legacy-shaped reload projections.
+     */
     bool Finalize(const SimAccountRoleFragment &plan, const SimInitialRoleFinalizationEvidence &evidence)
     {
         const auto found = simReservations_.find(plan.simReservation_.simToken_);
@@ -92,18 +117,22 @@ public:
         }
         return true;
     }
+    /** @brief Removes an exact finalized discovery receipt after observation. */
     void ConfirmReceipt(const SimAccountRoleFragment &plan, const SimInitialRoleFinalizationEvidence &evidence)
     {
         const auto found = simReservations_.find(plan.simReservation_.simToken_);
         if (found != simReservations_.end() && SamePlan(found->second.simPlan_, plan) &&
             found->second.simReceipt_ && *found->second.simReceipt_ == evidence) { simReservations_.erase(found); }
     }
+    /** @brief Reads confirmed discovery roles for an assigned subscription. */
     std::optional<SimConfirmedDiscoveryRoles> ReadConfirmedDiscoveryRoles(SimSubscriptionId id) const
     {
         const auto row = simConfirmedDiscoveryRoles_.find(id);
         return row == simConfirmedDiscoveryRoles_.end() ? std::nullopt : std::make_optional(row->second);
     }
+    /** @brief Counts unresolved or awaiting-confirmation reservations. */
     size_t PendingDiscoveryRoles() const { return simReservations_.size(); }
+    /** @brief Returns value copies of pending plans for close-effect auditing. */
     std::vector<SimAccountRoleFragment> ReadPendingDiscoveryRoles() const
     {
         std::vector<SimAccountRoleFragment> parts;
@@ -111,7 +140,12 @@ public:
         for (const auto &entry : simReservations_) { parts.push_back(entry.second.simPlan_); }
         return parts;
     }
+    /** @brief Returns the selected projection's mutation revision. */
     uint64_t Revision(bool historical) const { return historical ? simHistoricalRoleProjection_.simRevision_ : simCurrentRoleProjection_.simRevision_; }
+    /**
+     * @brief Applies a synchronous rows/attempt/revision reload delivery.
+     * @return True only when the internally constructed delivery is accepted.
+     */
     bool AcceptReloadSet(const std::vector<SimStoredAccountRoleFragment> &rows, uint64_t attempt,
         uint64_t expectedRevision, bool historical)
     {
@@ -119,6 +153,12 @@ public:
         AcceptReloadSet(delivery);
         return delivery.simReceipt_.load() == SimRoleReloadDisposition::Accepted;
     }
+    /**
+     * @brief Validates and atomically applies one current or historical reload.
+     * Acceptance requires an Available receipt, exact revision, newer attempt,
+     * sufficient Store-position coverage, unique valid sparse identities, and a
+     * compatible image at an existing position floor.
+     */
     void AcceptReloadSet(const SimRoleReloadDelivery &delivery)
     {
         auto &projection = delivery.simHistorical_ ? simHistoricalRoleProjection_ : simCurrentRoleProjection_;
@@ -156,6 +196,7 @@ public:
         if (delivery.simPosition_) { projection.simImage_.Set(delivery.simPosition_); }
         delivery.simReceipt_.store(SimRoleReloadDisposition::Accepted);
     }
+    /** @brief Returns whether any reservation with storage responsibility is unresolved. */
     bool HasPendingStorageRoles() const
     {
         for (const auto &[token, reserved] : simReservations_) {
@@ -164,11 +205,16 @@ public:
         }
         return false;
     }
+    /** @brief Establishes Store-position floors for a local Provider role mutation. */
     void ProtectProviderRole(SimDefaultRole role, std::optional<SimStorePosition> position)
     {
         (role == SimDefaultRole::Voice ? simCurrentRoleProjection_.simVoice_ : simCurrentRoleProjection_.simSms_).Set(position);
         (role == SimDefaultRole::Voice ? simHistoricalRoleProjection_.simVoice_ : simHistoricalRoleProjection_.simSms_).Set(position);
     }
+    /**
+     * @brief Updates current role columns after an accepted local mutation.
+     * Historical columns remain unchanged until their original reload path runs.
+     */
     void NoteLocalRoleMutation(SimDefaultRole role, std::optional<SimSubscriptionId> subscription,
         std::optional<SimStorePosition> position = {})
     {
@@ -179,14 +225,18 @@ public:
         ProtectProviderRole(role, position);
         NoteLocalRoleMutation();
     }
+    /** @brief Advances revisions after a current-projection role mutation. */
     void NoteLocalRoleMutation()
     {
         ++simRoleRevision_;
-        ++simCurrentRoleProjection_.simRevision_; // 原setter仅更新current；historical保留原重载节点。
+        // Legacy setters update current only; historical state waits for its reload.
+        ++simCurrentRoleProjection_.simRevision_;
     }
+    /** @brief Returns a read view of the selected Legacy-shaped role image. */
     const std::map<SimSubscriptionId, SimStoredAccountRoleFragment> &Projection(bool historical) const
     { return historical ? simHistoricalRoleProjection_.simRows_ : simCurrentRoleProjection_.simRows_; }
 private:
+    /** @brief Returns whether all identity, reservation, and role-plan fields match. */
     static bool SamePlan(const SimAccountRoleFragment &a, const SimAccountRoleFragment &b)
     {
         return a.simSubscription_ == b.simSubscription_ && a.simReservation_.simToken_ == b.simReservation_.simToken_ &&
@@ -194,17 +244,21 @@ private:
             a.simSms_ == b.simSms_ && a.simMainCardColumn_ == b.simMainCardColumn_ && a.simDataCardColumn_ == b.simDataCardColumn_ &&
             a.simIncludeInStorage_ == b.simIncludeInStorage_ && a.simDiscoveryCall_ == b.simDiscoveryCall_;
     }
+    /** @brief Plan, resolved identity, source slot, and optional terminal receipt. */
     struct ReservedPlan {
         SimAccountRoleFragment simPlan_;
         std::optional<SimSubscriptionId> simResolvedIdentity_;
         SimSlotId simDiscoveredSlot_;
         std::optional<SimInitialRoleFinalizationEvidence> simReceipt_;
     };
+    /** @brief Store-position floor protecting one projection component from stale reloads. */
     struct Protection {
         bool simKnown_ {false};
         std::optional<SimStorePosition> simFloor_;
+        /** @brief Returns whether a delivered position covers the established floor. */
         bool CoveredBy(const std::optional<SimStorePosition> &position) const
         { return !simKnown_ || (simFloor_ && position && position->Covers(*simFloor_)); }
+        /** @brief Establishes or raises a floor without accepting an older position. */
         void Set(std::optional<SimStorePosition> position)
         {
             if (simKnown_ && simFloor_ && position && !position->Covers(*simFloor_)) { position.reset(); }
@@ -212,6 +266,7 @@ private:
             simFloor_ = position;
         }
     };
+    /** @brief One role image and its independent revision/Store coverage state. */
     struct RoleProjection {
         std::map<SimSubscriptionId, SimStoredAccountRoleFragment> simRows_;
         uint64_t simRevision_ {0};
@@ -221,12 +276,17 @@ private:
         Protection simVoice_;
         Protection simSms_;
     };
+    /** @brief Current role rows and their mutation/coverage guards. */
     RoleProjection simCurrentRoleProjection_;
+    /** @brief Historical role rows and independent reload state. */
     RoleProjection simHistoricalRoleProjection_;
+    /** @brief Monotonic reservation token source; maximum rejects new reservations. */
     uint64_t simNextRoleReservationToken_ {0};
+    /** @brief Aggregate revision shared by current and historical projection mutations. */
     uint64_t simRoleRevision_ {0};
+    /** @brief Unresolved reservations indexed by original token. */
     std::map<uint64_t, ReservedPlan> simReservations_;
-    // Original confirmed persisted effects, separate from the two Legacy-shaped read projections.
+    /** @brief Confirmed persisted discovery effects, separate from both read projections. */
     std::map<SimSubscriptionId, SimConfirmedDiscoveryRoles> simConfirmedDiscoveryRoles_;
 };
 } // namespace OHOS::Telephony::MultiSim

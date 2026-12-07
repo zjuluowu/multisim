@@ -5,6 +5,12 @@
 #include "card/records/iccid_records_runtime.h"
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Decodes paired ICCID nibbles while retaining full and decimal projections.
+ *
+ * Filler processing follows the established IccFile views: `simFull_` preserves
+ * the decoded characters, while `simDecimal_` stops at the first filler.
+ */
 SimIccidRecords DecodeIccid(const std::string &raw)
 {
     // Preserve the separate full and decimal views from IccFile.
@@ -33,6 +39,7 @@ SimIccidRecords DecodeIccid(const std::string &raw)
 
 bool TrustedIdentity(const SimIccidRecords &records)
 {
+    // A trusted identity is a decimal prefix followed exclusively by `F` padding.
     const auto padding = records.simFull_.find_first_not_of("0123456789");
     return !records.simDecimal_.empty() && records.simFull_.compare(0, records.simDecimal_.size(), records.simDecimal_) == 0 &&
         (padding == std::string::npos || (padding == records.simDecimal_.size() &&

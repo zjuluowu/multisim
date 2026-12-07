@@ -8,6 +8,7 @@
 #include <cstdint>
 
 namespace SimGuard {
+/** @brief Raw ICCID EF and the two required projections of the same identity. */
 struct IccidEfContract {
     const char *simRawEf_;
     const char *simFull_;
@@ -19,6 +20,11 @@ inline constexpr IccidEfContract kIccidEfContracts[] {
     {"980000000000000000F2", "8900000000000000002F", "8900000000000000002"},
 };
 
+/**
+ * @brief Exercises every approved raw/full/decimal ICCID contract example.
+ *
+ * @param[in] exercise Checks one raw/full/decimal ICCID tuple.
+ */
 template<class Exercise>
 void ExerciseIccidEfContract(Exercise exercise)
 {
@@ -27,6 +33,11 @@ void ExerciseIccidEfContract(Exercise exercise)
     }
 }
 
+/**
+ * @brief Checks that an asynchronous Primary result is invisible before receipt.
+ *
+ * @param[in] verify Checks receipt and visible-role states at one gate.
+ */
 template<class Verify>
 void ExercisePrimaryAsyncReplyGate(Verify verify)
 {
@@ -34,6 +45,11 @@ void ExercisePrimaryAsyncReplyGate(Verify verify)
     verify(true, true);   // original receipt and visible role commit together
 }
 
+/**
+ * @brief Checks the native C1 CHECK, UPDATE, and COMPLETE order.
+ *
+ * @param[in] verify Checks one phase-set bitmask in execution order.
+ */
 template<class Verify>
 void ExerciseC1PhaseOrder(Verify verify)
 {

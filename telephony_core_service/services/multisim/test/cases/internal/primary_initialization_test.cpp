@@ -78,6 +78,7 @@ TEST_F(RealSimPrimary, MappingFlagAndCleanupExposePartialEffects)
 
         auto attempts = std::make_shared<std::atomic<unsigned>>(0);
         Sim028Host::SetInitializationAccountProbe([attempts] { ++(*attempts); });
+        /** @brief Blocks and records parameter restoration at the Legacy Provider boundary. */
         struct RestoreProbe {
             ~RestoreProbe() { Sim028Host::SetInitializationAccountProbe({}); }
         } restoreProbe;
@@ -374,6 +375,7 @@ TEST_F(RealSimPrimary, IndependentDefaultDataUsesOriginalManagerContract)
     }
 }
 
+/** @brief Captures parameter and DataShare effects for the Legacy role Oracle. */
 struct DefaultRoleContractTestObservation {
     std::vector<int> simWrites_;
     std::vector<int> simAnnouncements_;

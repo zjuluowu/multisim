@@ -24,12 +24,19 @@
 #include "infrastructure/request/request_ref.h"
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Card-number write request retaining the original step and session. */
 struct SimMsisdnWriteRequest {
     SimStepRef simStep_;
     SimSessionRef simSession_; // 发起时固定，R 保存号码/tag 与原传输关联。
     std::u16string simAlphaTag_;
     std::u16string simNumber_;
 };
+/**
+ * @brief Card-number result retaining sent-session and effect evidence.
+ *
+ * A false legacy wait result may be an error or timeout; with Unknown effect it
+ * does not prove that the Card write was not applied.
+ */
 struct SimMsisdnWriteResult {
     SimStepRef simStep_;
     SimSessionRef simSentSession_;
@@ -37,24 +44,35 @@ struct SimMsisdnWriteResult {
     bool simLegacyWaitSucceeded_;
     // false 可能为错误或等待超时；无证据时 effect=Unknown，不能推断未写卡。
 };
-// R只绑定该窄结果出口；普通结果与晚到证据由同一用例分别接纳。
+/** @brief Narrow Card runtime sink that separates ordinary and late results. */
 class SimMsisdnResultSink {
 public:
+    /** @brief Destroys the borrowed result sink. */
     virtual ~SimMsisdnResultSink() = default;
+    /** @brief Accepts ordinary Card @p result for its original request step. */
     virtual void AcceptMsisdnResult(const SimMsisdnWriteResult &result) = 0;
+    /** @brief Accepts retained late @p result without replaying Account write/completion. */
     virtual void AcceptLateEvidence(const SimMsisdnWriteResult &result) = 0;
 };
+/** @brief Current Card MSISDN cache and alpha tag for an exact source session. */
 struct SimCardNumberView {
     SimSessionRef simSession_;
     std::u16string simNumber_;
     std::u16string simAlphaTag_;
 };
-// Owner/消费者：T 的号码设置与查询用例；实现：R SimCardRuntime。
-// 不是通用 ICardChannel。此处只读不额外发 RIL；写调用沿原卡型协议。
+/**
+ * @brief Account number use cases' narrow Card runtime port.
+ *
+ * Cache reads issue no extra RIL operation. Writes follow the original
+ * card-specific protocol while retaining the supplied step/session correlation.
+ */
 class SimShowNumberRuntimePort {
 public:
+    /** @brief Destroys the borrowed runtime port. */
     virtual ~SimShowNumberRuntimePort() = default;
+    /** @brief Returns the cache for exact @p session. @return Number/tag view, or nullopt. */
     virtual std::optional<SimCardNumberView> ReadMsisdnCache(const SimSessionRef &session) const = 0;
+    /** @brief Submits correlated Card MSISDN @p request. */
     virtual void WriteMsisdn(const SimMsisdnWriteRequest &request) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim

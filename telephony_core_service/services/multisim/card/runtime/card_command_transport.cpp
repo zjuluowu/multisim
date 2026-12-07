@@ -6,6 +6,7 @@
 
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Initializes the local operation store with the module epoch and Card owner identity. */
 SimCardCommandTransport::SimCardCommandTransport(SimCardObservationRuntime &card, SimResourceBarrier &resources,
     SimRuntimeEpoch epoch) : simCardObservationRuntime_(card), simResourceBarrier_(resources), simLocalCommandOperationStore_(epoch, SimRequestOwner::LocalCard) {}
 
@@ -13,6 +14,7 @@ std::optional<SimStepRef> SimCardCommandTransport::BeginLocalRequest(const SimSe
     SimCompletionPlan completion)
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);
+    // Admission and the first operation step are one serialized registration.
     if (!simIsAcceptingLocalCommands_) { return std::nullopt; }
     const auto request = simLocalCommandOperationStore_.Begin(session.simApplication_, std::move(completion));
     if (!simLocalCommandOperationStore_.AdvanceStep({request, 0, 0}, 1, 0, std::nullopt)) { return std::nullopt; }
@@ -32,6 +34,8 @@ std::optional<SimStepRef> SimCardCommandTransport::AdvanceLocalRequest(const Sim
 void SimCardCommandTransport::CloseLocalRequest(const SimStepRef &original, SimEffectKnowledge evidence, bool transportEnded)
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);
+    // Only the current step may settle the original request; later evidence retains
+    // no authority to revive it.
     const auto operation = simLocalCommandOperationStore_.Read(original.simRequest_);
     if (!operation || !(operation->simContext_.simStep_ == original)) { return; }
     if (operation->simTerminal_ == SimTerminalState::Open) {
@@ -57,10 +61,13 @@ void SimCardCommandTransport::SealLocalCommands()
 void SimCardCommandTransport::Submit(const SimCardCommandExecution &execution, const Handoff &handoff,
     SimCardCommandHandlers handlers)
 {
+    // Rejected or confirmed-not-sent work is delivered once with no synthetic platform success.
     const auto reject = [&](const SimCardCommandHandlers &callbacks) {
         (void)callbacks.simDeliver_({{execution.simStep_, execution.simSession_, 0, execution.simKind_},
             SimEffectKnowledge::NotSent, false, false, false}, {SimEffectKnowledge::NotSent, true, true});
     };
+    // Shared ownership keeps the callbacks alive only through this command's
+    // pending entry and the synchronous submission tail.
     const auto callbacks = std::make_shared<const SimCardCommandHandlers>(std::move(handlers));
     const auto lease = simResourceBarrier_.Acquire(execution.simResources_, execution.simStep_, execution.simEffectRequirement_);
     if (!lease) { reject(*callbacks); return; }
@@ -68,6 +75,8 @@ void SimCardCommandTransport::Submit(const SimCardCommandExecution &execution, c
     bool registered = false;
     bool duplicate = false;
     registered = simCardObservationRuntime_.WithCurrentApplication(execution.simSession_, [&] {
+        // Registration runs in the card application commit domain so session
+        // validity and duplicate/request-store admission cannot race replacement.
         if (execution.simScopeCurrent_ && !execution.simScopeCurrent_()) { return false; }
         std::lock_guard<std::mutex> guard(simStateMutex_);
         duplicate = simPending_.count(execution.simStep_.simRequest_) != 0;
@@ -84,6 +93,8 @@ void SimCardCommandTransport::Submit(const SimCardCommandExecution &execution, c
         return;
     }
 
+    // The handoff callback executes outside `simStateMutex_`; early evidence can
+    // queue and is reconciled against this disposition below.
     const auto submitted = handoff(ticket);
     bool accepted = submitted.simDisposition_ != SimCardCommandHandoffDisposition::ConfirmedNotSent;
     bool drain = false;
@@ -121,6 +132,8 @@ bool SimCardCommandTransport::AcceptEvidence(const SimCardCommandEvidence &evide
             return false;
         }
         auto &pending = found->second;
+        // Once an initial result has escaped, only evidence that preserves the
+        // settled effect and proves physical end/reuse is admissible.
         if (pending.simDelivered_ && (!evidence.simCommandEnded_ || !evidence.simResourceReusable_ ||
             !evidence.simCurrentStateVerified_ || (evidence.simEffect_ == SimEffectKnowledge::Unknown &&
                 pending.simLease_.simEffectRequirement_ != SimEffectRequirement::NoBusinessWrite) ||
@@ -167,6 +180,8 @@ void SimCardCommandTransport::DrainEvidence(SimRequestId request)
                 (!pending.simQuarantined_ || next->simCurrentStateVerified_);
             callbacks = pending.simHandlers_;
         }
+        // Projection is performed outside the mutex only when the current evidence
+        // proves both command completion and reusable resources.
         if (ready && next->simEffect_ == SimEffectKnowledge::ConfirmedApplied && callbacks->simProjectApplied_) {
             (void)callbacks->simProjectApplied_();
         }
@@ -197,6 +212,8 @@ void SimCardCommandTransport::DrainEvidence(SimRequestId request)
                 }
             }
         }
+        // Callback delivery is lock-free; an unsettled first result leaves the
+        // request quarantined for final reconciliation.
         (void)callbacks->simDeliver_(*next, {settled ? next->simEffect_ : SimEffectKnowledge::Unknown,
             isInitialResultDelivery, settled});
         if (settled) { return; }
