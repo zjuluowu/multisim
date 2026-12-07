@@ -238,5 +238,6 @@ Legacy 按 WU 保留现行写入、执行及重试。由各业务 Owner 和 Infr
 
 - 从真实生产入口和正式对象图验收，回查每个修改方法的旧行为或批准依据。核对各 Owner 的写权、执行及重试责任、窄接口和 GN 依赖。
 - 按任务验证旧输入、错误、输出参数、持久化、通知、部分效果、资源释放、迟到和 Stop/Drain。涉及共享装配、源表或共同 Scenario 时和指定维护者联验。
+- 新增和修改的函数按统一规范检查所需函数头。核对核心业务流程、状态及生命周期约束的说明与实现一致，将注释质量纳入代码评审。 [统一注释规范](MultiSIM_CPP_Coding_Standard.md#functions)
 - 从[测试入口](../services/multisim/test/README.md)执行精确用例、适用的 Legacy Admission、Target 回归、Both/Oracle、架构/GN/迁移及完整性检查。并发改动执行适用的 ASan/TSan。原生产品构建、SO/ABI/CFI、Provider、RIL/HDI、SA/IPC 和 HIL 按任务的环境门禁记录。
 - 检查链接、任务依赖和 `git diff --check`。把阶段进展、证据和缺项登记至[任务 JSON](SIM_Migration_Tasks.json)，本轮增量登记至[变化报告](reference_archive/execution/SIM_Migration_Change_Report.md)。

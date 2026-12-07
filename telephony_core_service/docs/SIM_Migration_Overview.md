@@ -127,7 +127,7 @@ P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立
 
 ## 统一 AI 开发提示词
 
-本节是统一模板的唯一权威版本。复制完整代码块，只替换首行的 `<任务编号>`。任务 JSON 的 `prompts` 和 `prompt_index` 为兼容字段。
+本节是统一提示词的唯一权威版本。复制完整代码块，只替换首行的 `<任务编号>`。任务 JSON 的 `prompts` 和 `prompt_index` 为兼容字段，执行以本节和结构化任务条款为准。C++ 注释模板及交付自检见[统一编码规范](MultiSIM_CPP_Coding_Standard.md#functions)和[AI 注释规则](MultiSIM_CPP_Coding_Standard.md#ai-comments)。
 
 ```text
 请在当前仓库执行 SIM 多卡迁移任务 <任务编号>。
@@ -148,20 +148,27 @@ P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立
    数据写入与部分效果、通知顺序、重试、迟到回包和关闭条件。读 Target 对应设计、
    target_existing_files 和实际 GN，明确 Owner、端口、请求与写权。证据矛盾时记录两边
    的来源、SHA、复现条件及待裁决事项。已批准行为按对应契约处理。
-4. 检查既有测试、Fixture、Scenario、Oracle 和构建入口，制定 permitted_scope 内的
+4. 新增或修改 Target C++ 或相关 C++ 测试前，必须读取并执行
+   telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md 第 2.2 节及第 10 章的 AI 注释规则。
+   必须随代码生成或更新注释，按 MultiSIM 统一 Doxygen 模板编写适用的函数头。复杂业务函数、
+   状态机、异步及生命周期代码必须说明业务意图和约束。按规范解释影响理解的现代 C++ 机制。
+   注释必须有实际代码、业务契约和架构依据。禁止猜测或添加空泛、凑数的注释。
+5. 检查既有测试、Fixture、Scenario、Oracle 和构建入口，制定 permitted_scope 内的
    最小方案。按当前阶段增加或调整正常、异常、边界以及适用并发/生命周期测试，
    复用正式对象图及外部 Mock。其他 Owner、共享源表和共同 Scenario 由对应维护人处理。
-5. 由 existing_tests、commands 和近期证据定位精确用例、后端和目标。按当前 CLI 帮助
+6. 由 existing_tests、commands 和近期证据定位精确用例、后端和目标。按当前 CLI 帮助
    核对参数，再 list 和 run，分别记录查询与执行结果。调试时从当前源码定位真实生产断点。仅在实现
    并注册后运行 proposal_commands 或 t2_proposals 中的提议命令。先固定 Legacy 可观察结果，
    再用 Target 校验。有 Both 支持时使用共同 Scenario 和 Oracle，批准差异用对应契约。
    分别执行本阶段适用的构建、回归、架构/GN/静态检查、ASan/TSan 和产品验证。
-6. 逐项对照 acceptance_assertions。按阶段汇报 Diff、实际输入 SHA、后端、环境、精确命令、
+7. 逐项对照 acceptance_assertions。涉及 C++ 改动时，交付前必须对照实现执行注释一致性自检，
+   记录结论及待确认问题。
+   按阶段汇报 Diff、实际输入 SHA、后端、环境、精确命令、
    源码/ELF 身份、结果、原始报告及剩余缺口。分开记录 Host、Both/Oracle、检测器、
    产品构建和真机结果，未执行记 NOT_RUN，受阻记 BLOCKED 并给原因。只按实证更新
    任务 JSON 和本轮变化报告，区分组件与整卡结论。产品接入、写权切换、提交和推送
    各自遵守 AGENTS.md 和本次授权。
-7. 禁止越过架构边界、改变任务范围、改 Legacy 生产代码掩盖 Target 问题、降低 Golden
+8. 禁止越过架构边界、改变任务范围、改 Legacy 生产代码掩盖 Target 问题、降低 Golden
    或 Oracle 断言、遗漏异常和边界、把 Host 通过当作产品通过，或将未验证的内容标为完成。
 ```
 

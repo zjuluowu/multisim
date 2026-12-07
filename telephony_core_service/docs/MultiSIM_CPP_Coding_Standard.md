@@ -111,10 +111,10 @@ bool AcceptExistingOperationCompletion()
 
 | 入口实参 | 准入用途 |
 | --- | --- |
-| `ModuleCallAdmission::NEW_REQUEST` | 在接纳新调用时登记普通调用帧。 |
-| `ModuleCallAdmission::EXISTING_OPERATION_COMPLETION` | 为已有操作收尾登记普通调用帧，Stop 后至 Drain 完成前仍可进入。入口和下游核对原操作资格。 |
-| `PrimaryCallAdmission::NEW_REQUEST` | 正在接纳新调用且没有待核对 C0 Store 回执时，登记独占 Primary 调用帧。 |
-| `PrimaryCallAdmission::C0_PARAMETER_RECONCILIATION` | 存在待核对 C0 Store 回执时登记独占 Primary 调用帧。下游核对原操作与效果。 |
+| `SimModuleCallAdmission::NEW_REQUEST` | 在接纳新调用时登记普通调用帧。 |
+| `SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION` | 为已有操作收尾登记普通调用帧，Stop 后至 Drain 完成前仍可进入。入口和下游核对原操作资格。 |
+| `SimPrimaryCallAdmission::NEW_REQUEST` | 正在接纳新调用且没有待核对的 Primary 投影回执时，登记独占 Primary 调用帧。 |
+| `SimPrimaryCallAdmission::TRACKED_PARAMETER_RECONCILIATION` | 存在待核对的 Primary 投影回执时登记独占 Primary 调用帧。下游核对原操作与效果。 |
 
 两种准入都受 Drain 和帧序号耗尽约束。职责不同的策略应能从调用点辨认。评审此类接口 **MUST** 核对实现、错误和返回行为及全部直接调用方。
 
@@ -213,12 +213,171 @@ private:
 
 ### 2.2 函数、契约与注释
 
+本节是 MultiSIM C++ 注释的唯一权威规范，适用于新增和修改的生产与测试 C++。[OpenHarmony 官方固定版本第 4 章](https://github.com/openharmony/docs/blob/f41b9345badd47c7ab0c263344cd7f4b5a549afb/zh-cn/contribute/OpenHarmony-cpp-coding-style-guide.md#c4)要求英文注释、公有函数头注释、按需说明以及代码与注释同步。官方允许行注释和块注释等函数头风格。MultiSIM 在此基础上统一采用 [Doxygen 兼容格式](https://www.doxygen.nl/manual/commands.html)，并扩展重要实现函数等适用范围。
+
+#### 2.2.1 函数设计与接口约束
+
 - **MUST** 保持最小可见性。新函数保持单一职责，非空非注释行不超过 50 行，控制块嵌套不超过四层。连贯算法确需例外时说明原因，按[第 9 节](#compatibility)保护既有行为。**SHOULD** 用守卫分支减轻嵌套，内联实现不超过 10 行，参数不超过五个。超出时优先合并具有同一契约的输入或分清职责。
 - **SHOULD** 优先使用强类型和返回值。新增签名按输入、输出、输入输出排序。多值或调用者管理的 Buffer 可使用输出参数。`void *` 仅在真实 C ABI、回调透传等边界按契约使用。**MUST** 用 `const` 修饰只读引用、指针所指类型及逻辑只读成员函数。虚函数按继承契约判断，成员初始化后保持不变时 **SHOULD** 使用 `const`，并核对复制和赋值语义。
-- **MUST** 在公有函数声明上方用英文说明调用方所需的范围、错误、所有权、线程约束或副作用。核心算法、超过 50 行的例外函数及全局可变变量也须说明意图。注释放在对应代码上方（同缩进）或右侧，注释符后一个空格，右侧注释与代码至少隔一空格。更新相关注释，删除确认无用的代码，禁止留空模板或用注释、`#if 0` 存放废弃实现。
 - **MUST** 按既有错误码、优先级、输出参数及失败契约及时处理返回值。仅在契约允许且理由明确时用 `static_cast<void>` 显式丢弃结果。默认值、空结果和成功码不得掩盖失败。**MUST** 使用现有日志设施，例如 `TELEPHONY_LOG*`，内容遵循[第 7 节](#security)。
 
 例如，Provider 查询失败时 **MUST** 沿用接口定义的失败结果和输出参数语义。将未完成的读取当作空账户列表或成功回写会使调用方忽略重试或清除有效状态。
+
+#### 2.2.2 注释基本原则与语言
+
+- **MUST** 用简洁、明确、无歧义的英文说明代码难以表达的业务意图、设计决策和约束，让未参与原始开发的读者能理解关键行为。以实际源码、调用链和已批准的业务契约及架构为依据。
+- **MUST** 将代码注释放在对应代码上方（同缩进）或右侧。注释符与内容之间留一个空格，右侧注释与代码之间至少留一个空格。函数头的位置按[标准函数头](#function-comments)执行。
+- **MUST NOT** 复述函数名、变量名或代码语句，使用 `Do something.`、`Process data.`、`Handle result.`、`Update state.` 等空泛描述，或用内部架构代号代替业务语义。确需追溯历史编号时，先说明真实业务含义。
+
+#### 2.2.3 文件头注释规范
+
+- 新建文件 **MUST** 遵循[源文件与版权规则](#new-files)。复杂职责文件 **MUST** 在许可证头之后、代码之前说明所属模块、主要职责、架构位置及重要依赖或职责边界。简单文件 **MAY** 依靠文件名与代码表达职责。**MUST NOT** 重复版权声明或机械套用通用文件描述。
+
+#### 2.2.4 类、结构体和枚举注释规范
+
+- 重要业务类、结构体和枚举 **MUST** 在声明或定义上方说明架构角色、管理的数据或状态、关键不变量与约束，适用时说明资源所有权和生命周期。枚举还 **MUST** 说明业务状态或策略及容易混淆的枚举值之间的行为差异。
+- 测试中的重要 Fixture、Scenario 和辅助类 **MUST** 说明其测试职责、建立的业务条件及维持的隔离或生命周期约束。
+
+示例对应 [SimModule 类型](../services/multisim/infrastructure/assembly/sim_module.h)，仅选录说明职责的部分。
+
+```cpp
+/**
+ * @brief Coordinates call admission and shutdown for one SIM object graph.
+ *
+ * Tracks in-flight call frames and keeps completion paths available while
+ * the module drains work admitted before Stop.
+ *
+ * @note The admission mutex protects the call-frame registry and drain state.
+ */
+```
+
+#### 2.2.5 成员变量注释规范
+
+- 重要成员 **MUST** 说明名称和类型未能充分表达的业务含义，覆盖适用的业务/生命周期状态、资源所有权、保护它的锁或唯一写者、代次或版本、异步责任、时间/长度/计数单位、特殊默认值及哨兵值。优先检查锁、状态机和生命周期标记、复杂容器的索引和条目保留条件。
+- 全局可变变量 **MUST** 说明用途及适用的并发保护方式。简单成员由名称和类型充分表达含义且无附加约束时 **MAY** 省略注释。
+
+<a id="function-comments"></a>
+
+#### 2.2.6 标准函数头注释规范
+
+以下函数 **MUST** 使用 `/** ... */` 函数头注释：
+
+- 所有显式声明的 public 函数（含简单 public getter、setter 和转发函数），以及对外接口和跨模块调用入口。
+- 承担重要业务职责的 private 或 protected 函数，以及同类文件内辅助函数。包括状态机、多阶段执行、错误恢复、复杂数据转换或业务规则、特殊返回值或错误码、重要副作用、并发、具名异步回调、资源存活与对象销毁。
+- 核心算法及超过 50 行的例外函数，说明算法意图及保持长函数的理由（如适用）。
+
+范围之外、无附加契约的简单非公有 getter、setter 和直接转发辅助函数 **MAY** 省略。所有公有函数至少保留简短而有用的契约说明。基类契约完整且可查时，覆写 **MAY** 用简短的 `@brief` 和 `@see` 引用继承部分，沿用相应的参数及结果说明。适用的覆写 **MUST** 在本地说明基类注释未覆盖的契约，以及新增或改变的行为、约束和副作用。
+
+匿名 Lambda 命中 §2.2.7–§2.2.9 的适用情形时，**MUST** 在匿名体或注册处附近说明相应的业务意图、捕获及执行约束。
+
+完整公有契约 **MUST** 放在调用者使用的声明正上方，通常位于头文件。只有定义时放在定义上方。私有实现函数 **MAY** 放在定义正上方。声明和实现共享一份接口契约，实现处可说明局部机制。
+
+```cpp
+/**
+ * @brief Brief description of the business responsibility.
+ *
+ * Describe the business behavior, execution rules, and design constraints.
+ *
+ * @param[in] input Meaning and valid input constraints.
+ * @param[out] output Meaning and validity of the produced value.
+ * @param[in,out] state Meaning of the input state and how it changes.
+ * @return Meaning of the returned result.
+ * @retval value Meaning of this specific result.
+ * @pre Condition required before calling this function.
+ * @post State guaranteed after this function returns.
+ * @note Thread, ownership, or lifetime constraint.
+ * @warning Important restriction or side effect.
+ * @see RelatedFunction
+ */
+```
+
+| 字段 | 适用要求 |
+| --- | --- |
+| `@brief` | **MUST** 说明核心职责和调用者可据此理解的业务作用。 |
+| 详细说明 | 复杂业务函数 **MUST** 说明行为、设计意图和关键执行约束。 |
+| `@param[in]` | 每个输入参数 **MUST** 说明用途及重要输入约束，例如取值范围和单位。 |
+| `@param[out]` | 每个输出参数 **MUST** 说明产出及各相关返回路径上的有效性，例如失败时保留还是清空。 |
+| `@param[in,out]` | 每个输入输出参数 **MUST** 说明输入语义以及何时、如何修改。 |
+| `@return` | 有返回值的函数 **MUST** 说明结果语义，区分成功、拒绝、缺值或未决等实际状态。 |
+| `@retval` | 存在需要单列的重要离散结果或错误码时 **MUST** 补充具体值及触发条件。 |
+| `@pre` | 有明确调用前置条件时 **MUST** 使用。 |
+| `@post` | 有调用后须依赖的重要状态保证时 **MUST** 使用，并注明适用结果。 |
+| `@note` | 有调用者须知的并发、所有权或生命周期约束时 **MUST** 使用。 |
+| `@warning` | 有调用者须知的重要限制或副作用时 **MUST** 使用。 |
+| `@see` | 有直接相关且可帮助理解契约的类型或函数时 **MUST** 使用。 |
+
+参数名 **MUST** 与被注释的声明或定义相符，方向按实际读写责任确定。指针和引用按适用情况 **MUST** 说明可空性、借用有效期、所有权转移、释放方及修改责任。编写函数头时 **MUST** 删去不适用字段（例如 `void` 函数的 `@return`）、空标签、占位值和重复说明。
+
+#### 2.2.7 函数内部业务流程注释
+
+执行顺序有意义的多阶段流程、兼容例外、异步提交前的状态变更、失败补偿或恢复、迟到/重复回调与竞态处理、锁内状态交接及锁外执行，以及资源申请、释放和排空 **MUST** 在关键步骤上方交代该步骤的业务目的、顺序原因或安全条件。**MAY** 用简短段落标识真实阶段，按需添加阶段号。
+
+例如，在 [StopAcceptingAndDrain](../services/multisim/infrastructure/assembly/sim_module_factory.cpp) 的封口、锁外观察及最终提交处可对应使用以下说明：
+
+```cpp
+// Seal new work and keep this module alive so admitted work can still complete.
+
+// Observe close effects outside the admission lock so completion paths can enter.
+
+// Publish drain completion only after both observations agree and no call entered during verification.
+```
+
+#### 2.2.8 现代 C++ 特性辅助理解注释
+
+现代 C++ 机制影响业务理解、状态管理、错误传播、并发、异步、所有权、存活或资源释放时，**MUST** 在契约或相应实现附近交代选用原因、实际作用及后果。同一信息就近说明一次。基础用法如 `auto`、`nullptr`、简单容器遍历通常由代码表达。语言特性准入见 [§2.3](#language)。
+
+| C++ 特性 | 影响契约或实现理解时须解释的内容 |
+| --- | --- |
+| `std::optional`、`std::optional<bool>` | 有值和无值各表示什么业务结果。布尔可选值分别解释 `true`、`false`、`std::nullopt`。 |
+| `std::variant` | 各备选类型对应的业务对象、事件或结果，以及调用者如何区分。 |
+| `std::shared_ptr`、`shared_from_this()` | 为什么需要共享所有权，哪些持有者延长存活期，责任何时结束。对 `shared_from_this()` 写明已有共享所有权的前置条件和新持有者。 |
+| `std::unique_ptr`、`std::move` | 独占资源归谁，在哪个实际移动操作中转交资源或责任，以及源对象之后可如何使用。`std::move` 将表达式转换为右值。后续操作实际接管资源时才发生转移。 |
+| `std::weak_ptr` | 为什么采用弱引用，`lock()` 成功时强引用保持多久，提升失败或代次不符时如何结束原工作。 |
+| RAII、`std::lock_guard` | 资源取得和释放点、作用域退出或持有者析构的效果。锁守卫要写明受保护状态及析构解锁的边界。 |
+| `std::unique_lock` | 为什么需要延迟加锁、提前解锁、等待或再次加锁，以及锁外允许发生哪些状态变化。 |
+| Lambda、`std::function` | 关键捕获对象、按值/按引用/移动捕获的责任和存活期。回调由谁持有、何时及由谁触发、执行线程或调度域，以及取消和过期处理。 |
+| 模板 | 类型约束、适用边界、影响行为的实例化或编译期选择。模板参数有需说明的契约时使用 `@tparam`。 |
+| `emplace` 系列 | 对象何时在容器或可选值内构造，条件插入或替换已有对象对业务状态有何影响。 |
+| `noexcept` | 依赖此约束的调用或库行为，以及不抛异常的实现依据，包括适用的依赖调用与显式错误路径。 |
+
+#### 2.2.9 并发、所有权与生命周期注释
+
+涉及以下约束时 **MUST** 写清具体对象、执行条件和责任，按实际契约选择相关内容。并读[生命周期](#lifetime)和[并发](#concurrency)规则。
+
+- 明确锁或执行域保护的共享状态、进入时是否持锁、持有和释放范围，以及锁外执行期间可能变化的状态与重新核对条件。
+- 明确异步回调的捕获和执行期限、弱引用提升失败的处理、旧对象图/请求用什么身份或代次隔离，以及迟到或重复回调如何结清原责任。
+- 明确 Lease 的申请、所有权或责任移交、归还条件和最终释放方。说明 Stop 封住哪些入口、Drain 等待哪些在途执行和业务/设备责任、何时可销毁，以及停止后仍需开放的原完成路径。
+
+以下函数头对应当前 [AdmitModuleCall 实现](../services/multisim/infrastructure/assembly/sim_module_factory.cpp)及 [SimModuleCallLease 析构](../services/multisim/infrastructure/assembly/sim_module.h)，展示如何说明准入、排空与共享所有权。
+
+```cpp
+/**
+ * @brief Registers an ordinary call frame for the module to track during drain.
+ *
+ * Stop seals new requests. Until drain completes, completion paths for
+ * previously admitted operations can still enter to settle their outstanding
+ * work. Admission here grants a call frame. The completion path must still
+ * validate the original operation.
+ *
+ * @param[in] simModuleCallAdmission Selects new work or completion of an existing operation.
+ * @return A lease owning the frame-return responsibility, or std::nullopt if
+ *         drain is complete, Stop has sealed new requests and this is new work,
+ *         or frame IDs are exhausted. The lease returns the frame on destruction
+ *         if it still holds that responsibility.
+ * @pre The module already has a shared owner.
+ * @note The admission mutex serializes the admission decision and frame registration
+ *       with drain. The lock guard unlocks at function exit. The lease keeps the
+ *       module alive through frame return using shared ownership from shared_from_this().
+ * @warning A frame admitted during drain verification invalidates that verification attempt.
+ * @see SimModule::StopAcceptingAndDrain
+ */
+```
+
+#### 2.2.10 注释维护与质量检查
+
+- **MUST** 随代码更新受影响的注释，核对声明、实现、调用点及错误和并发路径，清理失真的历史说明。复用旧注释前 **MUST** 核实其契约仍成立。尚未实现或未经批准的行为 **MUST NOT** 写成现行保证。
+- **MUST NOT** 保留空模板、为凑覆盖率逐行加注释、堆砌基础 C++ 语法、写难以定位重点的长说明，或用注释掩盖不合理的函数职责与复杂度。确认废弃的实现 **MUST** 删除，禁止用注释或 `#if 0` 存放。
+- 作者和评审者 **MUST** 对照变更范围检查必需的函数头、每个适用参数和返回值、关键流程、现代 C++ 机制及并发/所有权/生命周期约束。静态扫描 **MAY** 辅助定位漏写的函数头、缺项或空模板。是否适用、描述是否过期、机制解释是否充分 **MUST** 结合源码和契约定向审查。注释行数、覆盖率和标签存在只能作为线索。
 
 <a id="language"></a>
 
@@ -549,6 +708,15 @@ bool CanReadResponseSlice(std::size_t sourceSize, std::size_t offset, std::size_
 8. **MUST** 在使用未确认的特性前核查官方条款、目标工具链、标准库和实际编译命令。缺少证据时选已核实的方案，并记录验证缺口。
 9. **MUST NOT** 为使 Host 测试通过而放宽 Target 约束。生产文件即使由 Host 编译也按 Target 规则核对。
 10. 特殊目标确需例外时 **MUST** 提交设计依据、替代方案与影响分析，按 [§2.4](#target-host) 等待明确审批。未获批准不得改 GN 或引入依赖。
+
+<a id="ai-comments"></a>
+
+### AI 生成与修改 C++ 的注释强制要求
+
+- **新增 · MUST** Copilot、Codex、OpenCode 等 AI 工具新增 Target C++ 或相关 C++ 测试时，必须随代码按[第 2.2 节](#functions)编写符合适用范围的 Doxygen 函数头，覆盖 public、重要 private 业务函数等。写明核心类型和重要成员职责，为复杂流程补充分段说明，交代影响业务的现代 C++ 机制及并发、所有权、异步和生命周期约束。复杂职责文件同步补充文件说明。
+- **修改 · MUST** 对新增及修改的函数补齐适用契约。参数更改时同步对应 `@param`，结果语义更改时同步 `@return` 和适用的 `@retval`。流程、状态机、错误、所有权、锁的保护范围或异步捕获发生变化时，同步更新对应说明，清理失真注释。
+- **取证 · MUST** 从实际源码、调用链、适用的 Legacy 行为、Target 设计及已批准的业务契约核实注释。业务语义、返回状态、生命周期、并发或架构选择不明确时，追踪代码及相关文档。无法确认时记录待确认问题及证据缺口，遵守本章的歧义处理要求。**MUST NOT** 用推测写确定性注释，也不得用占位或空泛描述凑数。
+- **交付 · MUST** 交付前按[第 2.2 节](#functions)审查新增和修改函数的函数头、参数、全部相关结果和错误状态，核对关键现代 C++ 机制、并发、所有权和生命周期说明。逐项比对实现与注释，清理重复、空泛和误导性说明，并在交付中记录自检结论及待确认问题。
 
 <a id="ai-data"></a>
 

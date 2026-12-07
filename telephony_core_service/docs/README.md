@@ -11,7 +11,7 @@
 
 ## MultiSIM C++ 开发
 
-设计业务行为和依赖前，先查[架构快速指南](SIM_Architecture_Quick_Guide.md)确认 Owner 和兼容边界。新增、修改或评审 C++ 代码前，阅读[《MultiSIM C++ 编码规范》](MultiSIM_CPP_Coding_Standard.md)中的适用章节。AI Agent 编写和修改代码时必须遵守该规范，并从[部件规则](../AGENTS.md#multisim-cpp)加载适用条款。
+设计业务行为和依赖前，先查[架构快速指南](SIM_Architecture_Quick_Guide.md)确认 Owner 和兼容边界。新增或修改生产和测试 C++ 必须遵守[《MultiSIM C++ 编码规范》](MultiSIM_CPP_Coding_Standard.md)，评审按同一规范验收。AI Agent 从[部件规则](../AGENTS.md#multisim-cpp)加载适用条款，生成或修改代码时必须同步生成或维护注释。注释模板和自检要求统一见编码规范的[注释规则](MultiSIM_CPP_Coding_Standard.md#functions)和[AI 围栏](MultiSIM_CPP_Coding_Standard.md#ai-comments)。
 
 复核官方规则和项目取舍时，可查[规范来源映射矩阵](reference_archive/coding_standard/MultiSIM_CPP_Coding_Standard_Source_Mapping.md)。
 

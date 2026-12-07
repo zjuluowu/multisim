@@ -1283,7 +1283,7 @@ Target 调试自动选择独立 Developer ELF，并按 ID 解析生产断点。�
 
 使用 VS Code 的 **Run and Debug → SIM Target (step-through)** 后输入同一个 ID。
 首停后打开调用堆栈，继续到 SimAssignmentService，使用 F10 或 F11 观察参数、绑定和请求步。
-完整命令、诊断状态和 GUI 实测见[调试操作](../services/multisim/test/docs/Host_Usage.md#target-按-google-test-id-调试)。
+完整命令、诊断状态和 GUI 实测见[调试操作](../services/multisim/test/docs/Host_Usage.md#target-按-googletest-id-调试)。
 
 ---
 
@@ -1408,6 +1408,11 @@ Target 调试自动选择独立 Developer ELF，并按 ID 解析生产断点。�
 
 ## 9.3 开发完成检查表
 
+新增和修改的测试 C++ 必须遵守生产代码使用的同一套注释规范。注释聚焦测试意图、验证的业务契约和采用测试机制的原因。 [统一注释规范与函数头模板](MultiSIM_CPP_Coding_Standard.md#functions)
+
+- [ ] 重要 Fixture、Scenario 和测试辅助类说明职责，复杂测试辅助函数有标准函数头。
+- [ ] 复杂场景说明所验证的业务行为。Legacy/Target 对照说明相同输入、Oracle 依据及适用的已批准差异。
+- [ ] 特殊测试替身、测试资源存活与清理、异步调度和竞态控制均有必要说明，并与实际实现一致。
 - [ ] 优先复用了已有测试文件和 Fixture。
 - [ ] 普通业务测试只使用公开测试接口。
 - [ ] 没有重复创建测试框架或 Host 执行程序。
