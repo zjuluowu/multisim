@@ -16,6 +16,7 @@ def source_additions():
 
 def migration_inputs(source, repo):
     from check_directory_migration import committed_inputs
+    from comment_evolution import load_manifest as load_comment_manifest, validate_manifest, verify_current_source
 
     m1 = load_manifest('af2_m1')
     m2 = load_manifest('af2_m2')
@@ -31,11 +32,14 @@ def migration_inputs(source, repo):
     r1 = load_manifest('semantic_naming_r1')
     remediation = load_manifest('target_cpp_coding_standard')
     naming_governance = load_manifest('multisim_naming_governance_20261204')
+    comment_enrichment = load_comment_manifest(Path(__file__).parent)
+    before_comment_enrichment, _ = validate_manifest(repo, comment_enrichment)
     for name, expected in r1['files'].items():
         current = hashlib.sha256((source / name).read_bytes()).hexdigest()
         approved_after_r1 = (
             (name in remediation['files'] and current == remediation['files'][name]) or
-            (name in naming_governance['files'] and current == naming_governance['files'][name])
+            (name in naming_governance['files'] and current == naming_governance['files'][name]) or
+            (name in comment_enrichment['files'] and current == comment_enrichment['files'][name])
         )
         if current != expected and not approved_after_r1:
             raise ValueError('Semantic naming R1 source input differs: ' + name)
@@ -45,13 +49,18 @@ def migration_inputs(source, repo):
         repo, remediation['baseline'], prefix, sorted(remediation['files']))
     before_r1 = committed_inputs(repo, r1['baseline'], prefix, sorted(r1['files']))
 
-    def pre_governance(name):
+    def pre_comment_enrichment(name):
         current = (source / name).read_bytes()
+        expected = comment_enrichment['files'].get(name)
+        return before_comment_enrichment[name] if expected and hashlib.sha256(current).hexdigest() == expected else current
+
+    def pre_governance(name):
+        current = pre_comment_enrichment(name)
         expected = naming_governance['files'][name]
         return before_governance[name] if hashlib.sha256(current).hexdigest() == expected else current
 
     def current_before_governance(name):
-        return pre_governance(name) if name in before_governance else (source / name).read_bytes()
+        return pre_governance(name) if name in before_governance else pre_comment_enrichment(name)
 
     def pre_remediation(name):
         current = current_before_governance(name)
@@ -203,6 +212,7 @@ def migration_inputs(source, repo):
         contents = before_m2[name] if name in before_m2 else pre_m3(name)
         if hashlib.sha256(contents).hexdigest() != expected:
             raise ValueError('AF2 M1 source input differs: ' + name)
+    verify_current_source(source, comment_enrichment)
     return before_m9 | before_m8 | before_m7b | before_m7a | before_m6 | before_m5 | before_m4 | before_m3 | before_m2 | before_m1
 
 

@@ -60,6 +60,7 @@ def main():
     if args.migration:
         check_migration()
     subprocess.run([sys.executable, "-B", str(tests / "test_structure.py")], check=True)
+    subprocess.run([sys.executable, "-B", str(tests / "test_comment_evolution.py")], check=True)
     subprocess.run([sys.executable, "-B", str(tests / "test_language_compliance.py")], check=True)
     check_external_declarations(args.compiler)
     suites = {
