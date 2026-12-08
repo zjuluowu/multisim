@@ -12,10 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
-// It is not production-wired and transfers no write authority.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 6.1, 10.2, and 11.2.
-// The load protocol is not a production write owner or a source of synthetic device success.
+/** @file Tracks eligible Records reads within one Card session and load generation. */
 
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_RECORDS_LOAD_SESSION_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_RECORDS_LOAD_SESSION_H

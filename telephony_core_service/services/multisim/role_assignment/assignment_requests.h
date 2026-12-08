@@ -12,10 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
-// Production write authority is not transferred.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_REQUESTS_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_REQUESTS_H
@@ -161,7 +157,7 @@ struct SimLegacyActivationWaitResult {
     bool simPrimaryStillInProgress_;
     bool simBoundedWaitExpired_;
 };
-/** @brief Original activation step and Card session whose device work is proposed. */
+/** @brief Original step and Card session used to request activation conflict admission. */
 struct SimActivationConflictRequest { SimStepRef simStep_; SimSessionRef simSentSession_; };
 /**
  * @brief Assignment-owned qualification for activation/Primary resource conflict.

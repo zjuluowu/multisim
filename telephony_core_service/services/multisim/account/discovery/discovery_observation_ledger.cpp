@@ -12,9 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.3、§10.1。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+
 /** @file Implements observation ordering, storage admission, and late-effect reconciliation. */
 
 #include "account/discovery/discovery_observation_ledger.h"

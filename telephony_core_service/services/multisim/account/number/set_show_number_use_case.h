@@ -12,9 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§5.3、§9.3 SIM-023.b、§11～12、§16.2。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+
 /** @file Defines the Account-owned show-number Card/runtime and store-acceptance use case. */
 
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_PROFILE_SET_SHOW_NUMBER_USE_CASE_H

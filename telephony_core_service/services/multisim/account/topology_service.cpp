@@ -12,9 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.3、§10.1。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+
 /** @file Implements Account discovery, binding publication, reload, and Primary fact exposure. */
 
 #include "account/topology_service.h"
@@ -51,7 +49,7 @@ bool SimTopologyService::AcceptActivationProgress(const SimStepRef &owner, const
 bool SimTopologyService::ReadLegacyActivationProgress(SimSlotId slot) const
 { return simActivationProgress_.ReadLegacy(slot); }
 
-/** @brief Reserved route-mapping entry; the skeleton intentionally admits no route. */
+/** @brief Rejects route-mapping admission because this entry does not supply a verified route. */
 std::optional<SimRequestId> SimTopologyService::BeginRouteMapping(const SimStepRef &, SimSlotTarget)
 { return std::nullopt; }
 

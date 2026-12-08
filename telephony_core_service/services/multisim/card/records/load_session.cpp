@@ -12,10 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
-// It is not production-wired and transfers no write authority.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 10.2 and 11.2.
-// The load protocol is not a production write owner or a source of synthetic device success.
 
 #include "card/records/load_session.h"
 #include <utility>

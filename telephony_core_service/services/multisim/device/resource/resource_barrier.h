@@ -12,10 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: Included only by the test-only architecture build; not connected to
-// production and not granted production write authority.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 12.3-12.5 and 17.1.
-// These Target contracts do not create a production platform connection or transfer production write authority.
+/** @file Admits exact device command leases and holds unresolved physical domains until proven reusable. */
 
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_RESOURCE_RESOURCE_BARRIER_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_RESOURCE_RESOURCE_BARRIER_H

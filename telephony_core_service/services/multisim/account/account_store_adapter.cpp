@@ -12,9 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §8.2、§9.2、§13.2。
-// Host discovery and metadata use the configured store and Provider ports.
+/** @file Forwards original Account writes to the configured Provider port with per-field evidence. */
 
 #include "account/account_store_adapter.h"
 

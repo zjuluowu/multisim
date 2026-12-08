@@ -12,9 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2～4.3、§6.3、§9.2～9.3、§13.2。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+
 /** @file Declares the single Account commit boundary for bindings, discovery, reload, and metadata. */
 
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_TOPOLOGY_SERVICE_H

@@ -12,7 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: no production call or device flow is defined here.
 
 #include "card/esim/local_card_requests.h"
 

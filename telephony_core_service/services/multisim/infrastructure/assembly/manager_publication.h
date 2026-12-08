@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// PROPOSED: H的发布顺序/对象身份逻辑；不创建生产对象、不执行OnInit、不发布CMI。
+/** @file Checks publication order and shared ownership of the host-provided manager objects. */
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSEMBLY_MANAGER_PUBLICATION_H
 #define OHOS_TELEPHONY_MULTISIM_ASSEMBLY_MANAGER_PUBLICATION_H
 

@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §9.3 SIM-023.b。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #include "account/number/show_number_plan.h"
 

@@ -12,10 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
-// Production write authority is not transferred.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// The tracked parameter path is implemented; unimplemented asynchronous/activation hooks reject explicitly.
+/** @file Coordinates role-write admission, original device and store effects, and legacy result delivery. */
 
 #include "role_assignment/assignment_service.h"
 #include "role_assignment/primary/primary_switch_plan.h"
@@ -2140,11 +2137,5 @@ void SimAssignmentService::AcceptReloadedRoleProjectionSet(const SimRoleReloadDe
     simAccountRoleProtocol_.AcceptReloadSet(delivery);
 }
 
-/*
- * Implementation-state note: the current service implements tracked Primary and
- * role-Provider parameter flows plus Radio reconciliation. Vendor route mapping,
- * activation conflict leasing, post-reconciliation Primary restart, and account-
- * change recheck are placeholders or explicit rejections. Production migration
- * and write-authority transfer are not established by this test-only skeleton.
- */
+
 } // namespace OHOS::Telephony::MultiSim

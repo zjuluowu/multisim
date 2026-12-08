@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§9.3 SIM-024、§11.2。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_ACTIVATION_ACTIVATE_SIM_USE_CASE_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_ACTIVATION_ACTIVATE_SIM_USE_CASE_H
@@ -47,7 +44,7 @@ public:
      * @param[in] result Original step/session plus legacy and effect facts.
      */
     void AcceptDeviceResult(const SimActivationDeviceResult &result) override;
-    // force/卫星有独立轨迹，仅保留声明，不能套用普通 non-force 的计划。
+    // Force and satellite activation are declaration-only here and require separate legacy ordering.
     /** @brief Starts the separate force @p command path. @param[in] command Force request. @return Request identity. */
     SimRequestId StartForceActivation(const SimActivateCommand &command);
     /** @brief Starts the separate satellite @p command path. @param[in] command Satellite request. @return Request identity. */

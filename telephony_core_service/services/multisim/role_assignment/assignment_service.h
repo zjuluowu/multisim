@@ -12,10 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
-// Production write authority is not transferred.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_ASSIGNMENT_SERVICE_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_ASSIGNMENT_SERVICE_H
@@ -227,18 +223,18 @@ public:
     SimAssignmentView ReadLegacyAssignment() const;
     /** @brief Returns the existing bounded-wait observation; this method grants no new lease. */
     SimLegacyActivationWaitResult WaitForLegacyPrimaryBeforeActivation(SimSlotId slot) override;
-    /** @brief Admits no activation conflict in the current skeleton and returns no lease. */
+    /** @brief Rejects activation conflict admission and returns no lease. */
     std::optional<SimActivationConflictLease> AdmitActivationBeforeDevice(
         const SimActivationConflictRequest &request) override;
-    /** @brief Current skeleton rejects conflict release because it admits no leases. */
+    /** @brief Rejects conflict release because this service admits no activation leases. */
     bool ReleaseActivationConflict(const SimActivationConflictLease &lease,
         const SimActivationConflictEndEvidence &evidence) override;
-    /** @brief Current skeleton rejects conflict transfer because it admits no leases. */
+    /** @brief Rejects conflict transfer because this service admits no activation leases. */
     bool TransferActivationConflictToReconciliation(const SimActivationConflictLease &lease,
         SimEffectKnowledge effect) override;
     /** @brief Forwards an entry preference update to the Store without role-state caching. */
     void AcceptEntryPrimaryPreference(bool userSet) override;
-    /** @brief Current skeleton intentionally performs no Primary recheck. */
+    /** @brief Returns without starting a Primary recheck. */
     void RecheckPrimaryAfterAccountChange(const SimPrimaryRecheck &cause) override;
     /** @brief Writes the local profile result as user-set preference after the original File call. */
     void AcceptLocalProfilePreference(const SimStepRef &source, SimSlotId slot) override;

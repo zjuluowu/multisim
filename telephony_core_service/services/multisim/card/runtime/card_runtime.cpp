@@ -12,16 +12,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
-// It is not production-wired and transfers no write authority.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 6.3, 10.2, 11.1, 12.3, and 14.2.
-// Undefined methods are intentionally declarations only; this file supplies no false success or device path.
+/** @file Publishes verified Card observations and invalidates the old session before exposing its replacement. */
 
 #include "card/runtime/card_runtime.h"
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Constructs the proposed facade from borrowed production ownership. */
+/** @brief Retains borrowed platform services and owns session tracking for this runtime epoch. */
 SimCardRuntime::SimCardRuntime(const SimSlotCatalog &catalog, SimRuntimeEpoch epoch, std::vector<SimProductionSlotBindings> slots,
     RadioProtocolController &radio, ITelRilManager &sharedRil, EsimManager *euicc)
     : simSlotCatalog_(catalog), simSlots_(std::move(slots)), simRadioPort_(radio), simSharedRil_(sharedRil), simEuicc_(euicc),
@@ -71,52 +68,17 @@ void SimCardRuntime::EndLocalProfileWait(const SimLocalProfileTransitionRef &tra
     }
 }
 
-/* Proposed-flow notes for intentionally undeclared runtime methods:
- * WriteMsisdn(request) must locate the original SimProductionSlotBindings.files
- * through its initiating session and retain the step, number, alpha tag, and
- * original InnerEvent/RIL serial association. The existing
- * SimFileManager::SetSimTelephoneNumber -> SimFile::UpdateMsisdnNumber ->
- * IccDiallingNumbersHandler/EF-MSISDN path remains the sole card write.
- * Cache publication from ProcessSetMsisdnDone must be checked in the actual
- * production write domain. Insufficient false evidence maps to Unknown, while
- * success, failure, and delivery failure preserve the original association.
- * AcceptMsisdnWriteCompletion is the event-bridge ingress and routes valid or
- * late evidence to the corresponding owner without understanding use-case classes.
- * A late success may update a still-current Card observation, but must not revive
- * an old Account step or callback.
+/*
+ * Platform implementations of the declaration-only commands must use their initiating
+ * session and original transport association. An MSISDN write keeps the existing File
+ * route to EF-MSISDN. Late evidence may settle the original Card effect without reviving
+ * Account completion. Records refresh must preserve scoped file dependencies and the
+ * installed loaded-state and notification ordering.
  *
- * BeginRecordsLoad/OnScopedRefresh must follow the installed File card-type
- * branches and dependency closure; SimLoadSession governs member eligibility only.
- * The existing SIM loaded-state, records-observer, registry, CES, voicemail, and
- * extension ordering is retained. Optional files are not made universally
- * required, and each file read is not rerouted through unrelated owners.
- * Physical observations and software ABSENT/LOADED states remain distinct, with
- * existing SENSE_SWITCH and specified-ICCID filtering preserved.
- *
- * PublishAcceptedCardDiscovery/InvalidateVerifiedCardSession recheck the
- * original session at the production state-write point and allocate one
- * application-ordered observation sequence for discovery and invalidation.
- * Account registers the sequence before any lock-external storage and reconciles
- * the original observation rather than attaching a current generation on arrival.
- * Repeated identical ICCID or synthetic duplicate ABSENT does not reuse old
- * eligibility. Card never starts Account/Role business on their behalf.
- *
- * SwitchPrimaryRadio must reuse the installed three-phase or shared-RIL path
- * selected by the request mode, without recasting vendor routing as that
- * protocol. Role Assignment remains owner of parameter ordering and retry.
- * EndLegacySenseSwitch must prove the original step still owns the phase.
- * Activation retains the existing serialization contract; a software slot count
- * does not establish independent physical concurrency.
- *
- * Local profiles borrow the existing normal/low-priority File inside euicc_;
- * legacy port/force values remain distinct from a verified route. The execution
- * result preserves preference-node reachability, dual legacy results, effect, and
- * channel evidence. Session/resource and late reconciliation remain Card duties.
- * A primitive return is not itself proof that Profile or Radio is ready.
- *
- * BindResultSinks defines private routes only. Any future production event bridge
- * must retain epoch, ownership, in-flight, and drain evidence without creating a
- * strong lifetime cycle. Resource enablement still requires real keys and
- * reachable recovery evidence; timeout alone must not imply reuse.
+ * The Radio branch follows the verified route. Role Assignment owns parameter ordering
+ * and business retry. Local profile results keep the legacy integer and enum outputs,
+ * preference-node reachability and channel evidence. Command return alone does not
+ * release a physical domain. The platform event bridge must retain original correlation
+ * and remain alive until admitted work drains.
  */
 } // namespace OHOS::Telephony::MultiSim

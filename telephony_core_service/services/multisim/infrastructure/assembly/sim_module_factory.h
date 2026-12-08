@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §5.2、§7.1、§14.2～14.3、§22.1。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_MODULE_FACTORY_H
 #define OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_MODULE_FACTORY_H
@@ -65,7 +62,7 @@ SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
 using SimModuleCreationResult = std::variant<SimModuleHandle, SimModuleInitFailure>;
 /**
  * @brief Planned same-SO attachment boundary for migrating an existing legacy host.
- * @note It is intentionally declaration-only in this architecture slice and must never create a second active graph.
+ * @note This entry has no definition here. Attaching to a host graph requires exclusive assembly of that graph.
  */
 SimModuleCreationResult AttachSimModuleToExisting(SimHostPorts host, std::shared_ptr<const SimSlotCatalog> catalog,
     SimRuntimeEpoch epoch, const SimExistingBindings &existing);

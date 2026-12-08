@@ -12,8 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Proposed Card logic for sessions and expectations in an existing serialized
-// short-execution domain. It sends no commands, restores no old EF, and releases no resources.
+/** @file Tracks Card sessions and pending effects within a caller-serialized execution domain. */
 #include "card/state/session_registry.h"
 #include <algorithm>
 

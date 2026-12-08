@@ -1,4 +1,4 @@
-// Linux compile-only platform declarations. See docs/dependencies.md.
+// Compile-only Linux declarations for missing OpenHarmony platform types.
 // Unused APIs have NO implementation; entering them is a link error, never success.
 #pragma once
 #include <atomic>
