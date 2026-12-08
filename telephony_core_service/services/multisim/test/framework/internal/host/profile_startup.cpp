@@ -6,6 +6,13 @@
 #define SIM_PROFILE_DEFAULT "/data/local/tmp/sim-test-profiles/direct-%p.profraw"
 #endif
 static char PROFILE_STARTUP_ENV[] = "LLVM_PROFILE_FILE=" SIM_PROFILE_DEFAULT;
+/**
+ * @brief Redirects an unsafe profiling destination before LLVM runtime constructors can open it.
+ * @param[in,out] environment Initial ELF environment with the profile entry replaced if needed.
+ * @note ELF preinit precedes initialization of the shared sanitizer runtime. The raw libc-only hook
+ *       therefore runs without instrumentation. Main, host ports and SIM code retain their profile's flags.
+ */
+[[clang::disable_sanitizer_instrumentation]]
 static void IsolateProfileBeforeConstructors(int, char **, char **environment)
 {
     // libc may not have assigned environ yet. Sanitize the initial ELF envp

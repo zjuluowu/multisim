@@ -79,6 +79,68 @@ executable("sim_test_target_host") {
   ]
 }
 
+# Disable closed-world vtable optimizations where both ELF images implement ports.
+config("shared_sim_abi") {
+  cflags_cc = [
+    "-fno-whole-program-vtables",
+    "-fno-virtual-function-elimination",
+  ]
+  if (host_tsan || host_asan) {
+    assert(host_sanitizer_runtime_dir != "", "Pass the Clang shared sanitizer runtime directory")
+    ldflags = [
+      "-shared-libsan",
+      "-Wl,-rpath,$host_sanitizer_runtime_dir",
+    ]
+  }
+}
+
+shared_library("sim_target_shared_host") {
+  testonly = false
+  output_name = "tel_sim_service_host"
+  visibility = [ ":sim_test_target_shared_host" ]
+  sources = sim_target_core_sources
+  configs -= [ "//gn:host_test_headers" ]
+  configs += [
+    ":target_production_headers",
+    ":target_production_language_features",
+    ":production_execution_evidence",
+    ":shared_sim_abi",
+  ]
+  cflags_cc = [ "-fPIC" ]
+  export_map = "$sim_target_root/infrastructure/assembly/exports/libtel_sim_service.versionscript"
+  inputs = [ export_map ]
+  ldflags = [
+    "-Wl,--version-script=" + rebase_path(export_map, root_build_dir),
+    "-Wl,-z,defs",
+    "-Wl,-soname,libtel_sim_service_host.so",
+    "-Wl,-Map,libtel_sim_service_host.map",
+    "-fprofile-instr-generate=" + get_path_info(root_build_dir, "abspath") +
+        "/profiles/direct-%p.profraw",
+  ]
+}
+
+executable("sim_test_target_shared_host") {
+  sources = sim_target_shared_case_sources
+  configs += [
+    ":target_production_headers",
+    ":target_test_rtti_compatibility",
+    ":shared_sim_abi",
+  ]
+  include_dirs = [
+    "$production_root/interfaces/innerkits/include",
+    "$test_root/framework/internal/host/stubs/include",
+  ]
+  deps = [
+    ":sim_target_shared_host",
+    ":test_entry",
+  ]
+  libs = [ "dl" ]
+  ldflags = [
+    "-Wl,-rpath,\$ORIGIN",
+    "-Wl,-Map,sim_test_target_shared_host.map",
+  ]
+}
+
 # Primary-slot entry contract. ISimManager is an explicit internal seam here;
 # this target MUST NOT be reported as full Controller/Radio/RIL execution.
 config("primary_slot_headers") {
@@ -597,7 +659,10 @@ executable("sim_test_host") {
 }
 
 shared_library("query_vendor_boundary") {
-  configs -= [ "//gn:host" ]
+  configs -= [
+    "//gn:host",
+    "//gn:host_test_headers",
+  ]
   cflags_cc = [
     "-std=c++17",
     "-fPIC",

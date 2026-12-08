@@ -14,7 +14,10 @@ SCRIPTS = Path(__file__).resolve().parents[3] / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 from backend_selector import capability_report, gtest_filter, load_config, resolve
 import build_replacement as build
-from host_build_contract import check_graph, LEGACY_ARCHIVE, TARGET_ARCHIVE, TARGET_LOGICAL_ONLY, TARGET_TEST
+from host_build_contract import (
+    check_graph, LEGACY_ARCHIVE, SHARED_LIBRARY, SHARED_TEST, TARGET_ARCHIVE, TARGET_LOGICAL_ONLY, TARGET_TEST,
+)
+from target_sources import check_target_sources, manifest_text, production_sources
 from compare_backends import compare, compare_reports, C0, C0_ORACLE, load_oracle
 from test import backend_filter
 from check_editor import classify_debug_symbol_output
@@ -289,35 +292,30 @@ class BackendSelectorTest(unittest.TestCase):
             root = Path(directory)
             manifest = root / 'target.gni'
             first = root / 'account/first.cpp'
-            first.parent.mkdir()
-            first.touch()
-            logical_only = root / 'card/runtime/card_runtime.cpp'
-            logical_only.parent.mkdir(parents=True)
-            logical_only.touch()
             ignored = root / 'test/test_only.cpp'
-            ignored.parent.mkdir()
-            ignored.touch()
-            trace = {}
+            for path in [first, ignored, *(root / source for source in TARGET_LOGICAL_ONLY)]:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
 
-            build.update_target_sources(root, manifest, trace)
-            self.assertIn('account/first.cpp', manifest.read_text())
-            self.assertNotIn('card_runtime.cpp', manifest.read_text())
-            self.assertNotIn('test_only.cpp', manifest.read_text())
-            self.assertEqual(trace['target_source_manifest']['production_sources'], 1)
-            timestamp = manifest.stat().st_mtime_ns
-            build.update_target_sources(root, manifest, trace)
-            self.assertFalse(trace['target_source_manifest']['changed'])
-            self.assertEqual(manifest.stat().st_mtime_ns, timestamp)
+            with self.assertRaisesRegex(ValueError, 'Stale SIM production source list'):
+                check_target_sources(root, manifest)
+            manifest.write_text(manifest_text(production_sources(root)))
+            self.assertEqual(check_target_sources(root, manifest), ['account/first.cpp'])
+            before = manifest.stat().st_mtime_ns
+            self.assertEqual(check_target_sources(root, manifest), ['account/first.cpp'])
+            self.assertEqual(manifest.stat().st_mtime_ns, before)
 
             second = root / 'card/runtime/second.cpp'
             second.touch()
-            build.update_target_sources(root, manifest, trace)
-            self.assertTrue(trace['target_source_manifest']['changed'])
-            self.assertEqual(trace['target_source_manifest']['production_sources'], 2)
+            with self.assertRaisesRegex(ValueError, 'Stale SIM production source list'):
+                check_target_sources(root, manifest)
+            manifest.write_text(manifest_text(production_sources(root)))
+            self.assertEqual(check_target_sources(root, manifest), ['account/first.cpp', 'card/runtime/second.cpp'])
             first.unlink()
-            build.update_target_sources(root, manifest, trace)
-            self.assertNotIn('account/first.cpp', manifest.read_text())
-            self.assertIn('card/runtime/second.cpp', manifest.read_text())
+            with self.assertRaisesRegex(ValueError, 'Stale SIM production source list'):
+                check_target_sources(root, manifest)
+            manifest.write_text(manifest_text(production_sources(root)))
+            self.assertEqual(check_target_sources(root, manifest), ['card/runtime/second.cpp'])
 
     def test_case_source_inventory_tracks_membership_not_ordinary_content(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -393,6 +391,11 @@ class BackendSelectorTest(unittest.TestCase):
                 LEGACY_ARCHIVE: node('static_library', [CORE / 'services/sim/src' / legacy]),
                 TARGET_ARCHIVE: node('static_library', [CORE / 'services/multisim' / target]),
                 TARGET_TEST: node('executable', [TEST / case], [TARGET_ARCHIVE], True),
+                SHARED_LIBRARY: node('shared_library', [CORE / 'services/multisim' / target]),
+                SHARED_TEST: node('executable', deps=[SHARED_LIBRARY, '//:test_entry'], testonly=True),
+                '//:test_entry': node('source_set', deps=['//:googlemock'], testonly=True),
+                '//:googlemock': node('static_library', deps=['//:googletest'], testonly=True),
+                '//:googletest': node('static_library', testonly=True),
                 '//:sim_primary_slot_real_test': node('executable', deps=[LEGACY_ARCHIVE], testonly=True),
                 '//:sim_bootstrap_characterization': node('executable', deps=[LEGACY_ARCHIVE], testonly=True),
             }
@@ -407,6 +410,10 @@ class BackendSelectorTest(unittest.TestCase):
             (LEGACY_ARCHIVE, 'deps', [TARGET_TEST], 'depends on a test target'),
             (TARGET_TEST, 'deps', [TARGET_ARCHIVE, LEGACY_ARCHIVE], 'no Legacy SIM'),
             (TARGET_TEST, 'sources', [], 'Target case source discovery'),
+            (SHARED_LIBRARY, 'sources', [], 'Host SIM shared library sources'),
+            (SHARED_LIBRARY, 'sources', [CORE / 'services/multisim' / target, TEST / case],
+             'Host SIM shared library sources'),
+            (SHARED_TEST, 'deps', [SHARED_LIBRARY, TARGET_ARCHIVE], 'unapproved target'),
         ):
             with self.subTest(label=label, field=field):
                 graph = fixture()

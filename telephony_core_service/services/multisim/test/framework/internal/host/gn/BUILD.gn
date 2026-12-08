@@ -1,8 +1,11 @@
-config("host") {
+config("host_test_headers") {
   include_dirs = [
     "$gtest_root/googlemock/include",
     "$gtest_root/googletest/include",
   ]
+}
+
+config("host") {
   defines = [
     "SIM_HAS_LLVM_PROFILE",
     "SIM_PROFILE_DEFAULT=\"" + get_path_info(root_build_dir, "abspath") +
@@ -88,6 +91,7 @@ toolchain("linux") {
     depend_output = "{{root_out_dir}}/lib{{target_output_name}}.so"
     output_prefix = ""
     default_output_extension = ".so"
+    description = "SOLINK {{output}}"
   }
   tool("stamp") {
     command = "touch {{output}}"

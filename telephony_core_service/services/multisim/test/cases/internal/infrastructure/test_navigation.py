@@ -5,6 +5,7 @@ Historical reports and immutable archives are deliberately outside this check.
 import json
 from pathlib import Path
 import re
+import sys
 import unittest
 
 REPO = next(p for p in Path(__file__).resolve().parents if (p / '.vscode/tasks.json').is_file())
@@ -33,6 +34,13 @@ class LiveNavigation(unittest.TestCase):
             module/'device/resource/resource_radio_runtime.h',
             module/'infrastructure/request/runtime_operation_store.cpp',
         }
+        self.assertTrue(all(path.is_file() for path in authorized_additions))
+        sys.path.insert(0, str(TEST / 'cases/architecture'))
+        try:
+            from source_evolution import load_manifest
+            authorized_additions.update(module / name for name in load_manifest('p6_2_t01_a')['added'])
+        finally:
+            sys.path.pop(0)
         self.assertTrue(all(path.is_file() for path in authorized_additions))
         documented = [path for path in files if path not in authorized_additions]
         text = (ARCHIVE/'architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md').read_text()
@@ -63,7 +71,7 @@ class LiveNavigation(unittest.TestCase):
             self.assertTrue(settings[name][
                 '**/services/multisim/test/framework/internal/host/g2a_reference'])
         entries = settings['testMate.cpp.test.advancedExecutables']
-        self.assertEqual(len(entries), 8)
+        self.assertEqual(len(entries), 9)
         self.assertEqual(len({entry['pattern'] for entry in entries}), len(entries))
         for entry in entries:
             self.assertEqual(entry['maxTestsPerExecutable'], 1)
@@ -74,7 +82,7 @@ class LiveNavigation(unittest.TestCase):
                 target = Path(entry['pattern']).name
                 self.assertEqual(build[build.index('--target') + 1], target)
                 self.assertEqual('--debug-build' in build, '/debug/build/' in entry['pattern'])
-                backend = 'target' if target == 'sim_test_target_host' else 'legacy'
+                backend = 'target' if target in {'sim_test_target_host', 'sim_test_target_shared_host'} else 'legacy'
                 if backend == 'legacy':
                     self.assertEqual(build[build.index('--backend') + 1], backend)
                 else:
@@ -83,14 +91,14 @@ class LiveNavigation(unittest.TestCase):
                 if backend == 'target':
                     self.assertEqual(
                         entry['pattern'],
-                        '${env:HOME}/.cache/multisim/host/debug/build/sim_test_target_host')
+                        '${env:HOME}/.cache/multisim/host/debug/build/' + target)
                     self.assertEqual(entry['env']['LD_LIBRARY_PATH'],
                                      '${env:HOME}/.cache/multisim/host/debug/build')
                     self.assertIn('--debug-build', build)
                     self.assertNotIn('SIM028_INIT_MODEL', entry['env'])
                     self.assertNotIn('SIM_HOST_BOOT_SLOT_COUNT', entry['env'])
                     target_launch = next(config for config in launch['configurations']
-                                         if config['name'] == 'SIM Target (step-through)')
+                                         if Path(config['program']).name == target)
                     self.assertEqual(target_launch['cwd'], entry['cwd'])
                     self.assertEqual(target_launch['env'], entry['env'])
         prepare = next(task for task in tasks if task['label'] == 'Prepare Testing Panel')

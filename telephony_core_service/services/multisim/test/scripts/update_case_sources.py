@@ -16,8 +16,11 @@ def capability(path):
  if re.search(r'\bReadCapacity\s*\(',text):return 'capacity'
  return 'state'
 classified = {path: capability(path) for path in ordinary}
+target_cases = root / 'cases/target'
+shared_cases = target_cases / 'shared'
 groups = {
- 'sim_target_case_sources': list((root/'cases/target').rglob('*.cpp')),
+ 'sim_target_case_sources': [p for p in target_cases.rglob('*.cpp') if not p.is_relative_to(shared_cases)],
+ 'sim_target_shared_case_sources': list(shared_cases.rglob('*.cpp')),
  'sim_case_sources': [p for p in ordinary if classified[p]=='state'],
  'sim_state_protocol_case_sources': [p for p in ordinary if classified[p]=='state_protocol'],
  'sim_protocol_case_sources': list((root/'cases/internal/protocol').glob('*.cpp')),

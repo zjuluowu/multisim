@@ -7,20 +7,13 @@ import shlex
 import subprocess
 
 from _paths import CORE, TEST
+from target_sources import TARGET_LOGICAL_ONLY, check_target_sources
 
 LEGACY_ARCHIVE = '//:sim_legacy_production_host'
 TARGET_ARCHIVE = '//:sim_target_production_host'
 TARGET_TEST = '//:sim_test_target_host'
-# Each deliberate omission from the Target Host archive has a current destination.
-# These translation units still have logical GN ownership.
-TARGET_LOGICAL_ONLY = {
-    'account/activation/activate_sim_use_case.cpp': 'Full activation use case awaits the production activation path',
-    'account/number/show_number_plan.cpp': 'Logical number planning; the Host path runs SimSetShowNumberUseCase',
-    'card/esim/local_card_requests.cpp': 'Local card/profile scaffold awaits the R adapter',
-    'card/runtime/card_runtime.cpp': 'Logical production bridge scaffold; Host uses narrow observation and MSISDN runtimes',
-    'infrastructure/compatibility/api/legacy_sim_facade.cpp': 'Logical future compatibility facade; Host uses named H/C entries',
-    'infrastructure/compatibility/events/legacy_output_adapter.cpp': 'Logical production event adapter; Host injects output ports',
-}
+SHARED_LIBRARY = '//:sim_target_shared_host'
+SHARED_TEST = '//:sim_test_target_shared_host'
 LANGUAGE_FLAGS = ('exceptions', 'rtti')
 
 
@@ -70,7 +63,20 @@ def check_graph(graph, legacy_sources, target_sources, logical_sources, target_c
     require_exact('Target logical-only CPP disposition', logical_sources - target_sources, set(TARGET_LOGICAL_ONLY))
     if not target_sources <= logical_sources:
         raise ValueError('Target Host archive includes CPP without logical GN ownership')
-    require_exact('Target case source discovery', cpp_under(graph[TARGET_TEST]['sources'], TEST), target_cases)
+    shared_cases = {case for case in target_cases if case.startswith('cases/target/shared/')}
+    require_exact('Target case source discovery', cpp_under(graph[TARGET_TEST]['sources'], TEST),
+                  target_cases - shared_cases)
+    shared = graph[SHARED_LIBRARY]
+    if shared['type'] != 'shared_library' or shared['testonly'] or shared['deps']:
+        raise ValueError('Host SIM shared library must be independent production code')
+    shared_sources = cpp_under(shared['sources'], target_root)
+    require_exact('Host SIM shared library sources', shared_sources, target_sources)
+    if len(shared['sources']) != len(shared_sources):
+        raise ValueError('Host SIM shared library has duplicate or foreign sources')
+    require_exact('Shared Target case source discovery', cpp_under(graph[SHARED_TEST]['sources'], TEST), shared_cases)
+    shared_closure = dependency_closure(graph, SHARED_TEST)
+    if shared_closure != {SHARED_LIBRARY, '//:test_entry', '//:googlemock', '//:googletest'}:
+        raise ValueError('Shared test dependency closure contains an unapproved target')
     for label, row in graph.items():
         if row['type'] != 'executable':
             continue
@@ -131,17 +137,15 @@ def check_host_build(build_dir, host_root):
     graph = json.loads(subprocess.check_output(
         ['gn', 'desc', str(build_dir), '*', '--root=' + str(host_root), '--format=json'], text=True))
     legacy = (CORE / 'sim_legacy_sources.gni').read_text().split('sim_legacy_esim_sources')[0]
-    target = (CORE / 'sim_target_sources.gni').read_text()
+    target_sources = set(check_target_sources())
     logical = (CORE / 'services/multisim/BUILD.gn').read_text()
     check_graph(
         graph,
         set(re.findall(r'\$sim_legacy_root/services/sim/src/([^"\n]+\.cpp)', legacy)),
-        set(re.findall(r'\$sim_target_root/([^"\n]+\.cpp)', target)),
+        target_sources,
         set(re.findall(r'"([^"\n]+\.cpp)"', logical)),
         {path.relative_to(TEST).as_posix() for path in (TEST / 'cases/target').rglob('*.cpp')},
     )
-    target_sources = set(re.findall(
-        r'\$sim_target_root/([^"\n]+\.cpp)', (CORE / 'sim_target_sources.gni').read_text()))
     check_target_compile_flags(
         build_dir / 'compile_commands.json', CORE / 'services/multisim', target_sources)
 

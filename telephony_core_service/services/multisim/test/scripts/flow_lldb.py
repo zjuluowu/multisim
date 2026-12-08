@@ -48,7 +48,8 @@ def on_hit(frame, location, _):
     row = {
         'event': 'hit', **spec, 'actual_symbol': frame.GetFunctionName(),
         'actual_source': str(line.GetFileSpec()) if line.IsValid() else None,
-        'actual_line': line.GetLine() if line.IsValid() else None, 'stack': stack,
+        'actual_line': line.GetLine() if line.IsValid() else None,
+        'actual_module': str(frame.GetModule().GetFileSpec()), 'stack': stack,
     }
     emit(evidence, row)
     print(f'SIM flow hit {spec["symbol"]} at {row["actual_source"]}:{row["actual_line"]}', flush=True)
@@ -64,7 +65,8 @@ def configure(target, specs, result, evidence, batch, resolve_only):
     for index, spec in enumerate(specs, 1):
         symbol = spec['symbol']
         source = spec.get('source')
-        bp = target.BreakpointCreateByName(symbol)
+        module = spec.get('module')
+        bp = target.BreakpointCreateByName(symbol, module) if module else target.BreakpointCreateByName(symbol)
         matches = []
         for location in bp:
             address = location.GetAddress()
@@ -125,6 +127,12 @@ def install(debugger, command, result, _):
         if row['binary_target'] != target.GetExecutable().GetFilename():
             raise ValueError(f'{args.test_id}: expected {row["binary_target"]}')
         specs = [{**spec, 'kind': 'production'} for spec in row['breakpoints']]
+        if row['binary_target'] == 'sim_test_target_shared_host':
+            library = Path(str(target.GetExecutable())).with_name('libtel_sim_service_host.so').resolve()
+            if not library.is_file() or not target.AddModule(str(library), None, None).IsValid():
+                raise ValueError(f'Could not register the shared SIM debug image: {library}')
+            for spec in specs:
+                spec['module'] = library.name
         specs += [{'symbol': symbol, 'kind': 'boundary'} for symbol in args.boundary]
         unresolved = configure(target, specs, result, args.evidence, args.batch, args.resolve_only)
         if unresolved and not (args.batch or args.resolve_only):

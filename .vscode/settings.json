@@ -179,6 +179,26 @@
           "groupBySource": {}
         }
       }
+    },
+    {
+      "pattern": "${env:HOME}/.cache/multisim/host/debug/build/sim_test_target_shared_host",
+      "cwd": "${env:HOME}/.cache/multisim/host",
+      "maxTestsPerExecutable": 1,
+      "parallelizationLimit": 1,
+      "env": {
+        "LLVM_PROFILE_FILE": "${env:HOME}/.cache/multisim/host/testmate-%p.profraw",
+        "LD_LIBRARY_PATH": "${env:HOME}/.cache/multisim/host/debug/build"
+      },
+      "runTask": {
+        "before": [
+          "Build Target Shared Host (Developer)"
+        ]
+      },
+      "testGrouping": {
+        "groupByExecutable": {
+          "groupBySource": {}
+        }
+      }
     }
   ],
   "testMate.cpp.debug.configTemplate": {

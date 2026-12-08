@@ -13,6 +13,9 @@ sim_target_case_sources = [
   "$sim_case_root/target/role_assignment/primary/c0_store_adapter_integration_test.cpp",
   "$sim_case_root/target/role_assignment/primary/primary_plan_test.cpp",
 ]
+sim_target_shared_case_sources = [
+  "$sim_case_root/target/shared/sim_service_shared_test.cpp",
+]
 sim_case_sources = [
   "$sim_case_root/developer_copy_test.cpp",
   "$sim_case_root/pin_failure_isolation_test.cpp",

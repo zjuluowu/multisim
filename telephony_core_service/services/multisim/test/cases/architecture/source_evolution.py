@@ -1,6 +1,7 @@
 """Verify active AF-2 inputs and replay the frozen layout comparisons."""
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 
 
@@ -10,8 +11,31 @@ def load_manifest(name):
 
 def source_additions():
     return {name for stage in ('af2_m6', 'af2_m7b', 'af2_m9_d02_transport', 'af2_m9_d03_iccid', 'af2_m9_d03_pin',
-                               'af2_m9_d04_ef')
+                               'af2_m9_d04_ef', 'p6_2_t01_a')
             for name in load_manifest(stage)['added']}
+
+
+def shared_library_predecessors(source, repo):
+    """Replay changed historical inputs only after exact successor verification."""
+    from check_directory_migration import committed_inputs
+
+    revision = load_manifest('p6_2_t01_a')
+    prefix = 'telephony_core_service/services/multisim'
+    baseline, commit = revision['baseline'], revision['commit']
+    changes = subprocess.check_output(
+        ['git', 'diff', '--no-renames', '--name-status', baseline, commit, '--', prefix],
+        cwd=repo, text=True).splitlines()
+    approved = {f'{kind}\t{prefix}/{name}' for kind, group in
+                (('M', revision['files']), ('A', revision['added'])) for name in group}
+    if set(changes) != approved or subprocess.check_output(
+            ['git', 'rev-parse', commit + '^'], cwd=repo, text=True).strip() != baseline:
+        raise ValueError('SIM shared library evolution does not match the fixed production diff')
+    after = revision['files'] | revision['added']
+    committed = committed_inputs(repo, commit, prefix, sorted(after))
+    for name, digest in after.items():
+        if hashlib.sha256(committed[name]).hexdigest() != digest or (source / name).read_bytes() != committed[name]:
+            raise ValueError('SIM shared library source input differs: ' + name)
+    return committed_inputs(repo, baseline, prefix, sorted(revision['files']))
 
 
 def migration_inputs(source, repo):
@@ -38,13 +62,18 @@ def migration_inputs(source, repo):
     design_comments, before_design_comments, after_design_comments = design_comment_evolution(repo)
     # Replay a predecessor only when the working-tree bytes exactly match the approved successor.
     # Leave unexpected inputs visible to the original migration guards.
+    before_shared = shared_library_predecessors(source, repo)
+
+    def pre_shared(name):
+        return before_shared[name] if name in before_shared else (source / name).read_bytes()
+
     original_design_inputs = {
         name: before_design_comments[name] for name, approved in after_design_comments.items()
-        if (source / name).is_file() and (source / name).read_bytes() == approved
+        if (source / name).is_file() and pre_shared(name) == approved
     }
 
     def pre_design_comments(name):
-        return original_design_inputs[name] if name in original_design_inputs else (source / name).read_bytes()
+        return original_design_inputs[name] if name in original_design_inputs else pre_shared(name)
 
     for name, expected in r1['files'].items():
         current = hashlib.sha256(pre_design_comments(name)).hexdigest()
@@ -225,7 +254,7 @@ def migration_inputs(source, repo):
         if hashlib.sha256(contents).hexdigest() != expected:
             raise ValueError('AF2 M1 source input differs: ' + name)
     verify_current_source(source, comment_enrichment, original_design_inputs)
-    verify_current_source(source, design_comments)
+    verify_current_source(source, design_comments, before_shared)
     return before_m9 | before_m8 | before_m7b | before_m7a | before_m6 | before_m5 | before_m4 | before_m3 | before_m2 | before_m1
 
 

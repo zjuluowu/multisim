@@ -65,8 +65,10 @@ SOURCE_GROUPS = {'readonly_query': ('infrastructure/compatibility/api/real_sim_c
                         'infrastructure/assembly/sim_module_factory.h'),
  'assembly_core': ('infrastructure/assembly/primary_host_lifecycle.cpp',
                    'infrastructure/assembly/primary_host_lifecycle.h',
+                   'infrastructure/assembly/sim_core_module_ports.h',
                    'infrastructure/assembly/sim_module.h',
-                   'infrastructure/assembly/sim_module_factory.cpp'),
+                   'infrastructure/assembly/sim_module_factory.cpp',
+                   'infrastructure/assembly/sim_service_module.cpp'),
  'assignment_adapters': ('role_assignment/assignment_output_adapter.h',
                          'role_assignment/assignment_store_adapter.cpp',
                          'role_assignment/assignment_store_adapter.h'),
@@ -96,7 +98,8 @@ SOURCE_GROUPS = {'readonly_query': ('infrastructure/compatibility/api/real_sim_c
                         'infrastructure/compatibility/events/legacy_output_adapter.h',
                         'card/esim/legacy_profile_result.h'),
  'repository_exports': ('infrastructure/assembly/exports/sim_host_ports.h',
-                        'infrastructure/assembly/exports/sim_module_factory.h'),
+                        'infrastructure/assembly/exports/sim_module_factory.h',
+                        'infrastructure/assembly/exports/sim_service_module.h'),
  'request_mechanism': ('infrastructure/request/runtime_operation_store.cpp',
                        'infrastructure/request/runtime_operation_store.h'),
  'request_protocol': ('infrastructure/request/request_context.h',),
@@ -203,7 +206,7 @@ def allowed_edge(user, provider):
     if user == "compatibility_core":
         return provider in CONTRACTS | TYPES | VALUES | {"compatibility_contracts"}
     if user == "repository_exports":
-        return provider == "assembly_contracts"
+        return provider in {"assembly_contracts", "sim_values"}
     return user == "assembly_core"
 
 

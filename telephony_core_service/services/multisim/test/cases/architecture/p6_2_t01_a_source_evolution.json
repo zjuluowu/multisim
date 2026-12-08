@@ -1,0 +1,18 @@
+{
+  "baseline": "6c808c14cc2572cf01a0b1fbd5ac949665e70788",
+  "commit": "986859ebdff201d73424217ea28f8d5a4e15f484",
+  "files": {
+    "BUILD.gn": "1eaf7213bbd5e8d4f23ed0945a186a53f80e1dfdaacf5790389f90139e735c9e",
+    "infrastructure/assembly/sim_module.h": "6f43919d0d6271feaafccd8c18e7537815b185c0c8fee8b61498b12f93dc3782",
+    "role_assignment/assignment_store_adapter.cpp": "5f962e7af66a455eeb87c17c7e5386448c1077a653824f0c28b10095b1581ffd",
+    "role_assignment/assignment_store_adapter.h": "ab434abd92f4db6798928a33231126c032766e8a84da799f246da09c690b44bf"
+  },
+  "added": {
+    "infrastructure/assembly/exports/BUILD.gn": "66d96d925e07a200abb6ba878a1da03a7e08505edcdb385db4ca532b7fb3b58f",
+    "infrastructure/assembly/exports/libtel_sim_service.versionscript": "94f06d89f50fcf1b1eb2d9bcb3246848bb5d619aa4f904d7006c707347e16d6e",
+    "infrastructure/assembly/exports/sim_service_module.h": "d6df098adf5a9ffc9275d693e6c30b09dfb9d2c0fdc643e324bff334d08b6032",
+    "infrastructure/assembly/sim_core_module_ports.h": "3afe8b5f97ffa262fe32ce195f86a7db3f0669c2328bb4ec10f0e96927f1352a",
+    "infrastructure/assembly/sim_service_module.cpp": "42d6ef692873591cf507e669092e6631681a8323b9185d3c2f17e6fcb1e23fd2"
+  },
+  "reason": "P6.2-T01-A adds the isolated binary, moves existing startup port declarations and inlines the unchanged tracked-parameter default for cross-ELF host implementations."
+}

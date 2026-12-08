@@ -92,8 +92,11 @@ def check_directory_migration(source, token_sequence, *, repo=None):
     outputs = [r['target'] for r in rows]
     from documentation_migration import documentation_moves, module_destinations
     moved_docs = documentation_moves(source)
-    from source_evolution import matches_prior_layout_delta, migration_inputs, source_additions
+    from source_evolution import (
+        matches_prior_layout_delta, migration_inputs, shared_library_predecessors, source_additions,
+    )
     inputs_before_m1 = migration_inputs(source, repo)
+    before_shared = shared_library_predecessors(source, repo)
     before_naming_governance = committed_inputs(
         repo, NAMING_MANIFEST["baseline"], prefix, sorted(NAMING_SOURCE_FILES))
     from check_structure import module_files
@@ -167,7 +170,7 @@ def check_directory_migration(source, token_sequence, *, repo=None):
             }
             if target in NAMING_SOURCE_FILES:
                 predecessor = before_naming_governance[target]
-                raw_current = (source / target).read_bytes()
+                raw_current = before_shared[target] if target in before_shared else (source / target).read_bytes()
                 if target == 'infrastructure/compatibility/api/real_sim_count_query.h':
                     raw_current = raw_current.replace(
                         b'#ifdef SIM_G2A_REFERENCE_COMPAT\n'

@@ -3585,7 +3585,7 @@
       "test_id": "MultiSimBlackBoxE2ETestFixture.TwoCardDiscoveryAndRoleAssignment",
       "macro": "TEST_F",
       "test_source": "cases/target/blackbox_learning/multisim_cross_module_blackbox_test.cpp",
-      "test_line": 873,
+      "test_line": 355,
       "production_line": 854,
       "breakpoints": [
         {
@@ -3626,7 +3626,7 @@
         {
           "source": "role_assignment/assignment_store_adapter.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimAssignmentStoreAdapter::WriteDefaultRole",
-          "line": 135
+          "line": 126
         },
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3645,6 +3645,161 @@
       "assertions": "两份原始 EF 解码与两个 Account/Binding/Discovery Roles；设备原请求关联、重复回执拒绝、单次唤醒、资源恢复；Primary=1、Data=0、Voice=41、SMS=40；参数与 Provider 顺序、通知与 Drain",
       "coverage_boundary": "Target Host 完整对象图；真实 ICCID 传输、RIL/HDI、SA/IPC、参数服务、DataShare 和广播交付在边界之外",
       "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "SimServiceSharedTestFixture.CallbackFrameRetainsModuleAndHostPortsThroughDrain",
+      "macro": "TEST_F",
+      "test_source": "cases/target/shared/sim_service_shared_test.cpp",
+      "test_line": 355,
+      "production_line": 190,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_service_module.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::CreateSimServiceModule",
+          "line": 190
+        },
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain",
+          "line": 699
+        }
+      ],
+      "business": "跨 SO 在途通知阻止排空并维持端口寿命",
+      "preconditions": "独立 Host SO 与宿主替身，双槽空启动",
+      "level": "object_graph_integration",
+      "entry_type": "host_factory",
+      "production_entry": "CreateSimServiceModule",
+      "production_source": "infrastructure/assembly/sim_service_module.cpp",
+      "call_chain": "CreateSimServiceModule → CreateCoreSimModule ⇢ SimModule::SetPrimarySlotId ⇢ SimModule::AcceptRadioDeviceResult ⇢ SimModule::StopAcceptingAndDrain",
+      "test_doubles": "双 USIM Scenario 的 EF、Radio、参数、Provider、账户 Store、Wait、通知和调度端口",
+      "assertions": "通知在途时拒绝排空、匹配销毁释放后端控制块",
+      "coverage_boundary": "Host ELF 中的真实 Target 图和模拟外部端口，原生 HDI、DataShare 与产品 CFI 单独验收",
+      "binary_target": "sim_test_target_shared_host"
+    },
+    {
+      "test_id": "SimServiceSharedTestFixture.CompletesOriginalEfDuringDrainAndRejectsItInNextInstance",
+      "macro": "TEST_F",
+      "test_source": "cases/target/shared/sim_service_shared_test.cpp",
+      "test_line": 310,
+      "production_line": 190,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_service_module.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::CreateSimServiceModule",
+          "line": 190
+        },
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain",
+          "line": 699
+        }
+      ],
+      "business": "停止准入期间原 EF 收尾和跨实例隔离",
+      "preconditions": "独立 Host SO 与宿主替身，双槽空启动",
+      "level": "object_graph_integration",
+      "entry_type": "host_factory",
+      "production_entry": "CreateSimServiceModule",
+      "production_source": "infrastructure/assembly/sim_service_module.cpp",
+      "call_chain": "CreateSimServiceModule → CreateCoreSimModule ⇢ SimModule::StopAcceptingAndDrain ⇢ SimModule::AcceptIccidIoEvidence",
+      "test_doubles": "双 USIM Scenario 的 EF、Radio、参数、Provider、账户 Store、Wait、通知和调度端口",
+      "assertions": "在途 EF 阻止排空、原完成可入、旧票不能产生新 Binding",
+      "coverage_boundary": "Host ELF 中的真实 Target 图和模拟外部端口，原生 HDI、DataShare 与产品 CFI 单独验收",
+      "binary_target": "sim_test_target_shared_host"
+    },
+    {
+      "test_id": "SimServiceSharedTestFixture.FactoryIdentityAndPartiallyInitializedRelease",
+      "macro": "TEST_F",
+      "test_source": "cases/target/shared/sim_service_shared_test.cpp",
+      "test_line": 189,
+      "production_line": 190,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_service_module.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::CreateSimServiceModule",
+          "line": 190
+        },
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::CreateCoreSimModule",
+          "line": 909
+        }
+      ],
+      "business": "真实共享库工厂与半初始化释放",
+      "preconditions": "独立 Host SO 与宿主替身，双槽空启动",
+      "level": "object_graph_integration",
+      "entry_type": "host_factory",
+      "production_entry": "CreateSimServiceModule",
+      "production_source": "infrastructure/assembly/sim_service_module.cpp",
+      "call_chain": "CreateSimServiceModule → CreateCoreSimModule",
+      "test_doubles": "双 USIM Scenario 的 EF、Radio、参数、Provider、账户 Store、Wait、通知和调度端口",
+      "assertions": "装载身份、无效 Catalog、缺失端口、部分创建回滚和端口释放",
+      "coverage_boundary": "Host ELF 中的真实 Target 图和模拟外部端口，原生 HDI、DataShare 与产品 CFI 单独验收",
+      "binary_target": "sim_test_target_shared_host"
+    },
+    {
+      "test_id": "SimServiceSharedTestFixture.ReconcilesOriginalDataWriteWhileStopped",
+      "macro": "TEST_F",
+      "test_source": "cases/target/shared/sim_service_shared_test.cpp",
+      "test_line": 417,
+      "production_line": 190,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_service_module.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::CreateSimServiceModule",
+          "line": 190
+        },
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ReconcileDataParameter",
+          "line": 611
+        }
+      ],
+      "business": "Stop 后按原写入身份结清未知参数效果",
+      "preconditions": "双槽账户已绑定，宿主接纳 Data 参数后先返回未知效果",
+      "level": "object_graph_integration",
+      "entry_type": "host_factory",
+      "production_entry": "CreateSimServiceModule",
+      "production_source": "infrastructure/assembly/sim_service_module.cpp",
+      "call_chain": "CreateSimServiceModule → CreateCoreSimModule ⇢ SimModule::SetDefaultCellularDataSlotId ⇢ SimModule::ReconcileDataParameter",
+      "test_doubles": "FakeBlackBoxParameterPort 记录原 Data 参数操作的完成阶段",
+      "assertions": "未知效果阻止排空，证据不足和重复回执不结清责任，原操作证据可在 Stop 后结清",
+      "coverage_boundary": "Host SO 的跨 ELF 参数核对和业务排空，实际参数服务单独验收",
+      "binary_target": "sim_test_target_shared_host"
+    },
+    {
+      "test_id": "SimServiceSharedTestFixture.TwoCardDiscoveryAndRoleAssignment",
+      "macro": "TEST_F",
+      "test_source": "cases/target/shared/sim_service_shared_test.cpp",
+      "test_line": 236,
+      "production_line": 190,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_service_module.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::CreateSimServiceModule",
+          "line": 190
+        },
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::CreateCoreSimModule",
+          "line": 909
+        },
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
+          "line": 544
+        }
+      ],
+      "business": "双 USIM EF 发现及角色分配",
+      "preconditions": "独立 Host SO 与宿主替身，双槽空启动",
+      "level": "object_graph_integration",
+      "entry_type": "host_factory",
+      "production_entry": "CreateSimServiceModule",
+      "production_source": "infrastructure/assembly/sim_service_module.cpp",
+      "call_chain": "CreateSimServiceModule → CreateCoreSimModule ⇢ SimModule::ObserveCardApplication ⇢ SimModule::SetPrimarySlotId → SimAssignmentService::StartPrimarySwitch",
+      "test_doubles": "双 USIM Scenario 的 EF、Radio、参数、Provider、账户 Store、Wait、通知和调度端口",
+      "assertions": "验证原 EF 票、Binding、Primary/Data/Voice/SMS、回执和通知顺序",
+      "coverage_boundary": "Host ELF 中的真实 Target 图和模拟外部端口，原生 HDI、DataShare 与产品 CFI 单独验收",
+      "binary_target": "sim_test_target_shared_host"
     },
     {
       "test_id": "TargetAdapterIntegration.C0DoesNotCompleteUnconfirmedWrites",
@@ -3726,12 +3881,12 @@
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp",
       "test_line": 259,
-      "production_line": 182,
+      "production_line": 173,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_store_adapter.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimAssignmentStoreAdapter::RestorePrimaryIfLegacyValid",
-          "line": 182
+          "line": 173
         }
       ],
       "business": "Primary C0 参数适配 / Restore Keeps Legacy Valid Slot And Conditional Iccid Rules",
