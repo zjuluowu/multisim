@@ -105,11 +105,11 @@ lldb /tmp/multisim-m7b-dev/debug/build/sim_test_target_host
 
 | 位置 | 实际观察 |
 |---|---|
-| [入口与受理](../../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L128) → [执行点](../../../../services/multisim/account/number/set_show_number_use_case.cpp#L26) | 槽 1、原回调 31，执行点才定位账户 |
-| [绑定与原票](../../../../services/multisim/account/topology_metadata.cpp#L89) → [原 Step](../../../../services/multisim/account/number/set_show_number_use_case.cpp#L45) | 持久订阅 41、会话代次 1、原 T 步骤 1，Current/Historical 号码版本均为 0 |
+| [入口与受理](../../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L128) → [执行点](../../../../services/multisim/account/number/set_show_number_use_case.cpp#L24) | 槽 1、原回调 31，执行点才定位账户 |
+| [绑定与原票](../../../../services/multisim/account/topology_metadata.cpp#L89) → [原 Step](../../../../services/multisim/account/number/set_show_number_use_case.cpp#L43) | 持久订阅 41、会话代次 1、原 T 步骤 1，Current/Historical 号码版本均为 0 |
 | [R 交接](https://github.com/zjuluowu/multisim/blob/48532820eb61653cdf3dc1b2349843d9990bbb19/telephony_core_service/services/multisim/card/runtime/msisdn_runtime.cpp#L50) → [原证据](https://github.com/zjuluowu/multisim/blob/48532820eb61653cdf3dc1b2349843d9990bbb19/telephony_core_service/services/multisim/card/runtime/msisdn_runtime.cpp#L72) | fence 1，原会话与请求步骤对应 |
-| [T 接纳](../../../../services/multisim/account/number/set_show_number_use_case.cpp#L51) → [Provider](../../../../services/multisim/account/account_store_adapter.cpp#L33) | 原卡效果 ConfirmedApplied，写入持久订阅 41 的 `phone_number` |
-| [字段接纳](../../../../services/multisim/account/account_registry.cpp#L162) → [完成](../../../../services/multisim/infrastructure/compatibility/events/legacy_completion.cpp#L66) | 原字段版本为 0，真实 Current/Historical 接纳成功，原返回 0 |
+| [T 接纳](../../../../services/multisim/account/number/set_show_number_use_case.cpp#L49) → [Provider](../../../../services/multisim/account/account_store_adapter.cpp#L31) | 原卡效果 ConfirmedApplied，写入持久订阅 41 的 `phone_number` |
+| [字段接纳](../../../../services/multisim/account/account_registry.cpp#L160) → [完成](../../../../services/multisim/infrastructure/compatibility/events/legacy_completion.cpp#L63) | 原字段版本为 0，真实 Current/Historical 接纳成功，原返回 0 |
 | [Stop](../../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L352) → [销毁](../../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L459) | 在途数 0，实际进入 `delete`，进程退出 0 |
 
 VS Code GUI 为人工未验收。[验证和原始 LLDB 日志](../../../../services/multisim/test/docs/evidence/af2_m7b_20261125/README.md)

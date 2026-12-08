@@ -16,7 +16,8 @@ def source_additions():
 
 def migration_inputs(source, repo):
     from check_directory_migration import committed_inputs
-    from comment_evolution import load_manifest as load_comment_manifest, validate_manifest, verify_current_source
+    from comment_evolution import (design_comment_evolution, load_manifest as load_comment_manifest,
+                                   validate_manifest, verify_current_source)
 
     m1 = load_manifest('af2_m1')
     m2 = load_manifest('af2_m2')
@@ -34,8 +35,19 @@ def migration_inputs(source, repo):
     naming_governance = load_manifest('multisim_naming_governance_20261204')
     comment_enrichment = load_comment_manifest(Path(__file__).parent)
     before_comment_enrichment, _ = validate_manifest(repo, comment_enrichment)
+    design_comments, before_design_comments, after_design_comments = design_comment_evolution(repo)
+    # Replay a predecessor only when the working-tree bytes exactly match the approved successor.
+    # Leave unexpected inputs visible to the original migration guards.
+    original_design_inputs = {
+        name: before_design_comments[name] for name, approved in after_design_comments.items()
+        if (source / name).is_file() and (source / name).read_bytes() == approved
+    }
+
+    def pre_design_comments(name):
+        return original_design_inputs[name] if name in original_design_inputs else (source / name).read_bytes()
+
     for name, expected in r1['files'].items():
-        current = hashlib.sha256((source / name).read_bytes()).hexdigest()
+        current = hashlib.sha256(pre_design_comments(name)).hexdigest()
         approved_after_r1 = (
             (name in remediation['files'] and current == remediation['files'][name]) or
             (name in naming_governance['files'] and current == naming_governance['files'][name]) or
@@ -50,7 +62,7 @@ def migration_inputs(source, repo):
     before_r1 = committed_inputs(repo, r1['baseline'], prefix, sorted(r1['files']))
 
     def pre_comment_enrichment(name):
-        current = (source / name).read_bytes()
+        current = pre_design_comments(name)
         expected = comment_enrichment['files'].get(name)
         return before_comment_enrichment[name] if expected and hashlib.sha256(current).hexdigest() == expected else current
 
@@ -70,7 +82,7 @@ def migration_inputs(source, repo):
     def pre_r1(name):
         return before_r1[name] if name in before_r1 else (
             pre_remediation(name) if name in before_remediation else (
-                pre_governance(name) if name in before_governance else (source / name).read_bytes()))
+                pre_governance(name) if name in before_governance else pre_design_comments(name)))
 
     before_card_status = {
         name: pre_remediation(name) for name in before_remediation
@@ -212,7 +224,8 @@ def migration_inputs(source, repo):
         contents = before_m2[name] if name in before_m2 else pre_m3(name)
         if hashlib.sha256(contents).hexdigest() != expected:
             raise ValueError('AF2 M1 source input differs: ' + name)
-    verify_current_source(source, comment_enrichment)
+    verify_current_source(source, comment_enrichment, original_design_inputs)
+    verify_current_source(source, design_comments)
     return before_m9 | before_m8 | before_m7b | before_m7a | before_m6 | before_m5 | before_m4 | before_m3 | before_m2 | before_m1
 
 

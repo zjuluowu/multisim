@@ -2,7 +2,7 @@
 
 基线为 `6111dc18929284c33377fe7f4f3461cb572e03b5`。在 Linux 工作区用
 `git -c http.version=HTTP/1.1 pull --ff-only origin main` 确认快进状态和远端 SHA。
-[开发指导](../../../docs/SIM_Test_Engineering_Developer_Guide.md)、
+[开发指导](../../../../docs/SIM_Test_Engineering_Developer_Guide.md)、
 [Host 使用说明](Host_Usage.md)和[架构清单](Test_Architecture_Inventory.json)
 分别提供使用、接线和测试分层信息。最新已发布证据为
 [P2.1-T01 T4 复审](evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview)，

@@ -422,4 +422,4 @@ sequenceDiagram
 | [S10] | 设备观察、请求、结果及窄结果接口 |
 | [S11] | 保留旧 int 语义的宿主等待适配 |
 
-补充定义可在同一基线的 `card_selection/assignment_requests.h`、`card_selection/primary/primary_topology_port.h`、`support/sim_identity.h` 和 `support/request_ref.h` 中查阅。目标约束以 `docs/SIM_Target_Architecture_Design_v1.2.md`、源码详细设计和仓内执行状态各自职责为准。
+补充定义可在同一基线的 `card_selection/assignment_requests.h`、`card_selection/primary/primary_topology_port.h`、`support/sim_identity.h` 和 `support/request_ref.h` 中查阅。目标约束以 [主设计](../architecture/SIM_Target_Architecture_Design_v1.2.md)、[源码详细设计](../architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md)和[执行状态](../../SIM_Refactor_Execution_State.md#current-status)各自职责为准。

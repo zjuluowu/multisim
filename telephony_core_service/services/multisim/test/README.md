@@ -157,3 +157,20 @@ Target Primary 的 GUI 实测记录见[Host 使用说明](docs/Host_Usage.md)。
 Legacy 的全业务 Host 调试使用 Verify ELF 携带的 DWARF。独立工作区实测无 LTO 的 Legacy
 全闭包会保留部分只在真实产品中定义的符号，如 Parcel、OS Account、TelProfileUtil 和 Registry。
 当前 Legacy 完整调试入口使用普通构建配置；Target 可使用独立的 `--debug-build`。
+
+<a id="document-references"></a>
+
+## 文档引用检查
+
+从仓库根运行：
+
+```sh
+python3 -B telephony_core_service/services/multisim/test/scripts/check_document_references.py
+```
+
+`test.py integrity`、`test.py technical` 和 `test.py all` 也运行此检查，并保存 `document-references.json`。
+检查读取 Git 跟踪路径和工作区内容，无需访问网络。移动或新建文档时将路径加入 Git 索引后重新检查。
+Markdown 链接相对于文档解析，以 `/` 开头时相对于仓库根解析。源码及配置中的明确路径按其目录约定解析。
+检查涵盖常用标题锚点和显式 HTML 锚点，代码示例、外部网址及自然语言候选按实际上下文审阅。
+固定 SHA 链接按历史引用记录。冻结豁免限于登记的历史基线文件和有依据的旧路径原文。
+现行主设计、开发指导和新文件仍参与检查。

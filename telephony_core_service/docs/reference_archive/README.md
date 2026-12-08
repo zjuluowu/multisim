@@ -16,7 +16,7 @@
 | 测试编写、运行和调试 | [测试工程开发指导](../SIM_Test_Engineering_Developer_Guide.md) · [测试工程入口](../../services/multisim/test/README.md) |
 | 现行用例、历史覆盖与 Oracle | [发现当前用例](../../services/multisim/test/README.md#五条基本命令) · [固定基线覆盖清单](../../services/multisim/test/docs/Full_Replacement_Coverage.json) · [后端支持矩阵](../../services/multisim/test/config/backend_capabilities.json) · [双后端架构](../../services/multisim/test/docs/Backend_Architecture.md) |
 
-当前装配查源码和 GN。验证结论按记录中的输入 SHA、执行环境和范围使用。
+从[架构快速指南](../SIM_Architecture_Quick_Guide.md)查业务边界，从[开发指导](../SIM_Development_Guide.md)查任务与验证流程。上表主设计以各节的批准标记确定生效范围，兼容行为以正式裁决为准。查实际装配时以当前源码和 GN 为准，验收进度以执行状态为准。历史结果按其输入 SHA、环境和范围使用。
 
 <a id="historical-evidence"></a>
 

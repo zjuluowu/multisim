@@ -81,10 +81,10 @@ lldb /tmp/multisim-m6-dev/debug/build/sim_test_target_host
 |---|---|
 | [SimModule::SetShowName](../../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L99) → [LegacySimFacade::SetShowName](../../../../services/multisim/infrastructure/compatibility/api/legacy_account_entry.cpp#L52) | 调用者 7、兼容槽 0，显示名称为 `个人` |
 | [TopologyService::UpdateMetadata](../../../../services/multisim/account/topology_metadata.cpp#L64) | 槽 0 的 `BindingRef` 指向订阅 40，原记录同时具有 Current 与 Historical。首次名称写入前两份字段版本均为 0 |
-| [原步骤及锁外写入](../../../../services/multisim/account/topology_metadata.cpp#L101) → [AccountStoreAdapter](../../../../services/multisim/account/account_store_adapter.cpp#L36) | `RequestOwner::AccountMetadata`，步骤 1，原主键 40，通过普通 SIM URI 的 `sim_id` 只写 `show_name` |
-| [AccountRegistry::AcceptDisplayName](../../../../services/multisim/account/account_registry.cpp#L218) | 单步后 Current 的 `name` 版本 0→1，其余仍为 0 |
-| [LegacyCompletion::CompleteLegacyInt](../../../../services/multisim/infrastructure/compatibility/events/legacy_completion.cpp#L42) | 原整数 0，观察者计数 0→1 |
-| [AccountStoreAdapter::WriteLabel](../../../../services/multisim/account/account_store_adapter.cpp#L44) → [AccountRegistry::AcceptLabel](../../../../services/multisim/account/account_registry.cpp#L240) | 同一账户使用 ICCID 写标签 3，Current 的 `label` 版本 0→1，`name` 仍为 1 |
+| [原步骤及锁外写入](../../../../services/multisim/account/topology_metadata.cpp#L101) → [AccountStoreAdapter](../../../../services/multisim/account/account_store_adapter.cpp#L34) | `RequestOwner::AccountMetadata`，步骤 1，原主键 40，通过普通 SIM URI 的 `sim_id` 只写 `show_name` |
+| [AccountRegistry::AcceptDisplayName](../../../../services/multisim/account/account_registry.cpp#L216) | 单步后 Current 的 `name` 版本 0→1，其余仍为 0 |
+| [LegacyCompletion::CompleteLegacyInt](../../../../services/multisim/infrastructure/compatibility/events/legacy_completion.cpp#L39) | 原整数 0，观察者计数 0→1 |
+| [AccountStoreAdapter::WriteLabel](../../../../services/multisim/account/account_store_adapter.cpp#L42) → [AccountRegistry::AcceptLabel](../../../../services/multisim/account/account_registry.cpp#L238) | 同一账户使用 ICCID 写标签 3，Current 的 `label` 版本 0→1，`name` 仍为 1 |
 | [TopologyService::ReadAccountAtSlot](../../../../services/multisim/account/topology_metadata.cpp#L21) | 槽 0 通过同一账户投影读取名称 |
 | [Stop](../../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L249) → [析构入口](../../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L355) | 在途数为 0，实际进入 `delete module`，用例退出 0 |
 

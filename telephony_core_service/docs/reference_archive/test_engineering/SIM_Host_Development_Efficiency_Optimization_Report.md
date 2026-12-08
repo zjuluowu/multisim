@@ -263,7 +263,7 @@ flowchart TD
 
 1. 在 Remote-WSL 打开仓库。新输出首次运行 **Prepare Testing Panel**，当前机器的默认输出已准备完成。在 Testing 面板可用 `@doc` 筛选当前文件。
 2. 打开 [Legacy 主卡用例](../../../services/multisim/test/cases/primary_test.cpp#L4)，在 `sim_primary_slot_real_test` 下运行 `RealSimPrimary.C0CoreToRealManagerAndController`。在 `CoreServiceSim::SetPrimarySlotId` 设断点后点击 **Debug Test**。
-3. 打开 [正式 Target 主卡用例](../../../services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp#L1342)，在 `sim_test_target_host` 下运行 `AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry`。在 `SimModule::SetPrimarySlotId` 设断点后点击 **Debug Test**。新增或改名用例后，构建所属后端并刷新 Testing。
+3. 打开 [正式 Target 主卡用例](../../../services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp#L4212)，在 `sim_test_target_host` 下运行 `AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry`。在 `SimModule::SetPrimarySlotId` 设断点后点击 **Debug Test**。新增或改名用例后，构建所属后端并刷新 Testing。
 
 冻结双激活模型及逐步观察点见[主卡调试](af2/M3_Primary_Debug.md)。完整任务范围见[Host 使用说明](../../../services/multisim/test/docs/Host_Usage.md)。
 

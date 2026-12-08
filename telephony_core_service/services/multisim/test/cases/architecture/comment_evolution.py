@@ -1,5 +1,6 @@
 """Verify approved C++ comment-only source evolution with exact Git ancestry."""
 
+from functools import lru_cache
 from io import BytesIO
 import hashlib
 from pathlib import Path
@@ -7,6 +8,7 @@ import subprocess
 
 
 MANIFEST_NAME = "multisim_comment_enrichment_20261207_source_evolution.json"
+DESIGN_COMMENT_MANIFEST = "multisim_design_comment_reference_governance_source_evolution.json"
 SOURCE_PREFIX = "telephony_core_service/services/multisim"
 ALGORITHM = "cpp-effective-tokens-v1"
 
@@ -247,9 +249,9 @@ def modified_cpp_paths(repo, baseline, commit):
     return parse_cpp_status_rows(rows)
 
 
-def load_manifest(directory):
+def load_manifest(directory, name=MANIFEST_NAME):
     import json
-    return json.loads((Path(directory) / MANIFEST_NAME).read_text())
+    return json.loads((Path(directory) / name).read_text())
 
 
 def validate_manifest(repo, manifest):
@@ -290,7 +292,8 @@ def validate_manifest(repo, manifest):
     return before, after
 
 
-def verify_current_source(source, manifest):
+def verify_current_source(source, manifest, predecessor_blobs=None):
+    predecessor_blobs = predecessor_blobs or {}
     after = manifest["files"]
     for name, expected in after.items():
         path = source / name
@@ -298,5 +301,14 @@ def verify_current_source(source, manifest):
             if name.startswith("test/") and not (source / "test").exists():
                 continue
             raise ValueError("Missing approved comment evolution source: " + name)
-        if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+        contents = predecessor_blobs[name] if name in predecessor_blobs else path.read_bytes()
+        if hashlib.sha256(contents).hexdigest() != expected:
             raise ValueError("Comment enrichment 20261207 source input differs: " + name)
+
+
+@lru_cache(maxsize=1)
+def design_comment_evolution(repo):
+    """Validate the committed comment-only predecessor once per architecture process."""
+    manifest = load_manifest(Path(__file__).parent, DESIGN_COMMENT_MANIFEST)
+    before, after = validate_manifest(repo, manifest)
+    return manifest, before, after

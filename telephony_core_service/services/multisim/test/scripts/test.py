@@ -386,6 +386,8 @@ def main():
         if execution_lock:
             execution_lock.close()
             execution_lock = None
+        if args.action in ['all', 'integrity', 'technical']:
+            run('document-references', 'check_document_references.py', ['--json', session/'document-references.json'])
         if args.action in ['all','integrity']:
             run('integrity','check_test_integrity.py')
         if args.action in ['all','architecture']:

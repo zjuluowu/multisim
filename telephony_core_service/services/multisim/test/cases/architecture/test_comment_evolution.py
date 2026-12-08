@@ -21,6 +21,7 @@ from comment_evolution import (
     require_cpp_equivalent,
     validate_manifest,
     verify_current_source,
+    design_comment_evolution,
 )
 from source_evolution import migration_inputs
 
@@ -121,7 +122,9 @@ class CommentEvolutionManifestGuard(unittest.TestCase):
         before, after = validate_manifest(_REPO, self.manifest)
         self.assertEqual(len(before), 161)
         self.assertEqual(len(after), 161)
-        verify_current_source(SOURCE, self.manifest)
+        current_manifest, original, _ = design_comment_evolution(_REPO)
+        verify_current_source(SOURCE, current_manifest)
+        verify_current_source(SOURCE, self.manifest, original)
 
     def test_predecessor_replay_reaches_historical_frozen_sources(self):
         inputs = migration_inputs(SOURCE, _REPO)

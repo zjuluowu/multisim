@@ -13,31 +13,12 @@ TEST = CORE / 'services/multisim/test'
 ARCHIVE = CORE / 'docs/reference_archive'
 
 
-def missing_links(path, text):
-    return [target for target in re.findall(r'\]\(([^)]+)\)', text)
-            if not target.startswith(('http:', 'https:', '#', 'mailto:'))
-            and not (path.parent / target.split('#', 1)[0]).exists()]
-
-
 def default_builds(tasks):
     return [task['label'] for task in tasks if isinstance(task.get('group'), dict)
             and task['group'].get('kind') == 'build' and task['group'].get('isDefault')]
 
 
 class LiveNavigation(unittest.TestCase):
-    def test_live_links(self):
-        paths = [REPO/'README.md', CORE/'docs/README.md', CORE/'services/multisim/README.md', TEST/'README.md',
-                 TEST/'cases/README.md', TEST/'docs/Host_Usage.md',
-                 ARCHIVE/'architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md',
-                 ARCHIVE/'knowledge/code_map/modules.md', ARCHIVE/'knowledge/verify/build-test.md',
-                 CORE/'AGENTS.md']
-        for path in paths:
-            with self.subTest(path=path):
-                self.assertEqual(missing_links(path, path.read_text()), [])
-
-    def test_missing_link_is_detected(self):
-        self.assertEqual(missing_links(TEST/'README.md', '[bad](retired-entry.py)'), ['retired-entry.py'])
-
     def test_source_inventory_matches_current_module(self):
         module = CORE/'services/multisim'
         files = [p for p in module.rglob('*') if p.is_file()

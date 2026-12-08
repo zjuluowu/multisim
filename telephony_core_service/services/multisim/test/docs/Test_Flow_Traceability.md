@@ -273,29 +273,29 @@
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　Store 插入一次，生产当前/历史 Account 与 Binding 指向 41，角色回执完成，Drain 成功
 - 边界　EF 读卡、真实 Provider 与产品观察接线
-- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) → [`SimTopologyService::ContinueDiscovery`](../../account/topology_service.cpp#L251)
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) → [`SimTopologyService::ContinueDiscovery`](../../account/topology_service.cpp#L249)
 
 ### `AF2Discovery.LostRoleReceiptIsReReadWithoutReplayingPublishOrWrite`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2000) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2000) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Lost Role Receipt Is Re Read Without Replaying Publish Or Write。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::ReconcileDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FaultInjectingAccountRolePlanningPort → SimAccountRolePlanningPort（委托真实 SimAssignmentService）
 - 断言　EXPECT_EQ(f.simAccountStore_.simWrites_, 1u) | EXPECT_EQ(f.topology.FindBinding({1})->bindingRevision, receipt.simPublished_->bindingRevision) | EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u)
 - 边界　直接装配的服务与故障注入回执；SimModule、真实 Provider
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `AF2Discovery.ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2035) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2035) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Reconcile Uses Original Confirmed Store Proof After Role Deferral。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::ReconcileDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FaultInjectingAccountRolePlanningPort → SimAccountRolePlanningPort（委托真实 SimAssignmentService）
 - 断言　EXPECT_EQ(f.simAccountStore_.simWrites_, 1u) | EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u) | EXPECT_FALSE(f.topology.ReadDiscoveryReceipt(original))
 - 边界　直接装配的服务与故障注入回执；SimModule、真实 Provider
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `AF2Discovery.SameSlotOriginalsRecoverIndependentlyInBothResultOrders`
 
@@ -460,7 +460,7 @@
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　校验 GET RESPONSE/READ BINARY 的原请求关联、解码 ICCID、生产 Records 与 Binding、一次 Store 写入
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) → [`SimEfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L119) → [`SimLoadSession::AddMember`](../../card/records/load_session.cpp#L28) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimLoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L39)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) → [`SimEfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L119) → [`SimLoadSession::AddMember`](../../card/records/load_session.cpp#L24) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimLoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L35)
 
 ### `AF2Iccid.RefreshAfterGetResponseHandoffPreventsOldReadBinary`
 
@@ -482,7 +482,7 @@
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　旧回执不发布 Records/Binding，邻槽完成，槽 1 重载后建立 Binding，Store 共写两次，Drain 完成
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) → [`SimEfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L119) → [`SimLoadSession::AddMember`](../../card/records/load_session.cpp#L28) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimLoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L39)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) → [`SimEfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L119) → [`SimLoadSession::AddMember`](../../card/records/load_session.cpp#L24) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimLoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L35)
 
 ### `AF2Iccid.RefreshRevokesOriginalProviderMatchBeforeItsWrite`
 
@@ -603,7 +603,7 @@
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore（发现负控）
 - 断言　IMSI/MCC/MNC 读取正确，ICCID/GID1 通道拒绝 IMSI 回执，无 Account 发现和 Binding
 - 边界　真实 SIM EF、产品消息交付
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) → [`SimEfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L119) → [`SimLoadSession::AddMember`](../../card/records/load_session.cpp#L28) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimLoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L39)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) → [`SimEfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L119) → [`SimLoadSession::AddMember`](../../card/records/load_session.cpp#L24) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimLoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L35)
 
 ### `AF2Imsi.RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource`
 
@@ -790,7 +790,7 @@
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(module->ReadAssignment().lastPrimary, SimSlotId {1}) | EXPECT_EQ(module->ReadAssignment().lastData, SimSlotId {1}) | EXPECT_FALSE(module->AcceptRadioDeviceResult(reply))
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) → [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472) → [`SimAssignmentService::AcceptRadioStep`](../../role_assignment/assignment_service.cpp#L1268)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) → [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472) → [`SimAssignmentService::AcceptRadioStep`](../../role_assignment/assignment_service.cpp#L1265)
 
 ### `AF2Primary.EntryPreservesPermissionSlotAndMissingBindingOrder`
 
@@ -988,7 +988,7 @@
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(module->ReadAssignment().lastPrimary, SimSlotId {1}) | EXPECT_EQ(module->ReadAssignment().lastData, SimSlotId {1}) | EXPECT_FALSE(module->ReadPrimaryProjectionReceipt())
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) → [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472) → [`SimAssignmentService::AcceptRadioStep`](../../role_assignment/assignment_service.cpp#L1268)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) → [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472) → [`SimAssignmentService::AcceptRadioStep`](../../role_assignment/assignment_service.cpp#L1265)
 
 ### `AF2Primary.IndependentRepeatedSelectionPreservesLegacyMainAnnouncementDeduplication`
 
@@ -1021,7 +1021,7 @@
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　返回成功，Primary/Data 都是槽 1，四个参数写入，primary/data 在账户通知前发出，Radio 命令与外部异步结果均为零，Drain 后释放
 - 边界　C0 已主卡路径。B/C1 Radio 发送和回执、产品 IPC、系统参数和真实通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) → [`SimLegacyFacade::SetPrimarySlotId`](../../infrastructure/compatibility/api/legacy_primary_entry.cpp#L14) → [`SimTopologyService::ReadPrimaryTarget`](../../account/topology_service.cpp#L59) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) → [`SimAssignmentService::RunTrackedPrimaryParameters`](../../role_assignment/assignment_service.cpp#L866)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) → [`SimLegacyFacade::SetPrimarySlotId`](../../infrastructure/compatibility/api/legacy_primary_entry.cpp#L14) → [`SimTopologyService::ReadPrimaryTarget`](../../account/topology_service.cpp#L57) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) → [`SimAssignmentService::RunTrackedPrimaryParameters`](../../role_assignment/assignment_service.cpp#L863)
 
 ### `AF2Primary.OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost`
 
@@ -1135,14 +1135,14 @@
 
 ### `AF2Reload.RoleReceiptCanBeReadAgainWithoutReapplying`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7173) · [`SimAccountRoleProtocol::AcceptReloadSet`](../../role_assignment/account_role_protocol.h#L149) · component_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7173) · [`SimAccountRoleProtocol::AcceptReloadSet`](../../role_assignment/account_role_protocol.h#L145) · component_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Role Receipt Can Be Read Again Without Reapplying。独立视图及可控加载回执
 - 生产路径　SimAccountRoleProtocol::AcceptReloadSet
 - 替身　无
 - 断言　EXPECT_EQ(batch.receipt.load(), SimRoleReloadDisposition::Accepted) | EXPECT_EQ(revoked.receipt.load(), SimRoleReloadDisposition::Revoked) | EXPECT_TRUE(owner.Projection(false).at({40}).sms)
 - 边界　独立生产组件规则；完整 SimModule 与真实宿主调用
-- 断点　[`SimAccountRoleProtocol::AcceptReloadSet`](../../role_assignment/account_role_protocol.h#L149)
+- 断点　[`SimAccountRoleProtocol::AcceptReloadSet`](../../role_assignment/account_role_protocol.h#L145)
 
 ### `AF2Reload.SparseAccountReloadKeepsPersistedIdentity`
 
@@ -1388,14 +1388,14 @@
 
 ### `AF2VoiceSms.CurrentRoleVersionRejectsPreMutationReload`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5315) · [`SimAccountRoleProtocol::AcceptReloadSet`](../../role_assignment/account_role_protocol.h#L149) · component_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5315) · [`SimAccountRoleProtocol::AcceptReloadSet`](../../role_assignment/account_role_protocol.h#L145) · component_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / Current Role Version Rejects Pre Mutation Reload。受控双槽拓扑及角色 Provider 事务结果
 - 生产路径　SimAccountRoleProtocol::AcceptReloadSet ⇢ 后续输入/回执：SimAccountRoleProtocol::NoteLocalRoleMutation
 - 替身　无
 - 断言　EXPECT_FALSE(protocol.Projection(false).at({40}).voice) | EXPECT_TRUE(protocol.Projection(true).at({40}).voice)
 - 边界　独立生产组件规则；完整 SimModule 与真实宿主调用
-- 断点　[`SimAccountRoleProtocol::AcceptReloadSet`](../../role_assignment/account_role_protocol.h#L149)
+- 断点　[`SimAccountRoleProtocol::AcceptReloadSet`](../../role_assignment/account_role_protocol.h#L145)
 
 ### `AF2VoiceSms.DefaultSmsProviderAndNotificationContract`
 
@@ -1476,25 +1476,25 @@
 
 ### `MigrationP21T01.PhysicalCardStateProjection`
 
-[测试源码](../cases/target/card/runtime/physical_card_state_test.cpp#L40) · [`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp#L89) · component_integration · sim_test_target_host
+[测试源码](../cases/target/card/runtime/physical_card_state_test.cpp#L40) · [`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp#L88) · component_integration · sim_test_target_host
 
 - 业务与输入　物理卡状态及会话投影 / Physical Card State Projection。受控物理状态及 SimSessionRef
 - 生产路径　SimSessionRegistry::ObservePhysicalCard
 - 替身　无；RecordingPhysicalCardUpdates 记录生产更新值
 - 断言　EXPECT_FALSE(registry.ObservePhysicalCard(slot, sequence, SimPhysicalIccStatus::Absent, SimPhysicalCardType::Unknown, origin)) | EXPECT_EQ(status.has_value(), observed) | EXPECT_EQ(status->reason, last->reason)
 - 边界　产品可信观察、查询/通知接线
-- 断点　[`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp#L89)
+- 断点　[`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp#L88)
 
 ### `MigrationP21T01.SameRawReplacementInitializesNewSession`
 
-[测试源码](../cases/target/card/runtime/physical_card_state_test.cpp#L127) · [`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp#L89) · component_integration · sim_test_target_host
+[测试源码](../cases/target/card/runtime/physical_card_state_test.cpp#L127) · [`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp#L88) · component_integration · sim_test_target_host
 
 - 业务与输入　物理卡状态及会话投影 / Same Raw Replacement Initializes New Session。受控物理状态及 SimSessionRef
 - 生产路径　SimSessionRegistry::ObservePhysicalCard
 - 替身　无；RecordingPhysicalCardUpdates 记录生产更新值
 - 断言　EXPECT_EQ(unchanged->type, SimPhysicalCardType::Usim) | EXPECT_EQ(unchanged->reason, SimPhysicalLockReason::Puk) | EXPECT_EQ(registry.ReadLockState(adjacent), SimCardLockState::Locked)
 - 边界　产品可信观察、查询/通知接线
-- 断点　[`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp#L89)
+- 断点　[`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp#L88)
 
 ### `MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential`
 
@@ -1538,40 +1538,40 @@
 - 替身　FakeBlackBoxEfIoPort → SimEfIoPort；FakeBlackBoxAccountStore → SimAccountStore；FakeBlackBoxParameterPort → SimAssignmentParameterPort；FakeBlackBoxRoleProviderPort → SimAssignmentRoleProviderPort；FakeBlackBoxRadioPlatformPort → SimRadioPlatformPort；FakeBlackBoxLegacyHostPort → SimLegacyPrimaryHostPort；RecordingBlackBoxCompletionPort → SimLegacyIntCompletionPort；FakeBlackBoxWaitPort → SimLegacyPrimaryWaitPort；RecordingBlackBoxOutputPort → SimAssignmentOutputPort；FakeBlackBoxScheduler → SimRetrySchedulerPort / SimRadioOwnerDispatchPort
 - 断言　两份原始 EF 解码与两个 Account/Binding/Discovery Roles；设备原请求关联、重复回执拒绝、单次唤醒、资源恢复；Primary=1、Data=0、Voice=41、SMS=40；参数与 Provider 顺序、通知与 Drain
 - 边界　Target Host 完整对象图；真实 ICCID 传输、RIL/HDI、SA/IPC、参数服务、DataShare 和广播交付在边界之外
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472) → [`SimLegacyCompletion::CompleteLegacyInt`](../../infrastructure/compatibility/events/legacy_completion.cpp#L84) → [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563) → [`SimAssignmentStoreAdapter::WriteDefaultRole`](../../role_assignment/assignment_store_adapter.cpp#L135) → [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472) → [`SimLegacyCompletion::CompleteLegacyInt`](../../infrastructure/compatibility/events/legacy_completion.cpp#L81) → [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563) → [`SimAssignmentStoreAdapter::WriteDefaultRole`](../../role_assignment/assignment_store_adapter.cpp#L135) → [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699)
 
 ### `TargetAdapterIntegration.C0DoesNotCompleteUnconfirmedWrites`
 
-[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L219) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L219) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 参数适配 / C0 Does Not Complete Unconfirmed Writes。受控参数读写结果和完成证据
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeAssignmentParameterPort → SimAssignmentParameterPort；StubPrimaryTopologyPort → SimPrimaryTopologyPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(data.service.ReadLegacyAssignment().lastPrimary.has_value()) | EXPECT_FALSE(data.service.ReadLegacyAssignment().lastData.has_value()) | EXPECT_TRUE(data.service.ReadLegacyAssignment().primarySwitchInProgress)
 - 边界　完整 SimModule、真实系统参数和 Radio
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetAdapterIntegration.C0PreservesLegacySuccessForCompletedParameterFailures`
 
-[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L180) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L180) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 参数适配 / C0 Preserves Legacy Success For Completed Parameter Failures。受控参数读写结果和完成证据
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeAssignmentParameterPort → SimAssignmentParameterPort；StubPrimaryTopologyPort → SimPrimaryTopologyPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(data.completion.results, (std::vector<int32_t> {0})) | EXPECT_TRUE(data.service.ReadLegacyAssignment().lastPrimary.has_value()) | EXPECT_TRUE(data.service.ReadLegacyAssignment().lastData.has_value())
 - 边界　完整 SimModule、真实系统参数和 Radio
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetAdapterIntegration.C0UsesRealAssignmentStoreAdapter`
 
-[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L145) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L145) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 参数适配 / C0 Uses Real Assignment Store Adapter。受控参数读写结果和完成证据
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeAssignmentParameterPort → SimAssignmentParameterPort；StubPrimaryTopologyPort → SimPrimaryTopologyPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(view.lastPrimary->legacySlotId, 1) | EXPECT_EQ(view.lastData->legacySlotId, 1) | EXPECT_FALSE(view.primarySwitchInProgress)
 - 边界　完整 SimModule、真实系统参数和 Radio
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetAdapterIntegration.RestoreKeepsLegacyValidSlotAndConditionalIccidRules`
 
@@ -1586,619 +1586,619 @@
 
 ### `TargetArchitecture.C0PrimaryPlanUsesNoDeviceSwitch`
 
-[测试源码](../cases/target/role_assignment/primary/primary_plan_test.cpp#L23) · [`PlanPrimarySwitch`](../../role_assignment/primary/primary_switch_plan.cpp#L23) · production_function_unit · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/primary_plan_test.cpp#L23) · [`PlanPrimarySwitch`](../../role_assignment/primary/primary_switch_plan.cpp#L19) · production_function_unit · sim_test_target_host
 
 - 业务与输入　Primary C0 计划 / C0 Primary Plan Uses No Device Switch。无设备切换的已主卡观察
 - 生产路径　PlanPrimarySwitch
 - 替身　无
 - 断言　EXPECT_EQ(plan->onDeviceSuccess.back(), SimPrimaryAction::ReturnOriginalResult) | EXPECT_EQ(std::count(plan->onDeviceSuccess.begin(), plan->onDeviceSuccess.end(), SimPrimaryAction::ExecuteThreePhase), 0)
 - 边界　计划纯函数，不运行 Assignment 或设备
-- 断点　[`PlanPrimarySwitch`](../../role_assignment/primary/primary_switch_plan.cpp#L23)
+- 断点　[`PlanPrimarySwitch`](../../role_assignment/primary/primary_switch_plan.cpp#L19)
 
 ### `TargetPrimary.C0AssignmentServiceAlreadyPrimary`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L223) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L223) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Assignment Service Already Primary。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　RecordingAssignmentStore → SimAssignmentStore；StubPrimaryTopologyPort → SimPrimaryTopologyPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(request.owner, SimRequestOwner::Assignment) | EXPECT_EQ(f.completion.results.size(), 1u) | EXPECT_FALSE(f.service.ReadLegacyAssignment().primarySwitchInProgress)
 - 边界　完整 SimModule、真实 Topology 和持久化/Radio
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimary.C0DifferentDomainsRejectNestedSharedRoleWrite`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L449) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L449) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Different Domains Reject Nested Shared Role Write。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　RecordingAssignmentStore → SimAssignmentStore；StubPrimaryTopologyPort → SimPrimaryTopologyPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(completion.results, (std::vector<int32_t> {-1, 0})) | EXPECT_EQ(store.roleWrites, 2u) | EXPECT_EQ(output.notifications, (std::vector<std::string> {"primary:0", "data:0:1"}))
 - 边界　完整 SimModule、真实 Topology 和持久化/Radio
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimary.C0KeepsUnfinishedWritesUncommittedAndQualified`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L508) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L508) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Keeps Unfinished Writes Uncommitted And Qualified。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　RecordingAssignmentStore → SimAssignmentStore；StubPrimaryTopologyPort → SimPrimaryTopologyPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(data.service.ReadLegacyAssignment().lastPrimary.has_value()) | EXPECT_FALSE(data.service.ReadLegacyAssignment().lastData.has_value()) | EXPECT_TRUE(data.service.ReadLegacyAssignment().primarySwitchInProgress)
 - 边界　完整 SimModule、真实 Topology 和持久化/Radio
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimary.C0OperationAdmissionRejectsOldEpochStepAndDuplicateCompletion`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L555) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L248) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L555) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L245) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Operation Admission Rejects Old Epoch Step And Duplicate Completion。显式槽、绑定和完成路由
 - 生产路径　SimRuntimeOperationStore::Begin ⇢ 后续输入/回执：SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence
 - 替身　无
 - 断言　EXPECT_TRUE(store.ClaimCompletion(request)) | EXPECT_FALSE(store.ClaimCompletion(request)) | EXPECT_EQ(operation->terminal, SimTerminalState::Succeeded)
 - 边界　独立生产组件规则；完整 SimModule 与真实宿主调用
-- 断点　[`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L248)
+- 断点　[`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L245)
 
 ### `TargetPrimary.C0OperationConsumesNotSentAndKeepsLateEvidenceSeparate`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L630) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L248) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L630) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L245) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Operation Consumes Not Sent And Keeps Late Evidence Separate。显式槽、绑定和完成路由
 - 生产路径　SimRuntimeOperationStore::Begin ⇢ 后续输入/回执：SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence
 - 替身　无
 - 断言　ASSERT_TRUE(store.TryMarkTerminal(request, SimTerminalState::NeedsReconciliation)) | EXPECT_FALSE(store.TryMarkTerminal(request, SimTerminalState::Succeeded)) | EXPECT_TRUE(store.ClaimCompletion(request))
 - 边界　独立生产组件规则；完整 SimModule 与真实宿主调用
-- 断点　[`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L248)
+- 断点　[`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L245)
 
 ### `TargetPrimary.C0PreservesPartialEffectsWhenStoreWriteFails`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L355) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L355) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Preserves Partial Effects When Store Write Fails。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　RecordingAssignmentStore → SimAssignmentStore；StubPrimaryTopologyPort → SimPrimaryTopologyPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(primary.service.ReadLegacyAssignment().lastData.has_value()) | EXPECT_EQ(data.completion.results, (std::vector<int32_t> {0})) | EXPECT_EQ(data.output.notifications, (std::vector<std::string> {"primary:1", "data:1:1"}))
 - 边界　完整 SimModule、真实 Topology 和持久化/Radio
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimary.C0RejectsConflictingRequestAndCanRestartAfterFailure`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L405) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L405) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Rejects Conflicting Request And Can Restart After Failure。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　RecordingAssignmentStore → SimAssignmentStore；StubPrimaryTopologyPort → SimPrimaryTopologyPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_EQ(retry.completion.results.size(), 2u) | EXPECT_NE(retry.completion.results[0], 0) | EXPECT_EQ(retry.completion.results[1], 0)
 - 边界　完整 SimModule、真实 Topology 和持久化/Radio
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimary.C0RejectsMissingInactiveOrChangedTopologyFacts`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L275) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L275) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Rejects Missing Inactive Or Changed Topology Facts。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　RecordingAssignmentStore → SimAssignmentStore；StubPrimaryTopologyPort → SimPrimaryTopologyPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(omitted.store.userWrites, 0u) | ASSERT_EQ(omitted.completion.results.size(), 1u) | EXPECT_NE(omitted.completion.results[0], 0)
 - 边界　完整 SimModule、真实 Topology 和持久化/Radio
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimary.C0RejectsUnknownStaleOrDifferentRadioObservation`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L324) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L324) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Rejects Unknown Stale Or Different Radio Observation。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　RecordingAssignmentStore → SimAssignmentStore；StubPrimaryTopologyPort → SimPrimaryTopologyPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.output.notifications.empty()) | ASSERT_EQ(f.completion.results.size(), 1u) | EXPECT_NE(f.completion.results[0], 0)
 - 边界　完整 SimModule、真实 Topology 和持久化/Radio
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimary.RadioStepRegistrationDoesNotRequireACardApplication`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L597) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L248) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L597) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L245) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / Radio Step Registration Does Not Require A Card Application。显式槽、绑定和完成路由
 - 生产路径　SimRuntimeOperationStore::Begin
 - 替身　无
 - 断言　EXPECT_FALSE(record->context.sentSession) | ASSERT_TRUE(store.AdvanceStep(original, 2, 0, std::nullopt)) | EXPECT_TRUE(store.RecordRadioStep({request, 2, 0}))
 - 边界　独立生产组件规则；完整 SimModule 与真实宿主调用
-- 断点　[`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L248)
+- 断点　[`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h#L245)
 
 ### `TargetPrimary.SharedWriteSetRejectsDifferentDomainButDisjointRoleAdvances`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L674) · [`SimAssignmentAggregate::AdmitRoleWriteSet`](../../role_assignment/assignment_aggregate.cpp#L43) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L674) · [`SimAssignmentAggregate::AdmitRoleWriteSet`](../../role_assignment/assignment_aggregate.cpp#L40) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / Shared Write Set Rejects Different Domain But Disjoint Role Advances。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentAggregate::AdmitRoleWriteSet
 - 替身　无
 - 断言　EXPECT_TRUE(assignment.ReleaseRoleWriteSet(12, kVoiceParameters | kSmsParameters)) | EXPECT_TRUE(assignment.ReleaseRoleWriteSet(10, kPrimaryRoleWriteSet)) | EXPECT_TRUE(assignment.AdmitRoleWriteSet(11, kDefaultDataWriteSet))
 - 边界　独立生产组件规则；完整 SimModule 与真实宿主调用
-- 断点　[`SimAssignmentAggregate::AdmitRoleWriteSet`](../../role_assignment/assignment_aggregate.cpp#L43)
+- 断点　[`SimAssignmentAggregate::AdmitRoleWriteSet`](../../role_assignment/assignment_aggregate.cpp#L40)
 
 ### `TargetPrimaryB.BErrorKeepsPreviousRolesAndCompletesOriginalFailure`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3353) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3353) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Error Keeps Previous Roles And Completes Original Failure。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.simOutput_.simRoles_.empty()) | EXPECT_EQ(f.simOutput_.simPhases_.back(),std::make_pair(std::string("done"),true)) | EXPECT_FALSE(f.simService_.ReadLegacyAssignment().primarySwitchInProgress)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.BQueuedNormalEvidenceRemainsAttributableWhenTimeoutWins`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2998) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2998) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Queued Normal Evidence Remains Attributable When Timeout Wins。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptPrimarySwitchTimeout
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {kLegacyLocalPointerNull})) | EXPECT_TRUE(fixture.simOutput_.simRoles_.empty()) | EXPECT_FALSE(fixture.simService_->ReadLegacyAssignment().lastPrimary)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.BSuccessCommitsOnlyAfterMatchingReply`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L735) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L735) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Success Commits Only After Matching Reply。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep → SimAssignmentService::AcceptPrimarySwitchTimeout
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simOutput_.simPhases_.back(),std::make_pair(std::string("done"),true)) | EXPECT_EQ(roleVisible, true) | EXPECT_FALSE(f.simService_.ReadLegacyAssignment().primarySwitchInProgress)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.BSynchronousRecoveryBeforeUnknownHandoffReturnsPreservesEvidence`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3036) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3036) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Synchronous Recovery Before Unknown Handoff Returns Preserves Evidence。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained()) | EXPECT_TRUE(fixture.simOutput_.simRoles_.empty()) | EXPECT_TRUE(fixture.simCompletion_.simResults_.empty())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3383) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3383) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Timeout At45000 Keeps Roles And Rejects Late Reply。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout → SimAssignmentService::AcceptRadioStep → SimAssignmentService::AcceptLateRadioEvidence
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.simService_.ReadLegacyAssignment().primarySwitchInProgress) | EXPECT_EQ(f.simCompletion_.simResults_.size(),2u) | EXPECT_NE(f.simCompletion_.simResults_.back(),0)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.BindingChangeAndUnknownEffectsPreserveIsolation`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3423) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3423) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Binding Change And Unknown Effects Preserve Isolation。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep → SimAssignmentService::AcceptLateRadioEvidence
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(conflict.output.roles.empty()) | ASSERT_EQ(conflict.completion.results.size(),2u) | EXPECT_EQ(conflict.completion.results.size(),2u)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C0ReentrantPrimaryNotificationCannotAdmitConflictingRequest`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3579) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3579) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C0 Reentrant Primary Notification Cannot Admit Conflicting Request。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{-1,0})) | EXPECT_EQ(f.simOutput_.simRoles_,(std::vector<std::string>{"primary","data"}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1BackgroundRetryUsesControlledAsyncScheduler`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3998) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3998) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Background Retry Uses Controlled Async Scheduler。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_EQ(f.simOutput_.simPhases_.size(),12u) | EXPECT_EQ(f.simCompletion_.simResults_.size(),1u)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1BindingChangeRestoresPrewrittenPrimaryParameters`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3611) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3611) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Binding Change Restores Prewritten Primary Parameters。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_FALSE(f.simService_.ReadLegacyAssignment().primarySwitchInProgress) | EXPECT_TRUE(f.simOutput_.simRoles_.empty())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1BindingRevocationAfterSlotPrewriteRestoresOriginalKeysWithoutCheck`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3880) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3880) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Binding Revocation After Slot Prewrite Restores Original Keys Without Check。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.simOutput_.simRoles_.empty()) | EXPECT_FALSE(fixture.simService_->ReadPrimaryProjectionReceipt()) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{kLegacyLocalPointerNull}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1BuffersSynchronousUpdateErrorAndNotifySeparately`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1636) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1636) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Buffers Synchronous Update Error And Notify Separately。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.ResultAt(4 + member, SimEffectKnowledge::ConfirmedApplied, 0)) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1CheckFailureRestoresAndExhaustsFiveRetries`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4441) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4441) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Check Failure Restores And Exhausts Five Retries。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simOutput_.simPhases_.size(),12u) | EXPECT_FALSE(phase.second) | EXPECT_TRUE(f.simOutput_.simRoles_.empty())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1CompletedPrewriteErrorKeepsLegacyReturnSemantics`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1948) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1948) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Completed Prewrite Error Keeps Legacy Return Semantics。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.ResultAt(5, SimEffectKnowledge::ConfirmedApplied, 0)) | EXPECT_EQ(fixture.simService_->ReadLegacyAssignment().lastPrimary, SimSlotId {1}) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {0}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1ConfirmedUnsentFirstCheckRestoresOriginalPrewrite`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3918) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3918) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Confirmed Unsent First Check Restores Original Prewrite。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(fixture.simService_->ReadLegacyAssignment().lastPrimary, SimSlotId {0}) | EXPECT_EQ(fixture.simOutput_.simPhases_, (std::vector<std::pair<std::string, bool>> {{"start", false}, {"done", false}})) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{kLegacyLocalPointerNull}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1DataReportUsesTheAlreadyAdmittedPublication`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1873) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1873) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Data Report Uses The Already Admitted Publication。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.ResultAt(5, SimEffectKnowledge::ConfirmedApplied, 0)) | EXPECT_FALSE(fixture.topology.FindBinding({1})) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {0}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1DestroyedOwnerRejectsQueuedRetryWithoutUaf`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4265) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4265) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Destroyed Owner Rejects Queued Retry Without Uaf。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simRadio_.simRequests_.size(),4u) | EXPECT_EQ(f.simCompletion_.simResults_.size(),1u) | EXPECT_EQ(f.simScheduler_.Audit().rejected,1u)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1FailedSnapshotReadNeverActsLikeConfirmedEmptyOldValue`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3806) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3806) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Failed Snapshot Read Never Acts Like Confirmed Empty Old Value。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.simParameters_.simWrites_.empty()) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{-1}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1FinalStoreFollowsOriginalPublicationOrder`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1781) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1781) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Final Store Follows Original Publication Order。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(fixture.simService_->ReadLegacyAssignment().lastPrimary, SimSlotId {1}) | EXPECT_EQ(fixture.simService_->ReadLegacyAssignment().lastData, SimSlotId {1}) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {0}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1FinalUnknownDataRetainsOriginalStoreResponsibility`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1822) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1822) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Final Unknown Data Retains Original Store Responsibility。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimPrimaryHostLifecycle::StopAcceptingAndDrain → SimAssignmentService::ReconcileTrackedParameter
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained()) | EXPECT_EQ(fixture.simOutput_.simRoles_, (std::vector<std::string> {"primary"})) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {kLegacyLocalPointerNull}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1458) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1458) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Inline Replies Finish Without Accessing Retired Round。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(phases, (std::vector<uint32_t>{1, 1, 2, 2, 4, 4})) | EXPECT_EQ(f.simCompletion_.simResults_, (std::vector<int32_t>{0})) | EXPECT_EQ(f.simRadio_.ReadResourceState(f.simKey_), SimResourceState::Available)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1KnownUnappliedRestoreDoesNotProjectOldSlotOrRetry`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3774) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3774) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Known Unapplied Restore Does Not Project Old Slot Or Retry。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(fixture.simService_->ReadPrimaryProjectionReceipt()) | EXPECT_EQ(fixture.simService_->ReadLegacyAssignment().lastPrimary, SimSlotId {1}) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{kLegacyLocalPointerNull}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1LateUpdateErrorDoesNotRewriteSentComplete`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1682) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1682) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Late Update Error Does Not Rewrite Sent Complete。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(fixture.ResultAt(2, SimEffectKnowledge::ConfirmedNotApplied, kLegacyLocalPointerNull)) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1MissingNativeCapabilityDoesNotPrepareParameters`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1550) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1550) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Missing Native Capability Does Not Prepare Parameters。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.simParameters_.simWrites_.empty()) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained()) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {-1}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1RecoveryOfFirstRestoreKeyContinuesOriginalIccidBeforeReleasing`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3700) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3700) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Recovery Of First Restore Key Continues Original Iccid Before Releasing。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::ReconcileTrackedParameter
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(fixture.simService_->ReadPrimaryProjectionReceipt()) | EXPECT_EQ(fixture.simService_->ReadLegacyAssignment().lastPrimary, SimSlotId {0}) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{kLegacyLocalPointerNull}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1RetainedUpdateAckCannotReplaceMissingMemberRecovery`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1742) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1742) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retained Update Ack Cannot Replace Missing Member Recovery。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.ResultAt(3, SimEffectKnowledge::ConfirmedApplied, 0, true, true, true, true)) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained()) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{kLegacyLocalPointerNull}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1RetryDueAndStopRaceDrainsCallbackBeforeResultDecision`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4235) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4235) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retry Due And Stop Race Drains Callback Before Result Decision。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_EQ(f.simService_->HasPendingDeviceEffects(),activeRound) | EXPECT_TRUE(f.simService_->StopAcceptingAndCancelScheduledRetries() == drained)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1RetryFreezesFreshNativeRoutesOnlyForNewAttempt`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4085) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4085) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retry Freezes Fresh Native Routes Only For New Attempt。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.ResultAt(9, SimEffectKnowledge::ConfirmedApplied, 0)) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained()) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{kLegacyLocalPointerNull}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1RetrySchedulerRejectsDuplicateAndBindingChange`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4054) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4054) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retry Scheduler Rejects Duplicate And Binding Change。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simCompletion_.simResults_.size(),1u) | EXPECT_FALSE(f.simService_->HasPendingDeviceEffects()) | EXPECT_FALSE(f.simScheduler_.RedeliverLastOnOwner(f.simService_))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1RetrySchedulerStopCancelsAndOldEpochCannotRun`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4196) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4196) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retry Scheduler Stop Cancels And Old Epoch Cannot Run。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simCompletion_.simResults_.size(),1u) | EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{kLegacyLocalPointerNull,-1}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1RevokedBindingCannotAcceptSuccessfulCompleteAsBusinessSuccess`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1909) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1909) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Revoked Binding Cannot Accept Successful Complete As Business Success。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.simOutput_.simRoles_.empty()) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {kLegacyLocalPointerNull})) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1SchedulingTheOriginalRetryDoesNotHoldAssignmentCommitLock`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4139) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4139) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Scheduling The Original Retry Does Not Hold Assignment Commit Lock。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.ResultAt(2, SimEffectKnowledge::ConfirmedApplied, 0)) | EXPECT_TRUE(completion.get()) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{kLegacyLocalPointerNull}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1SharedWriteQualificationBlocksC0InDifferentDomainUntilRelease`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3538) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3538) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Shared Write Qualification Blocks C0 In Different Domain Until Release。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{-1})) | EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{-1,0})) | EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{-1,0,0}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1SnapshotDoesNotHoldAssignmentLockAndRechecksBinding`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3951) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3951) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Snapshot Does Not Hold Assignment Lock And Rechecks Binding。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.simParameters_.simWrites_.empty()) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{-1}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1StopAndQueuedRadioCallbacksRemainOwnerSerialized`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4363) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4363) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Stop And Queued Radio Callbacks Remain Owner Serialized。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(service->StopAcceptingAndCancelScheduledRetries()) | EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{0})) | EXPECT_FALSE(f.simService_->HasPendingDeviceEffects())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1StopDuringActiveRoundCancelsRetryAfterConfirmedComplete`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4331) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4331) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Stop During Active Round Cancels Retry After Confirmed Complete。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.simService_->HasPendingDeviceEffects()) | EXPECT_TRUE(f.simService_->StopAcceptingAndCancelScheduledRetries()) | EXPECT_EQ(f.simRadio_.simRequests_.size(),4u)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1StopReportsDrainFailureUntilActiveDeviceResultEnds`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4296) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4296) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Stop Reports Drain Failure Until Active Device Result Ends。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.simService_->StopAcceptingAndCancelScheduledRetries()) | EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{0})) | EXPECT_FALSE(f.simScheduler_.PostOwner([&] { ADD_FAILURE(); }))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1StopWithCheckInFlightDoesNotAuthorizeAnotherPhase`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2124) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2124) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Stop With Check In Flight Does Not Authorize Another Phase。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.ResultAt(member, SimEffectKnowledge::ConfirmedApplied, 0)) | EXPECT_TRUE(fixture.simOutput_.simRoles_.empty())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1ThreePhaseSuccessRejectsStaleSession`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3479) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3479) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Three Phase Success Rejects Stale Session。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{0})) | EXPECT_EQ(f.simOutput_.simRoles_,(std::vector<std::string>{"primary","data"})) | EXPECT_EQ(f.simOutput_.simPhases_,(std::vector<std::pair<std::string,bool>>{{"start",false},{"done",false}}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1UncertainPrewriteRetainsOriginalPrefixAndRestoresItAfterProof`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3833) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3833) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Uncertain Prewrite Retains Original Prefix And Restores It After Proof。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::ReconcileTrackedParameter
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_FALSE(fixture.simService_->ReadPrimaryProjectionReceipt()) | EXPECT_EQ(fixture.simService_->ReadLegacyAssignment().lastPrimary, SimSlotId {0})
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1UncertainRollbackRetainsOriginalKeyAfterComplete`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3649) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3649) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Uncertain Rollback Retains Original Key After Complete。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::ReconcileTrackedParameter
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(fixture.simOutput_.simPhases_, (std::vector<std::pair<std::string, bool>> {{"start", false}, {"done", false}})) | EXPECT_FALSE(fixture.simService_->ReadPrimaryProjectionReceipt()) | EXPECT_TRUE(fixture.simOutput_.simRoles_.empty())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1UnknownDoesNotScheduleRetry`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4408) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4408) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Unknown Does Not Schedule Retry。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep → SimAssignmentService::AcceptLateRadioEvidence
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_EQ(f.simCompletion_.simResults_.size(),1u)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.C1UpdateErrorAckAndNotifyHaveIndependentResponsibilities`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1577) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1577) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Update Error Ack And Notify Have Independent Responsibilities。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.simOutput_.simRoles_.empty()) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ConflictingNativeMemberRoutesRejectBeforeStoreAndSubmit`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1979) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1979) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Conflicting Native Member Routes Reject Before Store And Submit。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.simParameters_.simWrites_.empty()) | EXPECT_EQ(fixture.simCompletion_.simResults_, std::vector<int32_t> {-1}) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.DeviceSuccessDoesNotRetireUncertainPrimaryParameter`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2644) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2644) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Device Success Does Not Retire Uncertain Primary Parameter。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::ReconcileTrackedParameter
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {kLegacyLocalPointerNull})) | EXPECT_FALSE(fixture.simService_->ReadPrimaryProjectionReceipt()) | EXPECT_FALSE(fixture.simService_->ReadLegacyAssignment().lastPrimary)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.HostLifecycleCancelsQueuedRetryAndOldEpochCannotRun`
 
@@ -2378,91 +2378,91 @@
 
 ### `TargetPrimaryB.PlatformHandoffDoesNotHoldAssignmentCommitLock`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2309) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2309) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Platform Handoff Does Not Hold Assignment Commit Lock。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(readyWhileBlocked, std::future_status::ready) | EXPECT_TRUE(inspect.get())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1501) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1501) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Radio Protocols Use Native Members Instead Of Endpoint Count。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(fixture.simCompletion_.simResults_, std::vector<int32_t> {0}) | EXPECT_EQ(fixture.simRadio_.SubmittedCommands(), 6u) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.RejectsWrongAssociationAndDoesNotAdvanceNewRequest`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4499) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4499) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Rejects Wrong Association And Does Not Advance New Request。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_EQ(f.simCompletion_.simResults_.size(),1u) | EXPECT_EQ(f.simCompletion_.simResults_.back(),0)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.RemovedBindingDeniesSendEvenWhenNativeRoutesStayCurrent`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2047) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2047) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Removed Binding Denies Send Even When Native Routes Stay Current。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained()) | EXPECT_EQ(fixture.simRadio_.ReadResourceState(fixture.simKey_), SimResourceState::Available) | EXPECT_TRUE(fixture.simOutput_.simRoles_.empty())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceBarrierBEndsBeforeResultIsDelivered`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2730) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2730) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier B Ends Before Result Is Delivered。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simRadio_.ReadResourceState(f.simKey_),SimResourceState::Available) | EXPECT_FALSE(f.ResultAt(0,SimEffectKnowledge::ConfirmedApplied,0)) | EXPECT_EQ(f.simRadio_.RejectedStaleResults(),1u)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceBarrierBTimeoutQuarantinesUntilRealRecovery`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2849) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2849) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier B Timeout Quarantines Until Real Recovery。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simRadio_.ReadResourceState(f.simKey_),SimResourceState::Quarantined) | EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{kLegacyLocalPointerNull}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceBarrierC1AutomaticallyRetriesOnlyAfterEachPhaseEnded`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3178) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3178) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier C1 Automatically Retries Only After Each Phase Ended。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_EQ(f.simOutput_.simPhases_.size(),12u) | EXPECT_TRUE(f.simRadio_.DeviceResourcesDrained())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceBarrierC1UpdateNotifyCannotCompleteWithoutReuseEvidence`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3227) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3227) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier C1 Update Notify Cannot Complete Without Reuse Evidence。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.ResultAt(2,SimEffectKnowledge::ConfirmedApplied,0,true,true,true,true)) | EXPECT_EQ(f.simRadio_.ReadResourceState(f.simKey_),SimResourceState::Available) | EXPECT_EQ(f.simCompletion_.simResults_.size(),1u)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceBarrierCheckingBlocksSendUntilInitialRecovery`
 
@@ -2477,47 +2477,47 @@
 
 ### `TargetPrimaryB.ResourceBarrierConfirmedNotSentReturnsAvailable`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2554) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2554) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Confirmed Not Sent Returns Available。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simCompletion_.simResults_, (std::vector<int32_t> {kLegacyLocalPointerNull})) | EXPECT_TRUE(f.ResultAt(0, SimEffectKnowledge::ConfirmedApplied, 0)) | EXPECT_EQ(f.simCompletion_.simResults_, (std::vector<int32_t> {kLegacyLocalPointerNull, 0}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceBarrierDoesNotScheduleRetryBeforeCompleteMembersEnd`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3266) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3266) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Does Not Schedule Retry Before Complete Members End。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.ResultAt(2,SimEffectKnowledge::ConfirmedApplied,0)) | EXPECT_TRUE(f.ResultAt(3,SimEffectKnowledge::ConfirmedApplied,0)) | EXPECT_EQ(f.simRadio_.ReadResourceState(f.simKey_),SimResourceState::Available)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceBarrierIsNotAcquiredForC0`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2529) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2529) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Is Not Acquired For C0。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simRadio_.ReadResourceState(f.simKey_),SimResourceState::Available) | EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{0}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceBarrierLateBResultRecoversOnlyWithCurrentStateProof`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2967) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2967) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Late B Result Recovers Only With Current State Proof。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simRadio_.ReadResourceState(f.simKey_),SimResourceState::Available) | EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{kLegacyLocalPointerNull})) | EXPECT_FALSE(f.simService_->ReadLegacyAssignment().lastPrimary.has_value())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceBarrierRejectsDuplicateMemberSubmission`
 
@@ -2532,47 +2532,47 @@
 
 ### `TargetPrimaryB.ResourceBarrierRejectsWrongBindingWithoutReleasingLease`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2763) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2763) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Rejects Wrong Binding Without Releasing Lease。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.ResultAt(0,SimEffectKnowledge::ConfirmedApplied,0)) | EXPECT_EQ(f.simRadio_.ReadResourceState(f.simKey_),SimResourceState::Available) | EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{0}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceBarrierStopSeparatesOwnerAndDeviceDrain`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3324) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3324) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Stop Separates Owner And Device Drain。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.ResultAt(0,SimEffectKnowledge::ConfirmedApplied,0)) | EXPECT_TRUE(f.simRadio_.DeviceResourcesDrained()) | EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{0}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceC1ConcurrentMemberCallbacksStayOwnerSerialized`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3140) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3140) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource C1 Concurrent Member Callbacks Stay Owner Serialized。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.simScheduler_.WaitOwnerIdle()) | EXPECT_EQ(f.simPlatform_.simRequests_.size(),4u) | EXPECT_TRUE(f.simRadio_.ReadResourceState(f.simKey_)==SimResourceState::InFlight)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceCallbackAfterOwnerDestructionCannotAccessDanglingSink`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3296) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3296) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Callback After Owner Destruction Cannot Access Dangling Sink。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.ResultAt(0,SimEffectKnowledge::ConfirmedApplied,0)) | EXPECT_EQ(f.simCompletion_.simResults_.size(),0u) | EXPECT_EQ(f.simRadio_.ReadResourceState(f.simKey_),SimResourceState::Available)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceHandoffAcceptedRequiresExpectedSerial`
 
@@ -2587,36 +2587,36 @@
 
 ### `TargetPrimaryB.ResourceRejectsOldSerialOnCurrentTransportToken`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2794) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2794) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Rejects Old Serial On Current Transport Token。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.simRadio_.AcceptDeviceResult({sent.first,response,true,true})) | EXPECT_EQ(f.simRadio_.ReadResourceState(f.simKey_),SimResourceState::InFlight) | EXPECT_EQ(f.simRadio_.RejectedStaleResults(),2u)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceRequiresDispatcherBeforeProductSubmit`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3114) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3114) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Requires Dispatcher Before Product Submit。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simPlatform_.simRequests_.size(),0u)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceRetainsOwnerDeliveryWhenDispatchIsStopped`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3082) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3082) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Retains Owner Delivery When Dispatch Is Stopped。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simRadio_.ReadResourceState(f.simKey_),SimResourceState::Available) | EXPECT_TRUE(f.simService_->ReadLegacyAssignment().primarySwitchInProgress) | EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{0}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceStopSealsUnsubmittedMembersAndRetainsOriginalTransmission`
 
@@ -2631,25 +2631,25 @@
 
 ### `TargetPrimaryB.ResourceSubmitConfirmedNotSentRejectsContradictoryCallback`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2395) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2395) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Submit Confirmed Not Sent Rejects Contradictory Callback。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simRadio_.ReadResourceState(f.simKey_),SimResourceState::Quarantined) | EXPECT_TRUE(f.simCompletion_.simResults_.empty())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2352) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2352) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Submit Duplicates Deduplicate And Conflicts Quarantine。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(duplicate.radio.ReadResourceState(duplicate.key),SimResourceState::Available) | EXPECT_EQ(conflict.radio.ReadResourceState(conflict.key),SimResourceState::Quarantined) | EXPECT_TRUE(conflict.completion.results.empty())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit`
 
@@ -2664,113 +2664,113 @@
 
 ### `TargetPrimaryB.ResourceSubmitResponseBeforeReturnIsBufferedUntilHandoffClassified`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1428) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1428) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Submit Response Before Return Is Buffered Until Handoff Classified。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simRadio_.ReadResourceState(f.simKey_),SimResourceState::Available) | EXPECT_EQ(f.simCompletion_.simResults_,(std::vector<int32_t>{0}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceSubmitUnknownQuarantinesInsteadOfConfirmedCancel`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1398) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1398) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Submit Unknown Quarantines Instead Of Confirmed Cancel。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.simCompletion_.simResults_.empty()) | EXPECT_EQ(f.simCompletion_.simResults_, (std::vector<int32_t> {kLegacyLocalPointerNull})) | EXPECT_EQ(f.simRadio_.ReadResourceState(f.simKey_), SimResourceState::Quarantined)
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceTimeoutDuringSubmitReleasesOnlyAfterConfirmedNotSent`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2880) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2880) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Timeout During Submit Releases Only After Confirmed Not Sent。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout → SimResourceRadioRuntime::AcceptDeviceResult
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(fixture.simRadio_.ReadResourceState(fixture.simKey_), SimResourceState::Available) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained()) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {kLegacyLocalPointerNull}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.ResourceTimeoutDuringSubmitRetainsAcceptedOrUnknownHandoff`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2927) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2927) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Timeout During Submit Retains Accepted Or Unknown Handoff。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.ResultAt(0, SimEffectKnowledge::ConfirmedNotApplied, kLegacyLocalPointerNull, false, true, true, true)) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained()) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {kLegacyLocalPointerNull}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.RevocationAfterPermissionKeepsFirstMemberAndDeniesRemainingMembers`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2086) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2086) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Revocation After Permission Keeps First Member And Denies Remaining Members。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.ResultAt(0, SimEffectKnowledge::ConfirmedApplied, 0, false, true, true, true)) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained()) | EXPECT_TRUE(fixture.simOutput_.simRoles_.empty())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.RouteRevocationStopsUnsentMemberAndKeepsOriginalRound`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2006) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2006) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Route Revocation Stops Unsent Member And Keeps Original Round。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.simCompletion_.simResults_.empty()) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained()) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {kLegacyLocalPointerNull}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.StopDuringTopologyQualificationDeniesFinalPermission`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2156) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2156) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Stop During Topology Qualification Denies Final Permission。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　RecordingRadioExecutionPort → SimRadioExecutionPort 或 FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(fixture.simParameters_.simWrites_.size(), usesThreePhaseProtocol ? 0u : 1u) | EXPECT_EQ(fixture.simRadio_.SubmittedCommands(), 0u) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.SuccessfulDeviceEndAfterBindingRemovalCannotReportBusinessSuccess`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2691) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2691) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Successful Device End After Binding Removal Cannot Report Business Success。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(fixture.simService_->ReadLegacyAssignment().lastPrimary) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {kLegacyLocalPointerNull})) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained())
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.TimeoutSealsPermissionBeforeBlockingInPlatformEnd`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2228) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2228) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Timeout Seals Permission Before Blocking In Platform End。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {-1, kLegacyLocalPointerNull})) | EXPECT_TRUE(fixture.ResultAt(0, SimEffectKnowledge::ConfirmedApplied, 0)) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {-1, kLegacyLocalPointerNull, 0}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetPrimaryB.UncertainPreferenceRetainsOriginalStoreReceiptWithoutRadioCommand`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2587) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2587) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Uncertain Preference Retains Original Store Receipt Without Radio Command。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::ReconcileTrackedParameter
 - 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {kLegacyLocalPointerNull, -1})) | EXPECT_TRUE(fixture.ResultAt(0, SimEffectKnowledge::ConfirmedApplied, 0)) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t> {kLegacyLocalPointerNull, -1, 0}))
 - 边界　完整 SimModule、真实 Radio/RIL、系统参数和设备时间
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult`
 
@@ -2851,330 +2851,330 @@
 
 ### `TargetTopologyIntegration.BindingAbaAndAccountViewLifetimeProtectC0`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1148) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1148) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / Binding Aba And Account View Lifetime Protect C0。受控账户行/ICCID 观察和回执
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.topology.ReadAccount({1}, SimAccountReadView::Historical)->activeProjection) | EXPECT_GT(rebound.bindingRevision, same.bindingRevision) | EXPECT_NE(f.topology.ReadPrimaryTarget(SimSlotId {1})->binding.bindingRevision, same.bindingRevision)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetTopologyIntegration.BindingChangeDuringAssignmentReadRejectsOldRequest`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1197) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1197) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / Binding Change During Assignment Read Rejects Old Request。受控账户行/ICCID 观察和回执
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_EQ(f.completion.results.size(), 1u) | EXPECT_NE(f.completion.results[0], 0)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetTopologyIntegration.C0RejectsUnboundInactiveChangedAndStaleIdentity`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1107) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1107) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / C0 Rejects Unbound Inactive Changed And Stale Identity。受控账户行/ICCID 观察和回执
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_GT(replacement.bindingRevision, inactive.bindingRevision) | EXPECT_EQ(f.parameters.writes.size(), 0u) | EXPECT_EQ(f.completion.results.back(), 0)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetTopologyIntegration.C0UsesRealRegistryBindingIndexAndTopologyService`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1069) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1069) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / C0 Uses Real Registry Binding Index And Topology Service。受控账户行/ICCID 观察和回执
 - 生产路径　SimAssignmentService::StartPrimarySwitch
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(facts->binding.subscription == target.subscription) | EXPECT_EQ(facts->binding.bindingRevision, target.bindingRevision) | EXPECT_EQ(f.completion.results, (std::vector<int32_t> {0}))
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317)
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
 
 ### `TargetTopologyIntegration.T1ConcurrentInvalidationRejectsBlockedProviderReturn`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L466) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L466) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Concurrent Invalidation Rejects Blocked Provider Return。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(accepted.bindingAccepted) | EXPECT_FALSE(f.topology.FindBinding({1}).has_value()) | EXPECT_EQ(f.accountStore.writes,1u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T1ConfirmedNotAppliedDoesNotCreateBinding`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L526) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L526) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Confirmed Not Applied Does Not Create Binding。首次 USIM 观察，Store 报告 ConfirmedNotApplied
 - 生产路径　SimTopologyService::DiscoverAccount → SimDiscoveryObservationLedger::BeginStore → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery（Store 原回执为 ConfirmedNotApplied）
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　写请求一次，返回 bindingAccepted=false，目标槽没有 Binding；未直接读取 Account 或 Store 行
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) → [`SimTopologyService::ContinueDiscovery`](../../account/topology_service.cpp#L251)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) → [`SimTopologyService::ContinueDiscovery`](../../account/topology_service.cpp#L249)
 
 ### `TargetTopologyIntegration.T1DuplicateObservationDoesNotRepeatStore`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L411) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L411) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Duplicate Observation Does Not Repeat Store。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(duplicate.bindingAccepted) | EXPECT_EQ(f.accountStore.matches,1u) | EXPECT_EQ(f.accountStore.writes,1u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T1KnownAccountAlreadyBoundCannotShadowMove`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L383) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L383) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Known Account Already Bound Cannot Shadow Move。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.topology.FindBinding({0}).has_value()) | EXPECT_FALSE(f.topology.FindBinding({1}).has_value()) | EXPECT_EQ(f.accountStore.writes,1u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T1KnownIccidReusesIdentityWithoutNewInsertSemantics`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L357) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L357) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Known Iccid Reuses Identity Without New Insert Semantics。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(acceptance.bindingAccepted) | EXPECT_EQ(f.topology.FindBinding({1})->subscription.legacySimId,7) | EXPECT_EQ(f.accountStore.writes,1u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T1MatchFailureBeforeWriteDoesNotReserveProviderEffect`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L605) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L605) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Match Failure Before Write Does Not Reserve Provider Effect。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(result.bindingAccepted) | EXPECT_EQ(f.accountStore.matches,1u) | EXPECT_EQ(f.accountStore.writes,0u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T1NewDiscoveryExecutesOneProviderWriteAndAcceptsTARoles`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L288) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L288) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 New Discovery Executes One Provider Write And Accepts TA Roles。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(binding.has_value()) | EXPECT_EQ(binding->subscription.legacySimId,41) | ASSERT_TRUE(f.topology.ReadAccount({41},SimAccountReadView::Current).has_value())
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T1ObservationInvalidatedDuringWriteKeepsEffectWithoutBinding`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L437) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L437) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Observation Invalidated During Write Keeps Effect Without Binding。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(acceptance.bindingAccepted) | EXPECT_FALSE(f.topology.FindBinding({1}).has_value()) | EXPECT_EQ(f.accountStore.writes,1u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T1OldEpochCannotEnterNewTopology`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1045) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1045) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Old Epoch Cannot Enter New Topology。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.topology.DiscoverAccount(old).bindingAccepted) | EXPECT_EQ(f.accountStore.matches,0u) | EXPECT_EQ(f.accountStore.writes,0u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T1PendingDiscoveryPreventsReloadedRoleReplacement`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L550) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L550) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L544) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Pending Discovery Prevents Reloaded Role Replacement。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::PrepareAccountReload ⇢ 后续输入/回执：SimTopologyService::AcceptAccountReload
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(acceptance.bindingAccepted) | EXPECT_TRUE(f.topology.FindBinding({1})) | EXPECT_TRUE(f.topology.ReadAccount({41}, SimAccountReadView::Current))
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546)
+- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L544)
 
 ### `TargetTopologyIntegration.T1ProviderIdentityMismatchForKnownIccidIsRejected`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L580) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L580) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Provider Identity Mismatch For Known Iccid Is Rejected。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted) | EXPECT_FALSE(f.topology.FindBinding({1}).has_value()) | EXPECT_EQ(f.accountStore.writes,1u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T1ProviderIoDoesNotHoldTLockAcrossAReadWrite`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L325) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L325) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Provider Io Does Not Hold T Lock Across A Read Write。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimAssignmentService::StartPrimarySwitch
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(zero.has_value()) | ASSERT_EQ(primary.wait_for(std::chrono::seconds(3)),std::future_status::ready) | EXPECT_TRUE(f.topology.DiscoverAccount(Discovery(1,2,kRaw1)).bindingAccepted)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T1ProviderReconnectRequiresFreshObservationNotCachedRetry`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L718) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L718) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Provider Reconnect Requires Fresh Observation Not Cached Retry。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::ReconcileDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.topology.ReconcileDiscovery(*f.accountStore.lastMatchCall)) | EXPECT_TRUE(f.topology.DiscoverAccount(Discovery(1,2,kRaw1)).bindingAccepted) | EXPECT_EQ(f.accountStore.writes,1u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T1SameSlotNewCardDoesNotInheritOldCompletedWrite`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L751) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L751) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Same Slot New Card Does Not Inherit Old Completed Write。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.topology.FindBinding({1})->subscription.legacySimId, 42) | EXPECT_FALSE(f.topology.ReadAccount({41},SimAccountReadView::Current)) | EXPECT_TRUE(f.topology.ReadAccount({41},SimAccountReadView::Historical))
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T1UnknownStoreEffectIsNotRetriedByDuplicateObservation`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L500) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L500) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Unknown Store Effect Is Not Retried By Duplicate Observation。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.topology.DiscoverAccount(observation).bindingAccepted) | EXPECT_EQ(f.accountStore.writes,1u) | EXPECT_FALSE(f.topology.FindBinding({1}).has_value())
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T2AcceptedRoleReservationSurvivesLaterUnrelatedRoleMutation`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L631) · [`SimAccountRoleProtocol::Prepare`](../../role_assignment/account_role_protocol.h#L42) · component_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L631) · [`SimAccountRoleProtocol::Prepare`](../../role_assignment/account_role_protocol.h#L38) · component_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Accepted Role Reservation Survives Later Unrelated Role Mutation。受控账户行/ICCID 观察和回执
 - 生产路径　SimAccountRoleProtocol::Prepare ⇢ 后续输入/回执：SimAccountRoleProtocol::NoteLocalRoleMutation
 - 替身　无
 - 断言　ASSERT_TRUE(roles.AcceptDiscovered(*planned,{41})) | EXPECT_TRUE(roles.StillOwns(*planned)) | EXPECT_TRUE(roles.Finalize(*planned,{true,SimEffectKnowledge::ConfirmedApplied,true}))
 - 边界　独立生产组件规则；完整 SimModule 与真实宿主调用
-- 断点　[`SimAccountRoleProtocol::Prepare`](../../role_assignment/account_role_protocol.h#L42)
+- 断点　[`SimAccountRoleProtocol::Prepare`](../../role_assignment/account_role_protocol.h#L38)
 
 ### `TargetTopologyIntegration.T2C1InFlightDoesNotBlockUnrelatedDiscoveryReservation`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L819) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L819) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 C1 In Flight Does Not Block Unrelated Discovery Reservation。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimAssignmentService::StartPrimarySwitch
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.topology.DiscoverAccount(Discovery(1,2,kRaw1)).bindingAccepted) | EXPECT_TRUE(f.topology.FindBinding({0}).has_value()) | EXPECT_TRUE(f.topology.FindBinding({1}).has_value())
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T2FailedViewDoesNotClearOtherOrSameView`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L922) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L922) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Failed View Does Not Clear Other Or Same View。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::AcceptAccountReload
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.topology.ReadAccount({41},SimAccountReadView::Current).has_value()) | EXPECT_EQ(f.topology.ReadAccount({41},SimAccountReadView::Current)->identityRevision, original->identityRevision) | EXPECT_EQ(f.topology.ReadAccount({41},SimAccountReadView::Historical)->displayName,u"history")
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T2OlderReloadCannotOverwriteFieldUpdatedAfterAttempt`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L955) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L955) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L544) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Older Reload Cannot Overwrite Field Updated After Attempt。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::PrepareAccountReload ⇢ 后续输入/回执：SimTopologyService::AcceptAccountReload
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted) | EXPECT_EQ(f.topology.AcceptActivationProjection({41},SimAccountReadView::Current, before->fields.active,false),SimAccountAcceptance::Accepted) | EXPECT_FALSE(f.topology.ReadAccount({41},SimAccountReadView::Current)->activeProjection)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546)
+- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L544)
 
 ### `TargetTopologyIntegration.T2OutOfOrderAttemptsUseLatestOnly`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L985) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L985) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Out Of Order Attempts Use Latest Only。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::AcceptAccountReload
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted) | EXPECT_EQ(f.topology.ReadAccount({41},SimAccountReadView::Current)->displayName,u"latest")
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T2RecoveryDoesNotReleaseRoleForMissingProviderRow`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L687) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L687) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Recovery Does Not Release Role For Missing Provider Row。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::ReconcileDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.accountStore.lastPlan) | EXPECT_TRUE(f.topology.FindBinding({1})) | EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T2ReloadCurrentAndHistoricalAcceptIndependentAttempts`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L887) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L887) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L544) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Reload Current And Historical Accept Independent Attempts。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::PrepareAccountReload ⇢ 后续输入/回执：SimTopologyService::AcceptAccountReload
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted) | EXPECT_EQ(f.topology.ReadAccount({41},SimAccountReadView::Current)->displayName,u"loaded") | EXPECT_EQ(f.topology.ReadAccount({41},SimAccountReadView::Historical)->displayName,u"loaded")
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546)
+- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L544)
 
 ### `TargetTopologyIntegration.T2ReloadDoesNotRemovePostAttemptNewAccount`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1015) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1015) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L544) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Reload Does Not Remove Post Attempt New Account。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::PrepareAccountReload ⇢ 后续输入/回执：SimTopologyService::AcceptAccountReload
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted) | ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(0,2,"second-card")).bindingAccepted) | EXPECT_TRUE(f.topology.ReadAccount({42},SimAccountReadView::Current).has_value())
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546)
+- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L544)
 
 ### `TargetTopologyIntegration.T2SameIccidDifferentSlotIsRejectedBeforeProviderWrite`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L785) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L785) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Same Iccid Different Slot Is Rejected Before Provider Write。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.topology.DiscoverAccount(Discovery(0,2,kRaw1)).bindingAccepted) | EXPECT_EQ(f.accountStore.writes,1u) | EXPECT_TRUE(first.get().bindingAccepted)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T2StaleAppliedCanReconcileWithoutRestoringOldBinding`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L657) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L657) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Stale Applied Can Reconcile Without Restoring Old Binding。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::ReconcileDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.topology.ReadAccount({41},SimAccountReadView::Current)) | EXPECT_TRUE(f.topology.ReadAccount({41},SimAccountReadView::Historical)) | EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)
 
 ### `TargetTopologyIntegration.T2UnrelatedDiscoveryDoesNotSharePendingRoleReservation`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L848) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L848) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Unrelated Discovery Does Not Share Pending Role Reservation。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(second.bindingAccepted) | EXPECT_TRUE(first.get().bindingAccepted)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L126)

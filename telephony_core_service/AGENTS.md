@@ -39,6 +39,7 @@
 | 契约、重构、IPC | [行为兼容](docs/MultiSIM_CPP_Coding_Standard.md#compatibility)。IPC 并读运行时安全，SA、IPC 拓扑变更并读依赖 |
 | 缺陷修复、高风险变更、测试 | [测试质量](docs/MultiSIM_CPP_Coding_Standard.md#testing)、[测试工程指导](docs/SIM_Test_Engineering_Developer_Guide.md)。测试辅助类型 MUST 遵守[测试命名规范](services/multisim/test/docs/Test_Naming_Convention.md) |
 | AI 工作、敏感资料或不可信内容 | [AI 围栏](docs/MultiSIM_CPP_Coding_Standard.md#ai)、[AI 注释要求](docs/MultiSIM_CPP_Coding_Standard.md#ai-comments)、[数据安全](docs/MultiSIM_CPP_Coding_Standard.md#ai-data) |
+| MultiSIM 文档或锚点变更 | [文档引用一致性](docs/MultiSIM_CPP_Coding_Standard.md#document-references) |
 | 新建、复制或拆分 C/C++、GN/GNI | [文件与版权](docs/MultiSIM_CPP_Coding_Standard.md#new-files) |
 
 分析、评审和修改按实际命中取并集。首次检查相关源码后和最终修改前 MUST 复判并补读。高风险变更同时匹配验证，纯只读评审仅按其实际授权取证。

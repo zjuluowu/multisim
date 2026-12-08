@@ -58,16 +58,16 @@ lldb /tmp/multisim-m7a-dev/debug/build/sim_test_target_host
 
 在 LLDB 中用 `breakpoint set -n <完全限定函数名>`，或者按下表行号设置断点。
 输入 `run --gtest_filter=AF2ImsPreference.LiveDualSimSavesAndQueriesProviderPreference`，
-使用 `thread step-over` 对比变量。用例定义在 [业务用例](../../../../services/multisim/test/cases/target/primary/c0_topology_integration_test.cpp#L2483)。
+使用 `thread step-over` 对比变量。用例定义在 [业务用例](../../../../services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp#L5705)。
 
 | 断点 | 实际观察 |
 |---|---|
 | [SimModule::SaveImsSwitch](../../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L99) → [LegacySimFacade](../../../../services/multisim/infrastructure/compatibility/api/legacy_account_entry.cpp#L51) | 槽 0，偏好 21，无调用者权限参数 |
 | [TopologyService::UpdateMetadata](../../../../services/multisim/account/topology_metadata.cpp#L92) 和 [字段登记](../../../../services/multisim/account/topology_metadata.cpp#L137) | Binding 属于持久订阅 40。短提交域登记 `ImsPreference`，原步骤号 1 |
-| [AccountStoreAdapter::WriteImsPreference](../../../../services/multisim/account/account_store_adapter.cpp#L54) | 普通 SIM URI、原卡 ICCID、单列 `ims_switch`、整数 21 |
-| [AccountRegistry](../../../../services/multisim/account/account_registry.cpp#L257) | Current 的 `imsPreference` 版本从 0 变 1，缓存偏好值仍未设置 |
-| [LegacyCompletion](../../../../services/multisim/infrastructure/compatibility/events/legacy_completion.cpp#L42) | 原同步整数 0，成功也不通知账户观察者 |
-| [QueryImsSwitch](../../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L108) → [真实 Store 读](../../../../services/multisim/account/account_store_adapter.cpp#L63) → [原输出](../../../../services/multisim/account/topology_metadata.cpp#L62) | 独立 Provider 查询同一 ICCID，`Value` 为 21，输出从 UNKNOWN 变为 21，返回 0 |
+| [AccountStoreAdapter::WriteImsPreference](../../../../services/multisim/account/account_store_adapter.cpp#L52) | 普通 SIM URI、原卡 ICCID、单列 `ims_switch`、整数 21 |
+| [AccountRegistry](../../../../services/multisim/account/account_registry.cpp#L255) | Current 的 `imsPreference` 版本从 0 变 1，缓存偏好值仍未设置 |
+| [LegacyCompletion](../../../../services/multisim/infrastructure/compatibility/events/legacy_completion.cpp#L39) | 原同步整数 0，成功也不通知账户观察者 |
+| [QueryImsSwitch](../../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L108) → [真实 Store 读](../../../../services/multisim/account/account_store_adapter.cpp#L61) → [原输出](../../../../services/multisim/account/topology_metadata.cpp#L62) | 独立 Provider 查询同一 ICCID，`Value` 为 21，输出从 UNKNOWN 变为 21，返回 0 |
 | [Stop](../../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L267) → [销毁](../../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L373) | 在途数为 0，断点进入实际 `delete module`，进程退出 0 |
 
 用例还验证订阅 41 的独立偏好 `-7`、重复保存与零设备命令。VS Code GUI 人工未验收。
