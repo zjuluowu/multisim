@@ -18,6 +18,7 @@
 #define OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_MODULE_H
 
 #include <set>
+#include "infrastructure/assembly/sim_core_module_ports.h"
 #include "infrastructure/assembly/sim_module_factory.h"
 #include "infrastructure/assembly/primary_host_lifecycle.h"
 #include "account/topology_service.h"
@@ -30,38 +31,6 @@
 #include "account/number/show_number_query.h"
 
 namespace OHOS::Telephony::MultiSim {
-/**
- * @brief Dependency bundle used to assemble one isolated SIM Target object graph.
- *
- * Required ports are validated by CreateCoreSimModule. Startup adapters are instance-dedicated except for host-owned
- * platform services, which remain borrowed. The bundle does not transfer public Core/RIL shutdown responsibility.
- */
-struct SimCoreModulePorts {
-    std::shared_ptr<SimAccountStore> simAccountStore_;
-    std::shared_ptr<SimAssignmentStore> simAssignmentStore_;
-    std::shared_ptr<SimAssignmentOutputPort> simOutput_;
-    std::shared_ptr<SimLegacyIntCompletionPort> simCompletion_;
-    std::shared_ptr<SimRadioPlatformPort> simRadio_;
-    std::shared_ptr<SimRetrySchedulerPort> simScheduler_;
-    std::shared_ptr<SimRadioOwnerDispatchPort> simOwnerDispatch_;
-    std::function<std::optional<SimInitialRecoveryEvidence>(const SimResourceKey &, SimRuntimeEpoch)> simInitialEvidence_;
-    std::shared_ptr<SimLegacyPrimaryHostPort> simPrimaryHost_ {};
-    std::shared_ptr<SimLegacyNumberHostPort> simNumberHost_ {};
-    std::shared_ptr<SimMsisdnPlatformPort> simMsisdn_ {};
-    std::shared_ptr<SimEfIoPort> simEfIo_ {};
-    std::shared_ptr<SimPinIoPort> simPinIo_ {};
-    std::shared_ptr<SimLegacyPinHostPort> simPinHost_ {};
-    std::shared_ptr<SimLegacyPrimaryWaitPort> simPrimaryWait_ {};
-};
-
-/** @brief Startup-confirmed card application and Account snapshot used only during module seeding. */
-struct SimConfirmedSlotAccount {
-    SimCardApplicationTarget simApplication_;
-    uint64_t simGeneration_;
-    SimAccountRecord simAccount_;
-    SimAccountDiscoveryStoreResult simStored_;
-};
-
 class SimModule final : public std::enable_shared_from_this<SimModule>, public SimRadioResultSink {
 public:
     /** @brief Classifies the distinct Stop/Drain reasons visible to the object-graph owner. */

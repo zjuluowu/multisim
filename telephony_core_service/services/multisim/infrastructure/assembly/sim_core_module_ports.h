@@ -1,0 +1,78 @@
+/*
+ * Copyright (c) 2026 multisim contributors.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/** @file Startup inputs and host dependencies for a single factory-created SIM instance. */
+
+#ifndef OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_CORE_MODULE_PORTS_H
+#define OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_CORE_MODULE_PORTS_H
+
+#include <functional>
+#include <memory>
+#include <optional>
+#include "account/account_registry.h"
+#include "account/account_store.h"
+#include "device/resource/resource_barrier.h"
+#include "infrastructure/sim_identity.h"
+
+namespace OHOS::Telephony::MultiSim {
+class SimAssignmentStore;
+class SimAssignmentOutputPort;
+class SimLegacyIntCompletionPort;
+class SimRadioPlatformPort;
+class SimRetrySchedulerPort;
+class SimRadioOwnerDispatchPort;
+class SimLegacyPrimaryHostPort;
+class SimLegacyNumberHostPort;
+class SimMsisdnPlatformPort;
+class SimEfIoPort;
+class SimPinIoPort;
+class SimLegacyPinHostPort;
+class SimLegacyPrimaryWaitPort;
+
+/**
+ * @brief Dependency bundle used to assemble one isolated SIM Target object graph.
+ *
+ * Required ports are validated by CreateCoreSimModule. Startup adapters are instance-dedicated except for host-owned
+ * platform services, which remain borrowed. The bundle does not transfer public Core/RIL shutdown responsibility.
+ */
+struct SimCoreModulePorts {
+    std::shared_ptr<SimAccountStore> simAccountStore_;
+    std::shared_ptr<SimAssignmentStore> simAssignmentStore_;
+    std::shared_ptr<SimAssignmentOutputPort> simOutput_;
+    std::shared_ptr<SimLegacyIntCompletionPort> simCompletion_;
+    std::shared_ptr<SimRadioPlatformPort> simRadio_;
+    std::shared_ptr<SimRetrySchedulerPort> simScheduler_;
+    std::shared_ptr<SimRadioOwnerDispatchPort> simOwnerDispatch_;
+    std::function<std::optional<SimInitialRecoveryEvidence>(const SimResourceKey &, SimRuntimeEpoch)>
+        simInitialEvidence_;
+    std::shared_ptr<SimLegacyPrimaryHostPort> simPrimaryHost_ {};
+    std::shared_ptr<SimLegacyNumberHostPort> simNumberHost_ {};
+    std::shared_ptr<SimMsisdnPlatformPort> simMsisdn_ {};
+    std::shared_ptr<SimEfIoPort> simEfIo_ {};
+    std::shared_ptr<SimPinIoPort> simPinIo_ {};
+    std::shared_ptr<SimLegacyPinHostPort> simPinHost_ {};
+    std::shared_ptr<SimLegacyPrimaryWaitPort> simPrimaryWait_ {};
+};
+
+/** @brief Startup-confirmed card application and Account snapshot used only during module seeding. */
+struct SimConfirmedSlotAccount {
+    SimCardApplicationTarget simApplication_;
+    uint64_t simGeneration_;
+    SimAccountRecord simAccount_;
+    SimAccountDiscoveryStoreResult simStored_;
+};
+
+} // namespace OHOS::Telephony::MultiSim
+
+#endif // OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_CORE_MODULE_PORTS_H

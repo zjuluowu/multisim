@@ -1,4 +1,4 @@
-# Architecture skeleton only. No production target depends on these test-only source sets.
+# Fine-grained architecture checks. No production target depends on these test-only source sets.
 # Keep literal source/public/dependency lists for check_structure.py.
 config("skeleton_includes") {
   include_dirs = [ "." ]
@@ -40,12 +40,19 @@ source_set("assembly_core") {
   sources = [
     "infrastructure/assembly/primary_host_lifecycle.cpp",
     "infrastructure/assembly/primary_host_lifecycle.h",
+    "infrastructure/assembly/sim_core_module_ports.h",
     "infrastructure/assembly/sim_module.h",
     "infrastructure/assembly/sim_module_factory.cpp",
+    "infrastructure/assembly/sim_service_module.cpp",
   ]
   public = [
     "infrastructure/assembly/primary_host_lifecycle.h",
+    "infrastructure/assembly/sim_core_module_ports.h",
     "infrastructure/assembly/sim_module.h",
+  ]
+  deps = [
+    ":assignment_adapters",
+    ":repository_exports",
   ]
   public_deps = [
     ":assembly_contracts",
@@ -259,10 +266,12 @@ source_set("repository_exports") {
   sources = [
     "infrastructure/assembly/exports/sim_host_ports.h",
     "infrastructure/assembly/exports/sim_module_factory.h",
+    "infrastructure/assembly/exports/sim_service_module.h",
   ]
   public = [
     "infrastructure/assembly/exports/sim_host_ports.h",
     "infrastructure/assembly/exports/sim_module_factory.h",
+    "infrastructure/assembly/exports/sim_service_module.h",
   ]
   public_deps = [ ":assembly_contracts" ]
 }

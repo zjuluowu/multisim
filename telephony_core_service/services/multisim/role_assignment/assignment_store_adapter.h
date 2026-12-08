@@ -48,13 +48,19 @@ public:
      */
     virtual SimAssignmentParameterResult Write(const std::string &key, const std::string &value) = 0;
     /**
-     * @brief Writes a correlated tracked parameter through the default platform path.
-     *
-     * The default implementation converts a completed zero result to ConfirmedApplied
-     * and otherwise returns Unknown effect knowledge.
+     * @brief Writes a correlated parameter through the host's synchronous parameter port.
+     * @param[in] key Original legacy system parameter key.
+     * @param[in] value Value encoded by the SIM Store adapter for that key.
+     * @return ConfirmedApplied for a completed zero return, otherwise Unknown.
+     * @note The inline default lets either ELF construct a host implementation without a SIM implementation symbol.
      */
-    virtual SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &, const std::string &key,
-        const std::string &value);
+    virtual SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &,
+        const std::string &key, const std::string &value)
+    {
+        const auto call = Write(key, value);
+        return {call, call.simCallFinished_ && call.simParameterResult_ == 0 ?
+            SimEffectKnowledge::ConfirmedApplied : SimEffectKnowledge::Unknown};
+    }
     /** @brief Returns no evidence unless an adapter implements original-operation retention. */
     virtual std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(const SimTrackedParameterOperation &)
     { return std::nullopt; }

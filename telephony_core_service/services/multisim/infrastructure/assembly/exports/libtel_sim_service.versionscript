@@ -1,0 +1,11 @@
+SIM_SERVICE_PRIVATE {
+  global:
+    # Private host factory.
+    extern "C++" {
+      "OHOS::Telephony::MultiSim::CreateSimServiceModule(OHOS::Telephony::MultiSim::SimCoreModulePorts, OHOS::Telephony::MultiSim::SimServiceAssignmentPorts, OHOS::Telephony::MultiSim::SimServiceStartup)";
+    };
+    # Match only the optional cross-DSO CFI symbol, including with strict undefined-version checking.
+    __cfi_chec[k];
+  local:
+    *;
+};

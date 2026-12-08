@@ -83,15 +83,6 @@ std::string Sha256Hex(const std::string &input)
 } // namespace
 
 /** @brief Correlates the semantic operation with its platform write result and effect knowledge. */
-SimTrackedParameterOutcome SimAssignmentParameterPort::WriteTrackedParameter(const SimTrackedParameterOperation &,
-    const std::string &key, const std::string &value)
-{
-    const auto call = Write(key, value);
-    return {call, call.simCallFinished_ && call.simParameterResult_ == 0 ?
-        SimEffectKnowledge::ConfirmedApplied : SimEffectKnowledge::Unknown};
-}
-
-/** @brief Correlates the semantic operation with its platform write result and effect knowledge. */
 SimTrackedParameterOutcome SimAssignmentStoreAdapter::WriteTrackedParameter(const SimTrackedParameterOperation &operation, SimSlotId slot,
     const std::string &rawIccid, bool userSet)
 {
