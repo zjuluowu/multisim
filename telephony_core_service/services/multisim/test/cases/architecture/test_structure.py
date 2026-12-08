@@ -12,6 +12,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.dont_write_bytecode = True
 from check_structure import SOURCE, check, token_sequence
@@ -118,8 +119,17 @@ class BoundaryGuard(unittest.TestCase):
                                   "Semantic naming R1 source input differs: infrastructure/sim_identity.h")
 
     def test_move_preserves_gn_visibility(self):
+        from source_evolution import shared_library_predecessors
+
         self.check_mapped_mutation("BUILD.gn", lambda s: s.replace('":*"', '"//*"', 1),
-                                  "AF2 M9 WP-05 Unified Candidate source input differs: BUILD.gn")
+                                  "SIM shared library source input differs: BUILD.gn")
+        repo = SOURCE.parents[2]
+        predecessor = shared_library_predecessors(self.source, repo)
+        predecessor["BUILD.gn"] = predecessor["BUILD.gn"].replace(b'":*"', b'"//*"', 1)
+        # Inject a mutated replay payload so the historical guard is also tested behind the newer gate.
+        with patch("source_evolution.shared_library_predecessors", return_value=predecessor):
+            with self.assertRaisesRegex(ValueError, "AF2 M9 WP-05 Unified Candidate source input differs: BUILD.gn"):
+                check_directory_migration(self.source, token_sequence, repo=repo)
 
     def test_m4_role_source_drift(self):
         self.check_mapped_mutation("infrastructure/request/request_context.h", lambda s: s + '\n// drift\n',

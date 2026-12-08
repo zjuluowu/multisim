@@ -123,8 +123,9 @@ class CommentEvolutionManifestGuard(unittest.TestCase):
         self.assertEqual(len(before), 161)
         self.assertEqual(len(after), 161)
         current_manifest, original, _ = design_comment_evolution(_REPO)
-        verify_current_source(SOURCE, current_manifest, shared_library_predecessors(SOURCE, _REPO))
-        verify_current_source(SOURCE, self.manifest, original)
+        before_shared = shared_library_predecessors(SOURCE, _REPO)
+        verify_current_source(SOURCE, current_manifest, before_shared)
+        verify_current_source(SOURCE, self.manifest, before_shared | original)
 
     def test_predecessor_replay_reaches_historical_frozen_sources(self):
         inputs = migration_inputs(SOURCE, _REPO)

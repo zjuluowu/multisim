@@ -253,7 +253,7 @@ def migration_inputs(source, repo):
         contents = before_m2[name] if name in before_m2 else pre_m3(name)
         if hashlib.sha256(contents).hexdigest() != expected:
             raise ValueError('AF2 M1 source input differs: ' + name)
-    verify_current_source(source, comment_enrichment, original_design_inputs)
+    verify_current_source(source, comment_enrichment, before_shared | original_design_inputs)
     verify_current_source(source, design_comments, before_shared)
     return before_m9 | before_m8 | before_m7b | before_m7a | before_m6 | before_m5 | before_m4 | before_m3 | before_m2 | before_m1
 
