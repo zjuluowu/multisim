@@ -19,12 +19,26 @@ from host_build_contract import (
 )
 from target_sources import check_target_sources, manifest_text, production_sources
 from compare_backends import compare, compare_reports, C0, C0_ORACLE, load_oracle
-from test import backend_filter
+from test import backend_filter, build_plan
 from check_editor import classify_debug_symbol_output
 from _paths import CORE, TEST
 
 
 class BackendSelectorTest(unittest.TestCase):
+    def test_both_unfiltered_plan_keeps_existing_legacy_and_target_elfs(self):
+        args = SimpleNamespace(backend='both', target=None, action='run', build_if_missing=False,
+                               platform='host', filter='*')
+        targets, routing = build_plan(args, False)
+        self.assertEqual(targets, build.LEGACY + ['sim_test_target_host'])
+        self.assertEqual(routing, [])
+
+    def test_exact_target_reuse_selects_only_the_registered_elf(self):
+        args = SimpleNamespace(backend='target', target=None, action='run', build_if_missing=False,
+                               platform='host', filter='AF2Module.FactoryPublishesRealTopologyAndRunsC0')
+        self.assertEqual(build_plan(args, False), (['sim_test_target_host'], []))
+        args.filter = 'SimServiceSharedTestFixture.TwoCardDiscoveryAndRoleAssignment'
+        self.assertEqual(build_plan(args, False), ([build.SHARED_TEST], []))
+
     def test_approved_compatibility_has_independent_regression_contracts(self):
         matrix = json.loads((TEST / 'config/approved_compatibility_contracts.json').read_text())
         contracts = matrix['contracts']

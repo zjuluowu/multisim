@@ -34,17 +34,29 @@ def backend_filter(args, backend):
 def build_plan(args, auto_route):
     backends = expanded_backends(args.backend)
     targets = args.target or [target for backend in backends for target in BACKEND_TARGETS[backend]]
-    if args.target or args.action not in ('run', 'list', 'debug') or not args.build_if_missing:
+    if args.backend == 'both' and not args.target:
+        # The shared cases have their own contract and do not participate in the Legacy/Target Oracle.
+        targets = [target for target in targets if target != SHARED_TEST]
+    if args.target or args.action not in ('run', 'list', 'debug'):
+        return targets, []
+    if not args.build_if_missing:
+        if args.backend == 'target' and exact_case(args.filter):
+            from test_flow_catalog import load_flows, registered_id
+            flows = load_flows()
+            case = flows.get(registered_id(args.filter, flows))
+            if case:
+                return [case['binary_target']], []
         return targets, []
     if auto_route:
         return LEGACY + TARGET, [{'targets': LEGACY + TARGET, 'fallback': targets, 'filter': args.filter}]
     groups = []
     for backend in backends:
         pattern = backend_filter(args, backend)
-        if literal_cases(pattern) and len(BACKEND_TARGETS[backend]) > 1:
-            groups.append({'targets': BACKEND_TARGETS[backend], 'filter': pattern})
+        eligible = [target for target in targets if target in BACKEND_TARGETS[backend]]
+        if literal_cases(pattern) and len(eligible) > 1:
+            groups.append({'targets': eligible, 'filter': pattern})
         else:
-            groups.append({'targets': BACKEND_TARGETS[backend], 'filter': '*'})
+            groups.append({'targets': eligible, 'filter': '*'})
     return targets, groups if any(group['filter'] != '*' for group in groups) else []
 
 
@@ -245,7 +257,7 @@ def main():
                                         if set(selected_targets).intersection(BACKEND_TARGETS[backend]))
                 result['capabilities'] = {backend: capability_report(backend, args.platform, args.filter)
                                           for backend in active_backends}
-            if SHARED_TEST in selected_targets and args.action in ('build', 'all', 'run'):
+            if SHARED_TEST in selected_targets and args.action in ('build', 'all'):
                 check_exit = run('shared-binary-boundary', 'check_shared_binary.py',
                                  [args.out / 'build', '--json', session / 'shared-binary.json'])
                 if check_exit:
@@ -278,6 +290,12 @@ def main():
                             discovered[target] = cases
                             (session/(target+'-discovery.txt')).write_text(listing)
                 result['discovery'] = discovered
+                if args.action == 'run' and SHARED_TEST in discovered:
+                    check_exit = run('shared-binary-boundary', 'check_shared_binary.py',
+                                     [args.out / 'build', '--json', session / 'shared-binary.json'])
+                    if check_exit:
+                        result['status'] = 'FAIL'
+                        return check_exit
                 counts = {}
                 for target, cases in discovered.items():
                     for name in cases:
