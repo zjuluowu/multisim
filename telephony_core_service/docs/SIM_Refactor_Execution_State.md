@@ -4,7 +4,7 @@
 
 ## A. 当前项目状态
 
-最近核实日期：**2026-12-02**。
+基线核实日期为 **2026-12-02**。
 
 | 基线 | SHA / 结论 |
 | --- | --- |
@@ -25,11 +25,23 @@
 | 业务开发 | M1～M9 已建立可执行框架与样板；进入剩余 P1～P6 业务补齐 |
 | 生产写权 | WU-01～WU-09 全部 `LEGACY_ACTIVE` |
 | 产品迁移 | 未接入正式生产切换；Provider/RIL/HDI/Core/SA/IPC/SO/设备分别待验 |
-| 当前生产入口 | 仍主要由 `services/sim/` 承担；`services/multisim/` 为目标 Host 骨架和已接入切片 |
+| 当前生产入口 | 仍由 Legacy 装配。Target 具备独立生产构建声明与经 Host 验证的对象图 |
 
 `AF2_M9_ARCHITECTURE_READY` 只关闭 Host 架构基础验收，不关闭产品
 Provider、RIL/HDI、Core/SA/IPC、真实设备、eSIM/vSIM、SO/ABI/CFI、生命周期
 或 WU 写权切换。
+
+### P6.2-T01-A 独立 SO 基础工程
+
+2026-12-09 更新。
+
+`tel_sim_service` 已作为正式非 testonly 构建入口登记，`libtel_sim_service_host.so`
+用于真实跨 SO 构建、业务和生命周期验证。普通 Host、ASan、TSan 各 5/5，
+源码级 Target 288/288，Legacy Admission 164/164，Both/Oracle 14 个场景通过。
+Host 状态为 `MULTISIM_HOST_SHARED_LIBRARY_READY`。原生 OpenHarmony SO、产品 ABI/CFI、
+实际装载与 Core 集成仍待各自取证，状态为 `MULTISIM_PRODUCT_SHARED_LIBRARY_PENDING`。
+P6.2-T01 仍为 `PRODUCT_GATED`，沿用 P6.1-T01、P6.1-T02 硬前置和 P7.3 出口。
+[专项验收矩阵](../services/multisim/test/docs/evidence/p6_2_t01_a_shared_library/README.md)
 
 ## B. 已完成
 

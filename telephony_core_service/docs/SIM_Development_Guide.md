@@ -162,7 +162,7 @@
 | --- | --- | --- | --- |
 | <a id="p61-t01"></a>**P6.1-T01**<br>infrastructure/assembly | 在服务启动时按原顺序发布 SIM 能力和额外卡槽 | 未登记。<br>**可准备证据，验收等产品门禁** | 在产品环境接入部分就绪和启动中断路径。<br>验收时，无线、SIM、搜网的发布次序和调用方可见性符合原入口。 |
 | <a id="p61-t02"></a>**P6.1-T02**<br>infrastructure/assembly | 安全停止 SIM 服务并在同一进程中重建 | 未登记。<br>**验收等前置及产品门禁** | 验证已接纳工作、回调和共享设备资源的排空。<br>验收时，重建后旧回调不能写入新对象，共享宿主资源按归属释放。 |
-| <a id="p62-t01"></a>**P6.2-T01**<br>infrastructure/assembly/exports | 让不同产品配置正确构建和加载 SIM 库 | 未登记。<br>**验收等前置及产品门禁** | 核对条件源文件、导出符号及实际链接。<br>验收时，开关 eSIM/vSIM 后原生构造、销毁和 ABI/CFI 均通过验证。 |
+| <a id="p62-t01"></a>**P6.2-T01**<br>infrastructure/assembly/exports | 让不同产品配置正确构建和加载 SIM 库 | P6.2-T01-A 已建立独立 GN、Host SO 和跨 SO 门禁。 [专项证据](../services/multisim/test/docs/evidence/p6_2_t01_a_shared_library/README.md)<br>**验收等前置及产品门禁** | 核对条件源文件、导出符号及实际链接。<br>验收时，开关 eSIM/vSIM 后原生构造、销毁和 ABI/CFI 均通过验证。 |
 | <a id="p63-t01"></a>**P6.3-T01**<br>infrastructure/compatibility/api（许可改动限测试） | 按调用者权限报告可见卡槽数量 | 可见槽数已有双后端对照。<br>**复用样板，可准备产品取证** | 沿用只读样板，补默认值、厂商输入和真实调用者验证。<br>验收时，三槽授权切换正确，其余原始槽数按约定返回。 |
 | <a id="p63-t02"></a>**P6.3-T02**<br>infrastructure/compatibility/api | 从真实跨进程、应用和厂商入口访问迁移后的能力 | 可先固定 Legacy 四项查询的返回/out、权限和入口行为。<br>**可准备 T1/T2，实施等 P6.1-T01 和适用契约** | 接续 Card 到公开返回/out 的适配，实测同 raw 换卡时 Legacy 槽缓存 NOT_READY 与 Target 新代 LOCKED 的公开表现，按既有兼容流程处理差异。<br>验收时，各真实入口输出符合原接口，恢复网络设置仍由原业务负责。 |
 | <a id="p64-t01"></a>**P6.4-T01**<br>infrastructure/compatibility/events | 向已订阅的调用方发通知并清理失联回调 | Watcher、注销、晚回及已验证的 Card 换代输出意图可作 Host 样板。<br>**与 P2.1-T02 并行 T1/T2** | 共用双槽时轨，验证真实通知接线与产品死亡、重连。<br>验收时，六类输出逐次对齐次数、载荷、偏序及卡态快照。 |

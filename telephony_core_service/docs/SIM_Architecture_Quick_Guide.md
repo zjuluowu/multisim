@@ -186,5 +186,14 @@ Session，再执行窄适配。
 | 产品装配 | Provider、RIL/HDI、Core/SA/IPC、OHOS 构建、SO/ABI/CFI、设备和卸载仍分别验收 |
 | 设计状态 | 经 AF-1 签收的核心约束直接适用；跨形态、外仓和产品缺口仍分别标注 |
 
+### 独立 SIM 共享库
+
+`tel_sim_service` 是独立产品构建入口。默认 Legacy 产品继续由原 CoreService
+装配。私有 `CreateSimServiceModule` 返回同一构建版本使用的模块操作句柄，导出表仅
+允许工厂和适用工具链符号。后续依赖方向为 Core → SIM → 公共运行库。SIM 从宿主
+注入端口，Core 持有共享 RIL。关闭方保留原完成路径，排空后释放原工厂控制块。
+Host 已支持实库编译和跨 SO 测试，原生 OpenHarmony SO、产品 ABI/CFI 和正式装配各自验收。
+[私有接口](../services/multisim/infrastructure/assembly/exports/sim_service_module.h) · [执行状态](SIM_Refactor_Execution_State.md#current-status)
+
 详细推导、完整逐文件映射、SIM/WU 清单和兼容批准记录统一在
 [参考资料入口](reference_archive/README.md)，日常开发不需要先通读。

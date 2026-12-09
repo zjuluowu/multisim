@@ -1069,6 +1069,74 @@ python3 -B "$TEST/scripts/test.py" run \
 
 **两边都 PASS 不代表差分一定 PASS。**
 
+<a id="shared-host"></a>
+
+## 跨 SO Target Host
+
+共享库和源码级 Target 使用同一份生产 CPP 清单。原源码级入口继续承载组件与
+白盒断言。新增的跨 SO 用例放在 `cases/target/shared/`，由原测试源表生成器发现。
+按现有流程块登记 `binary_target: sim_test_target_shared_host` 并执行流程目录生成器。
+需要真实双卡输入时复用两张 USIM 的 EF 响应、Account Store 和 Radio/调度替身。
+在测试 ELF 中创建替身并通过 startup ports 注入。Assignment Store adapter 在共享库中
+创建，并向宿主的参数与角色 Provider 端口发起实际调用。其他原生 RIL/HDI、DataShare、
+SA/IPC、参数服务和广播投递均走各自产品门禁。
+[双卡样板](../services/multisim/test/cases/target/blackbox_learning/README.md) · [测试流程目录](../services/multisim/test/docs/Test_Flow_Traceability.md)
+
+从仓库根执行。首次使用新输出目录时可传入已验证的 `--dependency-config`。
+
+```sh
+TEST=telephony_core_service/services/multisim/test
+CASE=SimServiceSharedTestFixture.TwoCardDiscoveryAndRoleAssignment
+python3 -B "$TEST/scripts/test.py" build --target sim_test_target_shared_host
+python3 -B "$TEST/scripts/test.py" list --target sim_test_target_shared_host
+python3 -B "$TEST/scripts/test.py" run --target sim_test_target_shared_host --filter "$CASE"
+python3 -B "$TEST/scripts/test.py" all --backend target
+python3 -B "$TEST/scripts/test.py" all --target sim_test_target_shared_host --sanitizer asan
+python3 -B "$TEST/scripts/test.py" all --target sim_test_target_shared_host --sanitizer tsan
+python3 -B "$TEST/scripts/check_shared_binary.py" .host-out/build
+python3 -B "$TEST/scripts/test.py" debug --target sim_test_target_shared_host --filter "$CASE"
+```
+
+Verify、Debug、ASan 和 TSan 分别使用 `build/`、`debug/build/`、`asan/build/`、
+`tsan/build/`。共享库和测试程序在同一构建目录内，Ninja 继续按源文件和配置增量更新。
+每个 sanitizer profile 用同一个 Clang 动态运行库链接两侧，实际报告分别保留。
+从对应报告目录合并本次执行的 `.profraw` 后，可用
+`llvm-cov report .host-out/build/libtel_sim_service_host.so -instr-profile=<merged.profdata>`
+检查共享库中的生产覆盖。开发断点经流程映射定位 `CreateCoreSimModule` 和
+`SimModule::SetPrimarySlotId`。在 VS Code 选择 **SIM Target Shared (step-through)**，
+或用 Testing 面板的 Shared Host 套件。
+
+新增生产 CPP 后先确认所属架构 source_set 和真实调用闭包，再运行
+`target_sources.py --update` 更新提交的 GNI。逻辑专用源码必须登记具体准入条件。
+`test.py integrity` 和 Host 构建拒绝陈旧源表。共享 ELF 门禁核对 Ninja 编译/链接输入、
+实际生效的语言选项、地图文件、导出、依赖闭包、引用提供者及测试 ELF 的链接方向。
+
+### OpenHarmony 原生构建取证
+
+先在完整 OHOS 产品树执行该产品的预加载、依赖准备和 GN 配置生成。取同一产品的
+`args.gn` 与其引用的预加载配置，把检验输出置于独立目录。确认所用 GN 支持
+`--root-target`。下例从产品树根执行，`COMPONENT`、`PRODUCT_ARGS` 和 `OUT`
+按该产品实际组件位置、已生成配置和独立输出选择。
+
+```sh
+COMPONENT=foundation/telephony/core_service
+LABEL="//$COMPONENT/services/multisim/infrastructure/assembly/exports:tel_sim_service"
+mkdir -p "$OUT"
+cp "$PRODUCT_ARGS" "$OUT/args.gn"
+gn gen "$OUT" --root-target="$LABEL" --export-compile-commands
+gn desc "$OUT" "$LABEL" --format=json
+gn desc "$OUT" "$LABEL" deps --tree
+gn check "$OUT" "$LABEL"
+ninja -C "$OUT" tel_sim_service
+ninja -C "$OUT" -t commands tel_sim_service
+```
+
+以 GN 实际 outputs 确认共享库位置。检查 ELF 类型、架构、SONAME、DT_NEEDED、
+符号版本和未定义引用提供者。结合实际 CXX、SOLINK 及产品工具链链接地图核对
+准入输入、共享 RIL/宿主实现的唯一定义、最终异常/RTTI、CFI、Cross-DSO CFI、PAC、
+LTO 和 Feature。正常默认 Legacy 产品另用原入口生成 graph 与安装清单作对照。
+在匹配的产品镜像上单独验证跨 SO ABI/CFI 的实际互调及 G2b/G2c 的产品门禁。
+
 ## 6.7 查看执行结果
 
 每次执行会产生独立报告目录。

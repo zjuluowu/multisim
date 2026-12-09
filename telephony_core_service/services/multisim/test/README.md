@@ -126,6 +126,22 @@ CLI `debug` 默认批量验证断点。Target 按用例映射断点时可用 `--
 **SIM Target (step-through)** 按同一份用例索引加载生产断点。已执行的 CLI/GUI
 验收及边界见[专项质量报告](docs/evidence/test_engineering/README.md)。
 
+## 独立 Host SO
+
+`sim_test_target_shared_host` 通过 `libtel_sim_service_host.so` 的私有工厂运行真实
+Target 图。开发入口沿用 `test.py`，源码级 Target 和 Both/Oracle 可继续按原方式运行。
+
+```sh
+TEST=telephony_core_service/services/multisim/test
+python3 -B "$TEST/scripts/test.py" list --target sim_test_target_shared_host
+python3 -B "$TEST/scripts/test.py" run --target sim_test_target_shared_host
+python3 -B "$TEST/scripts/test.py" debug --target sim_test_target_shared_host \
+    --filter SimServiceSharedTestFixture.TwoCardDiscoveryAndRoleAssignment
+```
+
+选择 sanitizer profile、检查 ELF、增加用例及原生产品取证见
+[跨 SO 开发指导](../../../docs/SIM_Test_Engineering_Developer_Guide.md#shared-host)。
+
 ## 在独立工作区开发
 
 给每个工作区配置独立的 `--out`。在首次 build 时指定固定依赖，或用现有构建目录的 `replacement.json` 作为依赖配置。切换到 `--debug-build` 后在同一构建根的 `debug/` 使用无 LTO 的 Developer 输出。 [固定依赖](framework/internal/host/configs/dependency_lock.json) · [首次构建配置](../../../docs/SIM_Test_Engineering_Developer_Guide.md#test-running)

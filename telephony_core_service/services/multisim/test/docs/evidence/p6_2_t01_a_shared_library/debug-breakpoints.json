@@ -1,0 +1,32 @@
+{
+  "candidate": "06357f6361af5f30b99f8640a551acd5082499ba",
+  "status": "PASS",
+  "test_result": "PASS",
+  "test_id": "SimServiceSharedTestFixture.TwoCardDiscoveryAndRoleAssignment",
+  "debugger_exit_code": 0,
+  "inferior_exit_code": 0,
+  "hit_locations": [
+    {
+      "symbol": "OHOS::Telephony::MultiSim::CreateSimServiceModule",
+      "actual_module": "/tmp/multisim-shared-host/debug/build/libtel_sim_service_host.so",
+      "actual_source": "<repository>/telephony_core_service/services/multisim/infrastructure/assembly/sim_service_module.cpp",
+      "actual_line": 191
+    },
+    {
+      "symbol": "OHOS::Telephony::MultiSim::CreateCoreSimModule",
+      "actual_module": "/tmp/multisim-shared-host/debug/build/libtel_sim_service_host.so",
+      "actual_source": "<repository>/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+      "actual_line": 911
+    },
+    {
+      "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
+      "actual_module": "/tmp/multisim-shared-host/debug/build/libtel_sim_service_host.so",
+      "actual_source": "<repository>/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+      "actual_line": 545
+    }
+  ],
+  "debug_test_sha256": "2b35b0d53e1cf4f546edc67653e897609ad1855adab8380ee58abc026506fa35",
+  "debug_library_bytes": 16061608,
+  "debug_library_sha256": "dd2cdcc15f234913975c95e0b10d4d56c9e2f3f25332f2c276aef2066ea11c60",
+  "final_rerun_candidate": "cc075480ea0371426440c5eb5144544b685f5c6b"
+}

@@ -21050,6 +21050,7 @@
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_2_t01_test.cpp",
       "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
       "product_gate": "原生工具链/批准 G2b SO",
+      "claim_notes": "P6.2-T01-A 基础工程登记。独立生产 GN 声明、Host SO、共用源码表和跨 SO 测试已建立。原生 SO、产品 ABI/CFI、Core 装配及写权按 P6.1-T01/P6.1-T02 和原产品门禁验收。 [证据](../services/multisim/test/docs/evidence/p6_2_t01_a_shared_library/README.md)",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
         "应用只写本 Owner 的业务事实。跨 Owner 通过现有窄端口，涉及新增共享接口交指定维护任务。",
