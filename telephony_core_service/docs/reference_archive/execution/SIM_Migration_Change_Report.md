@@ -10,3 +10,8 @@
 
 P6.2-T01-A 共享库验收和对应差异见
 [上一轮固定变化报告](https://github.com/zjuluowu/multisim/blob/1aa7b981967313c2ed0cd0d5cafdcc491c754322/telephony_core_service/docs/reference_archive/execution/SIM_Migration_Change_Report.md)。
+
+
+Linux IMS 读取专项增加同一现行 CMI 消费者的双 ELF、Target SO Adapter 及共同差分，
+并接收 P6.1-T01 T2 测试。原 IMS Oracle、Legacy 产品装配和生产写权沿用原口径。
+[实际证据与状态](../../../services/multisim/test/docs/evidence/linux_first_real_replacement/README.md)

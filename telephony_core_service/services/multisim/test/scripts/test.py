@@ -17,7 +17,7 @@ from backend_selector import (expanded_backends, capability_report, gtest_filter
                                resolve, scenario_for_test, selected_scenarios)
 from compare_backends import compare_reports
 
-from build_replacement import LEGACY, REAL, TARGET, SHARED_TEST, PROBE, exact_case, file_identity, literal_cases
+from build_replacement import LEGACY, REAL, TARGET, SHARED_TEST, REPLACEMENT_TEST, PROBE, exact_case, file_identity, literal_cases
 from run_gtest import discover, host_environment
 
 HOST = [target for target in LEGACY if target not in REAL]
@@ -244,7 +244,8 @@ def main():
                 result['reason'] = 'Host output directory is missing and incremental build is disabled'
                 print(result['reason'], file=sys.stderr)
                 return 2
-            if selected_targets and (args.action != 'build' or SHARED_TEST in selected_targets):
+            if selected_targets and (args.action != 'build' or
+                                     {SHARED_TEST, REPLACEMENT_TEST}.intersection(selected_targets)):
                 wait_start = perf_counter()
                 execution_lock = (args.out/'.build.lock').open('a')
                 fcntl.flock(execution_lock.fileno(), fcntl.LOCK_SH)
@@ -266,6 +267,13 @@ def main():
                 if args.action == 'all' and not args.sanitizer:
                     run('shared-test-traceability', 'test_flow_catalog.py',
                         ['--check', '--binary', args.out / 'build' / SHARED_TEST])
+            if REPLACEMENT_TEST in selected_targets and args.action in ('build', 'all'):
+                check_exit = run('replacement-binary-boundary', 'check_shared_binary.py',
+                                 [args.out / 'build', '--replacement', '--json',
+                                  session / 'replacement-binary.json'])
+                if check_exit:
+                    result['status'] = 'FAIL'
+                    return check_exit
             result['selected_targets'] = selected_targets
             result['selected_backends'] = active_backends
             discovered = {}
@@ -280,7 +288,8 @@ def main():
                             result['commands'].append({'name':backend+'-'+target,'status':'BLOCKED','exit_code':2,
                                 'reason':'binary_missing_and_incremental_build_disabled'})
                             continue
-                        extra_env = {'SIM_HOST_BOOT_SLOT_COUNT':'2','SIM028_INIT_MODEL':args.init_model} if target in REAL else {}
+                        init_model = 'single-active' if target == 'sim_test_replacement_legacy_host' else args.init_model
+                        extra_env = {'SIM_HOST_BOOT_SLOT_COUNT':'2','SIM028_INIT_MODEL':init_model} if target in REAL else {}
                         env = host_environment(binary, session/(target+'-discovery-%p.profraw'), extra_env)
                         started = perf_counter()
                         cases, listing = discover(binary, pattern, env, 60, allow_empty=True)
@@ -293,6 +302,13 @@ def main():
                 if args.action == 'run' and SHARED_TEST in discovered:
                     check_exit = run('shared-binary-boundary', 'check_shared_binary.py',
                                      [args.out / 'build', '--json', session / 'shared-binary.json'])
+                    if check_exit:
+                        result['status'] = 'FAIL'
+                        return check_exit
+                if args.action == 'run' and REPLACEMENT_TEST in discovered:
+                    check_exit = run('replacement-binary-boundary', 'check_shared_binary.py',
+                                     [args.out / 'build', '--replacement', '--json',
+                                      session / 'replacement-binary.json'])
                     if check_exit:
                         result['status'] = 'FAIL'
                         return check_exit
@@ -317,7 +333,8 @@ def main():
                     pattern = backend_filter(args, backend)
                     options = ['--binary',binary,'--output',report_dir,'--filter',pattern]
                     if target in REAL:
-                        options += ['--env','SIM_HOST_BOOT_SLOT_COUNT=2','--env','SIM028_INIT_MODEL='+args.init_model]
+                        init_model = 'single-active' if target == 'sim_test_replacement_legacy_host' else args.init_model
+                        options += ['--env','SIM_HOST_BOOT_SLOT_COUNT=2','--env','SIM028_INIT_MODEL='+init_model]
                     if args.action != 'all':
                         if target not in discovered:
                             continue
@@ -360,7 +377,9 @@ def main():
                     if child['status'] == 'UNSUPPORTED' and result['commands'][-1]['exit_code'] == 2:
                         result['commands'][-1]['status'] = 'UNSUPPORTED'
                     for case in child['cases']:
-                        case.update(target=target,backend=backend,report=str(reports[0]),scope='host_shared_library' if target == SHARED_TEST else 'host_component',
+                        case.update(target=target,backend=backend,report=str(reports[0]),scope=('host_consumer_replacement' if target in
+                                (REPLACEMENT_TEST, 'sim_test_replacement_legacy_host') else
+                                'host_shared_library' if target == SHARED_TEST else 'host_component'),
                             scenario=scenario_for_test(backend,case['id']))
                     result.setdefault('backend_reports',{}).setdefault(backend,{'cases':[],'status':'NOT_RUN'})['cases'].extend(child['cases'])
                     result['cases'].extend(child['cases']);save()

@@ -18,8 +18,11 @@ def capability(path):
 classified = {path: capability(path) for path in ordinary}
 target_cases = root / 'cases/target'
 shared_cases = target_cases / 'shared'
+replacement_cases = target_cases / 'replacement'
 groups = {
- 'sim_target_case_sources': [p for p in target_cases.rglob('*.cpp') if not p.is_relative_to(shared_cases)],
+ 'sim_target_case_sources': [p for p in target_cases.rglob('*.cpp') if not p.is_relative_to(shared_cases)
+                             and not p.is_relative_to(replacement_cases)],
+ 'sim_replacement_case_sources': list(replacement_cases.rglob('*.cpp')),
  'sim_target_shared_case_sources': list(shared_cases.rglob('*.cpp')),
  'sim_case_sources': [p for p in ordinary if classified[p]=='state'],
  'sim_state_protocol_case_sources': [p for p in ordinary if classified[p]=='state_protocol'],

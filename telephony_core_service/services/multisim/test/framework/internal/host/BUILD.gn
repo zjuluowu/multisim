@@ -97,7 +97,10 @@ config("shared_sim_abi") {
 shared_library("sim_target_shared_host") {
   testonly = false
   output_name = "tel_sim_service_host"
-  visibility = [ ":sim_test_target_shared_host" ]
+  visibility = [
+    ":sim_test_replacement_target_host",
+    ":sim_test_target_shared_host",
+  ]
   sources = sim_target_core_sources
   configs -= [ "//gn:host_test_headers" ]
   configs += [
@@ -192,8 +195,53 @@ executable("sim_primary_slot_entry_test") {
     "-Wl,-Map,sim_primary_slot_entry_test.map",
   ]
 }
+
+# Both replacement executables consume this very same production object.
+source_set("replacement_cmi") {
+  sources = [ "$production_root/frameworks/native/src/core_manager_inner.cpp" ]
+  # Retain named consumer frames in the optimized Host acceptance ELF.
+  cflags_cc = [ "-fno-inline" ]
+  include_dirs = [
+    "$test_root/framework/internal/host/primary/runtime_include",
+    "$test_root/framework/internal/host/primary/include",
+  ]
+  configs += [
+    ":production_headers",
+    ":production_execution_evidence",
+    ":initialization_standard_headers",
+  ]
+}
+
+executable("sim_test_replacement_target_host") {
+  sources = sim_replacement_case_sources + [ "$test_root/cases/internal/replacement/target_ims_replacement_host.cpp" ]
+  include_dirs = [
+    "$test_root/framework/internal/host",
+    "$test_root/framework/internal/host/primary/include",
+    "$test_root/framework/internal/host/primary/runtime_include",
+    "$gtest_root/googletest/include",
+  ]
+  configs += [
+    ":production_headers",
+    ":target_production_headers",
+    ":shared_sim_abi",
+    ":target_test_rtti_compatibility",
+  ]
+  deps = [
+    ":replacement_cmi",
+    ":sim_target_shared_host",
+    ":test_entry",
+  ]
+  libs = [ "dl" ]
+  ldflags = [
+    "-Wl,-rpath,\$ORIGIN",
+    "-Wl,-Map,sim_test_replacement_target_host.map",
+  ]
+}
+
 source_set("primary_real_support") {
-  sources = sim_primary_support_sources
+  sources = filter_exclude(sim_primary_support_sources,
+                           [ "*/core_manager_inner.cpp" ])
+  deps = [ ":replacement_cmi" ]
   include_dirs = [
     "$test_root/framework/internal/host/primary/runtime_include",
     "$test_root/framework/internal/host/primary/include",
@@ -206,57 +254,67 @@ source_set("primary_real_support") {
 }
 
 # Platform-free shared port/observation format. No Target business implementation is bound.
-executable("sim_primary_slot_real_test") {
-  sources =
-      sim_primary_case_sources + [
-        "$test_root/framework/internal/host/primary/legacy_account_store_provider.cpp",
-        "$test_root/framework/internal/host/primary/primary_api.cpp",
-        "$test_root/framework/internal/host/primary/real_runtime.cpp",
-        "$test_root/framework/internal/host/primary/security_boundary.cpp",
-      ]
-  include_dirs = [
-    "$test_root/framework",
-    "$test_root/framework/internal/host/primary/runtime_include",
-    "$test_root/framework/internal/host/primary/include",
-    "$test_root/framework/internal/host/primary/provider/include",
-    "$test_root/framework/internal/host/primary",
-    "$test_root/framework/internal/host/primary/lifecycle",
-    "$test_root/framework/internal/host/stubs",
-    "$production_root/services/multisim",
-    "$gtest_root/googletest/include",
-    "$gtest_root/googlemock/include",
-  ]
-  configs += [
-    ":production_headers",
-    ":production_execution_evidence",
-  ]
-  deps = [
-    ":event_transport_production_host",
-    ":external_service_boundaries",
-    ":googlemock",
-    ":platform_boundaries",
-    ":primary_real_support",
-    ":primary_slot_entry_production",
-    ":target_account_store_adapter_production",
-    ":scheduler_boundaries",
-    ":sim_legacy_production_host",
-    ":test_entry",
-    ":unsupported_state_protocol",
-  ]
-  ldflags = [
-    "-fprofile-instr-generate=" + get_path_info(root_build_dir, "abspath") +
-        "/profiles/direct-%p.profraw",
-    "-Wl,-Map,sim_primary_slot_real_test.map",
-  ]
-  if (sim028_runtime_root != "") {
-    libs = [
-      "$sim028_runtime_root/libsim028_strings.a",
-      "$sim028_runtime_root/libsim028_securec.a",
-      "$sim028_runtime_root/libsim028_cjson.a",
-      "/lib/x86_64-linux-gnu/libcrypto.so.3",
+template("sim_primary_host_executable") {
+  executable(target_name) {
+    sources = invoker.case_sources + [
+                "$test_root/framework/internal/host/primary/legacy_account_store_provider.cpp",
+                "$test_root/framework/internal/host/primary/primary_api.cpp",
+                "$test_root/framework/internal/host/primary/real_runtime.cpp",
+                "$test_root/framework/internal/host/primary/security_boundary.cpp",
+              ]
+    include_dirs = [
+      "$test_root/framework",
+      "$test_root/framework/internal/host/primary/runtime_include",
+      "$test_root/framework/internal/host/primary/include",
+      "$test_root/framework/internal/host/primary/provider/include",
+      "$test_root/framework/internal/host/primary",
+      "$test_root/framework/internal/host/primary/lifecycle",
+      "$test_root/framework/internal/host/stubs",
+      "$production_root/services/multisim",
+      "$gtest_root/googletest/include",
+      "$gtest_root/googlemock/include",
     ]
+    configs += [
+      ":production_headers",
+      ":production_execution_evidence",
+    ]
+    deps = [
+      ":event_transport_production_host",
+      ":external_service_boundaries",
+      ":googlemock",
+      ":platform_boundaries",
+      ":primary_real_support",
+      ":primary_slot_entry_production",
+      ":scheduler_boundaries",
+      ":sim_legacy_production_host",
+      ":target_account_store_adapter_production",
+      ":test_entry",
+      ":unsupported_state_protocol",
+    ]
+    ldflags = [
+      "-fprofile-instr-generate=" + get_path_info(root_build_dir, "abspath") +
+          "/profiles/direct-%p.profraw",
+      "-Wl,-Map,${target_name}.map",
+    ]
+    if (sim028_runtime_root != "") {
+      libs = [
+        "$sim028_runtime_root/libsim028_strings.a",
+        "$sim028_runtime_root/libsim028_securec.a",
+        "$sim028_runtime_root/libsim028_cjson.a",
+        "/lib/x86_64-linux-gnu/libcrypto.so.3",
+      ]
+    }
   }
 }
+
+sim_primary_host_executable("sim_primary_slot_real_test") {
+  case_sources = sim_primary_case_sources
+}
+
+sim_primary_host_executable("sim_test_replacement_legacy_host") {
+  case_sources = sim_replacement_case_sources + [ "$test_root/cases/internal/replacement/legacy_ims_replacement_host.cpp" ]
+}
+
 source_set("target_account_store_adapter_production") {
   sources =
       [ "$production_root/services/multisim/account/account_store_adapter.cpp" ]

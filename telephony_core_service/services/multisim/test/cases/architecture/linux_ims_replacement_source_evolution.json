@@ -1,0 +1,12 @@
+{
+  "baseline": "6b969b1fa4dfb6734e984d73899dae2d2a47e9ff",
+  "scope": "Private shared-library Account Store binding and Core-side IMS forwarding only",
+  "files": {
+    "infrastructure/assembly/exports/sim_service_module.h": "b052f10b59fbc6ec88f56fb60a8d0a0a8dea191ea0c5b7615adbeaa047747284",
+    "infrastructure/assembly/sim_service_module.cpp": "1a647693722afb96f273c7af730311c01ece377cc803e0892156b40c90223e8f",
+    "BUILD.gn": "55ba97a86c59cc3ead13ad352a89db77f16b1052f4e259e61fe5a5f417adea46"
+  },
+  "fixture": {
+    "test/framework/internal/host/primary/primary_environment.h": "80ad4f6a53f0baa4736531b9e579ea954fa59aa6d1ec08b99b1edde10c13fb83"
+  }
+}

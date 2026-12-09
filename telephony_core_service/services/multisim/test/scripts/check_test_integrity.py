@@ -70,6 +70,7 @@ def check():
     subprocess.run(['python3','-B',str(TEST/'scripts/update_case_sources.py'),'--check'],check=True)
     for script, arguments in [
             ('check_shared_binary.py', []),
+            ('generate_manager_seam.py', ['--replacement', '--check']),
             ('check_cpp_naming.py', []),
             ('check_test_naming.py', []),
             ('test_flow_catalog.py', ['--check'])]:

@@ -28,6 +28,7 @@
 namespace OHOS::Telephony::MultiSim {
 class SimAssignmentParameterPort;
 class SimAssignmentRoleProviderPort;
+class SimAccountMetadataProviderPort;
 struct SimAssignmentView;
 struct SimCardCommandEvidence;
 struct SimDiscoveryCallRef;
@@ -194,6 +195,8 @@ struct SimServiceStartup {
     std::vector<SimSlotDescriptor> simSlots_;
     SimLegacyCapacityMeasures simCapacity_;
     const std::vector<SimConfirmedSlotAccount> &simAccounts_; // Borrowed only for the factory call.
+    // When supplied, the library wraps the discovery Store with its metadata adapter.
+    std::shared_ptr<SimAccountMetadataProviderPort> simMetadataProvider_ {};
 };
 
 /**

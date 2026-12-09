@@ -17,6 +17,8 @@ from target_sources import SOURCE, TARGET_LOGICAL_ONLY, check_target_sources
 HOST_ROOT = TEST / 'framework/internal/host'
 LIBRARY = 'libtel_sim_service_host.so'
 CONSUMER = 'sim_test_target_shared_host'
+REPLACEMENT_CONSUMER = 'sim_test_replacement_target_host'
+LEGACY_REPLACEMENT_CONSUMER = 'sim_test_replacement_legacy_host'
 FACTORY = ('_ZN4OHOS9Telephony8MultiSim22CreateSimServiceModule'
            'ENS1_18SimCoreModulePortsENS1_25SimServiceAssignmentPortsENS1_17SimServiceStartupE')
 VERSION = 'SIM_SERVICE_PRIVATE'
@@ -208,10 +210,10 @@ def compile_inputs(build, library_inputs):
     return by_object
 
 
-def verify_host_binary(build):
+def verify_host_binary(build, consumer_target=CONSUMER):
     sources = set(check_target_sources())
     check_host_build(build, HOST_ROOT)
-    shared_path, test_path = build / LIBRARY, build / CONSUMER
+    shared_path, test_path = build / LIBRARY, build / consumer_target
     library = dynamic(shared_path)
     consumer = dynamic(test_path)
     require_exact('SIM SONAME', set(library['SONAME']), {LIBRARY})
@@ -256,7 +258,7 @@ def verify_host_binary(build):
     reference_providers = check_imports(undefined, providers)
 
     link = link_arguments(build, LIBRARY)
-    test_link = link_arguments(build, CONSUMER)
+    test_link = link_arguments(build, consumer_target)
     if '-Wl,-z,defs' not in link or any('allow-shlib-undefined' in arg or 'unresolved-symbols' in arg for arg in link):
         raise ValueError('Shared SIM link must enforce complete definition closure')
     supplied = {arg for arg in link if not arg.startswith('-') and arg.endswith(('.o', '.a', '.so'))}
@@ -266,8 +268,20 @@ def verify_host_binary(build):
         raise ValueError('Duplicate compiled source in SIM SO linker input')
     test_inputs = {arg for arg in test_link if not arg.startswith('-') and arg.endswith(('.o', '.a', '.so'))}
     check_link_inputs(set(objects), supplied, test_inputs)
+    allowed_objects = (consumer_target + '.', 'test_entry.')
+    if consumer_target == REPLACEMENT_CONSUMER:
+        allowed_objects += ('replacement_cmi.core_manager_inner.o',)
+        cmi_inputs = {file for file in test_inputs if Path(file).name.endswith('.core_manager_inner.o')}
+        require_exact('Replacement CMI object', {Path(file).name for file in cmi_inputs},
+                      {'replacement_cmi.core_manager_inner.o'})
+        if (build / LEGACY_REPLACEMENT_CONSUMER).is_file():
+            legacy_link = link_arguments(build, LEGACY_REPLACEMENT_CONSUMER)
+            require_exact('CMI object shared by the replacement consumers', {
+                file for file in legacy_link if Path(file).name.endswith('.core_manager_inner.o')}, cmi_inputs)
+            if any(Path(file).name == LIBRARY for file in legacy_link):
+                raise ValueError('Legacy replacement executable links the Target SIM library')
     for file in test_inputs:
-        if file.endswith('.o') and not Path(file).name.startswith((CONSUMER + '.', 'test_entry.')):
+        if file.endswith('.o') and not Path(file).name.startswith(allowed_objects):
             raise ValueError(f'Unexpected shared test object: {file}')
 
     shared_names = output('nm', '-C', '--defined-only', shared_path)
@@ -277,6 +291,14 @@ def verify_host_binary(build):
     if re.search(r'MultiSim::(?:CreateCoreSimModule\(|CreateSimServiceModule\(|SimModule::|SimAssignmentService::)',
                  test_names):
         raise ValueError('Shared executable defines production graph implementation')
+    if consumer_target == REPLACEMENT_CONSUMER:
+        for symbol in ('OHOS::Telephony::CoreManagerInner::QueryImsSwitch(int, int&)',
+                       'OHOS::Telephony::CoreManagerInner::GetInstance()::instance'):
+            if sum(line.split(' ', 2)[-1] == symbol for line in test_names.splitlines()) != 1:
+                raise ValueError(f'Replacement ELF must define exactly one {symbol}')
+        if re.search(r'(?:MultiSim::SimTopologyService::|MultiSim::SimAccountStoreAdapter::|Telephony::SimManager::)',
+                     test_names):
+            raise ValueError('Replacement ELF contains a second SIM business implementation')
     for elf in (library, consumer):
         require_exact('Shared sanitizer runtime',
                       {name for name in elf['NEEDED'] if name.startswith('libclang_rt.')}, selected_runtime)
@@ -289,7 +311,7 @@ def verify_host_binary(build):
         raise ValueError(f'Missing shared sanitizer link option: {mode}')
     compiled = verify_ninja_compile_commands(build, LIBRARY, objects, mode)
     maps = {}
-    for target in (LIBRARY, CONSUMER):
+    for target in (LIBRARY, consumer_target):
         path = build / (target.removesuffix('.so') + '.map')
         text = path.read_text()
         members = set(re.findall(r'(\S+\.a)\(([^)]+)\)', text))
@@ -327,9 +349,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('build', nargs='?', type=Path)
     parser.add_argument('--json', type=Path)
+    parser.add_argument('--replacement', action='store_true')
     args = parser.parse_args()
     if args.build:
-        report = verify_host_binary(args.build.resolve())
+        report = verify_host_binary(args.build.resolve(), REPLACEMENT_CONSUMER if args.replacement else CONSUMER)
         if args.json:
             args.json.write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
         print(f'SIM Host ELF boundary: PASS ({len(report["sim_link_input_sources"])} sources, '

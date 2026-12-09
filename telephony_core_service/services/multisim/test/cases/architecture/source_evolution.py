@@ -32,10 +32,29 @@ def shared_library_predecessors(source, repo):
         raise ValueError('SIM shared library evolution does not match the fixed production diff')
     after = revision['files'] | revision['added']
     committed = committed_inputs(repo, commit, prefix, sorted(after))
-    for name, digest in after.items():
-        if hashlib.sha256(committed[name]).hexdigest() != digest or (source / name).read_bytes() != committed[name]:
+    successor = load_manifest('linux_ims_replacement')
+    if set(successor['files']) != {'BUILD.gn', 'infrastructure/assembly/sim_service_module.cpp',
+                                   'infrastructure/assembly/exports/sim_service_module.h'}:
+        raise ValueError('Linux IMS replacement production evolution scope differs')
+    successor_inputs = committed_inputs(repo, successor['baseline'], prefix, sorted(successor['files']))
+    for name, digest in successor['files'].items():
+        if hashlib.sha256((source / name).read_bytes()).hexdigest() != digest:
             raise ValueError('SIM shared library source input differs: ' + name)
-    return committed_inputs(repo, baseline, prefix, sorted(revision['files']))
+    if any(committed.get(name) != data for name, data in successor_inputs.items()):
+        raise ValueError('Linux IMS replacement predecessor does not match the accepted shared-library source')
+    for name, digest in after.items():
+        current = successor_inputs[name] if name in successor_inputs else (source / name).read_bytes()
+        if hashlib.sha256(committed[name]).hexdigest() != digest or current != committed[name]:
+            raise ValueError('SIM shared library source input differs: ' + name)
+    fixture_inputs = successor['fixture']
+    if set(fixture_inputs) != {'test/framework/internal/host/primary/primary_environment.h'}:
+        raise ValueError('Linux IMS replacement fixture evolution scope differs')
+    if (source / 'test').is_dir():
+        for name, digest in fixture_inputs.items():
+            if not (source / name).is_file() or hashlib.sha256((source / name).read_bytes()).hexdigest() != digest:
+                raise ValueError('Linux IMS replacement fixture input differs: ' + name)
+    before_fixture = committed_inputs(repo, successor['baseline'], prefix, sorted(fixture_inputs))
+    return committed_inputs(repo, baseline, prefix, sorted(revision['files'])) | before_fixture
 
 
 def migration_inputs(source, repo):

@@ -466,7 +466,15 @@ public:
             return 0;
         });
     }
-    bool StartLockedCard()
+    /** @brief Selects whether to expose Managers before startup or at their production-relative points. */
+    enum class PublicationOrder { ExistingBootstrap, AfterSimInitialization };
+
+    /**
+     * @brief Starts the actual Legacy SIM graph with controlled external card and Provider responses.
+     * @param[in] publicationOrder Publication timing for the selected Host scenario.
+     * @return True when the requested card reaches the fixture's account-ready point.
+     */
+    bool StartLockedCard(PublicationOrder publicationOrder = PublicationOrder::ExistingBootstrap)
     {
         {
             std::lock_guard<std::mutex> lock(simMutex_);
@@ -479,11 +487,21 @@ public:
         ArmDualBootstrapExpectations();
         simManager_ = std::make_shared<SimManager>(simRil_);
         InitTrace("manager_constructed", -1, simManager_.get());
-        CoreManagerInner::GetInstance().OnInit(nullptr, simManager_, simRil_);
-        simCoreRilAttached_ = true;
-        simCore_.SetSimManager(simManager_);
+        auto &core = CoreManagerInner::GetInstance();
+        if (publicationOrder == PublicationOrder::ExistingBootstrap) {
+            core.OnInit(nullptr, simManager_, simRil_);
+            simCoreRilAttached_ = true;
+            simCore_.SetSimManager(simManager_);
+        } else {
+            core.SetTelRilMangerObj(simRil_);
+            simCoreRilAttached_ = true;
+        }
         // Same logical slot-vector sizing as real CoreService::Init, including the extra slot.
         if (!simManager_->OnInit(SIM_SLOT_COUNT_MD + 1)) return false;
+        if (publicationOrder == PublicationOrder::AfterSimInitialization) {
+            simCore_.SetSimManager(simManager_);
+            core.OnInit(nullptr, simManager_, simRil_);
+        }
         InitTrace("manager_oninit_returned", -1, simManager_.get());
         simAccountObserver_ = std::make_shared<AccountObserver>(std::function<void(int)>([this](int slot) {
             std::lock_guard<std::mutex> lock(simMutex_);

@@ -16,6 +16,7 @@ C0_ORACLE = differential_oracle(C0)
 DATA_CONTRACT = json.loads((TEST / 'cases/data/default_data_contract.json').read_text())
 SHOW_NUMBER_CONTRACT = json.loads((TEST / 'cases/data/show_number_contract.json').read_text())
 IMS_PREFERENCE_CONTRACT = json.loads((TEST / 'cases/data/ims_preference_contract.json').read_text())
+IMS_REPLACEMENT_CONTRACT = json.loads((TEST / 'cases/data/ims_replacement_contract.json').read_text())
 REAL_SIM_COUNT_CONTRACT = json.loads((TEST / 'cases/data/real_sim_count_contract.json').read_text())
 PHYSICAL_CARD_STATE_CONTRACT = json.loads((TEST / 'cases/data/physical_card_state_contract.json').read_text())
 METADATA_CONTRACT = json.loads((TEST / 'cases/data/account_metadata_contract.json').read_text())
@@ -30,6 +31,8 @@ def load_oracle(scenario):
         return SHOW_NUMBER_CONTRACT['expect']
     if scenario == IMS_PREFERENCE_CONTRACT['id']:
         return IMS_PREFERENCE_CONTRACT['expect']
+    if scenario == IMS_REPLACEMENT_CONTRACT['id']:
+        return IMS_REPLACEMENT_CONTRACT['expect']
     if scenario == METADATA_CONTRACT['id']:
         return METADATA_CONTRACT['expect']
     if scenario in CALL_MESSAGE_CONTRACTS:
@@ -97,6 +100,8 @@ def normalized(case):
         observation = 'show_number_observation'
     elif scenario == IMS_PREFERENCE_CONTRACT['id']:
         observation = 'ims_preference_observation'
+    elif scenario == IMS_REPLACEMENT_CONTRACT['id']:
+        observation = 'ims_replacement_observation'
     elif scenario == METADATA_CONTRACT['id']:
         observation = 'account_metadata_observation'
     elif scenario in CALL_MESSAGE_CONTRACTS:
@@ -187,6 +192,15 @@ def compare(left, right, required_scenarios=None):
         if not a or not b:
             differences.append({'scenario': scenario, 'missing': 'legacy' if not a else 'target'})
             continue
+        if scenario == IMS_REPLACEMENT_CONTRACT['id']:
+            approved = IMS_REPLACEMENT_CONTRACT['CD-02']
+            actual = {'legacy': a.get('unbound'), 'target': b.get('unbound')}
+            if actual != approved:
+                differences.append({'scenario': scenario, 'contract': 'CD-02',
+                                    'expected': approved, 'actual': actual})
+            else:
+                a = {key: value for key, value in a.items() if key != 'unbound'}
+                b = {key: value for key, value in b.items() if key != 'unbound'}
         if a != b:
             fields = sorted(set(a) | set(b))
             differences.append({'scenario': scenario, 'fields': [

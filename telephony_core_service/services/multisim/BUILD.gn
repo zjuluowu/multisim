@@ -53,6 +53,7 @@ source_set("assembly_core") {
   deps = [
     ":assignment_adapters",
     ":repository_exports",
+    ":topology_adapters",
   ]
   public_deps = [
     ":assembly_contracts",

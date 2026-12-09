@@ -15,10 +15,11 @@ sys.path.insert(0, str(SCRIPTS))
 from backend_selector import capability_report, gtest_filter, load_config, resolve
 import build_replacement as build
 from host_build_contract import (
+    REPLACEMENT_CMI, REPLACEMENT_LEGACY, REPLACEMENT_TARGET,
     check_graph, LEGACY_ARCHIVE, SHARED_LIBRARY, SHARED_TEST, TARGET_ARCHIVE, TARGET_LOGICAL_ONLY, TARGET_TEST,
 )
 from target_sources import check_target_sources, manifest_text, production_sources
-from compare_backends import compare, compare_reports, C0, C0_ORACLE, load_oracle
+from compare_backends import compare, compare_reports, C0, C0_ORACLE, IMS_REPLACEMENT_CONTRACT, load_oracle
 from test import backend_filter, build_plan
 from check_editor import classify_debug_symbol_output
 from _paths import CORE, TEST
@@ -29,7 +30,7 @@ class BackendSelectorTest(unittest.TestCase):
         args = SimpleNamespace(backend='both', target=None, action='run', build_if_missing=False,
                                platform='host', filter='*')
         targets, routing = build_plan(args, False)
-        self.assertEqual(targets, build.LEGACY + ['sim_test_target_host'])
+        self.assertEqual(targets, build.LEGACY + ['sim_test_target_host', build.REPLACEMENT_TEST])
         self.assertEqual(routing, [])
 
     def test_exact_target_reuse_selects_only_the_registered_elf(self):
@@ -391,10 +392,36 @@ class BackendSelectorTest(unittest.TestCase):
             classify_debug_symbol_output(symbol, source, 518, 0, lookup, 0, unrelated)['status'],
             'FAIL')
 
+    def test_ims_replacement_rejects_unapproved_query_differences(self):
+        contract = IMS_REPLACEMENT_CONTRACT
+        scenario = contract['id']
+
+        def report(backend):
+            observed = dict(contract['expect'], unbound=contract['CD-02'][backend])
+            return {'status': 'PASS', 'cases': [{'status': 'PASS', 'scenario': scenario, 'details': {
+                'properties': {'ims_replacement_observation': json.dumps(observed)}}}]}
+
+        legacy = report('legacy')
+        target = report('target')
+        self.assertEqual(compare_reports(legacy, target, [scenario])['overall'], 'PASS')
+        for field, row, column, value in (
+            ('common', 1, 2, -1), ('common', 1, 3, 44), ('common', 1, 4, 0),
+            ('unbound', None, 0, 1), ('unbound', None, 4, 1),
+        ):
+            changed = report('target')
+            properties = changed['cases'][0]['details']['properties']
+            observed = json.loads(properties['ims_replacement_observation'])
+            selected = observed[field] if row is None else observed[field][row]
+            selected[column] = value
+            properties['ims_replacement_observation'] = json.dumps(observed)
+            with self.subTest(field=field, row=row, column=column):
+                self.assertEqual(compare_reports(legacy, changed, [scenario])['overall'], 'FAIL')
+
     def test_host_graph_detects_missing_sources_and_contaminated_links(self):
         legacy = 'sim_manager.cpp'
         target = 'account/account_registry.cpp'
         case = 'cases/target/shared_test.cpp'
+        replacement = 'cases/target/replacement/query.cpp'
 
         def node(kind, sources=(), deps=(), testonly=False):
             return {'type': kind, 'sources': list(map(str, sources)),
@@ -407,6 +434,11 @@ class BackendSelectorTest(unittest.TestCase):
                 TARGET_TEST: node('executable', [TEST / case], [TARGET_ARCHIVE], True),
                 SHARED_LIBRARY: node('shared_library', [CORE / 'services/multisim' / target]),
                 SHARED_TEST: node('executable', deps=[SHARED_LIBRARY, '//:test_entry'], testonly=True),
+                REPLACEMENT_CMI: node('source_set', [CORE / 'frameworks/native/src/core_manager_inner.cpp']),
+                REPLACEMENT_LEGACY: node('executable', [TEST / replacement], [REPLACEMENT_CMI, LEGACY_ARCHIVE]),
+                REPLACEMENT_TARGET: node('executable', [TEST / replacement,
+                    TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp'],
+                                         [REPLACEMENT_CMI, SHARED_LIBRARY, '//:test_entry']),
                 '//:test_entry': node('source_set', deps=['//:googlemock'], testonly=True),
                 '//:googlemock': node('static_library', deps=['//:googletest'], testonly=True),
                 '//:googletest': node('static_library', testonly=True),
@@ -416,7 +448,7 @@ class BackendSelectorTest(unittest.TestCase):
 
         def run(data, logical=None):
             check_graph(data, {legacy}, {target},
-                        logical or (set(TARGET_LOGICAL_ONLY) | {target}), {case})
+                        logical or (set(TARGET_LOGICAL_ONLY) | {target}), {case, replacement})
 
         run(fixture())
         for label, field, change, message in (
@@ -428,6 +460,15 @@ class BackendSelectorTest(unittest.TestCase):
             (SHARED_LIBRARY, 'sources', [CORE / 'services/multisim' / target, TEST / case],
              'Host SIM shared library sources'),
             (SHARED_TEST, 'deps', [SHARED_LIBRARY, TARGET_ARCHIVE], 'unapproved target'),
+            (REPLACEMENT_CMI, 'sources', [TEST / 'g2a_reference/core_manager_inner.cpp'], 'Replacement CMI source'),
+            (REPLACEMENT_TARGET, 'deps', [REPLACEMENT_CMI, SHARED_LIBRARY, TARGET_ARCHIVE, '//:test_entry'],
+             'replacement dependency closure'),
+            (REPLACEMENT_TARGET, 'deps', [REPLACEMENT_CMI, '//:test_entry'], 'replacement dependency closure'),
+            (REPLACEMENT_TARGET, 'deps', [REPLACEMENT_CMI, SHARED_LIBRARY, LEGACY_ARCHIVE, '//:test_entry'],
+             'replacement dependency closure'),
+            (REPLACEMENT_TARGET, 'sources', [TEST / replacement,
+                TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp',
+                CORE / 'services/sim/src' / legacy], 'Target replacement executable sources'),
         ):
             with self.subTest(label=label, field=field):
                 graph = fixture()

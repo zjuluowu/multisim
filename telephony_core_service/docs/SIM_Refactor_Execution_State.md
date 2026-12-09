@@ -136,6 +136,13 @@ Host ASan/TSan、Oracle 或 GUI 的通过结论只覆盖已记录的输入、二
 [设计](reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md) ·
 [本轮证据](reference_archive/execution/SIM_Linux_Host_Replacement_Probe_Evidence.md)
 
+### Linux CMI IMS 读取替换专项
+
+Linux 专项达到 `MULTISIM_LINUX_FIRST_REAL_REPLACEMENT_READY`。共用现行 CMI 的
+Legacy 与 Target Host ELF 已通过 IMS 真实入口、Oracle、ELF、回归及 Sanitizer 验证。
+完整宿主启动、产品门禁及 WU 写权沿原任务台账。
+[实施及验证状态](../services/multisim/test/docs/evidence/linux_first_real_replacement/README.md)
+
 ## I. 历史 G2a 恢复检查点
 
 <!-- sim-refactor-recovery-v1 -->

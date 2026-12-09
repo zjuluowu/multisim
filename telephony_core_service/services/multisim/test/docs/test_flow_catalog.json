@@ -3457,6 +3457,31 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "ImsReplacement.QueryThroughCoreManagerInner",
+      "macro": "TEST",
+      "test_source": "cases/target/replacement/ims_replacement_test.cpp",
+      "test_line": 54,
+      "production_line": 2598,
+      "breakpoints": [
+        {
+          "source": "../../frameworks/native/src/core_manager_inner.cpp",
+          "symbol": "OHOS::Telephony::CoreManagerInner::QueryImsSwitch",
+          "line": 2598
+        }
+      ],
+      "business": "Real CMI consumer replacement for IMS preference reads",
+      "preconditions": "One authoritative SIM graph per ELF, slot 1 bound and slot 0 unbound",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "CoreManagerInner::QueryImsSwitch",
+      "production_source": "../../frameworks/native/src/core_manager_inner.cpp",
+      "call_chain": "CoreManagerInner::QueryImsSwitch → ISimManager::QueryImsSwitch ⇢ SimTopologyService::QueryImsPreference",
+      "test_doubles": "External Provider, account startup facts, Radio, scheduler and system parameters",
+      "assertions": "Per-call result/out, Provider ICCID and query count, exact CD-02 delta, no write side effects",
+      "coverage_boundary": "L3 Linux IMS preference read with eSIM off and serial CMI calls",
+      "binary_target": "sim_test_replacement_target_host"
+    },
+    {
       "test_id": "MigrationP21T01.PhysicalCardStateProjection",
       "macro": "TEST",
       "test_source": "cases/target/card/runtime/physical_card_state_test.cpp",
@@ -3582,6 +3607,31 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP61T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_1_t01_test.cpp",
+      "test_line": 267,
+      "production_line": 909,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::CreateCoreSimModule",
+          "line": 909
+        }
+      ],
+      "business": "Target graph startup and caller-visible real SIM count",
+      "preconditions": "Host catalog and synchronous resource evidence supplied through existing Target ports",
+      "level": "object_graph_integration",
+      "entry_type": "host_factory",
+      "production_entry": "CreateCoreSimModule",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "CreateCoreSimModule → SimModule::InitializeResources ⇢ SimRealCountQuery::ReadForCaller",
+      "test_doubles": "Startup resource evidence provider and existing Store, Radio, Scheduler and output port models",
+      "assertions": "Failure stage, evidence reads, no device handoffs, graph release and seven count results",
+      "coverage_boundary": "Core/CMI publication, eSIM Feature, RIL/NetworkSearch extra initialization, EXT and IPC identity",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MultiSimBlackBoxE2ETestFixture.TwoCardDiscoveryAndRoleAssignment",
       "macro": "TEST_F",
       "test_source": "cases/target/blackbox_learning/multisim_cross_module_blackbox_test.cpp",
@@ -3651,12 +3701,12 @@
       "macro": "TEST_F",
       "test_source": "cases/target/shared/sim_service_shared_test.cpp",
       "test_line": 355,
-      "production_line": 190,
+      "production_line": 209,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_service_module.cpp",
           "symbol": "OHOS::Telephony::MultiSim::CreateSimServiceModule",
-          "line": 190
+          "line": 209
         },
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3681,12 +3731,12 @@
       "macro": "TEST_F",
       "test_source": "cases/target/shared/sim_service_shared_test.cpp",
       "test_line": 310,
-      "production_line": 190,
+      "production_line": 209,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_service_module.cpp",
           "symbol": "OHOS::Telephony::MultiSim::CreateSimServiceModule",
-          "line": 190
+          "line": 209
         },
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3711,12 +3761,12 @@
       "macro": "TEST_F",
       "test_source": "cases/target/shared/sim_service_shared_test.cpp",
       "test_line": 189,
-      "production_line": 190,
+      "production_line": 209,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_service_module.cpp",
           "symbol": "OHOS::Telephony::MultiSim::CreateSimServiceModule",
-          "line": 190
+          "line": 209
         },
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3741,12 +3791,12 @@
       "macro": "TEST_F",
       "test_source": "cases/target/shared/sim_service_shared_test.cpp",
       "test_line": 417,
-      "production_line": 190,
+      "production_line": 209,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_service_module.cpp",
           "symbol": "OHOS::Telephony::MultiSim::CreateSimServiceModule",
-          "line": 190
+          "line": 209
         },
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3771,12 +3821,12 @@
       "macro": "TEST_F",
       "test_source": "cases/target/shared/sim_service_shared_test.cpp",
       "test_line": 236,
-      "production_line": 190,
+      "production_line": 209,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_service_module.cpp",
           "symbol": "OHOS::Telephony::MultiSim::CreateSimServiceModule",
-          "line": 190
+          "line": 209
         },
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",

@@ -1137,6 +1137,38 @@ ninja -C "$OUT" -t commands tel_sim_service
 LTO 和 Feature。正常默认 Legacy 产品另用原入口生成 graph 与安装清单作对照。
 在匹配的产品镜像上单独验证跨 SO ABI/CFI 的实际互调及 G2b/G2c 的产品门禁。
 
+<a id="linux-ims-replacement"></a>
+
+## Linux CMI IMS 读取替换
+
+两个 Host 可执行目标共用 `replacement_cmi` 的当前生产编译对象及相同 GTest 场景。
+Legacy 侧复用原 SIM、Controller 和 DataShare 查询。Target 侧由 Core 适配进常驻
+`libtel_sim_service_host.so`，经 Account Owner 和真实 Store adapter 到外部 Provider 端口。
+本样板使用 eSIM-off、串行 CMI 与独立进程，覆盖 IMS Preference 读取。
+
+从仓库根运行，下例使用已验证构建的依赖配置。首次使用时按 §6.1 准备该文件。
+
+```bash
+TEST=telephony_core_service/services/multisim/test
+OUT=/tmp/multisim-ims-replacement
+CASE=ImsReplacement.QueryThroughCoreManagerInner
+DEPS=.host-out/replacement.json
+python3 -B "$TEST/scripts/test.py" build --backend both --out "$OUT" --dependency-config "$DEPS" \
+  --target sim_test_replacement_legacy_host sim_test_replacement_target_host
+python3 -B "$TEST/scripts/test.py" run --backend legacy --out "$OUT" --filter "$CASE" --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend target --out "$OUT" --filter "$CASE" --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend both --out "$OUT" \
+  --filter SIM024-CMI-IMS-REPLACEMENT --compare-with-oracle --full-evidence
+python3 -B "$TEST/scripts/test.py" debug --backend target --out "$OUT" --filter "$CASE" \
+  --boundary-breakpoint OHOS::Telephony::MultiSim::SimAccountStoreAdapter::QueryImsPreferenceByIccid
+```
+
+两个 ELF 都在测试体调用真实 `CoreManagerInner::QueryImsSwitch`。当前 Binding 的回包
+逐次与 Oracle 比较，只有指定合法空槽的完整 CD-02 观测对可以不同。
+SO 工厂准备账户所用的确定性 Host 输入单独记录。后续 Account 或 Card 功能仍进入原
+Owner，通过同一 Factory 和 Control Block，以具名私有 SO 操作及薄 Manager 映射
+增量接入，再分别联验 L1、L2 和真实 CMI/Core 消费者。 [实施证据](../services/multisim/test/docs/evidence/linux_first_real_replacement/README.md)
+
 ## 6.7 查看执行结果
 
 每次执行会产生独立报告目录。

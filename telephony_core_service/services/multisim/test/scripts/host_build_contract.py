@@ -14,6 +14,9 @@ TARGET_ARCHIVE = '//:sim_target_production_host'
 TARGET_TEST = '//:sim_test_target_host'
 SHARED_LIBRARY = '//:sim_target_shared_host'
 SHARED_TEST = '//:sim_test_target_shared_host'
+REPLACEMENT_LEGACY = '//:sim_test_replacement_legacy_host'
+REPLACEMENT_TARGET = '//:sim_test_replacement_target_host'
+REPLACEMENT_CMI = '//:replacement_cmi'
 LANGUAGE_FLAGS = ('exceptions', 'rtti')
 
 
@@ -64,8 +67,9 @@ def check_graph(graph, legacy_sources, target_sources, logical_sources, target_c
     if not target_sources <= logical_sources:
         raise ValueError('Target Host archive includes CPP without logical GN ownership')
     shared_cases = {case for case in target_cases if case.startswith('cases/target/shared/')}
+    replacement_cases = {case for case in target_cases if case.startswith('cases/target/replacement/')}
     require_exact('Target case source discovery', cpp_under(graph[TARGET_TEST]['sources'], TEST),
-                  target_cases - shared_cases)
+                  target_cases - shared_cases - replacement_cases)
     shared = graph[SHARED_LIBRARY]
     if shared['type'] != 'shared_library' or shared['testonly'] or shared['deps']:
         raise ValueError('Host SIM shared library must be independent production code')
@@ -77,6 +81,20 @@ def check_graph(graph, legacy_sources, target_sources, logical_sources, target_c
     shared_closure = dependency_closure(graph, SHARED_TEST)
     if shared_closure != {SHARED_LIBRARY, '//:test_entry', '//:googlemock', '//:googletest'}:
         raise ValueError('Shared test dependency closure contains an unapproved target')
+    cmi = str(CORE / 'frameworks/native/src/core_manager_inner.cpp')
+    require_exact('Replacement CMI source', set(graph[REPLACEMENT_CMI]['sources']), {cmi})
+    for label in (REPLACEMENT_LEGACY, REPLACEMENT_TARGET):
+        closure = dependency_closure(graph, label)
+        require_exact(label + ' CMI owner', {dep for dep in closure | {label} if any(
+            Path(source).name == 'core_manager_inner.cpp' for source in graph[dep].get('sources', []))},
+            {REPLACEMENT_CMI})
+        require_exact(label + ' CMI scenario', {case for case in cpp_under(graph[label]['sources'], TEST)
+            if case.startswith('cases/target/replacement/')}, replacement_cases)
+    require_exact('Target replacement dependency closure', dependency_closure(graph, REPLACEMENT_TARGET),
+                  {SHARED_LIBRARY, REPLACEMENT_CMI, '//:test_entry', '//:googlemock', '//:googletest'})
+    require_exact('Target replacement executable sources', set(graph[REPLACEMENT_TARGET]['sources']),
+                  {str(TEST / case) for case in replacement_cases} |
+                  {str(TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp')})
     for label, row in graph.items():
         if row['type'] != 'executable':
             continue
@@ -89,7 +107,7 @@ def check_graph(graph, legacy_sources, target_sources, logical_sources, target_c
         elif TARGET_ARCHIVE in closure:
             raise ValueError(f'Legacy or infrastructure executable links Target production: {label}')
 
-    for label in ('//:sim_primary_slot_real_test', '//:sim_bootstrap_characterization'):
+    for label in ('//:sim_primary_slot_real_test', '//:sim_bootstrap_characterization', REPLACEMENT_LEGACY):
         closure = dependency_closure(graph, label)
         if LEGACY_ARCHIVE not in closure or '//:sim_production_host' in closure:
             raise ValueError(f'{label} must link only the full Legacy SIM archive')

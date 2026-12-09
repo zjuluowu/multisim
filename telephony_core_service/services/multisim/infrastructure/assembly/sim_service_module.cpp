@@ -16,10 +16,29 @@
 
 #include <utility>
 #include "infrastructure/assembly/sim_module.h"
+#include "account/account_store_adapter.h"
 #include "role_assignment/assignment_store_adapter.h"
 
 namespace OHOS::Telephony::MultiSim {
 namespace {
+/** @brief Owns the discovery and metadata backends borrowed by the production Account adapter. */
+struct SimServiceAccountStore final {
+    /**
+     * @brief Retains both backends for the lifetime of the borrowing adapter.
+     * @param[in] discovery Non-null Account discovery Store.
+     * @param[in] metadata Non-null metadata Provider port.
+     */
+    SimServiceAccountStore(std::shared_ptr<SimAccountStore> discovery,
+        std::shared_ptr<SimAccountMetadataProviderPort> metadata)
+        : simDiscovery_(std::move(discovery)), simMetadata_(std::move(metadata)),
+          simStore_(*simDiscovery_, *simMetadata_)
+    {}
+
+    const std::shared_ptr<SimAccountStore> simDiscovery_;
+    const std::shared_ptr<SimAccountMetadataProviderPort> simMetadata_;
+    SimAccountStoreAdapter simStore_;
+};
+
 /** @brief Keeps the host backends alive for the borrowing Assignment Store adapter. */
 struct SimServiceAssignmentStore final {
     /**
@@ -190,6 +209,12 @@ private:
 SimServiceModuleCreationResult CreateSimServiceModule(SimCoreModulePorts simPorts,
     SimServiceAssignmentPorts simAssignmentPorts, SimServiceStartup simStartup)
 {
+    if (simPorts.simAccountStore_ && simStartup.simMetadataProvider_) {
+        auto store = std::make_shared<SimServiceAccountStore>(std::move(simPorts.simAccountStore_),
+            std::move(simStartup.simMetadataProvider_));
+        // The graph retains the complete bundle through the adapter's aliasing handle.
+        simPorts.simAccountStore_ = std::shared_ptr<SimAccountStore>(store, &store->simStore_);
+    }
     if (!simPorts.simAssignmentStore_ && simAssignmentPorts.simParameters_) {
         auto simStore = std::make_shared<SimServiceAssignmentStore>(std::move(simAssignmentPorts));
         // The alias uses the backend bundle's single control block and points at its borrowing Store member.

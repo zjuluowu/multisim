@@ -35,12 +35,18 @@ ENTRY_TYPES = {
 SYMBOL = re.compile(r'\w+(?:::\w+)*')
 NAMESPACE = 'OHOS::Telephony::MultiSim::'
 PRODUCT = TEST.parent
+REPLACEMENT_CONSUMER = '../../frameworks/native/src/core_manager_inner.cpp'
+
+
+def symbol_namespace(source):
+    return 'OHOS::Telephony::' if source == REPLACEMENT_CONSUMER else NAMESPACE
 
 
 @lru_cache(maxsize=None)
 def source_text(relative):
     path = (PRODUCT / relative).resolve()
-    if (not path.is_relative_to(PRODUCT) or path.is_relative_to(TEST)
+    replacement_consumer = path == PRODUCT.parents[1] / 'frameworks/native/src/core_manager_inner.cpp'
+    if ((not path.is_relative_to(PRODUCT) and not replacement_consumer) or path.is_relative_to(TEST)
             or path.suffix not in {'.cpp', '.h'} or not path.is_file()):
         raise ValueError(f'invalid production source {relative}')
     return path.read_text()
@@ -93,10 +99,9 @@ def parse_block(block, suite, case, macro, test_source, test_line):
             path, delimiter, symbol = spec.partition('#')
             if not delimiter:
                 raise ValueError(f'breakpoint must be source#symbol: {spec}')
-            locations.append({
-                'source': path, 'symbol': NAMESPACE + symbol, 'line': source_symbol(path, symbol),
-            })
-        if locations[0]['symbol'] != NAMESPACE + entry or locations[0]['source'] != source:
+            locations.append({'source': path, 'symbol': symbol_namespace(path) + symbol,
+                              'line': source_symbol(path, symbol)})
+        if locations[0]['symbol'] != symbol_namespace(source) + entry or locations[0]['source'] != source:
             raise ValueError('first breakpoint must be the production entry')
         if len({x['symbol'] for x in locations}) != len(locations):
             raise ValueError('duplicate production breakpoint')

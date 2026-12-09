@@ -5,9 +5,9 @@
 | 测试层级 | 用例 |
 | --- | ---: |
 | `component_integration` | 43 |
-| `object_graph_integration` | 133 |
+| `object_graph_integration` | 134 |
 | `production_function_unit` | 1 |
-| `service_integration` | 116 |
+| `service_integration` | 117 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -1474,6 +1474,17 @@
 - 边界　真实 Provider、产品权限及广播交付
 - 断点　[`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L572)
 
+### `ImsReplacement.QueryThroughCoreManagerInner`
+
+[测试源码](../cases/target/replacement/ims_replacement_test.cpp#L54) · [`CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2598) · service_integration · sim_test_replacement_target_host
+
+- 业务与输入　Real CMI consumer replacement for IMS preference reads。One authoritative SIM graph per ELF, slot 1 bound and slot 0 unbound
+- 生产路径　CoreManagerInner::QueryImsSwitch → ISimManager::QueryImsSwitch ⇢ SimTopologyService::QueryImsPreference
+- 替身　External Provider, account startup facts, Radio, scheduler and system parameters
+- 断言　Per-call result/out, Provider ICCID and query count, exact CD-02 delta, no write side effects
+- 边界　L3 Linux IMS preference read with eSIM off and serial CMI calls
+- 断点　[`OHOS::Telephony::CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2598)
+
 ### `MigrationP21T01.PhysicalCardStateProjection`
 
 [测试源码](../cases/target/card/runtime/physical_card_state_test.cpp#L40) · [`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp#L88) · component_integration · sim_test_target_host
@@ -1529,6 +1540,17 @@
 - 边界　Factory/SimModule、真实卡观察来源和 Provider
 - 断点　[`SimCardObservationRuntime::ObserveVerifiedCard`](../../card/runtime/card_observation_runtime.cpp#L44)
 
+### `MigrationP61T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p6_1_t01_test.cpp#L267) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L909) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　Target graph startup and caller-visible real SIM count。Host catalog and synchronous resource evidence supplied through existing Target ports
+- 生产路径　CreateCoreSimModule → SimModule::InitializeResources ⇢ SimRealCountQuery::ReadForCaller
+- 替身　Startup resource evidence provider and existing Store, Radio, Scheduler and output port models
+- 断言　Failure stage, evidence reads, no device handoffs, graph release and seven count results
+- 边界　Core/CMI publication, eSIM Feature, RIL/NetworkSearch extra initialization, EXT and IPC identity
+- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L909)
+
 ### `MultiSimBlackBoxE2ETestFixture.TwoCardDiscoveryAndRoleAssignment`
 
 [测试源码](../cases/target/blackbox_learning/multisim_cross_module_blackbox_test.cpp#L355) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
@@ -1542,58 +1564,58 @@
 
 ### `SimServiceSharedTestFixture.CallbackFrameRetainsModuleAndHostPortsThroughDrain`
 
-[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L355) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L190) · object_graph_integration · sim_test_target_shared_host
+[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L355) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L209) · object_graph_integration · sim_test_target_shared_host
 
 - 业务与输入　跨 SO 在途通知阻止排空并维持端口寿命。独立 Host SO 与宿主替身，双槽空启动
 - 生产路径　CreateSimServiceModule → CreateCoreSimModule ⇢ SimModule::SetPrimarySlotId ⇢ SimModule::AcceptRadioDeviceResult ⇢ SimModule::StopAcceptingAndDrain
 - 替身　双 USIM Scenario 的 EF、Radio、参数、Provider、账户 Store、Wait、通知和调度端口
 - 断言　通知在途时拒绝排空、匹配销毁释放后端控制块
 - 边界　Host ELF 中的真实 Target 图和模拟外部端口，原生 HDI、DataShare 与产品 CFI 单独验收
-- 断点　[`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L190) → [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699)
+- 断点　[`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L209) → [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699)
 
 ### `SimServiceSharedTestFixture.CompletesOriginalEfDuringDrainAndRejectsItInNextInstance`
 
-[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L310) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L190) · object_graph_integration · sim_test_target_shared_host
+[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L310) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L209) · object_graph_integration · sim_test_target_shared_host
 
 - 业务与输入　停止准入期间原 EF 收尾和跨实例隔离。独立 Host SO 与宿主替身，双槽空启动
 - 生产路径　CreateSimServiceModule → CreateCoreSimModule ⇢ SimModule::StopAcceptingAndDrain ⇢ SimModule::AcceptIccidIoEvidence
 - 替身　双 USIM Scenario 的 EF、Radio、参数、Provider、账户 Store、Wait、通知和调度端口
 - 断言　在途 EF 阻止排空、原完成可入、旧票不能产生新 Binding
 - 边界　Host ELF 中的真实 Target 图和模拟外部端口，原生 HDI、DataShare 与产品 CFI 单独验收
-- 断点　[`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L190) → [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699)
+- 断点　[`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L209) → [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699)
 
 ### `SimServiceSharedTestFixture.FactoryIdentityAndPartiallyInitializedRelease`
 
-[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L189) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L190) · object_graph_integration · sim_test_target_shared_host
+[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L189) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L209) · object_graph_integration · sim_test_target_shared_host
 
 - 业务与输入　真实共享库工厂与半初始化释放。独立 Host SO 与宿主替身，双槽空启动
 - 生产路径　CreateSimServiceModule → CreateCoreSimModule
 - 替身　双 USIM Scenario 的 EF、Radio、参数、Provider、账户 Store、Wait、通知和调度端口
 - 断言　装载身份、无效 Catalog、缺失端口、部分创建回滚和端口释放
 - 边界　Host ELF 中的真实 Target 图和模拟外部端口，原生 HDI、DataShare 与产品 CFI 单独验收
-- 断点　[`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L190) → [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L909)
+- 断点　[`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L209) → [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L909)
 
 ### `SimServiceSharedTestFixture.ReconcilesOriginalDataWriteWhileStopped`
 
-[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L417) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L190) · object_graph_integration · sim_test_target_shared_host
+[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L417) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L209) · object_graph_integration · sim_test_target_shared_host
 
 - 业务与输入　Stop 后按原写入身份结清未知参数效果。双槽账户已绑定，宿主接纳 Data 参数后先返回未知效果
 - 生产路径　CreateSimServiceModule → CreateCoreSimModule ⇢ SimModule::SetDefaultCellularDataSlotId ⇢ SimModule::ReconcileDataParameter
 - 替身　FakeBlackBoxParameterPort 记录原 Data 参数操作的完成阶段
 - 断言　未知效果阻止排空，证据不足和重复回执不结清责任，原操作证据可在 Stop 后结清
 - 边界　Host SO 的跨 ELF 参数核对和业务排空，实际参数服务单独验收
-- 断点　[`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L190) → [`SimModule::ReconcileDataParameter`](../../infrastructure/assembly/sim_module_factory.cpp#L611)
+- 断点　[`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L209) → [`SimModule::ReconcileDataParameter`](../../infrastructure/assembly/sim_module_factory.cpp#L611)
 
 ### `SimServiceSharedTestFixture.TwoCardDiscoveryAndRoleAssignment`
 
-[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L236) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L190) · object_graph_integration · sim_test_target_shared_host
+[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L236) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L209) · object_graph_integration · sim_test_target_shared_host
 
 - 业务与输入　双 USIM EF 发现及角色分配。独立 Host SO 与宿主替身，双槽空启动
 - 生产路径　CreateSimServiceModule → CreateCoreSimModule ⇢ SimModule::ObserveCardApplication ⇢ SimModule::SetPrimarySlotId → SimAssignmentService::StartPrimarySwitch
 - 替身　双 USIM Scenario 的 EF、Radio、参数、Provider、账户 Store、Wait、通知和调度端口
 - 断言　验证原 EF 票、Binding、Primary/Data/Voice/SMS、回执和通知顺序
 - 边界　Host ELF 中的真实 Target 图和模拟外部端口，原生 HDI、DataShare 与产品 CFI 单独验收
-- 断点　[`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L190) → [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L909) → [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L209) → [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L909) → [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
 
 ### `TargetAdapterIntegration.C0DoesNotCompleteUnconfirmedWrites`
 

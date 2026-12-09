@@ -393,3 +393,14 @@ flowchart LR
 [本轮命令、构建产物及反审](../execution/SIM_Linux_Host_Replacement_Probe_Evidence.md)。Probe 5 当前 **BLOCKED**，具体缺口是可发布的真实 Target Manager 与对应 CMI 方法接线，Primary 还缺 SO 真实在位/活跃查询及内部分支 caller/mode 的映射。WP1→WP5→WP6 按 §9 以相同真实消费入口验证。无需先实现所有公开接口或产品 eSIM。
 
 架构交接决策限于双配置、兼容适配位置、单一 Target Factory 与启动/关闭/证据责任。须由产品架构在对应任务决策的事项有三项。其一是 eSIM on 和各厂商 Feature 的真实就绪顺序及部分初始化失败映射。其二是真实设备结束凭据、旁路 RIL 和无证据状态的恢复归属。其三是原生产用户/系统调用上下文、产品 ABI/CFI 和产品安装链。SIM-062 支持态保持 P7.1 裁决。
+
+
+### CMI IMS 读取实施进展
+
+两个 Linux 配置现共用 `replacement_cmi` 编译对象。Target 由 Core 侧薄映射进入原 SO
+Factory 创建的图，库内组合真实 Account Store adapter 与外部 metadata Provider。
+L3 场景复用同一 CMI 调用和读输入，单独记录精确 CD-02 空槽差异。
+原 Probe 5 记录保留为设计时的历史证据。完整宿主发布与并发关闭、产品装配及其他
+Manager 方法仍按各工作包验收。
+[操作入口](../../SIM_Test_Engineering_Developer_Guide.md#linux-ims-replacement) ·
+[实施证据](../../../services/multisim/test/docs/evidence/linux_first_real_replacement/README.md)

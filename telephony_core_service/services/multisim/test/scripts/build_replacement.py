@@ -22,11 +22,12 @@ REPO = TEST.parents[3]
 HOST_ROOT = TEST / 'framework/internal/host'
 LEGACY = ['sim_test_host', 'sim_component_test', 'sim_primary_slot_entry_test',
           'sim_g2a_query_test', 'sim_upstream_query_test', 'sim_primary_slot_real_test',
-          'sim_bootstrap_characterization']
-REAL = LEGACY[-2:]
+          'sim_bootstrap_characterization', 'sim_test_replacement_legacy_host']
+REAL = LEGACY[-3:]
 SHARED_TEST = 'sim_test_target_shared_host'
 SHARED_ELF = 'libtel_sim_service_host.so'
-TARGET = ['sim_test_target_host', SHARED_TEST]
+REPLACEMENT_TEST = 'sim_test_replacement_target_host'
+TARGET = ['sim_test_target_host', SHARED_TEST, REPLACEMENT_TEST]
 PROBE = 'sim_capability_probe'
 def read_json(path, default):
     try:
@@ -433,7 +434,7 @@ def build(args, output, trace):
     if not args.incremental or reason:
         check_host_build(build_dir, HOST_ROOT)
         trace['archive_ownership'] = 'PASS'
-    artifacts = [*targets, SHARED_ELF] if SHARED_TEST in targets else targets
+    artifacts = [*targets, SHARED_ELF] if {SHARED_TEST, REPLACEMENT_TEST}.intersection(targets) else targets
     trace['binary_identities'] = {name: file_identity(build_dir / name) for name in artifacts}
 
 

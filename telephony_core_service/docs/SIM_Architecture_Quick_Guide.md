@@ -198,7 +198,8 @@ Host 已支持实库编译和跨 SO 测试，原生 OpenHarmony SO、产品 ABI/
 Linux 替换设计采用同一份真实 CoreServiceSim/CMI 消费源码和两个独立 GN 配置。
 Legacy 复用生产源码闭包，Target 由宿主 Manager 兼容适配进入常驻 SO。
 业务增量继续按原 Owner 实现，宿主适配与产品接线由相应集成人负责。
-[生产宿主集成设计](reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md)
+[生产宿主集成设计](reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md) ·
+[CMI IMS 读取替换入口](SIM_Test_Engineering_Developer_Guide.md#linux-ims-replacement)
 
 详细推导、完整逐文件映射、SIM/WU 清单和兼容批准记录统一在
 [参考资料入口](reference_archive/README.md)，日常开发不需要先通读。
