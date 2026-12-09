@@ -1,11 +1,12 @@
 # SIM 多卡迁移本轮变化报告
 
-2026-12-08 至 12-09，P6.2-T01-A 增加正式独立产品 GN 声明、共用生产源码准入和版本化私有工厂。
-Host 独立库增加真实跨 SO 测试、ELF 门禁、sanitizer profiles 和 Debug 入口。
-Host 已通过基础工程验收，原生 OpenHarmony 独立 SO 待验证。
-装配由既有对象图完成，后端所有者与原请求核对继续由原端口和 Owner 负责。
-默认 Legacy 产品装配、写权、任务 DAG 和产品门禁沿用原记录。
-[专项验收](../../../services/multisim/test/docs/evidence/p6_2_t01_a_shared_library/README.md) · [执行状态](../../SIM_Refactor_Execution_State.md#current-status)
+2026-12-09，新增 Linux 双配置的生产宿主集成设计和固定输入验证记录。
+两种配置共用真实消费源码。Target 通过宿主侧 Manager 兼容层进入既有共享库，
+首个待实施闭环为 CMI 的 IMS 查询。记录 Primary 前置查询和默认角色语义差异、
+统一装配与关闭顺序、平台证据边界、八个工作包及 G01～G14 交接门禁。
+本轮增量仅为文档与架构证据。
+[设计](../architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md) ·
+[探针与独立反审](SIM_Linux_Host_Replacement_Probe_Evidence.md)
 
-上一轮开发入口、阶段准入、外部维护路径迁移和 P2.1-T01 复审记录从
-[基线固定报告](https://github.com/zjuluowu/multisim/blob/6c808c14cc2572cf01a0b1fbd5ac949665e70788/telephony_core_service/docs/reference_archive/execution/SIM_Migration_Change_Report.md)追溯。
+P6.2-T01-A 共享库验收和对应差异见
+[上一轮固定变化报告](https://github.com/zjuluowu/multisim/blob/1aa7b981967313c2ed0cd0d5cafdcc491c754322/telephony_core_service/docs/reference_archive/execution/SIM_Migration_Change_Report.md)。

@@ -77,6 +77,12 @@ flowchart LR
 
 例如，读取卡内短信还需要 P2.5-T02 的按记录读写能力。P7.3 要汇合 P7.1 及全部 63 个 P1～P6 叶子任务的证据。分工时先查 `depends_on` 和共享文件维护人，再按 `wave` 安排成员。
 
+Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配置验证。
+设计交接建议状态为 `MULTISIM_LINUX_REPLACEMENT_ARCHITECTURE_DESIGN_READY`。
+后续实施按 P6.1/P6.2/P6.3 等正式任务的前置推进，完成后另验
+`MULTISIM_LINUX_INTEGRATION_REPLACEMENT_READY`。P7 产品验证与生产写权试切保持独立。
+[实施工作包及交接准入](reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md)
+
 **优先协调多人依赖的任务。** 按直接后续任务数统计，排除共同的 P7.3 产品联验。满足某一前置仅解除该条约束，同一后续任务可能还在等待其他交付。
 
 | 关键任务 | 直接后续数 | 负责人应先协调的交付 |

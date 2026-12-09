@@ -125,6 +125,17 @@ Host ASan/TSan、Oracle 或 GUI 的通过结论只覆盖已记录的输入、二
 | Legacy 入口审查 | `6172c7adb`、`d6b895cb1` 的 Legacy 生产 helper 已撤销；真实 Proxy/Stub 测试移入既有 OHOS 原生 gtest，当前环境不将其标为已运行 |
 | 上游同步验收 | Legacy 实装官方增量，Target 适配调用方可见槽数。Legacy CI Admission 155/155，Target 282/282，Both 26/26，13 个 Oracle 场景零差异。原生产品验收 BLOCKED。 [测试 SHA 与证据](../services/multisim/test/docs/evidence/upstream_sync_20261202/README.md) |
 
+### Linux 生产宿主集成替换设计
+
+输入 `1aa7b981967313c2ed0cd0d5cafdcc491c754322`。本轮建议设计交接状态为
+`MULTISIM_LINUX_REPLACEMENT_ARCHITECTURE_DESIGN_READY`。P6.2-T01-A 既有能力
+保留。本轮确定真实消费入口、双配置、Target SO 兼容桥和发布/关闭路径，
+并记录当前 Host 探针。相同入口的完整替换仍缺真实 Manager 适配，Probe 5 为
+`BLOCKED`。按专项工作包验收 G01～G14 后才可登记
+`MULTISIM_LINUX_INTEGRATION_REPLACEMENT_READY`，产品门禁和 WU 状态继续查任务 JSON。
+[设计](reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md) ·
+[本轮证据](reference_archive/execution/SIM_Linux_Host_Replacement_Probe_Evidence.md)
+
 ## I. 历史 G2a 恢复检查点
 
 <!-- sim-refactor-recovery-v1 -->
