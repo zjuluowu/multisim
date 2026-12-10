@@ -15,6 +15,10 @@
 
 #include "core_manager_inner.h"
 
+#include <condition_variable>
+#include <mutex>
+#include <unordered_map>
+
 #include "network_search_types.h"
 #include "parameter.h"
 #include "radio_event.h"
@@ -29,7 +33,112 @@ namespace Telephony {
 constexpr int NETWORK_IS_NULL = -1;
 constexpr int32_t INVALID_VALUE = -1;
 
+namespace {
+/** @brief Serializes the Host-observable SIM publication and its CMI query frames. */
+struct SimManagerPublicationState {
+    std::mutex simMutex_;
+    std::condition_variable simDrained_;
+    std::condition_variable simChanged_;
+    std::weak_ptr<ISimManager> simManager_;
+    uint64_t simPublication_ {0};
+    uint64_t simAdmittedCalls_ {0};
+    std::unordered_map<uint64_t, uint64_t> simCallsByPublication_;
+    bool simAccepting_ {false};
+};
+
+struct SimManagerPublicationRegistry {
+    std::mutex simMutex_;
+    std::unordered_map<const CoreManagerInner *, std::shared_ptr<SimManagerPublicationState>> simOwners_;
+};
+
+SimManagerPublicationRegistry &GetSimManagerPublicationRegistry()
+{
+    static SimManagerPublicationRegistry registry;
+    return registry;
+}
+
+std::shared_ptr<SimManagerPublicationState> GetSimManagerPublicationState(const CoreManagerInner *owner)
+{
+    auto &registry = GetSimManagerPublicationRegistry();
+    std::lock_guard<std::mutex> lock(registry.simMutex_);
+    auto [entry, inserted] = registry.simOwners_.try_emplace(owner);
+    if (inserted) {
+        entry->second = std::make_shared<SimManagerPublicationState>();
+    }
+    return entry->second;
+}
+
+void RemoveSimManagerPublicationState(const CoreManagerInner *owner)
+{
+    auto &registry = GetSimManagerPublicationRegistry();
+    std::lock_guard<std::mutex> lock(registry.simMutex_);
+    registry.simOwners_.erase(owner);
+}
+
+bool SameManagerControlBlock(const std::shared_ptr<ISimManager> &left,
+    const std::shared_ptr<ISimManager> &right)
+{
+    return left && left.get() == right.get() &&
+        !left.owner_before(right) && !right.owner_before(left);
+}
+
+enum class SimManagerAdmissionResult { Missing, Closed, Accepted };
+/** @brief Keeps one accepted CMI Manager reference and query frame alive outside the publication mutex. */
+struct SimManagerQueryAdmission {
+    std::shared_ptr<ISimManager> simManager_;
+    std::shared_ptr<SimManagerPublicationState> simState_;
+    uint64_t simPublication_ {0};
+    SimManagerAdmissionResult simResult_ {SimManagerAdmissionResult::Missing};
+
+    /** @brief Atomically snapshots the published generation and accounts one accepted query. */
+    explicit SimManagerQueryAdmission(const CoreManagerInner *owner)
+    {
+        simState_ = GetSimManagerPublicationState(owner);
+        std::lock_guard<std::mutex> lock(simState_->simMutex_);
+        simManager_ = simState_->simManager_.lock();
+        if (!simManager_) {
+            return;
+        }
+        if (!simState_->simAccepting_) {
+            simResult_ = SimManagerAdmissionResult::Closed;
+            return;
+        }
+        simPublication_ = simState_->simPublication_;
+        ++simState_->simAdmittedCalls_;
+        ++simState_->simCallsByPublication_[simPublication_];
+        simResult_ = SimManagerAdmissionResult::Accepted;
+    }
+
+    /** @brief Returns the admitted frame after the Manager callback has fully left the Host boundary. */
+    ~SimManagerQueryAdmission()
+    {
+        if (simResult_ != SimManagerAdmissionResult::Accepted) {
+            return;
+        }
+        std::lock_guard<std::mutex> lock(simState_->simMutex_);
+        if (simState_->simAdmittedCalls_ == 0) {
+            return;
+        }
+        --simState_->simAdmittedCalls_;
+        const auto found = simState_->simCallsByPublication_.find(simPublication_);
+        if (found != simState_->simCallsByPublication_.end()) {
+            if (--found->second == 0) {
+                simState_->simCallsByPublication_.erase(found);
+            }
+        }
+        if (simState_->simAdmittedCalls_ == 0) {
+            simState_->simDrained_.notify_all();
+        }
+    }
+};
+}
+
 CoreManagerInner::CoreManagerInner() {}
+
+CoreManagerInner::~CoreManagerInner()
+{
+    RemoveSimManagerPublicationState(this);
+}
 
 CoreManagerInner &CoreManagerInner::GetInstance()
 {
@@ -40,10 +149,111 @@ CoreManagerInner &CoreManagerInner::GetInstance()
 void CoreManagerInner::OnInit(std::shared_ptr<INetworkSearch> networkSearchManager,
     std::shared_ptr<ISimManager> simManager, std::shared_ptr<ITelRilManager> telRilManager)
 {
+    auto state = GetSimManagerPublicationState(this);
+    std::lock_guard<std::mutex> lock(state->simMutex_);
     networkSearchManager_ = networkSearchManager;
     simManager_ = simManager;
     telRilManager_ = telRilManager;
+    state->simManager_ = simManager;
+    ++state->simPublication_;
+    state->simAccepting_ = simManager != nullptr;
     isInitAllObj_ = true;
+    state->simChanged_.notify_all();
+    state->simDrained_.notify_all();
+}
+
+uint64_t CoreManagerInner::PublishSimManagerForHost(const std::shared_ptr<ISimManager> &simManager,
+    const std::shared_ptr<ITelRilManager> &telRilManager)
+{
+    auto state = GetSimManagerPublicationState(this);
+    std::lock_guard<std::mutex> lock(state->simMutex_);
+    const auto current = state->simManager_.lock();
+    if (state->simAdmittedCalls_ != 0 ||
+        (current && (!state->simAccepting_ || !SameManagerControlBlock(current, simManager)))) {
+        return 0;
+    }
+    simManager_ = simManager;
+    telRilManager_ = telRilManager;
+    state->simManager_ = simManager;
+    state->simAccepting_ = simManager != nullptr;
+    ++state->simPublication_;
+    isInitAllObj_ = simManager != nullptr;
+    state->simChanged_.notify_all();
+    state->simDrained_.notify_all();
+    return state->simPublication_;
+}
+
+bool CoreManagerInner::CloseSimManagerPublicationForHost(uint64_t publication,
+    const std::shared_ptr<ISimManager> &simManager)
+{
+    auto state = GetSimManagerPublicationState(this);
+    std::lock_guard<std::mutex> lock(state->simMutex_);
+    const auto current = state->simManager_.lock();
+    if (state->simPublication_ != publication || !SameManagerControlBlock(current, simManager)) {
+        return false;
+    }
+    state->simAccepting_ = false;
+    isInitAllObj_ = false;
+    state->simChanged_.notify_all();
+    return true;
+}
+
+bool CoreManagerInner::WaitForSimManagerPublicationClose(uint64_t publication,
+    std::chrono::milliseconds timeout)
+{
+    auto state = GetSimManagerPublicationState(this);
+    std::unique_lock<std::mutex> lock(state->simMutex_);
+    const bool closed = state->simChanged_.wait_for(lock, timeout, [state, publication] {
+        return state->simPublication_ != publication || !state->simAccepting_;
+    });
+    return closed && state->simPublication_ == publication && !state->simAccepting_;
+}
+
+bool CoreManagerInner::WaitForSimManagerPublicationDrain(uint64_t publication,
+    std::chrono::milliseconds timeout)
+{
+    auto state = GetSimManagerPublicationState(this);
+    std::unique_lock<std::mutex> lock(state->simMutex_);
+    const bool finished = state->simDrained_.wait_for(lock, timeout, [state, publication] {
+        const auto found = state->simCallsByPublication_.find(publication);
+        return state->simPublication_ != publication || found == state->simCallsByPublication_.end();
+    });
+    const auto found = state->simCallsByPublication_.find(publication);
+    return finished && state->simPublication_ == publication &&
+        found == state->simCallsByPublication_.end();
+}
+
+bool CoreManagerInner::RevokeSimManagerPublicationForHost(uint64_t publication,
+    const std::shared_ptr<ISimManager> &simManager)
+{
+    auto state = GetSimManagerPublicationState(this);
+    std::lock_guard<std::mutex> lock(state->simMutex_);
+    const auto current = state->simManager_.lock();
+    if (state->simPublication_ != publication || state->simAccepting_ || state->simAdmittedCalls_ != 0 ||
+        !SameManagerControlBlock(current, simManager)) {
+        return false;
+    }
+    simManager_.reset();
+    state->simManager_.reset();
+    ++state->simPublication_;
+    isInitAllObj_ = false;
+    state->simChanged_.notify_all();
+    state->simDrained_.notify_all();
+    return true;
+}
+
+bool CoreManagerInner::ClearHostRilForHost(const std::shared_ptr<ITelRilManager> &telRilManager)
+{
+    auto state = GetSimManagerPublicationState(this);
+    std::lock_guard<std::mutex> lock(state->simMutex_);
+    if (state->simAdmittedCalls_ != 0 || !state->simManager_.expired() ||
+        !telRilManager_ || !telRilManager ||
+        telRilManager_.get() != telRilManager.get() ||
+        telRilManager_.owner_before(telRilManager) || telRilManager.owner_before(telRilManager_)) {
+        return false;
+    }
+    telRilManager_.reset();
+    return true;
 }
 
 bool CoreManagerInner::IsInitFinished(void)
@@ -2597,11 +2807,16 @@ int32_t CoreManagerInner::SaveImsSwitch(int32_t slotId, int32_t imsSwitchValue)
 
 int32_t CoreManagerInner::QueryImsSwitch(int32_t slotId, int32_t &imsSwitchValue)
 {
-    if (simManager_ == nullptr) {
-        TELEPHONY_LOGE("simManager_ is null!");
+    SimManagerQueryAdmission admission(this);
+    if (admission.simResult_ == SimManagerAdmissionResult::Missing) {
+        TELEPHONY_LOGE("simManager_ is not published");
         return TELEPHONY_ERROR;
     }
-    return simManager_->QueryImsSwitch(slotId, imsSwitchValue);
+    if (admission.simResult_ == SimManagerAdmissionResult::Closed) {
+        TELEPHONY_LOGE("simManager_ publication is closed");
+        return TELEPHONY_ERR_LOCAL_PTR_NULL;
+    }
+    return admission.simManager_->QueryImsSwitch(slotId, imsSwitchValue);
 }
 
 int32_t CoreManagerInner::IsCTSimCard(int32_t slotId, bool &isCTSimCard)

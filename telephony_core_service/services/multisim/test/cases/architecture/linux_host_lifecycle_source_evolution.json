@@ -1,0 +1,13 @@
+{
+  "baseline": "6d1f0b8fc11e0ff8be23113959fbdf844f89d2a8",
+  "scope": "Shared Linux Host RIL ownership across same-process Legacy graph rebuild",
+  "files": {
+    "infrastructure/assembly/manager_publication.h": "b2197f71aaf6d0f4321abfdafbfac06d72b20c13d7630e33709a9f878d4e898d"
+  },
+  "fixture": {
+    "test/framework/internal/host/primary/primary_environment.h": "8cf1dab84e5732a5dd51db1bfc773689603b78ee89ac926d3b410bba8962c2bd"
+  },
+  "predecessor_files": {
+    "infrastructure/assembly/manager_publication.h": "92483b912314381c7b6d66d0646a5bc87c9389e43188336c611aba8f299b59b5"
+  }
+}

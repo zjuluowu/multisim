@@ -404,3 +404,38 @@ L3 场景复用同一 CMI 调用和读输入，单独记录精确 CD-02 空槽�
 Manager 方法仍按各工作包验收。
 [操作入口](../../SIM_Test_Engineering_Developer_Guide.md#linux-ims-replacement) ·
 [实施证据](../../../services/multisim/test/docs/evidence/linux_first_real_replacement/README.md)
+
+### Host 生命周期实施交接
+
+Linux eSIM-off Host 在上层 IMS 样板上形成可复用事务：
+
+```text
+backend Factory → initialized Manager/Module
+  → CoreServiceSim publication
+  → CMI generation publication
+  → admission close
+  → accepted CMI call drain
+  → real Manager/Module StopAcceptingAndDrain
+  → conditional CMI/Core revocation
+  → graph weak-reference release
+  → next same-process generation
+```
+
+`SimReplacementHostLifecycle` 只协调真实消费者和控制块，不创建业务事实。
+Legacy 仍建立原 `SimManager`，Target 只通过 `CreateSimServiceModule` /
+`CreateCoreSimModule` 建立一张图。CMI Host 生命周期接口使用对象+控制块+代次
+三重条件；撤发前要求入口已关闭且 IMS 直连调用帧为零，持全局锁时不执行 Manager
+或 Provider 回调。`OnInit(nullptr, ...)` 不再是 Host 的安全撤发证明，空 Manager
+也不会把全就绪标志保持为 true。
+
+当前同步保护范围明确限于已迁移 `CoreManagerInner::QueryImsSwitch`。其他未迁移
+CMI 直连 Manager 方法、CoreServiceSim 未接入的业务、SA/Binder/NetworkSearch/IMS
+Client 和 eSIM-on 不因本状态获得封口验收。Stop 失败时旧图、端口和回包路线保活；
+Target 的 EF 证据测试证明相同 SO 原请求先完成，再次 Stop 才能撤发，新 epoch
+拒绝旧 ticket。共享 RIL 由 Host 创建并跨 Legacy 图重建，Radio 端口由 Target Host
+跨 Module 重建，SIM 不停止这些外部资源。
+
+本轮交接状态为 `MULTISIM_LINUX_HOST_LIFECYCLE_READY`，只覆盖既有 Linux
+eSIM-off CMI IMS 消费边界。后续 Data、Voice、SMS、Primary、Card、EF 的 Owner
+实现应增加对应私有 SO 操作和 Manager 薄映射，复用同一 Factory 与生命周期，
+不重新建立 Host 对象图或 Stop/Drain 状态机。

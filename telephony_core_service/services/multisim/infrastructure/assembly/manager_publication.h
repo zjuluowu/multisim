@@ -25,7 +25,9 @@ struct SimEsimManagerInitialization { std::shared_ptr<IEsimManager> simManager_;
 /** @brief Records the host SIM manager object and the original `OnInit` result. */
 struct SimManagerInitialization { std::shared_ptr<ISimManager> simManager_; bool simLegacyOnInitResult_; };
 /** @brief Ordered milestones of the legacy eSIM-before-SIM initialization/publication sequence. */
-enum class SimPublicationStage { BeforeEsim, EsimInitialized, EsimPublished, SimInitialized, SimPublished };
+enum class SimPublicationStage {
+    BeforeEsim, EsimInitialized, EsimPublished, SimInitialized, SimPublished, SimRevoked
+};
 
 /**
  * @brief Validates the legacy eSIM-before-SIM manager creation and publication order.
@@ -92,6 +94,19 @@ public:
             return false;
         }
         simStage_ = SimPublicationStage::SimPublished;
+        return true;
+    }
+    /**
+     * @brief Records revocation of the exact object/control block previously published by this sequence.
+     * @return False for a different generation or an unexpected publication stage.
+     */
+    bool ConfirmSimRevoked(const std::shared_ptr<ISimManager> &published)
+    {
+        if (simStage_ != SimPublicationStage::SimPublished || !SameControlBlock(sim_.simManager_, published)) {
+            return false;
+        }
+        sim_ = {};
+        simStage_ = SimPublicationStage::SimRevoked;
         return true;
     }
     /** @return Current publication milestone. */

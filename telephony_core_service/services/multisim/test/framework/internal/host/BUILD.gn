@@ -170,6 +170,21 @@ source_set("primary_slot_entry_production") {
   include_dirs =
       [ "$production_root/services/multisim/infrastructure/compatibility/api" ]
 }
+source_set("replacement_core_consumer") {
+  sources = [
+    "$production_root/common/capability_mgr/src/multi_sims_capability_manager.cpp",
+    "$production_root/utils/common/src/telephony_permission.cpp",
+    "$production_root/services/core/src/core_service_sim.cpp",
+  ]
+  configs += [
+    ":shared_sim_abi",
+    ":primary_slot_headers",
+    ":production_headers",
+    ":production_execution_evidence",
+  ]
+  include_dirs =
+      [ "$production_root/services/multisim/infrastructure/compatibility/api" ]
+}
 executable("sim_primary_slot_entry_test") {
   sources =
       sim_primary_entry_case_sources +
@@ -213,7 +228,10 @@ source_set("replacement_cmi") {
 }
 
 executable("sim_test_replacement_target_host") {
-  sources = sim_replacement_case_sources + [ "$test_root/cases/internal/replacement/target_ims_replacement_host.cpp" ]
+  sources = sim_replacement_case_sources + [
+              "$test_root/cases/internal/replacement/sim_replacement_host_lifecycle.cpp",
+              "$test_root/cases/internal/replacement/target_ims_replacement_host.cpp",
+            ]
   include_dirs = [
     "$test_root/framework/internal/host",
     "$test_root/framework/internal/host/primary/include",
@@ -228,6 +246,8 @@ executable("sim_test_replacement_target_host") {
   ]
   deps = [
     ":replacement_cmi",
+    ":replacement_core_consumer",
+    ":scheduler_boundaries",
     ":sim_target_shared_host",
     ":test_entry",
   ]
@@ -312,7 +332,10 @@ sim_primary_host_executable("sim_primary_slot_real_test") {
 }
 
 sim_primary_host_executable("sim_test_replacement_legacy_host") {
-  case_sources = sim_replacement_case_sources + [ "$test_root/cases/internal/replacement/legacy_ims_replacement_host.cpp" ]
+  case_sources = sim_replacement_case_sources + [
+    "$test_root/cases/internal/replacement/legacy_ims_replacement_host.cpp",
+    "$test_root/cases/internal/replacement/sim_replacement_host_lifecycle.cpp",
+  ]
 }
 
 source_set("target_account_store_adapter_production") {

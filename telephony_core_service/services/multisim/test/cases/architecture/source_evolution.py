@@ -49,12 +49,32 @@ def shared_library_predecessors(source, repo):
     fixture_inputs = successor['fixture']
     if set(fixture_inputs) != {'test/framework/internal/host/primary/primary_environment.h'}:
         raise ValueError('Linux IMS replacement fixture evolution scope differs')
+    lifecycle = load_manifest('linux_host_lifecycle')
+    lifecycle_files = lifecycle['files']
+    lifecycle_previous = committed_inputs(repo, lifecycle['baseline'], prefix, sorted(lifecycle_files))
+    for name, digest in lifecycle['predecessor_files'].items():
+        if hashlib.sha256(lifecycle_previous[name]).hexdigest() != digest:
+            raise ValueError('Linux Host lifecycle production predecessor differs: ' + name)
+    for name, digest in lifecycle_files.items():
+        current = source / name
+        if not current.is_file() or hashlib.sha256(current.read_bytes()).hexdigest() != digest:
+            raise ValueError('Linux Host lifecycle production source differs: ' + name)
+    lifecycle_inputs = lifecycle['fixture']
+    if set(lifecycle_inputs) != set(fixture_inputs):
+        raise ValueError('Linux Host lifecycle fixture evolution scope differs')
+    lifecycle_predecessor = committed_inputs(repo, lifecycle['baseline'], prefix, sorted(lifecycle_inputs))
+    for name, digest in fixture_inputs.items():
+        if hashlib.sha256(lifecycle_predecessor[name]).hexdigest() != digest:
+            raise ValueError('Linux Host lifecycle predecessor differs: ' + name)
     if (source / 'test').is_dir():
         for name, digest in fixture_inputs.items():
-            if not (source / name).is_file() or hashlib.sha256((source / name).read_bytes()).hexdigest() != digest:
+            current = (source / name)
+            current_digest = hashlib.sha256(current.read_bytes()).hexdigest() if current.is_file() else None
+            if current_digest not in {digest, lifecycle_inputs.get(name)}:
                 raise ValueError('Linux IMS replacement fixture input differs: ' + name)
     before_fixture = committed_inputs(repo, successor['baseline'], prefix, sorted(fixture_inputs))
-    return committed_inputs(repo, baseline, prefix, sorted(revision['files'])) | before_fixture
+    return (committed_inputs(repo, baseline, prefix, sorted(revision['files'])) |
+            before_fixture | lifecycle_previous)
 
 
 def migration_inputs(source, repo):

@@ -91,10 +91,13 @@ def check_graph(graph, legacy_sources, target_sources, logical_sources, target_c
         require_exact(label + ' CMI scenario', {case for case in cpp_under(graph[label]['sources'], TEST)
             if case.startswith('cases/target/replacement/')}, replacement_cases)
     require_exact('Target replacement dependency closure', dependency_closure(graph, REPLACEMENT_TARGET),
-                  {SHARED_LIBRARY, REPLACEMENT_CMI, '//:test_entry', '//:googlemock', '//:googletest'})
+                  {SHARED_LIBRARY, REPLACEMENT_CMI, '//:replacement_core_consumer',
+                   '//:scheduler_boundaries',
+                   '//:test_entry', '//:googlemock', '//:googletest'})
     require_exact('Target replacement executable sources', set(graph[REPLACEMENT_TARGET]['sources']),
                   {str(TEST / case) for case in replacement_cases} |
-                  {str(TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp')})
+                  {str(TEST / 'cases/internal/replacement/sim_replacement_host_lifecycle.cpp'),
+                   str(TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp')})
     for label, row in graph.items():
         if row['type'] != 'executable':
             continue

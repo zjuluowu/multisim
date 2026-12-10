@@ -517,6 +517,7 @@ def check_migration():
             "topology/domain/account_registry.h",
             "assembly/sim_module.h",
             "assembly/sim_module_factory.h",
+            "assembly/manager_publication.h",
             "application/orchestration/runtime_operation_store.h",
         }
         current_tokens = token_sequence(after)
@@ -603,6 +604,7 @@ def check_migration():
                     "role_assignment/assignment_service.h",
                     "role_assignment/primary/radio_execution_port.h",
                     "infrastructure/request/runtime_operation_store.h",
+                    "infrastructure/assembly/manager_publication.h",
                     "infrastructure/assembly/sim_module.h",
                     "infrastructure/assembly/sim_module_factory.cpp",
                 }

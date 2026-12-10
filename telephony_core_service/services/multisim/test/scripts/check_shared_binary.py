@@ -270,7 +270,13 @@ def verify_host_binary(build, consumer_target=CONSUMER):
     check_link_inputs(set(objects), supplied, test_inputs)
     allowed_objects = (consumer_target + '.', 'test_entry.')
     if consumer_target == REPLACEMENT_CONSUMER:
-        allowed_objects += ('replacement_cmi.core_manager_inner.o',)
+        allowed_objects += (
+            'replacement_cmi.core_manager_inner.o',
+            'replacement_core_consumer.core_service_sim.o',
+            'replacement_core_consumer.multi_sims_capability_manager.o',
+            'replacement_core_consumer.telephony_permission.o',
+            'scheduler_boundaries.',
+        )
         cmi_inputs = {file for file in test_inputs if Path(file).name.endswith('.core_manager_inner.o')}
         require_exact('Replacement CMI object', {Path(file).name for file in cmi_inputs},
                       {'replacement_cmi.core_manager_inner.o'})

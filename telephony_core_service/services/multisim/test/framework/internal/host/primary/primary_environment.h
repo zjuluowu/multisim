@@ -171,6 +171,7 @@ public:
         std::make_shared<testing::StrictMock<SimHost::MockDataShareHelper>>();
     std::shared_ptr<testing::StrictMock<MockTelRilManager>> simRil_ =
         std::make_shared<testing::StrictMock<MockTelRilManager>>();
+    bool simRilOwnedByHost_ {false};
     std::shared_ptr<SimManager> simManager_;
     SimGuard::Primary::Observation simObservation_;
     CoreServiceSim simCore_;
@@ -199,6 +200,7 @@ public:
     std::shared_ptr<AccountObserver> simAccountObserver_;
     bool simAccountLoaded_ = false;
     bool simCoreRilAttached_ = false;
+    bool simCmiPublicationManagedByHost_ {false};
     std::function<void(const char *)> simBeforeParameterRead_;
     std::vector<TelLifetimeSample> simLifetimeSamples_;
     std::mutex simMutex_;
@@ -280,8 +282,13 @@ public:
         response->iccid = slot == 1 ? "8900000000000000001" : dualCard && slot == 0 ? "8900000000000000000" : "";
         return response;
     }
-    PrimaryEnvironment(bool directRil = false)
+    PrimaryEnvironment(bool directRil = false,
+        std::shared_ptr<testing::StrictMock<MockTelRilManager>> ril = nullptr)
     {
+        simRilOwnedByHost_ = ril != nullptr;
+        if (ril) {
+            simRil_ = std::move(ril);
+        }
         EXPECT_TRUE(StartExternalRunner());
         // This fixture's RIL responses carry no transport serial. The read-only
         // counter reports the initial serial until a test supplies a boundary.
@@ -467,7 +474,7 @@ public:
         });
     }
     /** @brief Selects whether to expose Managers before startup or at their production-relative points. */
-    enum class PublicationOrder { ExistingBootstrap, AfterSimInitialization };
+    enum class PublicationOrder { ExistingBootstrap, AfterSimInitialization, HostLifecycle };
 
     /**
      * @brief Starts the actual Legacy SIM graph with controlled external card and Provider responses.
@@ -476,6 +483,7 @@ public:
      */
     bool StartLockedCard(PublicationOrder publicationOrder = PublicationOrder::ExistingBootstrap)
     {
+        simCmiPublicationManagedByHost_ = publicationOrder == PublicationOrder::HostLifecycle;
         {
             std::lock_guard<std::mutex> lock(simMutex_);
             simAccountLoaded_ = false;
@@ -492,7 +500,7 @@ public:
             core.OnInit(nullptr, simManager_, simRil_);
             simCoreRilAttached_ = true;
             simCore_.SetSimManager(simManager_);
-        } else {
+        } else if (publicationOrder != PublicationOrder::HostLifecycle) {
             core.SetTelRilMangerObj(simRil_);
             simCoreRilAttached_ = true;
         }
@@ -653,7 +661,9 @@ public:
         EXPECT_TRUE(SimHost::AwaitDetachedThreadsIdle(std::chrono::seconds{3}))
             << "REAL_DETACHED_CALLABLES_NOT_DRAINED";
         simCore_.SetSimManager(nullptr);
-        CoreManagerInner::GetInstance().OnInit(nullptr, nullptr, nullptr);
+        if (!simCmiPublicationManagedByHost_) {
+            CoreManagerInner::GetInstance().OnInit(nullptr, nullptr, nullptr);
+        }
         ffrt::wait();
         std::weak_ptr<SimManager> retiring = simManager_;
         simManager_.reset();
@@ -668,11 +678,13 @@ public:
             << "REAL_GRAPH_LIFETIME_NOT_DRAINED";
         testing::Test::RecordProperty("workers_after_cleanup", SimHost::GetSchedulerEvidence().workers);
         testing::Test::RecordProperty("ril_references_after_cleanup", static_cast<int>(simRil_.use_count()));
-        EXPECT_EQ(simRil_.use_count(), 1) << "REAL_RIL_REFERENCES_NOT_DRAINED";
+        EXPECT_EQ(simRil_.use_count(), simRilOwnedByHost_ ? 2 : 1)
+            << "REAL_RIL_REFERENCES_NOT_DRAINED";
         EXPECT_TRUE(retiringObserver.expired()) << "REAL_ACCOUNT_OBSERVER_NOT_DRAINED";
         testing::Test::RecordProperty("account_observer_expired", retiringObserver.expired() ? "true" : "false");
         testing::Test::RecordProperty("object_lifetime", SimHost::GetSchedulerEvidence().workers == 0 &&
-            simRil_.use_count() == 1 && retiring.expired() && retiringObserver.expired() ? "PASS" : "FAIL");
+            simRil_.use_count() == (simRilOwnedByHost_ ? 2 : 1) &&
+            retiring.expired() && retiringObserver.expired() ? "PASS" : "FAIL");
         DumpQueues("after_cleanup");
         LifecycleCheckpoint("after_cleanup", nullptr, simRil_.get());
         EXPECT_EQ(SimHost::GetSchedulerEvidence().taskFailures, 0u);

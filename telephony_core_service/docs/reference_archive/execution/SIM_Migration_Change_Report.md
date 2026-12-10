@@ -15,3 +15,9 @@ P6.2-T01-A 共享库验收和对应差异见
 Linux IMS 读取专项增加同一现行 CMI 消费者的双 ELF、Target SO Adapter 及共同差分，
 并接收 P6.1-T01 T2 测试。原 IMS Oracle、Legacy 产品装配和生产写权沿用原口径。
 [实际证据与状态](../../../services/multisim/test/docs/evidence/linux_first_real_replacement/README.md)
+
+Linux Host 生命周期专项在同一替换 ELF 中提取共享发布/封口/撤发事务，保留
+Legacy 原图和 Target 单一 Factory/SO 图。新增两代同进程重建、CMI 已接纳调用、
+Target EF Drain 重试、旧代 token/ticket 隔离、共享端口存活和并发 Stop 防护。
+状态为 `MULTISIM_LINUX_HOST_LIFECYCLE_READY`；正式 P6.1 产品门禁和 WU
+写权仍不变。

@@ -143,6 +143,21 @@ Legacy 与 Target Host ELF 已通过 IMS 真实入口、Oracle、ELF、回归及
 完整宿主启动、产品门禁及 WU 写权沿原任务台账。
 [实施及验证状态](../services/multisim/test/docs/evidence/linux_first_real_replacement/README.md)
 
+### Linux 统一宿主装配与生命周期
+
+Linux eSIM-off Host 达到 `MULTISIM_LINUX_HOST_LIFECYCLE_READY`。Legacy 与 Target
+复用相同 `SimReplacementHostLifecycle` 发布/封口/撤发事务；Target 仍唯一从
+`CreateSimServiceModule` 进入真实常驻 SO，Legacy 继续使用原 `SimManager`。
+CMI 只为当前 IMS 直连入口增加代次令牌、查询准入帧和条件撤发。对象已创建、
+已发布、入口关闭和安全撤发分别可观察，旧代 token 不能撤销新代，未撤发图不能
+建立后继实例。Shared RIL/Radio 仍由 Host 持有，SIM Stop 只释放自身图及订阅。
+
+两配置分别在同一进程完成 A 到 B 的真实重建。Target 还以 SO 内 EF 设备责任验证
+Drain 失败保活、完成后重试、旧 ticket 不能进入新 epoch。新增六个 Host 生命周期
+场景通过；Target 全量 300/300，Both/Oracle 15 个场景、30 次执行零差异，生命周期
+ASan/TSan 6/6。正式产品启动、SA/Binder、eSIM-on、真实 HDI 资源结束和 P6.1
+产品门禁仍保持 `PRODUCT_GATED`，不得据此宣布完整替换或 WU 写权切换。
+
 ## I. 历史 G2a 恢复检查点
 
 <!-- sim-refactor-recovery-v1 -->

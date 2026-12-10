@@ -121,6 +121,13 @@ Stop 先阻止新接纳，再排空 Owner、Store、请求和设备责任。`Dra
 设备效果时必须保持核对/隔离状态。资源创建者与业务 Owner 共同参与关闭，
 销毁顺序不能绕过共享 Core/RIL 生命周期。
 
+Linux Host 装配开发固定复用 `CreateSimServiceModule` → `CreateCoreSimModule`
+这一唯一 Target 图；Manager 只在 Core 侧做薄映射。Host 先发布到
+`CoreServiceSim` 和 CMI，再允许当前支持入口；关闭顺序是封口、等待已接纳
+消费者、真实 Module/Manager Drain、撤发、释放图，最后才建立下一代。
+CMI 发布令牌绑定 Manager 对象和控制块，旧实例不得撤销后继发布。Drain 失败
+或设备/Provider 效果未决时保活旧图及端口，不得重新发布。
+
 ## 5. 代表性流程：发现账户并执行 Primary
 
 ```mermaid

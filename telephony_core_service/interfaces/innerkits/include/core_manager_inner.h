@@ -16,6 +16,7 @@
 #ifndef IMPL_CORE_MANAGER_INNER_H
 #define IMPL_CORE_MANAGER_INNER_H
 
+#include <chrono>
 #include <thread>
 #include <unistd.h>
 
@@ -36,11 +37,35 @@ enum class TelCommonEvent : int32_t;
 
 class CoreManagerInner final {
 public:
-    ~CoreManagerInner() = default;
+    ~CoreManagerInner();
     DISALLOW_COPY_AND_MOVE(CoreManagerInner);
     static CoreManagerInner &GetInstance();
+    /**
+     * @brief Installs the original product publication set and keeps the readiness flag coupled to SIM presence.
+     * @note Host teardown must use the generation-aware revocation entry instead of publishing null references.
+     */
     void OnInit(std::shared_ptr<INetworkSearch> networkSearchManager,
         std::shared_ptr<Telephony::ISimManager> simManager, std::shared_ptr<ITelRilManager> telRilManager);
+    /** @brief Publishes one initialized Host SIM instance and returns its generation token. */
+    uint64_t PublishSimManagerForHost(const std::shared_ptr<ISimManager> &simManager,
+        const std::shared_ptr<ITelRilManager> &telRilManager);
+    /**
+     * @brief Closes new CMI IMS-query admission for the exact published instance.
+     * @return False when the token/object does not identify the currently published generation.
+     */
+    bool CloseSimManagerPublicationForHost(uint64_t publication, const std::shared_ptr<ISimManager> &simManager);
+    /** @brief Waits until new CMI calls have been closed for the exact publication generation. */
+    bool WaitForSimManagerPublicationClose(uint64_t publication, std::chrono::milliseconds timeout);
+    /** @brief Waits for CMI calls already admitted by the exact generation to leave the consumer boundary. */
+    bool WaitForSimManagerPublicationDrain(uint64_t publication, std::chrono::milliseconds timeout);
+    /**
+     * @brief Revokes the exact closed and drained Host SIM publication.
+     * @return False while calls remain admitted or the publication no longer matches.
+     */
+    bool RevokeSimManagerPublicationForHost(uint64_t publication,
+        const std::shared_ptr<ISimManager> &simManager);
+    /** @brief Clears the Host-owned CMI RIL reference after its last SIM publication has left. */
+    bool ClearHostRilForHost(const std::shared_ptr<ITelRilManager> &telRilManager);
     void SetTelRilMangerObj(std::shared_ptr<ITelRilManager> telRilManager);
     void SetEsimManagerObj(std::shared_ptr<IEsimManager> esimManager);
     void SetCommonEventHubObj(std::shared_ptr<ICoreServiceCommonEventHub> commonEventHub);

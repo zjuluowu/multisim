@@ -1169,6 +1169,41 @@ SO 工厂准备账户所用的确定性 Host 输入单独记录。后续 Account
 Owner，通过同一 Factory 和 Control Block，以具名私有 SO 操作及薄 Manager 映射
 增量接入，再分别联验 L1、L2 和真实 CMI/Core 消费者。 [实施证据](../services/multisim/test/docs/evidence/linux_first_real_replacement/README.md)
 
+### 同进程 Host 生命周期操作
+
+相同 Linux eSIM-off Host 现在可在一个进程中建立两代 SIM 实例。新增业务不建立
+新的 Host；先扩展业务 Owner，再按需增加真实 SO 私有操作、Core 侧 Manager 薄映射，
+最后复用 `SimReplacementHostLifecycle` 的 Publish、CloseAndWait、Revoke 顺序。
+测试夹具只提供外部 Provider/RIL/Radio/参数与断言。
+
+```bash
+TEST=telephony_core_service/services/multisim/test
+
+# 发现并执行两配置六项装配/生命周期场景
+python3 -B "$TEST/scripts/test.py" list --backend both --platform host \
+  --filter 'ImsReplacement.*'
+python3 -B "$TEST/scripts/test.py" run --backend legacy --platform host \
+  --filter 'ImsReplacement.*' --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend target --platform host \
+  --filter 'ImsReplacement.*' --full-evidence
+
+# 真实 Target SO 的在途 Provider、并发 Stop、Drain 重试和重建
+python3 -B "$TEST/scripts/test.py" run --backend target --platform host \
+  --target sim_test_replacement_target_host --filter 'ImsReplacement.*' \
+  --sanitizer asan --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend target --platform host \
+  --target sim_test_replacement_target_host --filter 'ImsReplacement.*' \
+  --sanitizer tsan --full-evidence
+```
+
+关键断点位于 `CoreManagerInner::PublishSimManagerForHost`、
+`CloseSimManagerPublicationForHost`、`QueryImsSwitch`，
+`SimReplacementHostLifecycle::CloseAndWait` 和
+`SimModule::StopAcceptingAndDrain`。固定验证三种可见性：未发布返回
+`TELEPHONY_ERROR` 且保留 out；已发布但入口关闭返回
+`TELEPHONY_ERR_LOCAL_PTR_NULL`；撤发后回到未发布结果。Drain 失败不应触发
+`Release`，必须保留原回包端口并在完成后重试。
+
 ## 6.7 查看执行结果
 
 每次执行会产生独立报告目录。

@@ -3457,16 +3457,126 @@
       "binary_target": "sim_test_target_host"
     },
     {
-      "test_id": "ImsReplacement.QueryThroughCoreManagerInner",
+      "test_id": "ImsReplacement.AcceptedProviderCallFinishesBeforePublicationRevocation",
       "macro": "TEST",
       "test_source": "cases/target/replacement/ims_replacement_test.cpp",
-      "test_line": 54,
-      "production_line": 2598,
+      "test_line": 194,
+      "production_line": 2808,
       "breakpoints": [
         {
           "source": "../../frameworks/native/src/core_manager_inner.cpp",
           "symbol": "OHOS::Telephony::CoreManagerInner::QueryImsSwitch",
-          "line": 2598
+          "line": 2808
+        },
+        {
+          "source": "../../frameworks/native/src/core_manager_inner.cpp",
+          "symbol": "OHOS::Telephony::CoreManagerInner::CloseSimManagerPublicationForHost",
+          "line": 186
+        }
+      ],
+      "business": "CMI 已接纳 IMS 请求在关闭期间完成",
+      "preconditions": "Manager 已发布，下一次 Provider 读取可确定性阻塞",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "CoreManagerInner::QueryImsSwitch",
+      "production_source": "../../frameworks/native/src/core_manager_inner.cpp",
+      "call_chain": "CoreManagerInner::QueryImsSwitch ⇢ ISimManager::QueryImsSwitch ⇢ external Provider blocked read ⇢ Host Stop/Drain",
+      "test_doubles": "Provider、RIL/Radio、scheduler 与参数边界",
+      "assertions": "关闭后新调用被拒绝；已接纳调用保留原输出；撤发等待该调用退出",
+      "coverage_boundary": "Linux 串行/可控并发 CMI IMS，产品 IPC 和真实设备另验",
+      "binary_target": "sim_test_replacement_target_host"
+    },
+    {
+      "test_id": "ImsReplacement.ConcurrentStopIsIdempotent",
+      "macro": "TEST",
+      "test_source": "cases/target/replacement/ims_replacement_test.cpp",
+      "test_line": 277,
+      "production_line": 699,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain",
+          "line": 699
+        }
+      ],
+      "business": "Host 并发 Stop 保持单次排空语义",
+      "preconditions": "Legacy 或 Target Manager 已发布",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimModule::StopAcceptingAndDrain",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::StopAcceptingAndDrain → serialized graph drain ⇢ idempotent revocation",
+      "test_doubles": "external Provider and platform ports",
+      "assertions": "并发调用均成功；不重复开放、不死锁、不重复释放",
+      "coverage_boundary": "Linux Legacy/Target 关闭并发，真实设备停止另验",
+      "binary_target": "sim_test_replacement_target_host"
+    },
+    {
+      "test_id": "ImsReplacement.DrainFailureRetainsAndRetriesOriginalModule",
+      "macro": "TEST",
+      "test_source": "cases/target/replacement/ims_replacement_test.cpp",
+      "test_line": 233,
+      "production_line": 699,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain",
+          "line": 699
+        }
+      ],
+      "business": "Target EF 在途责任阻止排空和重建",
+      "preconditions": "Target SO 已发布且二阶段 ICCID 读取进入 ReadBinary",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimModule::StopAcceptingAndDrain",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::StopAcceptingAndDrain ⇢ original EF completion ⇢ next-instance epoch rejection",
+      "test_doubles": "EF Host transport、Radio、账户 Store、scheduler、Provider",
+      "assertions": "Drain 失败不得撤发/释放；原 EF 完成后可重试；旧 ticket 不能写入新图；Legacy 标记不适用",
+      "coverage_boundary": "Target 真实共享库 EF 生命周期；真实 RIL/HDI 产品证据仍待验",
+      "binary_target": "sim_test_replacement_target_host"
+    },
+    {
+      "test_id": "ImsReplacement.FactoryFailureAndPartialPublicationRemainUnready",
+      "macro": "TEST",
+      "test_source": "cases/target/replacement/ims_replacement_test.cpp",
+      "test_line": 155,
+      "production_line": 209,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_service_module.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::CreateSimServiceModule",
+          "line": 209
+        },
+        {
+          "source": "../../frameworks/native/src/core_manager_inner.cpp",
+          "symbol": "OHOS::Telephony::CoreManagerInner::PublishSimManagerForHost",
+          "line": 165
+        }
+      ],
+      "business": "Target Factory 失败及已创建未发布阶段",
+      "preconditions": "eSIM-off Target SO 可加载，缺少必需参数 HostPort",
+      "level": "object_graph_integration",
+      "entry_type": "host_factory",
+      "production_entry": "CreateSimServiceModule",
+      "production_source": "infrastructure/assembly/sim_service_module.cpp",
+      "call_chain": "CreateSimServiceModule ⇢ BindHostPorts failure or unpublished Manager ⇢ lifecycle Publish",
+      "test_doubles": "Host parameter、Provider、账户、Radio 和 scheduler 端口",
+      "assertions": "失败阶段精确且不改变 CMI ready；对象创建不等于发布；发布后才可查询",
+      "coverage_boundary": "Target Linux Factory/CMI Host 阶段；Legacy 产品启动失败映射保持既有门禁",
+      "binary_target": "sim_test_replacement_target_host"
+    },
+    {
+      "test_id": "ImsReplacement.QueryThroughCoreManagerInner",
+      "macro": "TEST",
+      "test_source": "cases/target/replacement/ims_replacement_test.cpp",
+      "test_line": 55,
+      "production_line": 2808,
+      "breakpoints": [
+        {
+          "source": "../../frameworks/native/src/core_manager_inner.cpp",
+          "symbol": "OHOS::Telephony::CoreManagerInner::QueryImsSwitch",
+          "line": 2808
         }
       ],
       "business": "Real CMI consumer replacement for IMS preference reads",
@@ -3479,6 +3589,36 @@
       "test_doubles": "External Provider, account startup facts, Radio, scheduler and system parameters",
       "assertions": "Per-call result/out, Provider ICCID and query count, exact CD-02 delta, no write side effects",
       "coverage_boundary": "L3 Linux IMS preference read with eSIM off and serial CMI calls",
+      "binary_target": "sim_test_replacement_target_host"
+    },
+    {
+      "test_id": "ImsReplacement.UnifiedHostLifecycleRebuild",
+      "macro": "TEST",
+      "test_source": "cases/target/replacement/ims_replacement_test.cpp",
+      "test_line": 104,
+      "production_line": 2808,
+      "breakpoints": [
+        {
+          "source": "../../frameworks/native/src/core_manager_inner.cpp",
+          "symbol": "OHOS::Telephony::CoreManagerInner::QueryImsSwitch",
+          "line": 2808
+        },
+        {
+          "source": "../../frameworks/native/src/core_manager_inner.cpp",
+          "symbol": "OHOS::Telephony::CoreManagerInner::PublishSimManagerForHost",
+          "line": 165
+        }
+      ],
+      "business": "Linux Host assembly publication stop revocation and same-process replacement",
+      "preconditions": "One initialized backend graph for each ELF configuration",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "CoreManagerInner::QueryImsSwitch",
+      "production_source": "../../frameworks/native/src/core_manager_inner.cpp",
+      "call_chain": "CoreManagerInner::QueryImsSwitch → ISimManager::QueryImsSwitch ⇢ real Legacy/Target business graph",
+      "test_doubles": "External Provider, RIL/Radio, scheduler and system parameters",
+      "assertions": "Closed and revoked return values remain distinct; old control block expires; new generation is queryable; shared external port survives",
+      "coverage_boundary": "eSIM-off same-process one implementation rebuild for Legacy and Target",
       "binary_target": "sim_test_replacement_target_host"
     },
     {
