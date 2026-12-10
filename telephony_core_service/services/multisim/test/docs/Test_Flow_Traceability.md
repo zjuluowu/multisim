@@ -7,7 +7,7 @@
 | `component_integration` | 43 |
 | `object_graph_integration` | 135 |
 | `production_function_unit` | 1 |
-| `service_integration` | 121 |
+| `service_integration` | 124 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -1474,20 +1474,53 @@
 - 边界　真实 Provider、产品权限及广播交付
 - 断点　[`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L572)
 
+### `CoreManagerInnerCompatibility.IsolatedQueryPerformance`
+
+[测试源码](../cases/target/replacement/core_manager_inner_compatibility_test.cpp#L183) · [`CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2598) · service_integration · sim_test_replacement_target_host
+
+- 业务与输入　CMI IMS consumer latency, allocation and multithread throughput。Real CMI function and deterministic Query-only Manager; no Provider, RIL or persistence cost
+- 生产路径　CoreManagerInner::QueryImsSwitch → ISimManager::QueryImsSwitch
+- 替身　allocation-free deterministic ISimManager Query substitute
+- 断言　Zero Query-path allocations after warm-up; stable result/out; batch median/P95 and four-thread throughput recorded
+- 边界　Host CMI microbenchmark, not OpenHarmony product performance
+- 断点　[`OHOS::Telephony::CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2598)
+
+### `CoreManagerInnerCompatibility.PreservesDefaultDelegationAndReadiness`
+
+[测试源码](../cases/target/replacement/core_manager_inner_compatibility_test.cpp#L138) · [`CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2598) · service_integration · sim_test_replacement_target_host
+
+- 业务与输入　Default Legacy CMI OnInit and IMS delegation compatibility。Real CoreManagerInner singleton with deterministic Manager substitutes
+- 生产路径　CoreManagerInner::QueryImsSwitch → ISimManager::QueryImsSwitch
+- 替身　deterministic ISimManager Query-only substitute
+- 断言　Null OnInit readiness remains true; missing Manager error/out, normal delegation, replacement and null publication remain unchanged
+- 边界　Linux direct production CMI entry; real Legacy Provider/Owner compatibility remains in the IMS replacement and full Admission suites
+- 断点　[`OHOS::Telephony::CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2598) → [`OHOS::Telephony::CoreManagerInner::OnInit`](../../../../frameworks/native/src/core_manager_inner.cpp#L40)
+
+### `CoreManagerInnerCompatibility.UnpublishedQueryCannotEnterConcurrentPublication`
+
+[测试源码](../cases/target/replacement/core_manager_inner_host_race_test.cpp#L54) · [`CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2598) · service_integration · sim_test_replacement_target_host
+
+- 业务与输入　CMI Host pre-publication query isolation。One query classified before publication and deterministically suspended at the Host boundary
+- 生产路径　CoreManagerInner::QueryImsSwitch
+- 替身　deterministic Query-only Manager and one-shot Host boundary hook
+- 断言　Missing publication returns the original error/out without touching CMI or the concurrently published Manager
+- 边界　replacement Host publication race; default CMI code remains direct
+- 断点　[`OHOS::Telephony::CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2598)
+
 ### `ImsReplacement.AcceptedProviderCallFinishesBeforePublicationRevocation`
 
-[测试源码](../cases/target/replacement/ims_replacement_test.cpp#L194) · [`CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2808) · service_integration · sim_test_replacement_target_host
+[测试源码](../cases/target/replacement/ims_replacement_test.cpp#L199) · [`CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2598) · service_integration · sim_test_replacement_target_host
 
 - 业务与输入　CMI 已接纳 IMS 请求在关闭期间完成。Manager 已发布，下一次 Provider 读取可确定性阻塞
 - 生产路径　CoreManagerInner::QueryImsSwitch ⇢ ISimManager::QueryImsSwitch ⇢ external Provider blocked read ⇢ Host Stop/Drain
 - 替身　Provider、RIL/Radio、scheduler 与参数边界
 - 断言　关闭后新调用被拒绝；已接纳调用保留原输出；撤发等待该调用退出
 - 边界　Linux 串行/可控并发 CMI IMS，产品 IPC 和真实设备另验
-- 断点　[`OHOS::Telephony::CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2808) → [`OHOS::Telephony::CoreManagerInner::CloseSimManagerPublicationForHost`](../../../../frameworks/native/src/core_manager_inner.cpp#L186)
+- 断点　[`OHOS::Telephony::CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2598)
 
 ### `ImsReplacement.ConcurrentStopIsIdempotent`
 
-[测试源码](../cases/target/replacement/ims_replacement_test.cpp#L277) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699) · service_integration · sim_test_replacement_target_host
+[测试源码](../cases/target/replacement/ims_replacement_test.cpp#L282) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699) · service_integration · sim_test_replacement_target_host
 
 - 业务与输入　Host 并发 Stop 保持单次排空语义。Legacy 或 Target Manager 已发布
 - 生产路径　SimModule::StopAcceptingAndDrain → serialized graph drain ⇢ idempotent revocation
@@ -1498,7 +1531,7 @@
 
 ### `ImsReplacement.DrainFailureRetainsAndRetriesOriginalModule`
 
-[测试源码](../cases/target/replacement/ims_replacement_test.cpp#L233) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699) · service_integration · sim_test_replacement_target_host
+[测试源码](../cases/target/replacement/ims_replacement_test.cpp#L238) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699) · service_integration · sim_test_replacement_target_host
 
 - 业务与输入　Target EF 在途责任阻止排空和重建。Target SO 已发布且二阶段 ICCID 读取进入 ReadBinary
 - 生产路径　SimModule::StopAcceptingAndDrain ⇢ original EF completion ⇢ next-instance epoch rejection
@@ -1509,36 +1542,36 @@
 
 ### `ImsReplacement.FactoryFailureAndPartialPublicationRemainUnready`
 
-[测试源码](../cases/target/replacement/ims_replacement_test.cpp#L155) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L209) · object_graph_integration · sim_test_replacement_target_host
+[测试源码](../cases/target/replacement/ims_replacement_test.cpp#L156) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L209) · object_graph_integration · sim_test_replacement_target_host
 
 - 业务与输入　Target Factory 失败及已创建未发布阶段。eSIM-off Target SO 可加载，缺少必需参数 HostPort
 - 生产路径　CreateSimServiceModule ⇢ BindHostPorts failure or unpublished Manager ⇢ lifecycle Publish
 - 替身　Host parameter、Provider、账户、Radio 和 scheduler 端口
 - 断言　失败阶段精确且不改变 CMI ready；对象创建不等于发布；发布后才可查询
 - 边界　Target Linux Factory/CMI Host 阶段；Legacy 产品启动失败映射保持既有门禁
-- 断点　[`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L209) → [`OHOS::Telephony::CoreManagerInner::PublishSimManagerForHost`](../../../../frameworks/native/src/core_manager_inner.cpp#L165)
+- 断点　[`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp#L209)
 
 ### `ImsReplacement.QueryThroughCoreManagerInner`
 
-[测试源码](../cases/target/replacement/ims_replacement_test.cpp#L55) · [`CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2808) · service_integration · sim_test_replacement_target_host
+[测试源码](../cases/target/replacement/ims_replacement_test.cpp#L56) · [`CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2598) · service_integration · sim_test_replacement_target_host
 
 - 业务与输入　Real CMI consumer replacement for IMS preference reads。One authoritative SIM graph per ELF, slot 1 bound and slot 0 unbound
 - 生产路径　CoreManagerInner::QueryImsSwitch → ISimManager::QueryImsSwitch ⇢ SimTopologyService::QueryImsPreference
 - 替身　External Provider, account startup facts, Radio, scheduler and system parameters
 - 断言　Per-call result/out, Provider ICCID and query count, exact CD-02 delta, no write side effects
 - 边界　L3 Linux IMS preference read with eSIM off and serial CMI calls
-- 断点　[`OHOS::Telephony::CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2808)
+- 断点　[`OHOS::Telephony::CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2598)
 
 ### `ImsReplacement.UnifiedHostLifecycleRebuild`
 
-[测试源码](../cases/target/replacement/ims_replacement_test.cpp#L104) · [`CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2808) · service_integration · sim_test_replacement_target_host
+[测试源码](../cases/target/replacement/ims_replacement_test.cpp#L105) · [`CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2598) · service_integration · sim_test_replacement_target_host
 
 - 业务与输入　Linux Host assembly publication stop revocation and same-process replacement。One initialized backend graph for each ELF configuration
 - 生产路径　CoreManagerInner::QueryImsSwitch → ISimManager::QueryImsSwitch ⇢ real Legacy/Target business graph
 - 替身　External Provider, RIL/Radio, scheduler and system parameters
 - 断言　Closed and revoked return values remain distinct; old control block expires; new generation is queryable; shared external port survives
 - 边界　eSIM-off same-process one implementation rebuild for Legacy and Target
-- 断点　[`OHOS::Telephony::CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2808) → [`OHOS::Telephony::CoreManagerInner::PublishSimManagerForHost`](../../../../frameworks/native/src/core_manager_inner.cpp#L165)
+- 断点　[`OHOS::Telephony::CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp#L2598) → [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699)
 
 ### `MigrationP21T01.PhysicalCardStateProjection`
 

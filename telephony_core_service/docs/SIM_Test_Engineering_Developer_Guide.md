@@ -1196,13 +1196,28 @@ python3 -B "$TEST/scripts/test.py" run --backend target --platform host \
   --sanitizer tsan --full-evidence
 ```
 
-关键断点位于 `CoreManagerInner::PublishSimManagerForHost`、
-`CloseSimManagerPublicationForHost`、`QueryImsSwitch`，
-`SimReplacementHostLifecycle::CloseAndWait` 和
+关键断点位于 `CoreManagerInnerHostLifecycle::QueryImsSwitch`、
+`CoreManagerInner::QueryImsSwitch`、`SimReplacementHostLifecycle::CloseAndWait` 和
 `SimModule::StopAcceptingAndDrain`。固定验证三种可见性：未发布返回
 `TELEPHONY_ERROR` 且保留 out；已发布但入口关闭返回
 `TELEPHONY_ERR_LOCAL_PTR_NULL`；撤发后回到未发布结果。Drain 失败不应触发
 `Release`，必须保留原回包端口并在完成后重试。
+
+默认产品 CMI 兼容性与 Host 微基准使用独立目标，不链接 Target SO Host 业务图：
+
+```bash
+TEST=telephony_core_service/services/multisim/test
+python3 -B "$TEST/scripts/build_replacement.py" --out .host-out \
+  --target sim_core_manager_inner_benchmark
+SIM_CMI_BENCH_ITERATIONS=2000000 \
+  .host-out/build/sim_core_manager_inner_benchmark \
+  --gtest_filter=CoreManagerInnerCompatibility.*
+```
+
+该测试直接执行原 `CoreManagerInner::OnInit` 和 `QueryImsSwitch`，验证空 Manager
+仍保持全就绪、重复 OnInit 更新引用、错误/out 和直接委托不变；性能模式预热后
+记录单线批量中位/P95、四线程吞吐和普通 C++ new/new[] 分配次数。它不包含
+Provider、RIL、持久化或真实设备耗时，不作为产品性能指标。
 
 ## 6.7 查看执行结果
 

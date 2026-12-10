@@ -29,6 +29,7 @@ SHARED_ELF = 'libtel_sim_service_host.so'
 REPLACEMENT_TEST = 'sim_test_replacement_target_host'
 TARGET = ['sim_test_target_host', SHARED_TEST, REPLACEMENT_TEST]
 PROBE = 'sim_capability_probe'
+CMI_BENCHMARK = 'sim_core_manager_inner_benchmark'
 def read_json(path, default):
     try:
         return json.loads(path.read_text())
@@ -302,7 +303,9 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.host-out')
     parser.add_argument('--gtest-root', type=Path, default=os.environ.get('SIM_GTEST_ROOT'))
     parser.add_argument('--jobs', type=int, default=3)
-    parser.add_argument('--target', nargs='+', default=['sim_test_host'], choices=LEGACY + TARGET + [PROBE])
+    parser.add_argument(
+        '--target', nargs='+', default=['sim_test_host'],
+        choices=LEGACY + TARGET + [PROBE, CMI_BENCHMARK])
     parser.add_argument('--openssl-root', type=Path)
     parser.add_argument('--runtime-root', type=Path)
     parser.add_argument('--dependency-config', type=Path,

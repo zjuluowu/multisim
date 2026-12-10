@@ -3457,21 +3457,96 @@
       "binary_target": "sim_test_target_host"
     },
     {
-      "test_id": "ImsReplacement.AcceptedProviderCallFinishesBeforePublicationRevocation",
+      "test_id": "CoreManagerInnerCompatibility.IsolatedQueryPerformance",
       "macro": "TEST",
-      "test_source": "cases/target/replacement/ims_replacement_test.cpp",
-      "test_line": 194,
-      "production_line": 2808,
+      "test_source": "cases/target/replacement/core_manager_inner_compatibility_test.cpp",
+      "test_line": 183,
+      "production_line": 2598,
       "breakpoints": [
         {
           "source": "../../frameworks/native/src/core_manager_inner.cpp",
           "symbol": "OHOS::Telephony::CoreManagerInner::QueryImsSwitch",
-          "line": 2808
+          "line": 2598
+        }
+      ],
+      "business": "CMI IMS consumer latency, allocation and multithread throughput",
+      "preconditions": "Real CMI function and deterministic Query-only Manager; no Provider, RIL or persistence cost",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "CoreManagerInner::QueryImsSwitch",
+      "production_source": "../../frameworks/native/src/core_manager_inner.cpp",
+      "call_chain": "CoreManagerInner::QueryImsSwitch → ISimManager::QueryImsSwitch",
+      "test_doubles": "allocation-free deterministic ISimManager Query substitute",
+      "assertions": "Zero Query-path allocations after warm-up; stable result/out; batch median/P95 and four-thread throughput recorded",
+      "coverage_boundary": "Host CMI microbenchmark, not OpenHarmony product performance",
+      "binary_target": "sim_test_replacement_target_host"
+    },
+    {
+      "test_id": "CoreManagerInnerCompatibility.PreservesDefaultDelegationAndReadiness",
+      "macro": "TEST",
+      "test_source": "cases/target/replacement/core_manager_inner_compatibility_test.cpp",
+      "test_line": 138,
+      "production_line": 2598,
+      "breakpoints": [
+        {
+          "source": "../../frameworks/native/src/core_manager_inner.cpp",
+          "symbol": "OHOS::Telephony::CoreManagerInner::QueryImsSwitch",
+          "line": 2598
         },
         {
           "source": "../../frameworks/native/src/core_manager_inner.cpp",
-          "symbol": "OHOS::Telephony::CoreManagerInner::CloseSimManagerPublicationForHost",
-          "line": 186
+          "symbol": "OHOS::Telephony::CoreManagerInner::OnInit",
+          "line": 40
+        }
+      ],
+      "business": "Default Legacy CMI OnInit and IMS delegation compatibility",
+      "preconditions": "Real CoreManagerInner singleton with deterministic Manager substitutes",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "CoreManagerInner::QueryImsSwitch",
+      "production_source": "../../frameworks/native/src/core_manager_inner.cpp",
+      "call_chain": "CoreManagerInner::QueryImsSwitch → ISimManager::QueryImsSwitch",
+      "test_doubles": "deterministic ISimManager Query-only substitute",
+      "assertions": "Null OnInit readiness remains true; missing Manager error/out, normal delegation, replacement and null publication remain unchanged",
+      "coverage_boundary": "Linux direct production CMI entry; real Legacy Provider/Owner compatibility remains in the IMS replacement and full Admission suites",
+      "binary_target": "sim_test_replacement_target_host"
+    },
+    {
+      "test_id": "CoreManagerInnerCompatibility.UnpublishedQueryCannotEnterConcurrentPublication",
+      "macro": "TEST",
+      "test_source": "cases/target/replacement/core_manager_inner_host_race_test.cpp",
+      "test_line": 54,
+      "production_line": 2598,
+      "breakpoints": [
+        {
+          "source": "../../frameworks/native/src/core_manager_inner.cpp",
+          "symbol": "OHOS::Telephony::CoreManagerInner::QueryImsSwitch",
+          "line": 2598
+        }
+      ],
+      "business": "CMI Host pre-publication query isolation",
+      "preconditions": "One query classified before publication and deterministically suspended at the Host boundary",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "CoreManagerInner::QueryImsSwitch",
+      "production_source": "../../frameworks/native/src/core_manager_inner.cpp",
+      "call_chain": "CoreManagerInner::QueryImsSwitch",
+      "test_doubles": "deterministic Query-only Manager and one-shot Host boundary hook",
+      "assertions": "Missing publication returns the original error/out without touching CMI or the concurrently published Manager",
+      "coverage_boundary": "replacement Host publication race; default CMI code remains direct",
+      "binary_target": "sim_test_replacement_target_host"
+    },
+    {
+      "test_id": "ImsReplacement.AcceptedProviderCallFinishesBeforePublicationRevocation",
+      "macro": "TEST",
+      "test_source": "cases/target/replacement/ims_replacement_test.cpp",
+      "test_line": 199,
+      "production_line": 2598,
+      "breakpoints": [
+        {
+          "source": "../../frameworks/native/src/core_manager_inner.cpp",
+          "symbol": "OHOS::Telephony::CoreManagerInner::QueryImsSwitch",
+          "line": 2598
         }
       ],
       "business": "CMI 已接纳 IMS 请求在关闭期间完成",
@@ -3490,7 +3565,7 @@
       "test_id": "ImsReplacement.ConcurrentStopIsIdempotent",
       "macro": "TEST",
       "test_source": "cases/target/replacement/ims_replacement_test.cpp",
-      "test_line": 277,
+      "test_line": 282,
       "production_line": 699,
       "breakpoints": [
         {
@@ -3515,7 +3590,7 @@
       "test_id": "ImsReplacement.DrainFailureRetainsAndRetriesOriginalModule",
       "macro": "TEST",
       "test_source": "cases/target/replacement/ims_replacement_test.cpp",
-      "test_line": 233,
+      "test_line": 238,
       "production_line": 699,
       "breakpoints": [
         {
@@ -3540,18 +3615,13 @@
       "test_id": "ImsReplacement.FactoryFailureAndPartialPublicationRemainUnready",
       "macro": "TEST",
       "test_source": "cases/target/replacement/ims_replacement_test.cpp",
-      "test_line": 155,
+      "test_line": 156,
       "production_line": 209,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_service_module.cpp",
           "symbol": "OHOS::Telephony::MultiSim::CreateSimServiceModule",
           "line": 209
-        },
-        {
-          "source": "../../frameworks/native/src/core_manager_inner.cpp",
-          "symbol": "OHOS::Telephony::CoreManagerInner::PublishSimManagerForHost",
-          "line": 165
         }
       ],
       "business": "Target Factory 失败及已创建未发布阶段",
@@ -3570,13 +3640,13 @@
       "test_id": "ImsReplacement.QueryThroughCoreManagerInner",
       "macro": "TEST",
       "test_source": "cases/target/replacement/ims_replacement_test.cpp",
-      "test_line": 55,
-      "production_line": 2808,
+      "test_line": 56,
+      "production_line": 2598,
       "breakpoints": [
         {
           "source": "../../frameworks/native/src/core_manager_inner.cpp",
           "symbol": "OHOS::Telephony::CoreManagerInner::QueryImsSwitch",
-          "line": 2808
+          "line": 2598
         }
       ],
       "business": "Real CMI consumer replacement for IMS preference reads",
@@ -3595,18 +3665,18 @@
       "test_id": "ImsReplacement.UnifiedHostLifecycleRebuild",
       "macro": "TEST",
       "test_source": "cases/target/replacement/ims_replacement_test.cpp",
-      "test_line": 104,
-      "production_line": 2808,
+      "test_line": 105,
+      "production_line": 2598,
       "breakpoints": [
         {
           "source": "../../frameworks/native/src/core_manager_inner.cpp",
           "symbol": "OHOS::Telephony::CoreManagerInner::QueryImsSwitch",
-          "line": 2808
+          "line": 2598
         },
         {
-          "source": "../../frameworks/native/src/core_manager_inner.cpp",
-          "symbol": "OHOS::Telephony::CoreManagerInner::PublishSimManagerForHost",
-          "line": 165
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain",
+          "line": 699
         }
       ],
       "business": "Linux Host assembly publication stop revocation and same-process replacement",

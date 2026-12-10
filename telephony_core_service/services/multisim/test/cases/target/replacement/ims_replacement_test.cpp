@@ -6,6 +6,7 @@
 #include <sstream>
 
 #include "core_manager_inner.h"
+#include "../../internal/replacement/core_manager_inner_host_lifecycle.h"
 #include "telephony_errors.h"
 #include "../../internal/replacement/ims_replacement_test_host.h"
 
@@ -27,7 +28,7 @@ void CheckQuery(int32_t slotId, const ImsReplacementTestHost &host, std::ostring
 {
     const auto before = host.simProviderReads_.size();
     int32_t preference = INITIAL_OUTPUT;
-    const auto result = CoreManagerInner::GetInstance().QueryImsSwitch(slotId, preference);
+    const auto result = CoreManagerInnerHostLifecycle::QueryImsSwitch(slotId, preference);
     EXPECT_EQ(result, expected.first);
     EXPECT_EQ(preference, expected.second);
     const auto &reads = host.simProviderReads_;
@@ -97,7 +98,7 @@ TEST(ImsReplacement, QueryThroughCoreManagerInner)
 // call_chain: CoreManagerInner::QueryImsSwitch → ISimManager::QueryImsSwitch ⇢ real Legacy/Target business graph
 // test_doubles: External Provider, RIL/Radio, scheduler and system parameters
 // assertions: Closed and revoked return values remain distinct; old control block expires; new generation is queryable; shared external port survives
-// breakpoints: ../../frameworks/native/src/core_manager_inner.cpp#CoreManagerInner::QueryImsSwitch | ../../frameworks/native/src/core_manager_inner.cpp#CoreManagerInner::PublishSimManagerForHost
+// breakpoints: ../../frameworks/native/src/core_manager_inner.cpp#CoreManagerInner::QueryImsSwitch | infrastructure/assembly/sim_module_factory.cpp#SimModule::StopAcceptingAndDrain
 // coverage_boundary: eSIM-off same-process one implementation rebuild for Legacy and Target
 // binary_target: sim_test_replacement_target_host
 // SIM_TEST_FLOW_END
@@ -105,7 +106,7 @@ TEST(ImsReplacement, UnifiedHostLifecycleRebuild)
 {
     auto host = MakeImsReplacementTestHost();
     int32_t preference = INITIAL_OUTPUT;
-    EXPECT_EQ(CoreManagerInner::GetInstance().QueryImsSwitch(1, preference), TELEPHONY_ERROR);
+    EXPECT_EQ(CoreManagerInnerHostLifecycle::QueryImsSwitch(1, preference), TELEPHONY_ERROR);
     EXPECT_EQ(preference, INITIAL_OUTPUT);
 
     ASSERT_NO_FATAL_FAILURE(host->Start());
@@ -148,7 +149,7 @@ TEST(ImsReplacement, UnifiedHostLifecycleRebuild)
 // call_chain: CreateSimServiceModule ⇢ BindHostPorts failure or unpublished Manager ⇢ lifecycle Publish
 // test_doubles: Host parameter、Provider、账户、Radio 和 scheduler 端口
 // assertions: 失败阶段精确且不改变 CMI ready；对象创建不等于发布；发布后才可查询
-// breakpoints: infrastructure/assembly/sim_service_module.cpp#CreateSimServiceModule | ../../frameworks/native/src/core_manager_inner.cpp#CoreManagerInner::PublishSimManagerForHost
+// breakpoints: infrastructure/assembly/sim_service_module.cpp#CreateSimServiceModule
 // coverage_boundary: Target Linux Factory/CMI Host 阶段；Legacy 产品启动失败映射保持既有门禁
 // binary_target: sim_test_replacement_target_host
 // SIM_TEST_FLOW_END
@@ -160,20 +161,24 @@ TEST(ImsReplacement, FactoryFailureAndPartialPublicationRemainUnready)
         return;
     }
     int32_t preference = INITIAL_OUTPUT;
-    EXPECT_EQ(CoreManagerInner::GetInstance().QueryImsSwitch(1, preference), TELEPHONY_ERROR);
+    EXPECT_EQ(CoreManagerInnerHostLifecycle::QueryImsSwitch(1, preference), TELEPHONY_ERROR);
     EXPECT_EQ(preference, INITIAL_OUTPUT);
     ASSERT_TRUE(host->PrepareWithoutPublication());
     EXPECT_TRUE(host->ManagerLifetime().lock());
-    EXPECT_EQ(CoreManagerInner::GetInstance().QueryImsSwitch(1, preference), TELEPHONY_ERROR);
+    EXPECT_EQ(CoreManagerInnerHostLifecycle::QueryImsSwitch(1, preference), TELEPHONY_ERROR);
+    EXPECT_FALSE(host->ConsumerReady());
     EXPECT_FALSE(CoreManagerInner::GetInstance().IsInitFinished());
     ASSERT_TRUE(host->PublishPrepared());
+    EXPECT_TRUE(host->ConsumerReady());
     EXPECT_TRUE(CoreManagerInner::GetInstance().IsInitFinished());
     host->SetProviderResponse(SimGuard::ImsReadMode::Row, 37);
     std::ostringstream trace;
     CheckQuery(1, *host, trace, {TELEPHONY_ERR_SUCCESS, 37}, {BOUND_ICCID});
     EXPECT_TRUE(host->Stop());
-    EXPECT_FALSE(CoreManagerInner::GetInstance().IsInitFinished());
+    EXPECT_FALSE(host->ConsumerReady());
+    EXPECT_TRUE(CoreManagerInner::GetInstance().IsInitFinished());
     EXPECT_TRUE(host->Release());
+    EXPECT_TRUE(CoreManagerInner::GetInstance().IsInitFinished());
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -187,7 +192,7 @@ TEST(ImsReplacement, FactoryFailureAndPartialPublicationRemainUnready)
 // call_chain: CoreManagerInner::QueryImsSwitch ⇢ ISimManager::QueryImsSwitch ⇢ external Provider blocked read ⇢ Host Stop/Drain
 // test_doubles: Provider、RIL/Radio、scheduler 与参数边界
 // assertions: 关闭后新调用被拒绝；已接纳调用保留原输出；撤发等待该调用退出
-// breakpoints: ../../frameworks/native/src/core_manager_inner.cpp#CoreManagerInner::QueryImsSwitch | ../../frameworks/native/src/core_manager_inner.cpp#CoreManagerInner::CloseSimManagerPublicationForHost
+// breakpoints: ../../frameworks/native/src/core_manager_inner.cpp#CoreManagerInner::QueryImsSwitch
 // coverage_boundary: Linux 串行/可控并发 CMI IMS，产品 IPC 和真实设备另验
 // binary_target: sim_test_replacement_target_host
 // SIM_TEST_FLOW_END
@@ -199,13 +204,13 @@ TEST(ImsReplacement, AcceptedProviderCallFinishesBeforePublicationRevocation)
     host->BlockNextRead();
     int32_t acceptedOutput = INITIAL_OUTPUT;
     auto accepted = std::async(std::launch::async, [&] {
-        return CoreManagerInner::GetInstance().QueryImsSwitch(1, acceptedOutput);
+        return CoreManagerInnerHostLifecycle::QueryImsSwitch(1, acceptedOutput);
     });
     ASSERT_TRUE(host->WaitForBlockedRead(std::chrono::seconds(3)));
     auto stop = std::async(std::launch::async, [&] { return host->Stop(); });
     ASSERT_TRUE(host->WaitForAdmissionClosed(std::chrono::seconds(3)));
     int32_t rejectedOutput = INITIAL_OUTPUT;
-    EXPECT_EQ(CoreManagerInner::GetInstance().QueryImsSwitch(1, rejectedOutput),
+    EXPECT_EQ(CoreManagerInnerHostLifecycle::QueryImsSwitch(1, rejectedOutput),
         TELEPHONY_ERR_LOCAL_PTR_NULL);
     EXPECT_EQ(rejectedOutput, INITIAL_OUTPUT);
     host->ReleaseBlockedRead();
@@ -244,7 +249,7 @@ TEST(ImsReplacement, DrainFailureRetainsAndRetriesOriginalModule)
     EXPECT_FALSE(host->Release());
     EXPECT_TRUE(host->ManagerLifetime().lock());
     int32_t preference = INITIAL_OUTPUT;
-    EXPECT_EQ(CoreManagerInner::GetInstance().QueryImsSwitch(1, preference),
+    EXPECT_EQ(CoreManagerInnerHostLifecycle::QueryImsSwitch(1, preference),
         TELEPHONY_ERR_LOCAL_PTR_NULL);
     EXPECT_TRUE(host->CompleteOutstandingDrainRequest());
     EXPECT_TRUE(host->Stop());

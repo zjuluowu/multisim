@@ -57,6 +57,8 @@ public:
     virtual bool ProbeStartupFailure() { return false; }
     /** @brief Waits until the active CMI generation has closed new IMS query admission. */
     virtual bool WaitForAdmissionClosed(std::chrono::milliseconds timeout) = 0;
+    /** @return The replacement-only CMI publication readiness, independent of legacy OnInit readiness. */
+    virtual bool ConsumerReady() const = 0;
     /** @brief Checks query-only behavior against the recorded external effects. */
     virtual void ExpectReadOnly() = 0;
     /** @brief Returns whether this configuration uses the approved Target CD-02 behavior. */

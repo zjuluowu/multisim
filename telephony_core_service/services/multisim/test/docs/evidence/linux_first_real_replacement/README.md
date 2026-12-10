@@ -76,6 +76,34 @@ Both/Oracle 仍为 15 个共同 Scenario、30 次执行，差异 0。ASan/TSan �
 `sim-yiyocz4l`，ASan `sim-_5w9kyvl`，TSan `sim-xb6tu_ti`。
 这些 report 目录只记录本地候选运行，不替代交付 SHA。
 
+## CoreManagerInner 生产兼容专项
+
+修正候选将 `frameworks/native/src/core_manager_inner.cpp` 和
+`interfaces/innerkits/include/core_manager_inner.h` 恢复为
+`6d1f0b8fc11e0ff8be23113959fbdf844f89d2a8` 的源码字节。Linux Host
+Registry/代次/调用帧不再位于生产 CMI；替换测试通过
+`CoreManagerInnerHostLifecycle` 包装真实 `QueryImsSwitch`，只在两个替换 ELF
+中编译。`OnInit(nullptr, nullptr, nullptr)` 仍令 CMI `IsInitFinished()` 为 true，
+Host 专用 ready 由测试协调器单独记录。
+
+专用 `sim_core_manager_inner_benchmark` 对同一测试源在基线、上一轮和修正候选
+分别运行五次。平均中位调用时间为 `9.50 ns / 440.03 ns / 9.85 ns`，平均
+P95 为 `11.33 ns / 497.09 ns / 12.76 ns`，四线程吞吐约为
+`16.95M / 0.89M / 16.32M qps`。基线和候选在 200 万次测量中普通 C++
+new/new[] 为 0；上一轮实现为 200 万次。交错运行的均值波动小于候选与上一轮
+实现数量级差异，候选与基线均在微秒以下 Host 噪声范围内。
+[原始五轮性能数据](cmi_performance.json)
+
+正常 CMI 初始化/空注入退出、Host Publish/Close/Drain/Revoke 退出以及多代重建
+均复用每例独立进程运行并由 ASan/LSan/TSan 覆盖。生产 CMI 无新增静态 Registry，
+Host function-local state 不被 CMI 析构引用，因此不存在上一轮的跨静态对象反序
+析构访问。
+
+修正候选的目标全量报告为 `sim-2gfsz75_`，Legacy Admission 为
+`sim-ia6q0yw0`，Both/Oracle 为 `sim-lx1wd7du`；兼容与生命周期 ASan/TSan
+分别为 `sim-9hh98xzx` 与 `sim-2bibd6iw`。Target/Legacy 共同替换 ELF 分别
+保持 303/173 个已发现用例通过，Both 仍为 15 个场景、30 次执行。
+
 报告在提交前运行。`result.json` 的 `head` 字段保留输入 SHA。L3、Target 全量、
 Legacy 全量、Both、ASan、TSan 和 T2 的报告目录依次为 `sim-eigldy7e`、
 `sim-jigbobil`、`sim-c7mzuf_k`、`sim-xp135_ct`、`sim-bjtggib6`、

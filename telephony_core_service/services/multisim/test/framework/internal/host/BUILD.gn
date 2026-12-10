@@ -227,12 +227,39 @@ source_set("replacement_cmi") {
   ]
 }
 
+executable("sim_core_manager_inner_benchmark") {
+  testonly = true
+  sources =
+      [ "$test_root/cases/target/replacement/core_manager_inner_compatibility_test.cpp" ]
+  include_dirs = [
+    "$test_root/framework",
+    "$test_root/framework/internal/host",
+    "$gtest_root/googletest/include",
+  ]
+  configs += [
+    ":production_headers",
+    ":production_execution_evidence",
+  ]
+  deps = [
+    ":googlemock",
+    ":replacement_cmi",
+    ":test_entry",
+  ]
+  ldflags = [
+    "-fprofile-instr-generate=" + get_path_info(root_build_dir, "abspath") +
+        "/profiles/direct-%p.profraw",
+    "-Wl,-Map,sim_core_manager_inner_benchmark.map",
+  ]
+}
+
 executable("sim_test_replacement_target_host") {
   sources = sim_replacement_case_sources + [
+              "$test_root/cases/internal/replacement/core_manager_inner_host_lifecycle.cpp",
               "$test_root/cases/internal/replacement/sim_replacement_host_lifecycle.cpp",
               "$test_root/cases/internal/replacement/target_ims_replacement_host.cpp",
             ]
   include_dirs = [
+    "$test_root/framework",
     "$test_root/framework/internal/host",
     "$test_root/framework/internal/host/primary/include",
     "$test_root/framework/internal/host/primary/runtime_include",
@@ -333,6 +360,7 @@ sim_primary_host_executable("sim_primary_slot_real_test") {
 
 sim_primary_host_executable("sim_test_replacement_legacy_host") {
   case_sources = sim_replacement_case_sources + [
+    "$test_root/cases/internal/replacement/core_manager_inner_host_lifecycle.cpp",
     "$test_root/cases/internal/replacement/legacy_ims_replacement_host.cpp",
     "$test_root/cases/internal/replacement/sim_replacement_host_lifecycle.cpp",
   ]

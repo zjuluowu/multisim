@@ -242,6 +242,8 @@ public:
     {
         return simLifecycle_.WaitForClose(timeout);
     }
+    /** @brief Reports the common Host-only consumer readiness state. */
+    bool ConsumerReady() const override { return simLifecycle_.Ready(); }
 
     /** @brief Opens one real EF request so Stop reports DeviceEffectsUnresolved until its original evidence arrives. */
     bool BeginOutstandingDrainRequest() override
@@ -310,7 +312,7 @@ public:
         }
         const auto &failure = std::get<SimModuleInitFailure>(created);
         return failure.simStage_ == SimModuleInitFailure::Stage::BindHostPorts &&
-            !CoreManagerInner::GetInstance().IsInitFinished();
+            !ConsumerReady();
     }
 
 private:

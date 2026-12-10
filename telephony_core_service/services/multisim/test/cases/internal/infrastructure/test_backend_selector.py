@@ -16,7 +16,8 @@ from backend_selector import capability_report, gtest_filter, load_config, resol
 import build_replacement as build
 from host_build_contract import (
     REPLACEMENT_CMI, REPLACEMENT_LEGACY, REPLACEMENT_TARGET,
-    check_graph, LEGACY_ARCHIVE, SHARED_LIBRARY, SHARED_TEST, TARGET_ARCHIVE, TARGET_LOGICAL_ONLY, TARGET_TEST,
+    check_cmi_product_boundary, check_graph, LEGACY_ARCHIVE, SHARED_LIBRARY, SHARED_TEST, TARGET_ARCHIVE,
+    TARGET_LOGICAL_ONLY, TARGET_TEST,
 )
 from target_sources import check_target_sources, manifest_text, production_sources
 from compare_backends import compare, compare_reports, C0, C0_ORACLE, IMS_REPLACEMENT_CONTRACT, load_oracle
@@ -26,6 +27,17 @@ from _paths import CORE, TEST
 
 
 class BackendSelectorTest(unittest.TestCase):
+    def test_host_lifecycle_tokens_cannot_enter_production_cmi(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'core_manager_inner.cpp'
+            header = Path(directory) / 'core_manager_inner.h'
+            source.write_text('int Query() { return 0; }\n')
+            header.write_text('class CoreManagerInner {};\n')
+            check_cmi_product_boundary(source, header)
+            source.write_text('void PublishSimManagerForHost();\n')
+            with self.assertRaisesRegex(ValueError, 'Host-only CMI lifecycle token'):
+                check_cmi_product_boundary(source, header)
+
     def test_both_unfiltered_plan_keeps_existing_legacy_and_target_elfs(self):
         args = SimpleNamespace(backend='both', target=None, action='run', build_if_missing=False,
                                platform='host', filter='*')
@@ -440,6 +452,7 @@ class BackendSelectorTest(unittest.TestCase):
                 '//:scheduler_boundaries': node('source_set'),
                 REPLACEMENT_LEGACY: node('executable', [TEST / replacement], [REPLACEMENT_CMI, LEGACY_ARCHIVE]),
                 REPLACEMENT_TARGET: node('executable', [TEST / replacement,
+                    TEST / 'cases/internal/replacement/core_manager_inner_host_lifecycle.cpp',
                     TEST / 'cases/internal/replacement/sim_replacement_host_lifecycle.cpp',
                     TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp'],
                                          [REPLACEMENT_CMI, SHARED_LIBRARY, '//:replacement_core_consumer',
@@ -472,6 +485,7 @@ class BackendSelectorTest(unittest.TestCase):
             (REPLACEMENT_TARGET, 'deps', [REPLACEMENT_CMI, SHARED_LIBRARY, LEGACY_ARCHIVE, '//:test_entry'],
              'replacement dependency closure'),
             (REPLACEMENT_TARGET, 'sources', [TEST / replacement,
+                TEST / 'cases/internal/replacement/core_manager_inner_host_lifecycle.cpp',
                 TEST / 'cases/internal/replacement/sim_replacement_host_lifecycle.cpp',
                 TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp',
                 CORE / 'services/sim/src' / legacy], 'Target replacement executable sources'),

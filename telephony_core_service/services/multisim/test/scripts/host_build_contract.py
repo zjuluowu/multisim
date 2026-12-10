@@ -18,6 +18,15 @@ REPLACEMENT_LEGACY = '//:sim_test_replacement_legacy_host'
 REPLACEMENT_TARGET = '//:sim_test_replacement_target_host'
 REPLACEMENT_CMI = '//:replacement_cmi'
 LANGUAGE_FLAGS = ('exceptions', 'rtti')
+CMI_HOST_ONLY_TOKENS = (
+    'SimManagerPublicationRegistry',
+    'PublishSimManagerForHost',
+    'CloseSimManagerPublicationForHost',
+    'WaitForSimManagerPublicationClose',
+    'WaitForSimManagerPublicationDrain',
+    'RevokeSimManagerPublicationForHost',
+    'ClearHostRilForHost',
+)
 
 
 def cpp_under(paths, root):
@@ -32,6 +41,14 @@ def cpp_under(paths, root):
 def require_exact(name, actual, expected):
     if actual != expected:
         raise ValueError(f'{name}: missing {sorted(expected - actual)}, unexpected {sorted(actual - expected)}')
+
+
+def check_cmi_product_boundary(source, header):
+    for path in (source, header):
+        text = path.read_text()
+        for token in CMI_HOST_ONLY_TOKENS:
+            if token in text:
+                raise ValueError(f'Host-only CMI lifecycle token entered production path: {token}')
 
 
 def dependency_closure(graph, label):
@@ -96,7 +113,8 @@ def check_graph(graph, legacy_sources, target_sources, logical_sources, target_c
                    '//:test_entry', '//:googlemock', '//:googletest'})
     require_exact('Target replacement executable sources', set(graph[REPLACEMENT_TARGET]['sources']),
                   {str(TEST / case) for case in replacement_cases} |
-                  {str(TEST / 'cases/internal/replacement/sim_replacement_host_lifecycle.cpp'),
+                  {str(TEST / 'cases/internal/replacement/core_manager_inner_host_lifecycle.cpp'),
+                   str(TEST / 'cases/internal/replacement/sim_replacement_host_lifecycle.cpp'),
                    str(TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp')})
     for label, row in graph.items():
         if row['type'] != 'executable':
@@ -155,6 +173,9 @@ def check_target_compile_flags(database, production_root, expected_sources):
 
 
 def check_host_build(build_dir, host_root):
+    check_cmi_product_boundary(
+        CORE / 'frameworks/native/src/core_manager_inner.cpp',
+        CORE / 'interfaces/innerkits/include/core_manager_inner.h')
     graph = json.loads(subprocess.check_output(
         ['gn', 'desc', str(build_dir), '*', '--root=' + str(host_root), '--format=json'], text=True))
     legacy = (CORE / 'sim_legacy_sources.gni').read_text().split('sim_legacy_esim_sources')[0]

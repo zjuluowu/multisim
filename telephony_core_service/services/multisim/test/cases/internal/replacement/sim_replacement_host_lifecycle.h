@@ -37,6 +37,8 @@ public:
     bool Revoke();
     /** @return False when a token from the released generation is denied against the current publication. */
     bool PreviousPublicationCannotRevoke(const std::shared_ptr<ISimManager> &currentManager) const;
+    /** @return True while the coordinated Host CMI publication accepts IMS queries. */
+    bool Ready() const;
     /** @return The monotonic CMI publication token, or zero before publication. */
     uint64_t Publication() const { return simPublication_.load(); }
     /** @return True while this coordinator still owns a published graph identity. */

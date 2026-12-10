@@ -3,7 +3,7 @@
 
 #include "sim_replacement_host_lifecycle.h"
 
-#include "core_manager_inner.h"
+#include "core_manager_inner_host_lifecycle.h"
 #include "core_service_sim.h"
 #include "infrastructure/assembly/manager_publication.h"
 
@@ -21,7 +21,7 @@ bool SimReplacementHostLifecycle::Publish(const std::shared_ptr<ISimManager> &ma
         return false;
     }
     core->SetSimManager(manager);
-    const auto publication = CoreManagerInner::GetInstance().PublishSimManagerForHost(manager, ril);
+    const auto publication = CoreManagerInnerHostLifecycle::Publish(manager, ril);
     if (publication == 0 || !simSequence_->ConfirmSimPublished(manager)) {
         core->SetSimManager(nullptr);
         simSequence_.reset();
@@ -42,21 +42,20 @@ bool SimReplacementHostLifecycle::CloseAndWait(std::chrono::milliseconds timeout
     }
     if (!simClosed_) {
         simCore_->StopAccepting();
-        if (!CoreManagerInner::GetInstance().CloseSimManagerPublicationForHost(
-            simPublication_, simManager_)) {
+        if (!CoreManagerInnerHostLifecycle::Close(simPublication_, simManager_)) {
             return false;
         }
         simClosed_ = true;
     }
     return simCore_->WaitForAcceptedCallsDrained(timeout) &&
-        CoreManagerInner::GetInstance().WaitForSimManagerPublicationDrain(simPublication_, timeout);
+        CoreManagerInnerHostLifecycle::WaitForDrain(simPublication_, timeout);
 }
 
 bool SimReplacementHostLifecycle::WaitForClose(std::chrono::milliseconds timeout) const
 {
     const auto publication = simPublication_.load();
     return publication != 0 &&
-        CoreManagerInner::GetInstance().WaitForSimManagerPublicationClose(publication, timeout);
+        CoreManagerInnerHostLifecycle::WaitForClose(publication, timeout);
 }
 
 bool SimReplacementHostLifecycle::Revoke()
@@ -66,12 +65,11 @@ bool SimReplacementHostLifecycle::Revoke()
         return false;
     }
     if (!simCore_->AcceptedCallsDrained() ||
-        !CoreManagerInner::GetInstance().WaitForSimManagerPublicationDrain(
+        !CoreManagerInnerHostLifecycle::WaitForDrain(
             simPublication_, std::chrono::milliseconds(0))) {
         return false;
     }
-    if (!CoreManagerInner::GetInstance().RevokeSimManagerPublicationForHost(
-        simPublication_, simManager_)) {
+    if (!CoreManagerInnerHostLifecycle::Revoke(simPublication_, simManager_)) {
         return false;
     }
     simCore_->SetSimManager(nullptr);
@@ -91,7 +89,11 @@ bool SimReplacementHostLifecycle::PreviousPublicationCannotRevoke(
 {
     std::lock_guard<std::mutex> lock(simMutex_);
     return simPreviousPublication_ != 0 && simPublication_.load() != simPreviousPublication_ &&
-        !CoreManagerInner::GetInstance().RevokeSimManagerPublicationForHost(
-            simPreviousPublication_, currentManager);
+        !CoreManagerInnerHostLifecycle::Revoke(simPreviousPublication_, currentManager);
+}
+
+bool SimReplacementHostLifecycle::Ready() const
+{
+    return CoreManagerInnerHostLifecycle::IsReady();
 }
 }

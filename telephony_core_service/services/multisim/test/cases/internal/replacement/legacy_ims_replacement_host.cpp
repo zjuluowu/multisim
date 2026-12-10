@@ -96,9 +96,6 @@ public:
         if (!simLifecycle_.Revoke()) {
             return false;
         }
-        if (!CoreManagerInner::GetInstance().ClearHostRilForHost(simRil_)) {
-            return false;
-        }
         simPreviousManager_ = simEnvironment_->simManager_;
         simEnvironment_.reset();
         return simPreviousManager_.expired();
@@ -136,6 +133,8 @@ public:
     {
         return simLifecycle_.WaitForClose(timeout);
     }
+    /** @brief Reports the common Host-only consumer readiness state. */
+    bool ConsumerReady() const override { return simLifecycle_.Ready(); }
 
 private:
     const std::shared_ptr<testing::StrictMock<OHOS::Telephony::MockTelRilManager>> simRil_ =

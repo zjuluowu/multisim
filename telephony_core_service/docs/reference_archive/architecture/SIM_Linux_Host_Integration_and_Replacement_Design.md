@@ -423,10 +423,13 @@ backend Factory → initialized Manager/Module
 
 `SimReplacementHostLifecycle` 只协调真实消费者和控制块，不创建业务事实。
 Legacy 仍建立原 `SimManager`，Target 只通过 `CreateSimServiceModule` /
-`CreateCoreSimModule` 建立一张图。CMI Host 生命周期接口使用对象+控制块+代次
-三重条件；撤发前要求入口已关闭且 IMS 直连调用帧为零，持全局锁时不执行 Manager
-或 Provider 回调。`OnInit(nullptr, ...)` 不再是 Host 的安全撤发证明，空 Manager
-也不会把全就绪标志保持为 true。
+`CreateCoreSimModule` 建立一张图。Host-only
+`CoreManagerInnerHostLifecycle` 使用对象+控制块+代次三重条件；撤发前要求入口
+已关闭且 IMS 直连调用帧为零，持锁时不执行 Manager 或 Provider 回调。已接纳
+调用从 Host 边界进入原 `CoreManagerInner::QueryImsSwitch`，生产 CMI 源码、类布局、
+析构和 `OnInit` 均保持 IMS 生命周期修改前的实现。Host 在确认自身 Drain 后才以
+原 `OnInit(nullptr, nullptr, nullptr)` 移除 CMI 引用；空 Manager 后仍保留既有全就绪
+标志语义。
 
 当前同步保护范围明确限于已迁移 `CoreManagerInner::QueryImsSwitch`。其他未迁移
 CMI 直连 Manager 方法、CoreServiceSim 未接入的业务、SA/Binder/NetworkSearch/IMS
@@ -439,3 +442,9 @@ Target 的 EF 证据测试证明相同 SO 原请求先完成，再次 Stop 才�
 eSIM-off CMI IMS 消费边界。后续 Data、Voice、SMS、Primary、Card、EF 的 Owner
 实现应增加对应私有 SO 操作和 Manager 薄映射，复用同一 Factory 与生命周期，
 不重新建立 Host 对象图或 Stop/Drain 状态机。
+
+Host CMI 生产隔离由 `replacement_cmi` 编译原对象并在测试源中调用原
+`QueryImsSwitch`；测试专用准入状态不进入 Core CMI 头文件、虚表、类成员或默认
+产品链接闭包。架构门禁拒绝 `ForHost`/Registry 生命周期 token 进入
+`core_manager_inner.cpp/h`。后续业务方法只需在同一 Host adapter 上增加同类具名
+入口，不允许为每个方法新增一套 Registry、代次或 Stop/Drain。

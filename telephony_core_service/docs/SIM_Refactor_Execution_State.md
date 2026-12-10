@@ -158,6 +158,21 @@ Drain 失败保活、完成后重试、旧 ticket 不能进入新 epoch。新增
 ASan/TSan 6/6。正式产品启动、SA/Binder、eSIM-on、真实 HDI 资源结束和 P6.1
 产品门禁仍保持 `PRODUCT_GATED`，不得据此宣布完整替换或 WU 写权切换。
 
+### CoreManagerInner Host 兼容专项
+
+Linux Host 生命周期候选进一步收敛为 `MULTISIM_CORE_HOST_COMPATIBILITY_READY`。
+`CoreManagerInner` 的 `.cpp/.h` 恢复为 IMS 生命周期修改前的生产字节；Registry、
+发布代次、调用准入、Drain 和撤发只属于替换 ELF 的 `CoreManagerInnerHostLifecycle`。
+Host 通过该测试专用边界持有已接纳帧，再调用原
+`CoreManagerInner::QueryImsSwitch`。默认 Legacy 没有额外 Registry、锁、分配或
+Host 关闭状态，`OnInit` 仍始终设置全就绪，空 Manager 仍保留原返回/out。
+
+隔离 CMI 微基准分别对 `6d1f0b8`、`fe86d3b2` 和修正候选执行五轮交错测量。
+基线/候选每次查询均为 0 次普通 C++ 分配；上一轮 Host 侵入实现为每次调用
+一次分配。五轮平均单次中位时间约为 9.50 ns / 440.03 ns / 9.85 ns，
+P95 约为 11.33 ns / 497.09 ns / 12.76 ns。该数据只说明 Host 微基准，
+不作为产品 OpenHarmony 性能证明。
+
 ## I. 历史 G2a 恢复检查点
 
 <!-- sim-refactor-recovery-v1 -->
