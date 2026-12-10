@@ -184,6 +184,19 @@ SimAssignmentParameterResult SimAssignmentStoreAdapter::RestorePrimaryIfLegacyVa
 SimAssignmentParameterResult SimAssignmentStoreAdapter::WriteDefaultData(SimSlotId slot)
 { return simAssignmentParameterPort_.Write(kDefaultDataSlot, std::to_string(slot.simLegacySlotId_)); }
 
+/** @brief Retains the legacy default of zero and interprets a signed decimal prefix. */
+SimSlotId SimAssignmentStoreAdapter::ReadDefaultDataSlot()
+{
+    std::string slotText;
+    const auto read = simAssignmentParameterPort_.Read(kDefaultDataSlot, "0", slotText);
+    if (!read.simCallFinished_) {
+        return {0};
+    }
+    std::istringstream slotValue(slotText);
+    int32_t slot = 0;
+    return {slotValue >> slot ? slot : 0};
+}
+
 /** @brief Writes the Legacy user-preference flag. */
 SimAssignmentParameterResult SimAssignmentStoreAdapter::WriteUserPrimaryPreference(bool userSet)
 { return simAssignmentParameterPort_.Write(kUserPreference, userSet ? "true" : "false"); }

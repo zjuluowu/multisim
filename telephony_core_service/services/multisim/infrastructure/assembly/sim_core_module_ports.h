@@ -40,6 +40,12 @@ class SimPinIoPort;
 class SimLegacyPinHostPort;
 class SimLegacyPrimaryWaitPort;
 
+/** @brief Confirmed role columns from the same startup Provider view as the seeded accounts. */
+struct SimManagerRolePreferences {
+    std::optional<SimSubscriptionId> simVoice_;
+    std::optional<SimSubscriptionId> simSms_;
+};
+
 /**
  * @brief Dependency bundle used to assemble one isolated SIM Target object graph.
  *
@@ -63,6 +69,8 @@ struct SimCoreModulePorts {
     std::shared_ptr<SimPinIoPort> simPinIo_ {};
     std::shared_ptr<SimLegacyPinHostPort> simPinHost_ {};
     std::shared_ptr<SimLegacyPrimaryWaitPort> simPrimaryWait_ {};
+    // Presence requests initialization of the internal Core Manager role contract.
+    std::optional<SimManagerRolePreferences> simManagerRolePreferences_ {};
 };
 
 /** @brief Startup-confirmed card application and Account snapshot used only during module seeding. */

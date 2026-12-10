@@ -34,10 +34,22 @@ HOST_IMPLEMENTATIONS = re.compile(
     r'OHOS::Telephony::(?:SimManager|EsimManager|MultiSimController)::|testing::|'
     r'FakeBlackBox|RecordingBlackBox'
 )
+ROLE_CMI_METHODS = tuple(
+    f'OHOS::Telephony::CoreManagerInner::{method}'
+    for role in ('CellularData', 'Voice', 'Sms')
+    for method in (f'SetDefault{role}SlotId(int)', f'GetDefault{role}SlotId()', f'GetDefault{role}SimId(int&)')
+)
 
 
 def output(*command, **kwargs):
     return subprocess.check_output(command, text=True, **kwargs)
+
+
+def check_cmi_symbols(symbol_table, expected):
+    names = [line.split(' ', 2)[-1] for line in symbol_table.splitlines()]
+    for name in expected:
+        if names.count(name) != 1:
+            raise ValueError(f'Replacement ELF must define exactly one {name}')
 
 
 def verify_product_target(sources, declaration=None):
@@ -286,6 +298,8 @@ def verify_host_binary(build, consumer_target=CONSUMER):
                 file for file in legacy_link if Path(file).name.endswith('.core_manager_inner.o')}, cmi_inputs)
             if any(Path(file).name == LIBRARY for file in legacy_link):
                 raise ValueError('Legacy replacement executable links the Target SIM library')
+            legacy_names = output('nm', '-C', '--defined-only', build / LEGACY_REPLACEMENT_CONSUMER)
+            check_cmi_symbols(legacy_names, ROLE_CMI_METHODS)
     for file in test_inputs:
         if file.endswith('.o') and not Path(file).name.startswith(allowed_objects):
             raise ValueError(f'Unexpected shared test object: {file}')
@@ -298,10 +312,11 @@ def verify_host_binary(build, consumer_target=CONSUMER):
                  test_names):
         raise ValueError('Shared executable defines production graph implementation')
     if consumer_target == REPLACEMENT_CONSUMER:
-        for symbol in ('OHOS::Telephony::CoreManagerInner::QueryImsSwitch(int, int&)',
-                       'OHOS::Telephony::CoreManagerInner::GetInstance()::instance'):
-            if sum(line.split(' ', 2)[-1] == symbol for line in test_names.splitlines()) != 1:
-                raise ValueError(f'Replacement ELF must define exactly one {symbol}')
+        check_cmi_symbols(test_names, ROLE_CMI_METHODS + (
+            'OHOS::Telephony::CoreManagerInner::QueryImsSwitch(int, int&)',
+            'OHOS::Telephony::CoreManagerInner::GetInstance()::instance'))
+        if 'SimAssignmentService::ReadManagerRoleSlot(' not in shared_names:
+            raise ValueError('SIM SO does not contain the Manager role projection')
         if re.search(r'(?:MultiSim::SimTopologyService::|MultiSim::SimAccountStoreAdapter::|Telephony::SimManager::)',
                      test_names):
             raise ValueError('Replacement ELF contains a second SIM business implementation')

@@ -208,8 +208,13 @@ public:
     ProviderRow simRow_;
     std::optional<ProviderRow> simCompanionRow_;
     std::set<int> simLoadedSlots_;
-    const bool simDual_ = std::getenv("SIM028_INIT_MODEL") &&
-        std::string(std::getenv("SIM028_INIT_MODEL")) == "dual-active-primary0";
+    const bool simDual_;
+    /** @return Whether the existing SIM028 command selected dual-card bootstrap. */
+    static bool IsDualBootstrapRequested()
+    {
+        const char *model = std::getenv("SIM028_INIT_MODEL");
+        return model && std::string_view(model) == "dual-active-primary0";
+    }
     struct BootstrapCompletion {
         std::mutex simMutex_;
         std::condition_variable simChanged_;
@@ -272,18 +277,28 @@ public:
         if (!owner || !owner->SendEvent(AppExecFwk::InnerEvent::Get(request.simId_, response, request.simCorrelation_)))
             throw std::runtime_error("Real RIL response owner unavailable");
     }
-    static auto CardStatus(int slot)
+    /**
+     * @brief Builds the existing external RIL card-status reply for the selected fixture model.
+     * @param[in] slot Original RIL slot.
+     * @param[in] dualCard Whether both physical slots are present.
+     * @return The reply to the original RIL account bootstrap request.
+     */
+    static auto CardStatus(int slot, bool dualCard = IsDualBootstrapRequested())
     {
         auto response = std::make_shared<SimCardStatusInfo>();
         response->index = slot; response->simType = ICC_USIM_TYPE;
-        const bool dualCard = std::getenv("SIM028_INIT_MODEL") &&
-            std::string(std::getenv("SIM028_INIT_MODEL")) == "dual-active-primary0";
         response->simState = slot == 1 || (dualCard && slot == 0) ? ICC_CONTENT_PIN : ICC_CARD_ABSENT;
         response->iccid = slot == 1 ? "8900000000000000001" : dualCard && slot == 0 ? "8900000000000000000" : "";
         return response;
     }
-    PrimaryEnvironment(bool directRil = false,
-        std::shared_ptr<testing::StrictMock<MockTelRilManager>> ril = nullptr)
+    /**
+     * @brief Establishes the legacy external services before the real Manager is constructed.
+     * @param[in] directRil Whether the platform parameter selects the direct Primary protocol.
+     * @param[in] ril Shared RIL owned by the caller, or null to use the fixture's RIL.
+     * @param[in] dualCard Whether both physical slots receive a present-card observation.
+     */
+    PrimaryEnvironment(bool directRil = false, std::shared_ptr<testing::StrictMock<MockTelRilManager>> ril = nullptr,
+        bool dualCard = IsDualBootstrapRequested()) : simDual_(dualCard)
     {
         simRilOwnedByHost_ = ril != nullptr;
         if (ril) {
@@ -430,7 +445,7 @@ public:
                 if (!respond) simStatusRequests_.push_back(request);
                 simChanged_.notify_all();
             }
-            if (respond) Reply(request, CardStatus(slot));
+            if (respond) Reply(request, CardStatus(slot, simDual_));
             return 0;
         });
     }
@@ -527,15 +542,19 @@ public:
         const std::string order = std::getenv("SIM028_INIT_ORDER") ? std::getenv("SIM028_INIT_ORDER") : "native-arrival";
         testing::Test::RecordProperty("initialization_order", order);
         if (order == "present-first") {
-            for (const auto &request : pending) if (request.simSlot_ == 1) Reply(request, CardStatus(request.simSlot_));
+            for (const auto &request : pending) if (request.simSlot_ == 1) {
+                Reply(request, CardStatus(request.simSlot_, simDual_));
+            }
             std::unique_lock<std::mutex> lock(simMutex_);
             if (!simChanged_.wait_for(lock, std::chrono::seconds{5}, [&] { return simAccountLoaded_; })) return false;
             lock.unlock();
             InitTrace("account_event_before_absent_replies", 1, simManager_.get());
-            for (const auto &request : pending) if (request.simSlot_ != 1) Reply(request, CardStatus(request.simSlot_));
+            for (const auto &request : pending) if (request.simSlot_ != 1) {
+                Reply(request, CardStatus(request.simSlot_, simDual_));
+            }
         } else {
             if (order == "reverse") std::reverse(pending.begin(), pending.end());
-            for (const auto &request : pending) Reply(request, CardStatus(request.simSlot_));
+            for (const auto &request : pending) Reply(request, CardStatus(request.simSlot_, simDual_));
         }
         { std::lock_guard<std::mutex> lock(simMutex_); simAutoStatus_ = true; }
         ffrt::wait(); // real RefreshSimState callers have received their correlated replies

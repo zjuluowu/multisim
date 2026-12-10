@@ -9,6 +9,7 @@
 #include <memory>
 
 namespace OHOS::Telephony {
+class CoreManagerInner;
 class ISimManager;
 class ITelRilManager;
 }
@@ -38,6 +39,12 @@ public:
      * @return Original CMI/Manager result, or the closed-entry result after Host admission seals.
      */
     static int32_t QueryImsSwitch(int32_t slotId, int32_t &preference);
+    /**
+     * @brief Holds the existing Host admission frame through one production CMI role operation.
+     * @param[in] invoke Synchronous call of the selected production CMI method.
+     * @return The CMI result or the closed-entry result if no call was admitted.
+     */
+    static int32_t InvokeDefaultRole(const std::function<int32_t(CoreManagerInner &)> &invoke);
     /**
      * @brief Installs a one-shot suspension point after a query classifies its Host publication state.
      * @note Used only by the deterministic publish-race regression; never linked into production CMI.

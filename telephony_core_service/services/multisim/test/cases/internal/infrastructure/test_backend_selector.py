@@ -208,6 +208,23 @@ class BackendSelectorTest(unittest.TestCase):
         missing = {'status': 'PASS', 'cases': [{'scenario': scenario, 'status': 'PASS'}]}
         self.assertEqual(compare_reports(legacy, missing, [scenario], False)['overall'], 'BLOCKED')
 
+    def test_empty_slot_oracle_accepts_only_the_two_original_publication_envelopes(self):
+        scenario = 'SIM-CMI-DATA-EMPTY-SLOT'
+        legacy = load_oracle(scenario, 'legacy')['trace']
+        target = load_oracle(scenario, 'target')['trace']
+
+        def report(trace):
+            return {'status': 'PASS', 'cases': [{'scenario': scenario, 'status': 'PASS',
+                     'details': {'properties': {'placeholder_role_observation': json.dumps({'trace': trace})}}}]}
+
+        outcome = compare_reports(report(legacy), report(target), [scenario])
+        self.assertEqual(outcome['overall'], 'PASS')
+        self.assertEqual(len(outcome['approved_differences'][0]['legacy_only']), 2)
+        self.assertEqual(compare_reports(report(target), report(target), [scenario])['oracle'], 'FAIL')
+        self.assertEqual(compare_reports(report(legacy), report(legacy), [scenario])['oracle'], 'FAIL')
+        forged = [event.replace(':41', ':1') if event.startswith('broadcast:') else event for event in target]
+        self.assertEqual(compare_reports(report(legacy), report(forged), [scenario])['overall'], 'FAIL')
+
     def test_same_scenario_maps_different_gtest_names(self):
         rows = capability_report('target', 'host', 'C0CoreToRealManagerAndController')
         self.assertEqual(rows[0]['status'], 'SUPPORTED')

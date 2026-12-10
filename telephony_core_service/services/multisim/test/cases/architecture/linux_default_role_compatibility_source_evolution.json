@@ -1,0 +1,28 @@
+{
+  "baseline": "57d1ec7b6cb9302c59c1d199af66a7c1f17d3f99",
+  "kind": "CD-ROLE-01/CD-ROLE-02/CD-ROLE-03",
+  "files": {
+    "infrastructure/assembly/sim_module_factory.cpp": {
+      "before": "6687cd1c5c8b33c02b509cf47c1db5a1b16778cb5b1bb20781d74a4d2094069d",
+      "after": "7c0175ca42af34e65756b60a6e4b54192047f0f1cdb2c8d1a53d642b494860d4"
+    },
+    "role_assignment/assignment_service.cpp": {
+      "before": "015be1b3122568a4f53bd6221a74fb67b4a1e65a03b875119f3cc1500b961a64",
+      "after": "ca36c2e0934e77a484b4176d4a11a92bc08a8e68c9cdcc98990e594d9661acfc"
+    },
+    "role_assignment/assignment_service.h": {
+      "before": "39ceb46fe6aa355c8402221a412b48d7899c103d78c184290db1e938050a35f1",
+      "after": "efa3c1d34c7742ec7a8a84e8529d9572ad06a701ee14ea04df27d1933892b47d"
+    }
+  },
+  "fixture": {
+    "test/cases/internal/primary_initialization_test.cpp": {
+      "before": "ea134edb9e1935d4c8b789505ab53c0944f248a55d25e5764c6dd9daf41f0591",
+      "after": "af181aa922d9b16a7cbe52984daf9bb6a530897f51a1ff9f4b3a5a7c2fade259"
+    },
+    "test/cases/target/infrastructure/sim_module_integration_test.cpp": {
+      "before": "b8384dcf763e5b2f5eecb3d3558a73e271b3e6a4f24beaac8d8dad1685d82f44",
+      "after": "18b12f5073fb75e9d639aa0b2425180920ce30c719bf12deb48e39ff5c0521fb"
+    }
+  }
+}

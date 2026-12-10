@@ -208,5 +208,13 @@ Legacy 复用生产源码闭包，Target 由宿主 Manager 兼容适配进入常
 [生产宿主集成设计](reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md) ·
 [CMI IMS 读取替换入口](SIM_Test_Engineering_Developer_Guide.md#linux-ims-replacement)
 
+默认角色的内部 CMI 入口经同一 Manager、Factory 和 SO 接入 Assignment。Data 保存逻辑槽，
+合法空槽也可设置，参数调用完成后按兼容契约更新槽。订阅广播需要有效账户身份。
+Voice 与 SMS 各自保存可选订阅偏好。Voice 未设置时无默认槽，SMS 未设置时回退到首个
+激活槽，回退只发生在查询时。查询 SIM ID 经过当前 Account/Binding，稀疏 ID 保持原值。
+既有权限入口仍由原兼容层处理。
+[默认角色契约](reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md#cmi-default-role-contract) ·
+[默认角色开发与验证](SIM_Test_Engineering_Developer_Guide.md#linux-default-role-replacement)
+
 详细推导、完整逐文件映射、SIM/WU 清单和兼容批准记录统一在
 [参考资料入口](reference_archive/README.md)，日常开发不需要先通读。

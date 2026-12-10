@@ -95,6 +95,34 @@
       "differential": "SUPPORTED"
     },
     {
+      "id": "SIM-CMI-DEFAULT-ROLE-REPLACEMENT",
+      "level": "L3",
+      "legacy": {"test": "DefaultRoleReplacement.AssignThroughCoreManagerInner", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Current CMI and Legacy Manager with two bound accounts and controlled parameter, Provider and notification services."},
+      "target": {"test": "DefaultRoleReplacement.AssignThroughCoreManagerInner", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Same CMI and inputs through the Target SO; undefined Legacy empty-row Data broadcast is outside this scenario."},
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-CMI-DATA-EMPTY-CACHE",
+      "level": "L3",
+      "legacy": {"test": "DefaultRoleReplacement.ObservesEmptyCacheWithoutAccounts", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI against the Legacy Provider path with controlled Host boundaries."},
+      "target": {"test": "DefaultRoleReplacement.ObservesEmptyCacheWithoutAccounts", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI through Target SO with the same controlled inputs."},
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-CMI-DATA-EMPTY-SLOT",
+      "level": "L3",
+      "legacy": {"test": "DefaultRoleReplacement.ObservesEmptySlotBesideCurrentAccounts", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI against the Legacy Provider path with controlled Host boundaries."},
+      "target": {"test": "DefaultRoleReplacement.ObservesEmptySlotBesideCurrentAccounts", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI through Target SO with the same controlled inputs."},
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-CMI-ROLE-PROVIDER-RELOAD",
+      "level": "L3",
+      "legacy": {"test": "DefaultRoleReplacement.ReloadsIndependentPersistedRoles", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI against the Legacy Provider path with controlled Host boundaries."},
+      "target": {"test": "DefaultRoleReplacement.ReloadsIndependentPersistedRoles", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI through Target SO with the same controlled inputs."},
+      "differential": "SUPPORTED"
+    },
+    {
       "id": "SIM024-LEGACY-IMS-PREFERENCE-BOUND",
       "legacy": {"test": "RealSimPrimary.ImsPreferencePreservesProviderReturnAndReadSource", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI, SIM Manager, Controller and RDB calls against a controlled Provider."},
       "target": {"test": "AF2ImsPreference.LegacyProviderContract", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Formal Target account and Provider read path with a verified Binding."},

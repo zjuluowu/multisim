@@ -87,6 +87,21 @@ bool SimTopologyService::WithCurrentPrimaryTarget(const SimPrimaryTargetFacts &e
     return true;
 }
 
+/** @see SimPrimaryTopologyPort::WithCurrentDefaultDataTarget */
+bool SimTopologyService::WithCurrentDefaultDataTarget(const SimPrimaryTargetFacts &target,
+    const std::function<void()> &accept) const
+{
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    const auto current = ReadPrimaryTarget(target.simBinding_.simSlot_);
+    if (!current || current->simBinding_.simBindingRevision_ != target.simBinding_.simBindingRevision_ ||
+        !(current->simBinding_.simSubscription_ == target.simBinding_.simSubscription_) ||
+        current->simIccid_ != target.simIccid_) {
+        return false;
+    }
+    accept();
+    return true;
+}
+
 /** @brief Routes a Card observation through the normal discovery pipeline. */
 void SimTopologyService::AcceptCardDiscoveryObservation(const SimCardDiscoveryObservation &observation)
 {

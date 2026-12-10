@@ -405,6 +405,57 @@ Manager 方法仍按各工作包验收。
 [操作入口](../../SIM_Test_Engineering_Developer_Guide.md#linux-ims-replacement) ·
 [实施证据](../../../services/multisim/test/docs/evidence/linux_first_real_replacement/README.md)
 
+<a id="cmi-default-role-contract"></a>
+
+### CMI 默认角色契约
+
+审计基线 `57d1ec7b6cb9302c59c1d199af66a7c1f17d3f99`。以下九个签名由
+`CoreManagerInner` 原样委托给 `ISimManager` 和 `SimManager`。此处不经过公开
+`CoreServiceSim` 的权限、可见槽等校验。CMI 不读初始化就绪位，Manager 缺失是唯一入口检查。
+
+| CMI 方法（均返回 `int32_t`） | Legacy 校验、输出和效果 | Target 对应责任 |
+| --- | --- | --- |
+| `SetDefaultCellularDataSlotId(int32_t)` | Manager lease → `0 <= slot < slotCount_` → Controller → 写 `persist.telephony.MainCellularDataSlotId` → 更新内存槽 → 缓存槽行存在时广播其原始 simId → HiSysEvent → 账户回调及状态注册表。完成的参数失败被忽略，重复调用重新写及通知。无 Radio/NetworkSearch 请求。 | 私有 Manager 入口保持可信 CMI 校验，Assignment 持有参数请求、写集、映射及发布顺序。参数未知效果按原票核对。 |
+| `GetDefaultCellularDataSlotId()` | Read lease → 单槽产品返回 0 → Controller 内存槽。启动参数用字符串 `0` 作默认值，业务 getter 不读 Store。 | Assignment 内存槽，启动经参数 Store 读取。 |
+| `GetDefaultCellularDataSimId(int32_t &)` | Read lease → Controller 内存槽（绕过单槽快捷分支）→ 负槽返回 NO_SIM_CARD → 厂商 GetSimId 或当前槽卡、缓存、非空 ICCID → simId 非正返回 FAIL。失败保留 out。 | Account/Binding 提供当前有效身份，保留 out。厂商扩展另需产品输入。 |
+| `SetDefaultVoiceSlotId(int32_t)` | Manager lease → `-1 <= slot < slotCount_` → Controller → -1 需非空缓存，写 simId 0。实际槽先查卡存在，再查缓存激活 → helper → Provider `set_card` 写 `sim_id`、`card_type=1`。-1 返回 DATABASE_WRITE_FAIL，其余值进入缓存更新。每次写，只有与 Controller 上次广播身份不同才广播。广播失败返回 PUBLISH_BROADCAST_FAIL，保留 Store、缓存和上次广播身份。成功通知账户。 | 入口在 SO，复用 Assignment 原票 Provider 写及发布。 |
+| `SetDefaultSmsSlotId(int32_t)` | 与 Voice 共用校验及失败顺序，Provider `card_type=2`，独立缓存及广播身份。 | 复用 SMS 原票和 SMS 独立写集。 |
+| `GetDefaultVoiceSlotId()` | Read lease → 单槽快捷返回 0 → Controller 取首个激活 Voice 槽，无则 -1。 | Assignment 由账户激活及 Voice 偏好投影。 |
+| `GetDefaultSmsSlotId()` | Read lease → 单槽快捷返回 0 → Controller 取首个激活 SMS 槽，缺省退回首个激活槽，无则 -1。 | Assignment SMS 有效选择，保留独立回退。 |
+| `GetDefaultVoiceSimId(int32_t &)` | Read lease → Controller Voice 槽 → 与 Data 相同的 simId 身份读取。未设置、身份无效时成功且 out 为 -1。 | Voice 有效槽与 Account/Binding 身份查询。 |
+| `GetDefaultSmsSimId(int32_t &)` | Read lease → Controller SMS 槽（包括回退）→ 与 Data 相同的 simId 身份读取。缺失时成功且 out 为 -1。 | SMS 有效槽与 Account/Binding 身份查询。 |
+
+Manager 缺失时，三个 slot getter 返回 `TELEPHONY_ERROR`。setter 和三个 simId
+getter 返回 `TELEPHONY_ERR_LOCAL_PTR_NULL` 并保留 out。Host 停止准入时沿用已发布
+Manager 的拒绝结果，已接纳请求可返回，然后 Drain、撤发和释放。eSIM-off CMI
+使用 -1 清除 Voice/SMS 持久偏好，未发现独立用户询问模式。Voice/SMS 读取缓存，
+没有逐次 Provider 读取失败分支。连续读取可并发。Legacy Data 的普通字段读取与写入
+之间没有同步，同一角色的并发写也没有可据以复制的顺序契约。
+
+**空槽与占位账户架构裁决。** Legacy 占位行的 `simId`、`isVoiceCard` 和 `isMessageCard`
+存在未初始化读取。CD-ROLE-01 保持合法空槽 Data 设置和完成的参数错误后的逻辑槽更新。
+CD-ROLE-02 规定 Target 只为已确定的账户身份发送 Data 订阅广播，空槽仍执行参数尝试、
+行为事件和账户通知。CD-ROLE-03 规定 Voice 与 SMS 采用独立可选偏好，由有资格的
+Current Provider Reload 更新真实账户角色。Voice 无默认槽，SMS 回退至首个激活槽。
+各自清除语义继续由 Assignment 处理。
+
+双方 Oracle 分别核对 Legacy 的两个无有效身份的事件外层和 Target 的确定性不发布行为。
+绑定账户广播、顺序、负载以及其他输出继续严格比较。详细源码、裁决依据及产品消费者限制见
+[默认角色兼容裁决](../../../services/multisim/test/docs/Default_Role_Compatibility_Decision.md)。
+
+源码与现有测试入口：
+
+- [原 CMI](../../../frameworks/native/src/core_manager_inner.cpp) ·
+  [Manager 接口](../../../interfaces/innerkits/include/i_sim_manager.h) ·
+  [Legacy Manager](../../../services/sim/src/sim_manager.cpp) ·
+  [Controller](../../../services/sim/src/multi_sim_controller.cpp) ·
+  [Provider 写入](../../../services/sim/src/sim_rdb_helper.cpp) ·
+  [Monitor](../../../services/sim/src/multi_sim_monitor.cpp)
+- [Legacy 独立数据及 Voice/SMS 契约](../../../services/multisim/test/cases/internal/primary_initialization_test.cpp) ·
+  [Target 组件既有角色契约](../../../services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp) ·
+  [Target Assignment Owner](../../../services/multisim/role_assignment/assignment_service.cpp) ·
+  [既有权限入口](../../../services/multisim/infrastructure/compatibility/api/legacy_primary_entry.cpp)
+
 ### Host 生命周期实施交接
 
 Linux eSIM-off Host 在上层 IMS 样板上形成可复用事务：

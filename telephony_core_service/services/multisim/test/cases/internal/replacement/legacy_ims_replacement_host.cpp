@@ -2,6 +2,7 @@
 /** @file Connects the common CMI scenario to the original Legacy card and Provider fixture. */
 
 #include "ims_replacement_test_host.h"
+#include "hisysevent.h"
 #include "primary_environment.h"
 #include "sim_replacement_host_lifecycle.h"
 
@@ -24,11 +25,37 @@ public:
     {
         using testing::_;
         ASSERT_FALSE(simEnvironment_);
-        simEnvironment_ = std::make_unique<Sim028Host::PrimaryEnvironment>(false, simRil_);
-        ASSERT_TRUE(simEnvironment_->StartLockedCard(
-            Sim028Host::PrimaryEnvironment::PublicationOrder::HostLifecycle));
-        ASSERT_FALSE(simEnvironment_->simCompanionRow_);
-        EXPECT_CALL(*simEnvironment_->simProvider_, Update(_, _, _)).Times(0);
+        const bool emptyStart = simRolePlatform_ && simRolePlatform_->simStartWithoutAccounts_;
+        const bool dualCard = simRolePlatform_ && !emptyStart;
+        simEnvironment_ = std::make_unique<Sim028Host::PrimaryEnvironment>(false, simRil_, dualCard);
+        if (simRolePlatform_) {
+            simEnvironment_->simRow_.simCells_[SimData::SIM_ID] = int64_t(DefaultRoleTestPlatform::SECOND_SIM);
+            if (dualCard) {
+                SeedPersistedRoleColumns(simEnvironment_->simRow_, DefaultRoleTestPlatform::SECOND_SIM);
+                SeedPersistedRoleColumns(*simEnvironment_->simCompanionRow_, DefaultRoleTestPlatform::FIRST_SIM);
+            }
+            simEnvironment_->simParametersDb_[DefaultRoleTestPlatform::DATA_PARAMETER] = RolePlatform().simStoredData_;
+            simEnvironment_->simBeforeParameterRead_ = [this](const char *key) {
+                if (std::string_view(key) == DefaultRoleTestPlatform::DATA_PARAMETER) {
+                    RolePlatform().Record("parameter_read:" + std::string(key));
+                }
+            };
+            if (RolePlatform().simParameterReadResult_ != 0) {
+                EXPECT_CALL(simEnvironment_->simParameters_,
+                    Read(testing::StrEq(DefaultRoleTestPlatform::DATA_PARAMETER), _, _, _)).WillOnce(
+                    [this](auto key, auto, auto, auto) {
+                        RolePlatform().Record("parameter_read:" + std::string(key));
+                        return RolePlatform().simParameterReadResult_;
+                    });
+            }
+        }
+        if (emptyStart) {
+            ASSERT_NO_FATAL_FAILURE(StartWithoutAccounts());
+        } else {
+            ASSERT_TRUE(simEnvironment_->StartLockedCard(
+                Sim028Host::PrimaryEnvironment::PublicationOrder::HostLifecycle));
+        }
+        ASSERT_EQ(simEnvironment_->simCompanionRow_.has_value(), dualCard);
         EXPECT_CALL(*simEnvironment_->simRil_, SetPrimarySlot(_, _)).Times(0);
         EXPECT_CALL(*simEnvironment_->simRil_, SetRadioProtocol(_, _, _)).Times(0);
         EXPECT_CALL(*simEnvironment_->simRil_, GetRadioProtocol(_, _)).Times(0);
@@ -36,8 +63,13 @@ public:
         EXPECT_CALL(*simEnvironment_->simRil_, GetSimIO(_, _, _)).Times(0);
         EXPECT_CALL(*simEnvironment_->simRil_, GetSimStatus(_, _)).Times(0);
         EXPECT_CALL(*simEnvironment_->simRil_, SimStkIsReady(_, _)).Times(0);
-        EXPECT_CALL(simEnvironment_->simIdentity_, WriteParameter(_, _)).Times(0);
-        EXPECT_CALL(simEnvironment_->simServices_, Publish(_, _)).Times(0);
+        if (simRolePlatform_) {
+            ConfigureRoleBoundaries();
+        } else {
+            EXPECT_CALL(*simEnvironment_->simProvider_, Update(_, _, _)).Times(0);
+            EXPECT_CALL(simEnvironment_->simIdentity_, WriteParameter(_, _)).Times(0);
+            EXPECT_CALL(simEnvironment_->simServices_, Publish(_, _)).Times(0);
+        }
         EXPECT_CALL(*simEnvironment_->simProvider_, Query(_, _, _, _)).WillRepeatedly(
             [this](auto &uri, const auto &where, const auto &columns, auto *)
                 -> std::shared_ptr<OHOS::DataShare::DataShareResultSet> {
@@ -66,6 +98,17 @@ public:
         ++simGeneration_;
         simDrained_ = false;
         ASSERT_TRUE(simLifecycle_.Publish(simEnvironment_->simManager_, simRil_, &simEnvironment_->simCore_));
+    }
+
+    /** @see ImsReplacementTestHost::InvokeDefaultRole */
+    int32_t InvokeDefaultRole(const std::function<int32_t(CoreManagerInner &)> &invoke) override
+    {
+        Sim028Host::ObserveCallingThreadDiagnostics([this](const auto &name) {
+            RolePlatform().Record(name);
+        });
+        const auto result = ImsReplacementTestHost::InvokeDefaultRole(invoke);
+        Sim028Host::ObserveCallingThreadDiagnostics({});
+        return result;
     }
 
     /** @brief Closes the published Legacy Manager before the common closed-entry query. */
@@ -137,6 +180,92 @@ public:
     bool ConsumerReady() const override { return simLifecycle_.Ready(); }
 
 private:
+    /**
+     * @brief Supplies this account's persisted Provider columns when the Legacy Controller reloads.
+     * @param[in,out] row Real account row returned by the controlled Provider.
+     * @param[in] simId Persisted account identity the role flags can refer to.
+     */
+    void SeedPersistedRoleColumns(Sim028Host::ProviderRow &row, int32_t simId)
+    {
+        row.simCells_[SimData::IS_VOICE_CARD] = int64_t(RolePlatform().simStoredVoice_ == simId);
+        row.simCells_[SimData::IS_MESSAGE_CARD] = int64_t(RolePlatform().simStoredSms_ == simId);
+    }
+
+    /** @brief Runs original Manager initialization with absent-card replies and an empty Provider. */
+    void StartWithoutAccounts()
+    {
+        using testing::_;
+        EXPECT_CALL(*simRil_, GetSimStatus(_, _)).WillRepeatedly([](int slot, const auto &event) {
+            auto response = Sim028Host::PrimaryEnvironment::CardStatus(slot, false);
+            response->simState = ICC_CARD_ABSENT;
+            response->iccid.clear();
+            Sim028Host::PrimaryEnvironment::Reply(
+                {slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()}, response);
+            return TELEPHONY_ERR_SUCCESS;
+        });
+        EXPECT_CALL(*simEnvironment_->simProvider_, Query(_, _, _, _)).WillRepeatedly(
+            [](auto &, auto &, auto &, auto *) {
+                return std::make_shared<OHOS::DataShare::DataShareResultSet>(
+                    std::vector<std::string> {}, std::vector<OHOS::DataShare::DataShareResultSet::Row> {});
+            });
+        simEnvironment_->simCmiPublicationManagedByHost_ = true;
+        simEnvironment_->simManager_ = std::make_shared<SimManager>(simRil_);
+        ASSERT_TRUE(simEnvironment_->simManager_->OnInit(SIM_SLOT_COUNT_MD + 1));
+        ffrt::wait();
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+        for (int slot : {0, 1, 2}) {
+            // Legacy leaves the out parameter untouched when the card is absent.
+            bool present = false;
+            EXPECT_EQ(simEnvironment_->simManager_->HasSimCard(slot, present), TELEPHONY_ERR_SUCCESS);
+            EXPECT_FALSE(present);
+        }
+    }
+
+    /** @brief Routes only the real Legacy platform calls to the shared role Scenario's recorders. */
+    void ConfigureRoleBoundaries()
+    {
+        using testing::_;
+        if (!RolePlatform().simStartWithoutAccounts_) {
+            EXPECT_EQ(simEnvironment_->simManager_->GetSimId(0), DefaultRoleTestPlatform::FIRST_SIM);
+            EXPECT_EQ(simEnvironment_->simManager_->GetSimId(1), DefaultRoleTestPlatform::SECOND_SIM);
+            EXPECT_TRUE(simEnvironment_->simManager_->IsSimActive(0));
+            EXPECT_TRUE(simEnvironment_->simManager_->IsSimActive(1));
+        }
+        EXPECT_CALL(simEnvironment_->simIdentity_, WriteParameter(_, _)).WillRepeatedly([this](auto key, auto value) {
+            EXPECT_EQ(key, DefaultRoleTestPlatform::DATA_PARAMETER);
+            return RolePlatform().WriteData(value);
+        });
+        EXPECT_CALL(*simEnvironment_->simProvider_, Update(_, _, _)).WillRepeatedly(
+            [this](auto &uri, const auto &where, const auto &values) {
+                EXPECT_EQ(uri.ToString(), DefaultRoleTestPlatform::ROLE_URI);
+                EXPECT_TRUE(where.Requests().empty());
+                EXPECT_EQ(values.valuesMap.size(), 2u);
+                const auto card = values.valuesMap.find(SimData::CARD_TYPE);
+                const auto sim = values.valuesMap.find(SimData::SIM_ID);
+                if (card == values.valuesMap.end() || sim == values.valuesMap.end()) {
+                    ADD_FAILURE() << "Incomplete role Provider values";
+                    return -1;
+                }
+                return RolePlatform().WriteRole(std::stoi(Sim028Host::ProviderRow::Text(card->second)),
+                    std::stoi(Sim028Host::ProviderRow::Text(sim->second)));
+            });
+        EXPECT_CALL(simEnvironment_->simServices_, Publish(_, _)).WillRepeatedly(
+            [this](const auto &event, const auto &info) {
+                const auto &want = event.GetWant();
+                EXPECT_EQ(event.GetCode(), 1);
+                EXPECT_FALSE(info.IsOrdered());
+                EXPECT_EQ(want.GetIntParam("slotId", -99), -99);
+                const auto &dataAction =
+                    OHOS::EventFwk::CommonEventSupport::COMMON_EVENT_SIM_CARD_DEFAULT_DATA_SUBSCRIPTION_CHANGED;
+                const bool observeEnvelope =
+                    RolePlatform().simObservePlaceholderPublication_ && want.GetAction() == dataAction;
+                const std::string identity = observeEnvelope ? "unasserted" :
+                    std::to_string(want.GetIntParam("simId", -99));
+                RolePlatform().Record("broadcast:" + want.GetAction() + ":" + event.GetData() + ":" + identity);
+                return RolePlatform().simPublish_;
+            });
+    }
+
     const std::shared_ptr<testing::StrictMock<OHOS::Telephony::MockTelRilManager>> simRil_ =
         std::make_shared<testing::StrictMock<OHOS::Telephony::MockTelRilManager>>();
     std::unique_ptr<Sim028Host::PrimaryEnvironment> simEnvironment_;

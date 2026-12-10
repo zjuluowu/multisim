@@ -55,8 +55,8 @@ public:
         SimRequestId simRequest_;
         /** @brief Current externally visible/close-relevant outstanding stage. */
         SimPrimaryProjectionStage simOutstanding_;
-        /** @brief Original account binding used to qualify Store and projection effects. */
-        SimBindingRef simBinding_;
+        /** @brief Original account binding, absent for a CMI Data write to an empty slot. */
+        std::optional<SimBindingRef> simBinding_;
         /** @brief Per-key original operation/effect evidence indexed by SimTrackedParameterKey. */
         std::array<std::optional<SimTrackedParameterEvidence>, static_cast<size_t>(SimTrackedParameterKey::Count)> simWrites_ {};
         /** @brief Whether the accepted business projection reached its intended success point. */
@@ -98,15 +98,16 @@ public:
      * @param[in] completion Compatibility completion route.
      * @note Unknown Store effect remains represented by a retained projection receipt.
      */
-    void SetDefaultRole(const SimSetRoleCommand &command, const SimBindingRef &binding, const SimCompletionPlan &completion);
+    void SetDefaultRole(const SimSetRoleCommand &command, const SimBindingRef &binding,
+        const SimCompletionPlan &completion, SimRoleIngress ingress = SimRoleIngress::PERMISSION_CHECKED);
     /**
-     * @brief Starts a Voice/SMS Provider role operation.
+     * @brief Starts a Voice/SMS Provider operation or a CMI Data slot write.
      * @param[in] command Requested role and optional subscription.
-     * @param[in] binding Original binding, or no value for the legacy clear/default path.
+     * @param[in] binding Original binding, absent for Voice/SMS clear or an empty CMI Data slot.
      * @param[in] completion Compatibility completion route.
      */
     void SetDefaultRole(const SimSetRoleCommand &command, const std::optional<SimBindingRef> &binding,
-        const SimCompletionPlan &completion);
+        const SimCompletionPlan &completion, SimRoleIngress ingress = SimRoleIngress::PERMISSION_CHECKED);
     /** @brief Reads retained unresolved Provider evidence for a Voice/SMS role. */
     std::optional<SimRoleProviderEvidence> ReadRoleProviderReceipt(SimDefaultRole role) const;
     /**
@@ -221,6 +222,18 @@ public:
     void RetryPrimaryAfterReconciliation(SimRequestId request);
     /** @brief Returns the accepted legacy-observable assignment projection. */
     SimAssignmentView ReadLegacyAssignment() const;
+    /**
+     * @brief Imports the stored Data slot and the Provider's persisted Voice and SMS preferences before publication.
+     * @param[in] voice Confirmed Voice preference, absent when unset.
+     * @param[in] sms Confirmed SMS preference, absent when unset.
+     */
+    void InitializeManagerRoleProjection(std::optional<SimSubscriptionId> voice, std::optional<SimSubscriptionId> sms);
+    /**
+     * @brief Resolves the default role slot from a single committed Assignment view.
+     * @param[in] role Default role selected by the Manager.
+     * @return The visible slot, or -1 when the role has no effective slot.
+     */
+    SimSlotId ReadManagerRoleSlot(SimDefaultRole role) const;
     /** @brief Returns the existing bounded-wait observation; this method grants no new lease. */
     SimLegacyActivationWaitResult WaitForLegacyPrimaryBeforeActivation(SimSlotId slot) override;
     /** @brief Rejects activation conflict admission and returns no lease. */
@@ -301,7 +314,26 @@ private:
         SimTerminalState terminal, std::unique_lock<std::recursive_mutex> *commit = nullptr);
     bool WriteTrackedParameter(SimTrackedParameterKey key, SimStepRef &step, const SimPrimaryTargetFacts *facts, bool userSet,
         std::unique_lock<std::recursive_mutex> &guard, const SimPrimaryParameterSnapshot *restore = nullptr,
-        bool requireOpenAdmission = false);
+        bool requireOpenAdmission = false, SimRoleIngress ingress = SimRoleIngress::PERMISSION_CHECKED,
+        std::optional<SimSlotId> unboundDataSlot = {});
+    /**
+     * @brief Applies one tracked Data slot selection through the existing Assignment receipt.
+     * @param[in] command Data slot and optional original subscription.
+     * @param[in] binding Original account qualification, absent for an empty CMI slot.
+     * @param[in] completion Retained synchronous result route.
+     * @param[in] ingress Manager requests can select a slot without an account.
+     */
+    void SetDataRole(const SimSetRoleCommand &command, const std::optional<SimBindingRef> &binding,
+        const SimCompletionPlan &completion, SimRoleIngress ingress);
+    /**
+     * @brief Resolves effective Voice and SMS bindings from the same active-account scan.
+     * @param[in] voice Stored Voice preference, if present.
+     * @param[in] sms Stored SMS preference, if present.
+     * @return Voice and SMS bindings in that order. Only SMS falls back to the first active slot.
+     * @pre The caller holds the Assignment commit lock.
+     */
+    std::array<std::optional<SimBindingRef>, 2> FindEffectiveCallMessageBindings(
+        std::optional<SimSubscriptionId> voice, std::optional<SimSubscriptionId> sms) const;
     bool RestoreTrackedPrimary(SimStepRef &step, const SimPrimaryTargetFacts &facts, const SimPrimaryParameterSnapshot &old,
         std::unique_lock<std::recursive_mutex> &guard);
     bool PrepareTrackedProtocolParameters(SimStepRef &step, const SimPrimaryTargetFacts &facts, const SimPrimaryParameterSnapshot &old,
@@ -334,6 +366,10 @@ private:
     };
     /** @brief Voice/SMS Provider receipts indexed by the role enum order. */
     std::array<std::optional<RoleProviderReceipt>, 2> simRoleProviderReceipts_;
+    // Original Controller broadcast identities. Provider startup preferences do not advance them.
+    std::array<std::optional<SimSubscriptionId>, 2> simAnnouncedRoleSubscriptions_ {};
+    /** @brief Manager preference projection is enabled only by pre-publication startup. */
+    bool simHasManagerRoleProjection_ {false};
     const bool simSupportsRoleProvider_;
     const bool simHasIndependentRoleTransactions_;
     const SimSlotCatalog &simSlotCatalog_;

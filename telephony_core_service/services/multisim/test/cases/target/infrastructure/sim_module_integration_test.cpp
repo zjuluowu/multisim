@@ -7450,4 +7450,139 @@ TEST(AF2CardComposition, MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild)
     EXPECT_EQ(current->ReadAssignment().simLastPrimary_, SimSlotId {0});
     EXPECT_EQ(current->StopAcceptingAndDrain(), Drain::Drained);
 }
+
+// SIM_TEST_FLOW_BEGIN
+// id: AF2Data.ManagerRoleKeepsOriginalUnsettledParameterAcrossStop
+// business: Internal Manager role validation and unsettled Data parameter evidence
+// preconditions: Confirmed sparse accounts, inactive second card, and a failed startup parameter read
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::SetManagerDefaultRole
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::SetManagerDefaultRole → SimAssignmentService::SetDefaultRole ⇢ SimModule::ReconcileDataParameter
+// test_doubles: Assignment parameter and role Provider ports, platform notifications and Radio
+// assertions: Data accepts inactive account, Voice/SMS reject it, no publication for unsettled I/O, exact ticket drains
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetManagerDefaultRole | infrastructure/assembly/sim_module_factory.cpp#SimModule::ReconcileDataParameter
+// coverage_boundary: Target role Owner and original parameter evidence; CMI boundary covered by separate replacement test
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2Data, ManagerRoleKeepsOriginalUnsettledParameterAcrossStop)
+{
+    using namespace OHOS::Telephony;
+    ModuleTestPorts input;
+    auto host = std::make_shared<RecordingLegacyPrimaryHostPort>();
+    auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
+    auto ports = input.Ports(provider);
+    ports.simPrimaryHost_ = host;
+    ports.simManagerRolePreferences_ = SimManagerRolePreferences {{SimSubscriptionId {40}}, {SimSubscriptionId {41}}};
+    auto accounts = input.simAccounts_;
+    accounts.back().simAccount_.simCurrent_->simActive_ = false;
+    auto &parameters = *input.simParameters_;
+    parameters.simReadResult_ = [](const auto &key, std::string &output) {
+        EXPECT_EQ(key, kData);
+        output.clear();
+        return SimAssignmentParameterResult {-1, true};
+    };
+    auto created = CreateCoreSimModule(std::move(ports), input.simCatalog_, accounts);
+    ASSERT_TRUE(std::holds_alternative<SimCoreModuleHandle>(created));
+    const auto &module = std::get<SimCoreModuleHandle>(created);
+    EXPECT_EQ(module->GetManagerDefaultRoleSlot(SimDefaultRole::Data), 0);
+    EXPECT_EQ(module->GetManagerDefaultRoleSlot(SimDefaultRole::Voice), 0);
+    EXPECT_EQ(module->GetManagerDefaultRoleSlot(SimDefaultRole::Sms), 0);
+    EXPECT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Voice, 1), CORE_SERVICE_SIM_CARD_IS_NOT_ACTIVE);
+    EXPECT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Sms, 1), CORE_SERVICE_SIM_CARD_IS_NOT_ACTIVE);
+    EXPECT_TRUE(provider->simWrites_.empty());
+    EXPECT_TRUE(host->simCalls_.empty());
+
+    parameters.simWriteResult_ = [](const auto &) { return SimAssignmentParameterResult {-9, false}; };
+    EXPECT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Data, 1), TELEPHONY_ERR_FAIL);
+    EXPECT_EQ(module->GetManagerDefaultRoleSlot(SimDefaultRole::Data), 0);
+    EXPECT_EQ(parameters.simOriginals_.size(), 1u);
+    EXPECT_TRUE(input.simOutput_->simEvents_.empty());
+    EXPECT_EQ(host->simAccountsChanged_, 0u);
+    const auto receipt = module->ReadDataParameterReceipt();
+    ASSERT_TRUE(receipt);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::BusinessEffectsUnresolved);
+    auto foreign = receipt->simOperation_;
+    ++foreign.simOriginal_.simAttempt_;
+    EXPECT_FALSE(module->ReconcileDataParameter(foreign));
+    parameters.simEvidence_ = SimTrackedParameterEvidence {
+        receipt->simOperation_, {{-9, true}, SimEffectKnowledge::ConfirmedNotApplied}};
+    EXPECT_TRUE(module->ReconcileDataParameter(receipt->simOperation_));
+    EXPECT_FALSE(module->ReconcileDataParameter(receipt->simOperation_));
+    EXPECT_TRUE(input.simOutput_->simEvents_.empty());
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+// SIM_TEST_FLOW_BEGIN
+// id: AF2VoiceSms.ManagerReloadUsesCurrentProviderRoleColumns
+// business: Apply covered Provider role columns to Manager reads without persisting SMS fallback
+// preconditions: Active sparse accounts, certified current snapshots, and an independent Voice/SMS Provider
+// level: object_graph_integration
+// entry_type: module
+// production_entry: SimModule::ReloadAccounts
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimAssignmentService::AcceptReloadedRoleProjectionSet
+// test_doubles: Provider role transactions and correlated account loads
+// assertions: Actual writes populate the input row flags; covered reload imports each role, and cleared SMS only falls back at read
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ReloadAccounts | role_assignment/assignment_service.cpp#SimAssignmentService::AcceptReloadedRoleProjectionSet
+// coverage_boundary: Production in-place current reload with controlled Provider transport
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2VoiceSms, ManagerReloadUsesCurrentProviderRoleColumns)
+{
+    ModuleTestPorts input;
+    auto store = std::make_shared<FakeDiscoveryAccountStore>();
+    input.simAccountStore_ = store;
+    auto host = std::make_shared<RecordingLegacyPrimaryHostPort>();
+    auto provider = std::make_shared<FakeAssignmentRoleProviderPort>();
+    auto ports = input.Ports(provider);
+    ports.simPrimaryHost_ = host;
+    ports.simManagerRolePreferences_ = SimManagerRolePreferences {};
+    auto accounts = input.simAccounts_;
+    for (auto &account : accounts) {
+        account.simStored_.simPosition_ = SimStorePosition {8, 1};
+        account.simAccount_.simCurrent_->simLegacyPosition_ = account.simApplication_.simSlot_;
+    }
+    auto built = CreateCoreSimModule(std::move(ports), input.simCatalog_, accounts);
+    ASSERT_TRUE(std::holds_alternative<SimCoreModuleHandle>(built));
+    const auto &module = std::get<SimCoreModuleHandle>(built);
+    EXPECT_EQ(module->GetManagerDefaultRoleSlot(SimDefaultRole::Voice), -1);
+    EXPECT_EQ(module->GetManagerDefaultRoleSlot(SimDefaultRole::Sms), 0);
+    uint64_t position = 1;
+    bool active = true;
+    provider->simControl_ = [&](const auto &) {
+        return SimRoleProviderOutcome {0, true, SimRoleProviderEffect::Applied, SimStorePosition {8, ++position}};
+    };
+    // Reload reads both role columns from the same certified snapshot of the Provider's retained rows.
+    store->simLoad_ = [&](const auto &request) {
+        return ReloadImage(request, position,
+            {{{40}, kRaw0, SimSlotId {0}, u"A", u"", active, {}, {}},
+             {{41}, kRaw1, SimSlotId {1}, u"B", u"", active, {}, {}}},
+            {{{40}, provider->simPersisted_[SimDefaultRole::Voice] == 40,
+                    provider->simPersisted_[SimDefaultRole::Sms] == 40, false, false},
+             {{41}, provider->simPersisted_[SimDefaultRole::Voice] == 41,
+                    provider->simPersisted_[SimDefaultRole::Sms] == 41, false, false}});
+    };
+    ASSERT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Voice, 0), 0);
+    ASSERT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Sms, 1), 0);
+    // A later external Provider selection proves that the in-place load changes the Manager read.
+    provider->simPersisted_[SimDefaultRole::Voice] = 41;
+    ++position;
+    ASSERT_EQ(module->ReloadAccounts(SimAccountReadView::Current).simRoles_, SimRoleReloadDisposition::Accepted);
+    EXPECT_EQ(module->GetManagerDefaultRoleSlot(SimDefaultRole::Voice), 1);
+    EXPECT_EQ(module->GetManagerDefaultRoleSlot(SimDefaultRole::Sms), 1);
+    ASSERT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Voice, -1), 0);
+    ASSERT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Sms, -1), 0);
+    ASSERT_EQ(module->ReloadAccounts(SimAccountReadView::Current).simRoles_, SimRoleReloadDisposition::Accepted);
+    EXPECT_EQ(module->GetManagerDefaultRoleSlot(SimDefaultRole::Voice), -1);
+    EXPECT_EQ(module->GetManagerDefaultRoleSlot(SimDefaultRole::Sms), 0);
+    EXPECT_FALSE(module->ReadStoredAccountRoles({40}, SimAccountReadView::Current)->simSms_);
+    active = false;
+    ++position;
+    ASSERT_EQ(module->ReloadAccounts(SimAccountReadView::Current).simRoles_, SimRoleReloadDisposition::Accepted);
+    EXPECT_EQ(module->GetManagerDefaultRoleSlot(SimDefaultRole::Sms), -1);
+    EXPECT_EQ(provider->simWrites_.size(), 4u);
+    EXPECT_EQ(input.simOutput_->simRoleChanges_.size(), 4u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
 } // namespace OHOS::Telephony::MultiSim::Test

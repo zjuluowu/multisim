@@ -5,6 +5,8 @@
 
 #include "core_manager_inner.h"
 #include "core_service_sim.h"
+#include "core_service_errors.h"
+#include "common_event_support.h"
 #include "account/account_store_adapter.h"
 #include "ims_replacement_test_host.h"
 #include "replacement/unmigrated_sim_manager.h"
@@ -29,22 +31,68 @@ bool EventHandler::PostTask(const std::function<void()> &, const std::string &, 
 
 namespace OHOS::Telephony::MultiSim::Test {
 namespace {
-/** @brief Implements the migrated operation on the fail-fast Host Manager base. */
+/** @brief Marshals migrated CMI operations to the retained private SO interface. */
 class TargetImsManager final : public UnmigratedSimManager {
 public:
     /**
      * @brief Retains the library instance behind the Manager interface.
      * @param[in] module Non-null result of the original SO factory.
      */
-    explicit TargetImsManager(const SimServiceModuleHandle &module) : simQuery_(module) {}
+    explicit TargetImsManager(const SimServiceModuleHandle &module) : simQuery_(module), simModule_(module) {}
 
     /** @brief Forwards the original slot and output reference. @see SimManagerImsQuery::QueryImsSwitch */
     int32_t QueryImsSwitch(int32_t slotId, int32_t &preference) override
     {
         return simQuery_.QueryImsSwitch(slotId, preference);
     }
+    /** @brief Forwards the CMI Data slot to the SO's Manager contract. */
+    int32_t SetDefaultCellularDataSlotId(int32_t slotId) override
+    {
+        return simModule_->SetManagerDefaultRole(SimDefaultRole::Data, slotId);
+    }
+    /** @brief Forwards the CMI Voice slot or clear sentinel. */
+    int32_t SetDefaultVoiceSlotId(int32_t slotId) override
+    {
+        return simModule_->SetManagerDefaultRole(SimDefaultRole::Voice, slotId);
+    }
+    /** @brief Forwards the CMI SMS slot or clear sentinel. */
+    int32_t SetDefaultSmsSlotId(int32_t slotId) override
+    {
+        return simModule_->SetManagerDefaultRole(SimDefaultRole::Sms, slotId);
+    }
+    /** @return The SO's Data slot projection as a legacy integer. */
+    int32_t GetDefaultCellularDataSlotId() override
+    {
+        return simModule_->GetManagerDefaultRoleSlot(SimDefaultRole::Data);
+    }
+    /** @return The SO's Voice slot projection as a legacy integer. */
+    int32_t GetDefaultVoiceSlotId() override
+    {
+        return simModule_->GetManagerDefaultRoleSlot(SimDefaultRole::Voice);
+    }
+    /** @return The SO's SMS slot projection as a legacy integer. */
+    int32_t GetDefaultSmsSlotId() override
+    {
+        return simModule_->GetManagerDefaultRoleSlot(SimDefaultRole::Sms);
+    }
+    /** @brief Preserves the CMI Data output reference across the SO call. */
+    int32_t GetDefaultCellularDataSimId(int32_t &simId) override
+    {
+        return simModule_->GetManagerDefaultRoleSimId(SimDefaultRole::Data, simId);
+    }
+    /** @brief Preserves the CMI Voice output reference across the SO call. */
+    int32_t GetDefaultVoiceSimId(int32_t &simId) override
+    {
+        return simModule_->GetManagerDefaultRoleSimId(SimDefaultRole::Voice, simId);
+    }
+    /** @brief Preserves the CMI SMS output reference across the SO call. */
+    int32_t GetDefaultSmsSimId(int32_t &simId) override
+    {
+        return simModule_->GetManagerDefaultRoleSimId(SimDefaultRole::Sms, simId);
+    }
 private:
     const SimManagerImsQuery simQuery_;
+    const SimServiceModuleHandle simModule_;
 };
 
 /** @brief Supplies platform error values and records any unexpected notifications. */
@@ -56,7 +104,7 @@ public:
     bool CanSetTelephonyState(SimLegacyCallerRef) override { return false; }
     /** @brief No Primary mutation is admitted. */
     bool SupportsPrimarySlot(SimSlotId) override { return false; }
-    /** @brief Resolves the query's two admission errors. @see SimLegacyPrimaryHostPort::PrimaryError */
+    /** @brief Maps observed compatibility categories to existing telephony errors. */
     int32_t PrimaryError(SimLegacyPrimaryError error) const override
     {
         switch (error) {
@@ -64,15 +112,131 @@ public:
                 return TELEPHONY_ERR_LOCAL_PTR_NULL;
             case SimLegacyPrimaryError::InvalidArgument:
                 return TELEPHONY_ERR_ARGUMENT_INVALID;
+            case SimLegacyPrimaryError::InvalidSlot:
+                return TELEPHONY_ERR_SLOTID_INVALID;
+            case SimLegacyPrimaryError::NoCard:
+                return TELEPHONY_ERR_NO_SIM_CARD;
+            case SimLegacyPrimaryError::InactiveCard:
+                return CORE_SERVICE_SIM_CARD_IS_NOT_ACTIVE;
+            case SimLegacyPrimaryError::Failed:
+                return TELEPHONY_ERR_FAIL;
+            case SimLegacyPrimaryError::DatabaseWriteFailed:
+                return TELEPHONY_ERR_DATABASE_WRITE_FAIL;
+            case SimLegacyPrimaryError::BroadcastFailed:
+                return TELEPHONY_ERR_PUBLISH_BROADCAST_FAIL;
             default:
                 ADD_FAILURE() << "Unexpected compatibility error: " << static_cast<int>(error);
                 return TELEPHONY_ERROR;
         }
     }
-    /** @brief Records an unexpected request to announce an account change. */
-    void NotifyOriginalAccountChanged() override { ++simNotifications_; }
+    /** @brief Observes the original account publication port after a successful role operation. */
+    void NotifyOriginalAccountChanged() override
+    {
+        ++simNotifications_;
+        if (simRolePlatform_) {
+            simRolePlatform_->Record("ACCOUNT_NOTIFY");
+        }
+    }
 
     unsigned simNotifications_ {0};
+    // Borrows the owning fixture's optional platform during this instance's lifetime.
+    DefaultRoleTestPlatform *simRolePlatform_ {nullptr};
+};
+
+/**
+ * @brief Exposes external role fixtures to the SO's Store and notification adapters.
+ *
+ * The Host fixture owns the shared response and observation model through Release.
+ * This port records external effects chosen and sequenced by the real Assignment service.
+ */
+class DefaultRoleTestPorts final : public SimAssignmentParameterPort, public SimAssignmentRoleProviderPort,
+    public SimAssignmentOutputPort {
+public:
+    /** @param[in] platform Borrowed tester-owned response model, alive through graph drain. */
+    explicit DefaultRoleTestPorts(DefaultRoleTestPlatform &platform) : simPlatform_(platform) {}
+
+    /** @see SimAssignmentParameterPort::Read */
+    SimAssignmentParameterResult Read(const std::string &key, const std::string &fallback, std::string &value) override
+    {
+        EXPECT_EQ(key, DefaultRoleTestPlatform::DATA_PARAMETER);
+        EXPECT_EQ(fallback, "0");
+        simPlatform_.Record("parameter_read:" + key);
+        if (simPlatform_.simParameterReadResult_ != 0) {
+            return {simPlatform_.simParameterReadResult_, true};
+        }
+        value = simPlatform_.simStoredData_;
+        return {0, true};
+    }
+
+    /** @see SimAssignmentParameterPort::Write */
+    SimAssignmentParameterResult Write(const std::string &key, const std::string &value) override
+    {
+        EXPECT_EQ(key, DefaultRoleTestPlatform::DATA_PARAMETER);
+        return {simPlatform_.WriteData(value), true};
+    }
+
+    /** @see SimAssignmentParameterPort::WriteTrackedParameter */
+    SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &operation,
+        const std::string &key, const std::string &value) override
+    {
+        EXPECT_EQ(operation.simKey_, SimTrackedParameterKey::DefaultData);
+        const auto call = Write(key, value);
+        return {call, call.simParameterResult_ == 0 ?
+            SimEffectKnowledge::ConfirmedApplied : SimEffectKnowledge::ConfirmedNotApplied};
+    }
+
+    /** @see SimAssignmentRoleProviderPort::HasIndependentRoleTransactions */
+    bool HasIndependentRoleTransactions() const override { return true; }
+
+    /** @see SimAssignmentRoleProviderPort::ReadRoleProviderEvidence */
+    std::optional<SimRoleProviderEvidence> ReadRoleProviderEvidence(const SimRoleProviderOperation &) override
+    {
+        return std::nullopt;
+    }
+
+    /** @see SimAssignmentRoleProviderPort::UpdateDefaultCard */
+    SimRoleProviderOutcome UpdateDefaultCard(const SimRoleProviderOperation &, std::string_view uri,
+        const SimRoleProviderValues &values) override
+    {
+        EXPECT_EQ(uri, DefaultRoleTestPlatform::ROLE_URI);
+        EXPECT_EQ(values[0].first, "sim_id");
+        EXPECT_EQ(values[1].first, "card_type");
+        const auto result = simPlatform_.WriteRole(values[1].second, values[0].second);
+        return {result, true, result == -1 ? SimRoleProviderEffect::NotWritten : SimRoleProviderEffect::Applied};
+    }
+
+    /** @see SimAssignmentOutputPort::PublishPrimaryPhase */
+    void PublishPrimaryPhase(SimPrimaryPhaseNotification, bool) override { ADD_FAILURE() << "Primary phase"; }
+    /** @see SimAssignmentOutputPort::PublishMainCardChanged */
+    void PublishMainCardChanged(SimSlotId) override { ADD_FAILURE() << "Primary publication"; }
+    /** @see SimAssignmentOutputPort::PublishDefaultDataChanged */
+    void PublishDefaultDataChanged(SimSlotId, SimSubscriptionId subscription) override
+    {
+        RecordBroadcast(EventFwk::CommonEventSupport::COMMON_EVENT_SIM_CARD_DEFAULT_DATA_SUBSCRIPTION_CHANGED,
+            "defaultCellularDataSimIdChanged", subscription.simLegacySimId_);
+    }
+    /** @see SimAssignmentOutputPort::ReportDefaultDataSelection */
+    void ReportDefaultDataSelection(SimSlotId) override { simPlatform_.Record("SET_DEFAULT_CELLULAR_DATA"); }
+    /** @see SimAssignmentOutputPort::PublishDefaultRoleChanged */
+    bool PublishDefaultRoleChanged(SimDefaultRole role, std::optional<SimSubscriptionId> subscription) override
+    {
+        using Events = EventFwk::CommonEventSupport;
+        const bool voice = role == SimDefaultRole::Voice;
+        RecordBroadcast(voice ? Events::COMMON_EVENT_SIM_CARD_DEFAULT_VOICE_SUBSCRIPTION_CHANGED :
+            Events::COMMON_EVENT_SIM_CARD_DEFAULT_SMS_SUBSCRIPTION_CHANGED,
+            voice ? "defaultVoiceSimIdChanged" : "defaultSmsSimIdChanged",
+            subscription ? subscription->simLegacySimId_ : 0);
+        return simPlatform_.simPublish_;
+    }
+
+private:
+    /** @brief Records the platform boundary's configured event action, payload and SIM identity. */
+    void RecordBroadcast(const std::string &action, const std::string &payload, int32_t simId)
+    {
+        simPlatform_.Record("broadcast:" + action + ":" + payload + ":" + std::to_string(simId));
+    }
+
+    DefaultRoleTestPlatform &simPlatform_;
 };
 
 /** @brief Records the production Account adapter's Provider inputs. */
@@ -183,6 +347,11 @@ public:
             return false;
         }
         simDrained_ = simModule_->StopAcceptingAndDrain();
+        if (simRolePlatform_) {
+            EXPECT_TRUE(simRadio_->simRequests_.empty());
+            EXPECT_TRUE(simEf_->simCommands_.empty());
+            EXPECT_TRUE(simAccounts_->simWrites_.empty());
+        }
         return simDrained_;
     }
 
@@ -349,18 +518,67 @@ private:
             }
             return SimImsPreferenceRead {};
         };
-        const std::vector<SimConfirmedSlotAccount> accounts {
+        std::vector<SimConfirmedSlotAccount> accounts {
             {{{1}, "USIM"}, 1, Account({41}, CARD_B.simDecimal_), Stored({41})}};
+        SimServiceAssignmentPorts assignmentPorts {simParameters_, nullptr};
+        if (simRolePlatform_) {
+            PrepareRolePorts(ports, assignmentPorts, accounts);
+        }
         auto slots = MakeTwoCardTestSlots();
         slots.push_back({{2}, SimEndpointKind::Virtual, std::nullopt, std::nullopt,
             SimVisibilityClass::CallerCapabilityRequired, true});
-        auto created = CreateSimServiceModule(std::move(ports), {simParameters_, nullptr},
+        auto created = CreateSimServiceModule(std::move(ports), std::move(assignmentPorts),
             {std::move(slots), {3, 2, 2, 2, 2}, accounts, simProvider_});
         ASSERT_TRUE(std::holds_alternative<SimServiceModuleHandle>(created));
         simModule_ = std::get<SimServiceModuleHandle>(std::move(created));
         ASSERT_NE(simModule_, nullptr);
-        ASSERT_TRUE(simModule_->FindBinding({1}));
-        EXPECT_FALSE(simModule_->FindBinding({0}));
+        const auto second = simModule_->FindBinding({1});
+        if (simRolePlatform_ && RolePlatform().simStartWithoutAccounts_) {
+            for (int slot : {0, 1, 2}) {
+                EXPECT_FALSE(simModule_->FindBinding({slot}));
+            }
+            return;
+        }
+        ASSERT_TRUE(second);
+        if (simRolePlatform_) {
+            const auto first = simModule_->FindBinding({0});
+            ASSERT_TRUE(first);
+            EXPECT_EQ(first->simSubscription_.simLegacySimId_, DefaultRoleTestPlatform::FIRST_SIM);
+            EXPECT_EQ(second->simSubscription_.simLegacySimId_, DefaultRoleTestPlatform::SECOND_SIM);
+        } else {
+            EXPECT_FALSE(simModule_->FindBinding({0}));
+        }
+    }
+
+    /**
+     * @brief Configures the same confirmed cards and external I/O as the Legacy role scenario.
+     * @param[in,out] ports Single factory's graph input ports.
+     * @param[in,out] assignmentPorts Replaces the IMS parameter port with the role test's parameter and Provider ports.
+     * @param[in,out] accounts Confirmed accounts consumed once during startup.
+     */
+    void PrepareRolePorts(SimCoreModulePorts &ports, SimServiceAssignmentPorts &assignmentPorts,
+        std::vector<SimConfirmedSlotAccount> &accounts)
+    {
+        auto rolePorts = std::make_shared<DefaultRoleTestPorts>(RolePlatform());
+        assignmentPorts = {rolePorts, rolePorts};
+        ports.simOutput_ = rolePorts;
+        simHost_->simRolePlatform_ = &RolePlatform();
+        const auto readPreference = [](int32_t persisted) -> std::optional<SimSubscriptionId> {
+            return persisted > 0 ? std::make_optional(SimSubscriptionId {persisted}) : std::nullopt;
+        };
+        ports.simManagerRolePreferences_ = SimManagerRolePreferences {
+            readPreference(RolePlatform().simStoredVoice_), readPreference(RolePlatform().simStoredSms_)};
+        if (RolePlatform().simStartWithoutAccounts_) {
+            accounts.clear();
+            return;
+        }
+        const SimSubscriptionId subscription {DefaultRoleTestPlatform::FIRST_SIM};
+        accounts.front().simAccount_.simCurrent_->simLegacyPosition_ = SimSlotId {1};
+        accounts.front().simAccount_.simHistorical_->simLegacyPosition_ = SimSlotId {1};
+        auto first = Account(subscription, CARD_A.simDecimal_);
+        first.simCurrent_->simLegacyPosition_ = SimSlotId {0};
+        first.simHistorical_->simLegacyPosition_ = SimSlotId {0};
+        accounts.push_back({{{0}, "USIM"}, 1, std::move(first), Stored(subscription)});
     }
 
     const std::shared_ptr<FakeBlackBoxAccountStore> simAccounts_ = std::make_shared<FakeBlackBoxAccountStore>();

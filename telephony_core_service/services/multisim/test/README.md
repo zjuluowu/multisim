@@ -142,6 +142,9 @@ python3 -B "$TEST/scripts/test.py" debug --target sim_test_target_shared_host \
 选择 sanitizer profile、检查 ELF、增加用例及原生产品取证见
 [跨 SO 开发指导](../../../docs/SIM_Test_Engineering_Developer_Guide.md#shared-host)。
 
+默认角色空槽与占位账户的观察用例复用两个 CMI 替换 ELF。相关的初始化审计、
+复跑命令和三项已授权规则见 [默认角色兼容性裁决](docs/Default_Role_Compatibility_Decision.md)。
+
 ## 在独立工作区开发
 
 给每个工作区配置独立的 `--out`。在首次 build 时指定固定依赖，或用现有构建目录的 `replacement.json` 作为依赖配置。切换到 `--debug-build` 后在同一构建根的 `debug/` 使用无 LTO 的 Developer 输出。 [固定依赖](framework/internal/host/configs/dependency_lock.json) · [首次构建配置](../../../docs/SIM_Test_Engineering_Developer_Guide.md#test-running)

@@ -140,6 +140,8 @@ public:
     virtual SimAssignmentParameterResult RestorePrimaryIfLegacyValid(const SimPrimaryParameterSnapshot &old) = 0;
     /** @brief Writes the default-Data slot parameter. */
     virtual SimAssignmentParameterResult WriteDefaultData(SimSlotId slot) = 0;
+    /** @return The startup Data slot from the platform parameter, or the legacy zero fallback. */
+    virtual SimSlotId ReadDefaultDataSlot() { return {0}; }
     /** @brief Writes the user-preferred-Primary flag. */
     virtual SimAssignmentParameterResult WriteUserPrimaryPreference(bool userSet) = 0;
 };

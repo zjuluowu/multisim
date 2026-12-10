@@ -25,6 +25,8 @@ namespace OHOS::Telephony::MultiSim {
  * projection-derived from the Primary/default-data path in the assignment owner.
  */
 enum class SimDefaultRole { Voice, Sms, Data };
+/** @brief Identifies the internal Manager contract versus the existing permission-bearing role entry. */
+enum class SimRoleIngress { PERMISSION_CHECKED, CORE_MANAGER };
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_TYPES_H

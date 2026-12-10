@@ -15,11 +15,41 @@ def source_additions():
             for name in load_manifest(stage)['added']}
 
 
+def default_role_predecessors(source, repo):
+    """Reconstruct only exact CMI default-role candidate sources for the historical gates."""
+    from check_directory_migration import committed_inputs
+
+    revision = load_manifest('linux_default_role_replacement')
+    closeout = load_manifest('linux_default_role_compatibility')
+    has_fixtures = (source / 'test').is_dir()
+    paths = revision['files'] | (revision['fixture'] if has_fixtures else {})
+    successors = closeout['files'] | (closeout['fixture'] if has_fixtures else {})
+    if closeout['baseline'] != revision['baseline'] or not closeout['files'].keys() <= revision['files'].keys():
+        raise ValueError('Default role compatibility evolution has a different predecessor or source scope')
+    for name, evolution in successors.items():
+        if name not in paths and name.startswith('test/'):
+            paths[name] = {'before': evolution['before'], 'after': evolution['before']}
+        if evolution['before'] != paths[name]['after']:
+            raise ValueError('Default role compatibility predecessor differs: ' + name)
+    originals = committed_inputs(repo, revision['baseline'], revision['source_root'], sorted(paths))
+    for name, data in originals.items():
+        if hashlib.sha256(data).hexdigest() != paths[name]['before']:
+            raise ValueError('Linux CMI default role predecessor differs: ' + name)
+    return {name: data for name, data in originals.items() if (source / name).is_file() and
+            hashlib.sha256((source / name).read_bytes()).hexdigest() ==
+            successors.get(name, paths[name])['after']}
+
+
 def shared_library_predecessors(source, repo):
     """Replay changed historical inputs only after exact successor verification."""
     from check_directory_migration import committed_inputs
 
     revision = load_manifest('p6_2_t01_a')
+    default_roles = default_role_predecessors(source, repo)
+
+    def current_bytes(name):
+        return default_roles[name] if name in default_roles else (source / name).read_bytes()
+
     prefix = 'telephony_core_service/services/multisim'
     baseline, commit = revision['baseline'], revision['commit']
     changes = subprocess.check_output(
@@ -38,12 +68,12 @@ def shared_library_predecessors(source, repo):
         raise ValueError('Linux IMS replacement production evolution scope differs')
     successor_inputs = committed_inputs(repo, successor['baseline'], prefix, sorted(successor['files']))
     for name, digest in successor['files'].items():
-        if hashlib.sha256((source / name).read_bytes()).hexdigest() != digest:
+        if hashlib.sha256(current_bytes(name)).hexdigest() != digest:
             raise ValueError('SIM shared library source input differs: ' + name)
     if any(committed.get(name) != data for name, data in successor_inputs.items()):
         raise ValueError('Linux IMS replacement predecessor does not match the accepted shared-library source')
     for name, digest in after.items():
-        current = successor_inputs[name] if name in successor_inputs else (source / name).read_bytes()
+        current = successor_inputs[name] if name in successor_inputs else current_bytes(name)
         if hashlib.sha256(committed[name]).hexdigest() != digest or current != committed[name]:
             raise ValueError('SIM shared library source input differs: ' + name)
     fixture_inputs = successor['fixture']
@@ -57,7 +87,7 @@ def shared_library_predecessors(source, repo):
             raise ValueError('Linux Host lifecycle production predecessor differs: ' + name)
     for name, digest in lifecycle_files.items():
         current = source / name
-        if not current.is_file() or hashlib.sha256(current.read_bytes()).hexdigest() != digest:
+        if not current.is_file() or hashlib.sha256(current_bytes(name)).hexdigest() != digest:
             raise ValueError('Linux Host lifecycle production source differs: ' + name)
     lifecycle_inputs = lifecycle['fixture']
     if set(lifecycle_inputs) != set(fixture_inputs):
@@ -69,11 +99,11 @@ def shared_library_predecessors(source, repo):
     if (source / 'test').is_dir():
         for name, digest in fixture_inputs.items():
             current = (source / name)
-            current_digest = hashlib.sha256(current.read_bytes()).hexdigest() if current.is_file() else None
+            current_digest = hashlib.sha256(current_bytes(name)).hexdigest() if current.is_file() else None
             if current_digest not in {digest, lifecycle_inputs.get(name)}:
                 raise ValueError('Linux IMS replacement fixture input differs: ' + name)
     before_fixture = committed_inputs(repo, successor['baseline'], prefix, sorted(fixture_inputs))
-    return (committed_inputs(repo, baseline, prefix, sorted(revision['files'])) |
+    return (default_roles | committed_inputs(repo, baseline, prefix, sorted(revision['files'])) |
             before_fixture | lifecycle_previous)
 
 
@@ -294,7 +324,10 @@ def migration_inputs(source, repo):
             raise ValueError('AF2 M1 source input differs: ' + name)
     verify_current_source(source, comment_enrichment, before_shared | original_design_inputs)
     verify_current_source(source, design_comments, before_shared)
-    return before_m9 | before_m8 | before_m7b | before_m7a | before_m6 | before_m5 | before_m4 | before_m3 | before_m2 | before_m1
+    role_files = load_manifest('linux_default_role_replacement')['files']
+    role_inputs = {name: before_shared[name] for name in role_files if name in before_shared}
+    return (role_inputs | before_m9 | before_m8 | before_m7b | before_m7a | before_m6 |
+            before_m5 | before_m4 | before_m3 | before_m2 | before_m1)
 
 
 def matches_prior_layout_delta(name, predecessor):

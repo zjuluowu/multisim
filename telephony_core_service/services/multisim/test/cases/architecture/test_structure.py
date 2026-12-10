@@ -143,6 +143,11 @@ class BoundaryGuard(unittest.TestCase):
         self.check_mapped_mutation("role_assignment/assignment_service.cpp", lambda s: s + '\n// drift\n',
             "AF2 M9 D04 C1 completion receipt source input differs: role_assignment/assignment_service.cpp")
 
+    def test_cmi_role_so_contract_source_drift(self):
+        self.check_mapped_mutation("infrastructure/assembly/exports/sim_service_module.h",
+            lambda s: s + '\n// drift\n',
+            "SIM shared library source input differs: infrastructure/assembly/exports/sim_service_module.h")
+
     def test_m6_account_source_drift(self):
         self.check_mapped_mutation("infrastructure/request/request_ref.h", lambda s: s + '\n// drift\n',
                                   "AF2 M6 source input differs: infrastructure/request/request_ref.h")

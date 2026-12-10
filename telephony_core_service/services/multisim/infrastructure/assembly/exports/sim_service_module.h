@@ -26,6 +26,7 @@
 #include "infrastructure/sim_identity.h"
 
 namespace OHOS::Telephony::MultiSim {
+enum class SimDefaultRole;
 class SimAssignmentParameterPort;
 class SimAssignmentRoleProviderPort;
 class SimAccountMetadataProviderPort;
@@ -175,6 +176,27 @@ public:
      * @return True only after drain completes. False requires retaining the handle and original completion routes.
      */
     virtual bool StopAcceptingAndDrain() = 0;
+    /**
+     * @brief Selects a role using the internal Core Manager contract.
+     * @param[in] role Data, Voice or SMS.
+     * @param[in] slot Legacy slot, or -1 to clear Voice/SMS.
+     * @return The original Manager result and success-only account notification.
+     * @pre Called by the trusted in-process Manager after the graph has initialized Manager role preferences.
+     */
+    virtual int32_t SetManagerDefaultRole(SimDefaultRole role, int32_t slot) = 0;
+    /**
+     * @brief Reads the effective legacy slot, including the single-slot Manager shortcut.
+     * @param[in] role Data, Voice or SMS.
+     * @return Effective slot, -1 when unset, or the closed-entry error.
+     */
+    virtual int32_t GetManagerDefaultRoleSlot(SimDefaultRole role) = 0;
+    /**
+     * @brief Returns the legacy subscription ID associated with the actual role slot.
+     * @param[in] role Data, Voice or SMS.
+     * @param[out] simId Legacy identity, or -1 on a successful absent Voice/SMS read. Preserved on failure.
+     * @return The original Manager result.
+     */
+    virtual int32_t GetManagerDefaultRoleSimId(SimDefaultRole role, int32_t &simId) = 0;
 
 protected:
     /** @brief Constructs the base of an instance created by the SIM shared library. */

@@ -136,8 +136,13 @@ bool SimAssignmentAggregate::ClaimPrimaryAnnouncement(SimSlotId slot, SimSubscri
     return true;
 }
 
-/** @brief Records an accepted Data slot/subscription and advances revision. */
-void SimAssignmentAggregate::AcceptDataParameterProjection(SimSlotId lastData, SimSubscriptionId subscription)
+/**
+ * @brief Records the Data parameter slot independently of whether its account is bound.
+ * @param[in] lastData Slot represented by the accepted parameter projection.
+ * @param[in] subscription Confirmed subscription for that slot, if known.
+ */
+void SimAssignmentAggregate::AcceptDataParameterProjection(SimSlotId lastData,
+    std::optional<SimSubscriptionId> subscription)
 {
     simLastDataSelection_.emplace(lastData, subscription);
     ++simAssignmentRevision_;

@@ -160,6 +160,7 @@ public:
     std::map<std::string, std::string> simValues_ {{kPrimary, "0"}, {kData, "0"},
         {kIccid, "previous"}, {kPreference, "false"}};
     std::vector<std::pair<std::string, std::string>> simWrites_;
+    std::function<SimAssignmentParameterResult(const std::string &, std::string &)> simReadResult_;
     std::function<SimAssignmentParameterResult(const std::string &)> simWriteResult_;
     std::vector<SimTrackedParameterOperation> simOriginals_;
     std::optional<SimTrackedParameterEvidence> simEvidence_;
@@ -177,9 +178,17 @@ public:
         ++simEvidenceReads_;
         return simEvidence_;
     }
+    /** @see SimAssignmentParameterPort::Read */
     SimAssignmentParameterResult Read(const std::string &key, const std::string &fallback,
         std::string &value) override
-    { value = simValues_.count(key) ? simValues_[key] : fallback; return {0, true}; }
+    {
+        if (simReadResult_) {
+            return simReadResult_(key, value);
+        }
+        const auto found = simValues_.find(key);
+        value = found == simValues_.end() ? fallback : found->second;
+        return {0, true};
+    }
     SimAssignmentParameterResult Write(const std::string &key, const std::string &value) override
     {
         simWrites_.emplace_back(key, value);

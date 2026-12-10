@@ -15,6 +15,7 @@
 #include "infrastructure/assembly/sim_module.h"
 #include "infrastructure/compatibility/api/legacy_sim_facade.h"
 
+#include <algorithm>
 #include <atomic>
 #include <limits>
 #include <set>
@@ -579,6 +580,118 @@ int32_t SimModule::SetDefaultSmsSlotId(int32_t slot, SimLegacyCallerRef caller)
     return SetDefaultCallMessageRole(SimDefaultRole::Sms, slot, caller);
 }
 
+/** @see SimModule::SetManagerDefaultRole */
+int32_t SimModule::SetManagerDefaultRole(SimDefaultRole role, int32_t slot)
+{
+    auto *host = simModulePorts_.simPrimaryHost_.get();
+    if (!host) {
+        return -1;
+    }
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    if (!call || !simModulePorts_.simManagerRolePreferences_) {
+        return host->PrimaryError(SimLegacyPrimaryError::Unavailable);
+    }
+    if (role != SimDefaultRole::Data && role != SimDefaultRole::Voice && role != SimDefaultRole::Sms) {
+        return host->PrimaryError(SimLegacyPrimaryError::InvalidArgument);
+    }
+    const auto slotCount = simSlotCatalog_->Capacities().simConfigured_.value_or(0);
+    const int32_t firstSlot = role == SimDefaultRole::Data ? 0 : -1;
+    if (slot < firstSlot || (slot >= 0 && static_cast<uint32_t>(slot) >= slotCount)) {
+        return host->PrimaryError(SimLegacyPrimaryError::InvalidSlot);
+    }
+    return AssignManagerRole(role, {slot}, *host);
+}
+
+/** @see SimModule::AssignManagerRole */
+int32_t SimModule::AssignManagerRole(SimDefaultRole role, SimSlotId slot, SimLegacyPrimaryHostPort &host)
+{
+    std::optional<SimBindingRef> binding;
+    if (slot.simLegacySlotId_ == -1) {
+        const auto &slots = simSlotCatalog_->Slots();
+        const bool hasAccounts = std::any_of(slots.begin(), slots.end(), [this](const auto &candidate) {
+            return simTopologyService_.FindBinding(candidate.simSlot_).has_value();
+        });
+        if (!hasAccounts) {
+            return host.PrimaryError(SimLegacyPrimaryError::NoCard);
+        }
+    } else {
+        if (role != SimDefaultRole::Data && !simCardObservationRuntime_.HasVerifiedCard(slot)) {
+            return host.PrimaryError(SimLegacyPrimaryError::NoCard);
+        }
+        const auto target = simTopologyService_.ReadPrimaryTarget(slot);
+        if (role != SimDefaultRole::Data && (!target || !target->simActive_)) {
+            return host.PrimaryError(SimLegacyPrimaryError::InactiveCard);
+        }
+        if (target && (role != SimDefaultRole::Data || target->simBinding_.simSubscription_.simLegacySimId_ > 0)) {
+            binding = target->simBinding_;
+        }
+    }
+    const auto waiter = simCompletionPort_.RetainRoleWaiter();
+    if (!waiter) {
+        return host.PrimaryError(SimLegacyPrimaryError::Failed);
+    }
+    // The existing completion route delivers the Account notification once, only on success.
+    const SimCompletionPlan completion {SimSynchronousCompletionRoute {*waiter}, true};
+    const SimSetRoleCommand command {
+        role, binding ? std::make_optional(binding->simSubscription_) : std::nullopt, slot};
+    simAssignmentService_->SetDefaultRole(command, binding, completion, SimRoleIngress::CORE_MANAGER);
+    switch (static_cast<SimLegacyRoleResult>(simCompletionPort_.TakeRoleResult(*waiter).value_or(-1))) {
+        case SimLegacyRoleResult::Success:
+            return 0;
+        case SimLegacyRoleResult::StoreFailed:
+            return host.PrimaryError(SimLegacyPrimaryError::DatabaseWriteFailed);
+        case SimLegacyRoleResult::PublicationFailed:
+            return host.PrimaryError(SimLegacyPrimaryError::BroadcastFailed);
+        case SimLegacyRoleResult::Failed:
+            return host.PrimaryError(SimLegacyPrimaryError::Failed);
+    }
+    return host.PrimaryError(SimLegacyPrimaryError::Failed);
+}
+
+/** @see SimModule::GetManagerDefaultRoleSlot */
+int32_t SimModule::GetManagerDefaultRoleSlot(SimDefaultRole role)
+{
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    auto *host = simModulePorts_.simPrimaryHost_.get();
+    if (!host) {
+        return -1;
+    }
+    if (!call || !simModulePorts_.simManagerRolePreferences_) {
+        return host->PrimaryError(SimLegacyPrimaryError::Unavailable);
+    }
+    if (role != SimDefaultRole::Data && role != SimDefaultRole::Voice && role != SimDefaultRole::Sms) {
+        return host->PrimaryError(SimLegacyPrimaryError::InvalidArgument);
+    }
+    return simSlotCatalog_->Capacities().simConfigured_ == 1 ? 0 :
+        simAssignmentService_->ReadManagerRoleSlot(role).simLegacySlotId_;
+}
+
+/** @see SimModule::GetManagerDefaultRoleSimId */
+int32_t SimModule::GetManagerDefaultRoleSimId(SimDefaultRole role, int32_t &simId)
+{
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    auto *host = simModulePorts_.simPrimaryHost_.get();
+    if (!host) {
+        return -1;
+    }
+    if (!call || !simModulePorts_.simManagerRolePreferences_) {
+        return host->PrimaryError(SimLegacyPrimaryError::Unavailable);
+    }
+    if (role != SimDefaultRole::Data && role != SimDefaultRole::Voice && role != SimDefaultRole::Sms) {
+        return host->PrimaryError(SimLegacyPrimaryError::InvalidArgument);
+    }
+    const auto slot = simAssignmentService_->ReadManagerRoleSlot(role);
+    const auto facts = simCardObservationRuntime_.HasVerifiedCard(slot) ?
+        simTopologyService_.ReadPrimaryTarget(slot) : std::nullopt;
+    const auto currentSimId = facts ? facts->simBinding_.simSubscription_.simLegacySimId_ : -1;
+    if (role == SimDefaultRole::Data && currentSimId <= 0) {
+        const auto error = slot.simLegacySlotId_ < 0 ? SimLegacyPrimaryError::NoCard : SimLegacyPrimaryError::Failed;
+        return host->PrimaryError(error);
+    }
+    simId = currentSimId > 0 ? currentSimId : -1;
+    return 0;
+}
+
 /**
  * @brief Admits the Voice/SMS entry and delegates legacy and role logic to compatibility/Owner code.
  */
@@ -922,6 +1035,11 @@ SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
     if (ports.simPrimaryWait_ && (!ports.simPrimaryHost_ || !ports.simAssignmentStore_->SupportsTrackedParameterEvidence())) {
         return SimModuleInitFailure {stage, -1};
     }
+    if (ports.simManagerRolePreferences_ && (!ports.simPrimaryHost_ ||
+        !ports.simAssignmentStore_->SupportsRoleProvider() ||
+        !ports.simAssignmentStore_->SupportsTrackedParameterEvidence())) {
+        return SimModuleInitFailure {stage, -1};
+    }
     stage = Stage::AllocateCore;
     const auto epoch = AllocateEpoch();
     if (!epoch) { return SimModuleInitFailure {stage, -1}; }
@@ -931,6 +1049,9 @@ SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
     stage = Stage::SeedAccount;
     for (const auto &account : accounts) {
         if (!module->SeedAccount(account)) { return SimModuleInitFailure {stage, -1}; }
+    }
+    if (const auto &preferences = module->simModulePorts_.simManagerRolePreferences_) {
+        module->simAssignmentService_->InitializeManagerRoleProjection(preferences->simVoice_, preferences->simSms_);
     }
     module->simRadioPort_.BindResultSink(module);
     return module;

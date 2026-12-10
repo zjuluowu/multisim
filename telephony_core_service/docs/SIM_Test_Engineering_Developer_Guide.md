@@ -1219,6 +1219,56 @@ SIM_CMI_BENCH_ITERATIONS=2000000 \
 记录单线批量中位/P95、四线程吞吐和普通 C++ new/new[] 分配次数。它不包含
 Provider、RIL、持久化或真实设备耗时，不作为产品性能指标。
 
+<a id="linux-default-role-replacement"></a>
+
+### Linux CMI 默认角色替换
+
+两个替换 ELF 编译同一 `DefaultRoleReplacement` 测试体。测试体调用 CMI 的九个原始方法，
+通过原 Host 准入帧进入 Legacy `SimManager` 或 Target Manager Adapter。Adapter 保留
+唯一 Factory handle，SO 的 `SimModule::SetManagerDefaultRole` 把可信 CMI 请求交给
+`SimAssignmentService::SetDefaultRole`。持久化和通知应在 Owner 与原端口取证。
+
+```bash
+TEST=telephony_core_service/services/multisim/test
+OUT=.host-out
+DEPS=.host-out/replacement.json
+python3 -B "$TEST/scripts/test.py" build --backend both --out "$OUT" --dependency-config "$DEPS" \
+  --target sim_test_replacement_legacy_host sim_test_replacement_target_host
+python3 -B "$TEST/scripts/test.py" run --backend legacy --out "$OUT" \
+  --filter 'DefaultRoleReplacement.*' --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend target --out "$OUT" \
+  --filter 'DefaultRoleReplacement.*' --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend both --out "$OUT" \
+  --filter '*' \
+  --compare-with-oracle --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend target --out "$OUT" \
+  --filter AF2Data.ManagerRoleKeepsOriginalUnsettledParameterAcrossStop --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend legacy --out "$OUT" \
+  --target sim_primary_slot_real_test --filter RealSimPrimary.ClearedVoiceAndSmsReloadThroughProvider
+python3 -B "$TEST/scripts/test.py" run --backend target --out "$OUT" \
+  --target sim_test_target_host --filter AF2VoiceSms.ManagerReloadUsesCurrentProviderRoleColumns
+ROLE_FILTER='DefaultRoleReplacement.*:ImsReplacement.*:AF2VoiceSms.ManagerReloadUsesCurrentProviderRoleColumns'
+ASAN_OPTIONS=detect_leaks=1 python3 -B "$TEST/scripts/test.py" run --backend target --out "$OUT" \
+  --filter "$ROLE_FILTER" --target sim_test_replacement_target_host sim_test_target_host --sanitizer asan
+python3 -B "$TEST/scripts/test.py" run --backend target --out "$OUT" \
+  --filter "$ROLE_FILTER" --target sim_test_replacement_target_host sim_test_target_host --sanitizer tsan
+```
+
+调试时在 `CoreManagerInner::SetDefaultCellularDataSlotId`、`SetDefaultVoiceSlotId`、
+`SetDefaultSmsSlotId`、Target Manager 对应 override 及 SO 的
+`SimAssignmentService::SetDefaultRole` 断下。参数写经 `SimAssignmentStoreAdapter::WriteTrackedParameter`，
+Voice/SMS 使用同一 adapter 的 `WriteDefaultRole`。Target 平台端口记录业务选择的
+广播、行为上报及账户通知调用。产品 Provider、参数服务和 Registry 交付继续由产品环境验收。
+
+新角色规则先按原 CMI/Manager 调用点核对前置条件，再在原 Owner 扩展必要操作，最后加共同
+Scenario。保持 Stop、Drain、撤发和旧票核对在已有路径。Data 选择空槽时，验证参数、槽、
+SIM ID 出参及账户通知。只有 CD-ROLE-02 所列的两个 Legacy 旧广播外层允许与 Target 不同。
+`DefaultRoleReplacement.ReloadsIndependentPersistedRoles` 复验相同 Provider 状态上的 CMI 重建。
+原地重载分别运行 `RealSimPrimary.ClearedVoiceAndSmsReloadThroughProvider` 和
+`AF2VoiceSms.ManagerReloadUsesCurrentProviderRoleColumns`。
+[业务契约](reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md#cmi-default-role-contract) ·
+[流程追溯](../services/multisim/test/docs/Test_Flow_Traceability.md)
+
 ## 6.7 查看执行结果
 
 每次执行会产生独立报告目录。

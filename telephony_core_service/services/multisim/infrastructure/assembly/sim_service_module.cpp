@@ -201,6 +201,24 @@ public:
         return simModule_->StopAcceptingAndDrain() == SimModule::DrainResult::Drained;
     }
 
+    /** @see SimServiceModule::SetManagerDefaultRole */
+    int32_t SetManagerDefaultRole(SimDefaultRole role, int32_t slot) override
+    {
+        return simModule_->SetManagerDefaultRole(role, slot);
+    }
+
+    /** @see SimServiceModule::GetManagerDefaultRoleSlot */
+    int32_t GetManagerDefaultRoleSlot(SimDefaultRole role) override
+    {
+        return simModule_->GetManagerDefaultRoleSlot(role);
+    }
+
+    /** @see SimServiceModule::GetManagerDefaultRoleSimId */
+    int32_t GetManagerDefaultRoleSimId(SimDefaultRole role, int32_t &simId) override
+    {
+        return simModule_->GetManagerDefaultRoleSimId(role, simId);
+    }
+
 private:
     const SimCoreModuleHandle simModule_;
 };

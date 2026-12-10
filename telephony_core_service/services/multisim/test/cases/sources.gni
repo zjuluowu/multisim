@@ -17,6 +17,7 @@ sim_target_case_sources = [
 sim_replacement_case_sources = [
   "$sim_case_root/target/replacement/core_manager_inner_compatibility_test.cpp",
   "$sim_case_root/target/replacement/core_manager_inner_host_race_test.cpp",
+  "$sim_case_root/target/replacement/default_role_replacement_test.cpp",
   "$sim_case_root/target/replacement/ims_replacement_test.cpp",
 ]
 sim_target_shared_case_sources = [

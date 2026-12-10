@@ -130,6 +130,8 @@ public:
     SimAssignmentParameterResult RestorePrimaryIfLegacyValid(const SimPrimaryParameterSnapshot &old) override;
     /** @brief Writes the Legacy default-Data slot key. */
     SimAssignmentParameterResult WriteDefaultData(SimSlotId slot) override;
+    /** @see SimAssignmentStore::ReadDefaultDataSlot */
+    SimSlotId ReadDefaultDataSlot() override;
     /** @brief Writes the Legacy user Primary-preference flag. */
     SimAssignmentParameterResult WriteUserPrimaryPreference(bool userSet) override;
 private:

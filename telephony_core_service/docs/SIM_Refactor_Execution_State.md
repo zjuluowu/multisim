@@ -173,6 +173,22 @@ Host 关闭状态，`OnInit` 仍始终设置全就绪，空 Manager 仍保留原
 P95 约为 11.33 ns / 497.09 ns / 12.76 ns。该数据只说明 Host 微基准，
 不作为产品 OpenHarmony 性能证明。
 
+### Linux CMI 默认角色专项
+
+执行基线为 `57d1ec7b6cb9302c59c1d199af66a7c1f17d3f99`。九个 CMI 角色入口已接到
+同一 Host 生命周期和 Target 私有 SO 接口。P3.5-T01、P3.5-T02 的产品迁移状态沿用任务台账。
+本轮 Linux Host 里程碑为 `MULTISIM_LINUX_DEFAULT_ROLE_COMPATIBILITY_READY`。
+CD-ROLE-01、CD-ROLE-02 与 CD-ROLE-03 已由项目架构裁决。合法空槽可设置 Data。
+Target 只对已确认身份发送订阅广播。Voice/SMS 以独立 unset 保留不同查询投影，合格的
+Current Provider Reload 按实际列恢复偏好。历史 Legacy 外层发布记录由 Oracle 保留。
+原 124 条观测保留。Both/Oracle 19 个场景、38 次执行通过，未批准差异为 0。
+Legacy Admission 179/179，Target Admission 310/310，Target ASan/LSan 和 TSan 各 12/12。
+Linux 结果与原生产品、CellularData 消费者和生产写权的验证分别记录。
+[业务裁决](../services/multisim/test/docs/Default_Role_Compatibility_Decision.md) ·
+[运行入口](SIM_Test_Engineering_Developer_Guide.md#linux-default-role-replacement) ·
+[本轮验证](reference_archive/execution/SIM_Linux_Default_Role_Replacement_Report.md)
+
+
 ## I. 历史 G2a 恢复检查点
 
 <!-- sim-refactor-recovery-v1 -->

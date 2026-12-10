@@ -137,6 +137,26 @@ public:
     int32_t SetDefaultVoiceSlotId(int32_t slot, SimLegacyCallerRef caller);
     /** @brief Sets the legacy SMS role through compatibility validation and Assignment ownership. */
     int32_t SetDefaultSmsSlotId(int32_t slot, SimLegacyCallerRef caller);
+    /**
+     * @brief Selects a default role on behalf of the internal ISimManager caller.
+     * @param[in] role Data, Voice or SMS.
+     * @param[in] slot Legacy slot, or -1 to clear a Voice/SMS preference.
+     * @return The legacy Manager result. Accounts are notified on success.
+     */
+    int32_t SetManagerDefaultRole(SimDefaultRole role, int32_t slot);
+    /**
+     * @brief Reads the default slot with the Manager's single-slot shortcut.
+     * @param[in] role Data, Voice or SMS.
+     * @return Effective legacy slot or the Manager's negative sentinel/error.
+     */
+    int32_t GetManagerDefaultRoleSlot(SimDefaultRole role);
+    /**
+     * @brief Resolves the original Manager's SIM ID from the role slot and current binding.
+     * @param[in] role Data, Voice or SMS.
+     * @param[out] simId Positive SIM ID on success, or -1 for absent Voice/SMS. Preserved on failure.
+     * @return The legacy Manager result.
+     */
+    int32_t GetManagerDefaultRoleSimId(SimDefaultRole role, int32_t &simId);
     /** @return Outstanding Provider evidence for the requested role, if any. */
     std::optional<SimRoleProviderEvidence> ReadRoleProviderReceipt(SimDefaultRole role) const;
     /** @brief Reconciles Provider role evidence with the original Assignment operation. */
@@ -208,6 +228,14 @@ private:
         SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
     /** @brief Publishes one startup-confirmed session/account into the Session and Account Owners. */
     bool SeedAccount(const SimConfirmedSlotAccount &confirmed);
+    /**
+     * @brief Validates the role target and runs the existing Assignment completion route.
+     * @param[in] role Data, Voice or SMS.
+     * @param[in] slot Manager-validated slot or Voice/SMS clear sentinel.
+     * @param[in,out] host Borrowed host error and notification adapter.
+     * @return The result of the validated role operation, or its first validation error.
+     */
+    int32_t AssignManagerRole(SimDefaultRole role, SimSlotId slot, SimLegacyPrimaryHostPort &host);
     /** @brief Maps a Primary close observation and module counters to the public drain result. */
     DrainResult ReadCloseStatus(SimPrimaryHostLifecycle::DrainResult primaryDrainResult) const;
     /** @return True when Owners retain work requiring reconciliation or completion. */

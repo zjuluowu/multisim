@@ -17160,6 +17160,7 @@
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_5_t01_test.cpp",
       "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
       "product_gate": "Provider/系统参数/Registry",
+      "linux_cmi_replacement": "CD-ROLE-03 裁决 Voice/SMS 独立 unset，Provider Reload 保留实际列及不同的查询投影。Linux CMI 共同场景与模块重载据此验证，产品验收及写权依原门禁。 参见 reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md#cmi-default-role-contract。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
         "应用只写本 Owner 的业务事实。跨 Owner 通过现有窄端口，涉及新增共享接口交指定维护任务。",
@@ -17329,6 +17330,7 @@
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_5_t02_test.cpp",
       "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
       "product_gate": "Provider/系统参数/Registry",
+      "linux_cmi_replacement": "CD-ROLE-01 保持合法空槽的 Data 参数尝试及内存槽更新。CD-ROLE-02 修正无确定账户身份时的历史广播，Oracle 保留准确的 Legacy 原始事件外层。 参见 reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md#cmi-default-role-contract。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
         "应用只写本 Owner 的业务事实。跨 Owner 通过现有窄端口，涉及新增共享接口交指定维护任务。",

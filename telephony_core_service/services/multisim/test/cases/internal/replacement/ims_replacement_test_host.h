@@ -5,21 +5,171 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include "i_sim_manager.h"
 #include "../../shared/ims_preference_scenario.h"
+#include "core_manager_inner_host_lifecycle.h"
 
 namespace OHOS::Telephony::MultiSim::Test {
+/**
+ * @brief Controls and records the common external parameter, Provider and publication boundaries.
+ *
+ * Tests configure responses between calls. The trace mutex also supports a deterministic suspension
+ * inside the original platform call while the Host seals entry. Neither setting nor reading a SIM
+ * role is performed by this model.
+ */
+class DefaultRoleTestPlatform final {
+public:
+    static constexpr auto DATA_PARAMETER = "persist.telephony.MainCellularDataSlotId";
+    static constexpr auto ROLE_URI = "datashare:///com.ohos.simability/sim/sim_info/set_card";
+    static constexpr int32_t FIRST_SIM = 2;
+    static constexpr int32_t SECOND_SIM = 41;
+
+    /**
+     * @brief Records an effect at the original external boundary.
+     * @param[in] effect Stable representation of the original request or notification.
+     */
+    void Record(std::string effect)
+    {
+        std::lock_guard<std::mutex> lock(simEffectsMutex_);
+        simEffects_.push_back(std::move(effect));
+    }
+
+    /**
+     * @brief Transfers captured effects, in call order, to the common scenario.
+     * @return Effects since the last observation.
+     */
+    std::vector<std::string> TakeEffects()
+    {
+        std::lock_guard<std::mutex> lock(simEffectsMutex_);
+        std::vector<std::string> effects;
+        effects.swap(simEffects_);
+        return effects;
+    }
+
+    /**
+     * @brief Applies the supplied response to a platform parameter write.
+     * @param[in] value Decimal slot value written under the original Data key.
+     * @return Platform result. The stored text changes on a completed success.
+     */
+    int32_t WriteData(std::string value)
+    {
+        Record("parameter:" + std::string(DATA_PARAMETER) + "=" + value);
+        if (simParameterResult_ == 0) {
+            simStoredData_ = std::move(value);
+        }
+        return simParameterResult_;
+    }
+
+    /**
+     * @brief Observes the production Provider's role update at its original call boundary.
+     * @param[in] cardType Provider discriminator, 1 for Voice or 2 for SMS.
+     * @param[in] simId Provider identity, with 0 clearing the role preference.
+     * @return Platform status. A rejected write leaves the previously stored value intact.
+     */
+    int32_t WriteRole(int32_t cardType, int32_t simId)
+    {
+        std::unique_lock<std::mutex> lock(simEffectsMutex_);
+        simEffects_.push_back("provider:" + std::string(ROLE_URI) + ":" + std::to_string(cardType) + "=" +
+            std::to_string(simId));
+        if (simBlockNextProvider_) {
+            simBlockNextProvider_ = false;
+            simProviderEntered_ = true;
+            simProviderChanged_.notify_all();
+            simProviderChanged_.wait(lock, [this] { return simProviderReleased_; });
+        }
+        if (simProviderResult_ != -1) {
+            (cardType == 1 ? simStoredVoice_ : simStoredSms_) = simId;
+        }
+        return simProviderResult_;
+    }
+
+    /** @brief Arms a one-shot suspension at the next Provider role write. */
+    void BlockNextProvider()
+    {
+        std::lock_guard<std::mutex> lock(simEffectsMutex_);
+        simBlockNextProvider_ = true;
+        simProviderEntered_ = false;
+        simProviderReleased_ = false;
+    }
+
+    /** @return Whether the original write reached the Provider before the supplied deadline. */
+    bool WaitForProvider(std::chrono::milliseconds timeout)
+    {
+        std::unique_lock<std::mutex> lock(simEffectsMutex_);
+        return simProviderChanged_.wait_for(lock, timeout, [this] { return simProviderEntered_; });
+    }
+
+    /** @brief Lets the original Provider call return to its owning role operation. */
+    void ReleaseProvider()
+    {
+        std::lock_guard<std::mutex> lock(simEffectsMutex_);
+        simProviderReleased_ = true;
+        simProviderChanged_.notify_all();
+    }
+
+    // Scenario writes these controls only between calls and inspects persisted values after completion.
+    int32_t simParameterReadResult_ {0};
+    int32_t simParameterResult_ {0};
+    int32_t simProviderResult_ {0};
+    bool simPublish_ {true};
+    // Both fixtures start without a current subscription when this observation is selected.
+    bool simStartWithoutAccounts_ {false};
+    // The observation records the Data publication envelope without reading an undefined Legacy payload.
+    bool simObservePlaceholderPublication_ {false};
+    std::string simStoredData_ {"0"};
+    int32_t simStoredVoice_ {0};
+    int32_t simStoredSms_ {0};
+
+private:
+    std::mutex simEffectsMutex_;
+    std::condition_variable simProviderChanged_;
+    std::vector<std::string> simEffects_;
+    bool simBlockNextProvider_ {false};
+    bool simProviderEntered_ {false};
+    bool simProviderReleased_ {false};
+};
+
 /** @brief Controls the external Provider and lifetime of one real CMI consumer configuration. */
 class ImsReplacementTestHost {
 public:
     virtual ~ImsReplacementTestHost() = default;
     /** @brief Creates one selected backend and publishes its Manager to the real CMI. */
     virtual void Start() = 0;
+    /**
+     * @brief Selects confirmed two-card startup for the common default-role scenario.
+     * @param[in] parameterReadResult External Data parameter read status, zero for a stored value.
+     */
+    void StartDefaultRoles(int32_t parameterReadResult = 0)
+    {
+        simRolePlatform_.emplace();
+        simRolePlatform_->simParameterReadResult_ = parameterReadResult;
+        Start();
+    }
+    /** @brief Starts the role configuration with no cards or current accounts. */
+    void StartDefaultRolesWithoutAccounts()
+    {
+        simRolePlatform_.emplace();
+        simRolePlatform_->simStartWithoutAccounts_ = true;
+        Start();
+    }
+    /** @return External role observations for a Host initialized with StartDefaultRoles. */
+    DefaultRoleTestPlatform &RolePlatform() { return *simRolePlatform_; }
+    /**
+     * @brief Runs one production CMI operation inside the shared publication gate.
+     * @param[in] invoke The selected CMI operation and its original arguments.
+     * @return The result from the shared publication gate or the original CMI call.
+     */
+    virtual int32_t InvokeDefaultRole(const std::function<int32_t(CoreManagerInner &)> &invoke)
+    {
+        return CoreManagerInnerHostLifecycle::InvokeDefaultRole(invoke);
+    }
     /**
      * @brief Selects the next external Provider response.
      * @param[in] mode Row, missing row or Provider failure.
@@ -117,6 +267,7 @@ protected:
 
     SimGuard::ImsReadMode simReadMode_ {SimGuard::ImsReadMode::Row};
     int32_t simProviderValue_ {0};
+    std::optional<DefaultRoleTestPlatform> simRolePlatform_;
 private:
     mutable std::mutex simProviderMutex_;
     std::condition_variable simProviderChanged_;

@@ -728,10 +728,22 @@ bool AnyPrimaryParameterRegistered(const SimAssignmentService::SimPrimaryProject
 }
 } // namespace
 
-/** @brief Registers one original operation, performs Store I/O unlocked, then records its outcome. */
+/**
+ * @brief Registers one original operation, performs Store I/O unlocked, then records its outcome.
+ * @param[in] key Parameter selected by the existing receipt.
+ * @param[in,out] step Original request step advanced when the write is registered.
+ * @param[in] facts Borrowed target facts, absent for restoration.
+ * @param[in] userSet Value supplied for a Primary preference write.
+ * @param[in,out] guard Assignment commit lock, released only across external I/O.
+ * @param[in] restore Borrowed previous parameter snapshot for restoration, otherwise null.
+ * @param[in] requireOpenAdmission Whether Stop can prevent this step before it registers.
+ * @param[in] ingress CMI Data qualifies the binding without requiring activation.
+ * @param[in] unboundDataSlot Valid CMI Data slot when no account qualifies the write.
+ * @return Whether the original platform call finished.
+ */
 bool SimAssignmentService::WriteTrackedParameter(SimTrackedParameterKey key, SimStepRef &step, const SimPrimaryTargetFacts *facts,
     bool userSet, std::unique_lock<std::recursive_mutex> &guard, const SimPrimaryParameterSnapshot *restore,
-    bool requireOpenAdmission)
+    bool requireOpenAdmission, SimRoleIngress ingress, std::optional<SimSlotId> unboundDataSlot)
 {
     auto &receipt = *simPrimaryProjectionReceipt_;
     auto &original = receipt.simWrites_[static_cast<size_t>(key)];
@@ -748,15 +760,20 @@ bool SimAssignmentService::WriteTrackedParameter(SimTrackedParameterKey key, Sim
     };
     if (restore) {
         if (simAssignmentService_.OwnsRoleWriteSet(step.simRequest_.simValue_, kPrimaryRoleWriteSet)) { registerWrite(); }
+    } else if (facts && key == SimTrackedParameterKey::DefaultData && ingress == SimRoleIngress::CORE_MANAGER) {
+        simTopologyService_.WithCurrentDefaultDataTarget(*facts, registerWrite);
     } else if (facts) {
         simTopologyService_.WithCurrentPrimaryTarget(*facts, registerWrite);
+    } else if (unboundDataSlot && key == SimTrackedParameterKey::DefaultData && ingress == SimRoleIngress::CORE_MANAGER) {
+        registerWrite();
     }
     if (!original) { return false; }
 
     receipt.simStoreCallInFlight_ = true;
     guard.unlock();
     const auto outcome = restore ? simStorePort_.RestorePrimaryParameter(original->simOperation_, *restore) :
-        simStorePort_.WriteTrackedParameter(original->simOperation_, facts->simBinding_.simSlot_, facts->simIccid_, userSet);
+        simStorePort_.WriteTrackedParameter(original->simOperation_, facts ? facts->simBinding_.simSlot_ : *unboundDataSlot,
+            facts ? facts->simIccid_ : std::string {}, userSet);
     guard.lock();
     original->simOutcome_ = outcome;
     receipt.simStoreCallInFlight_ = false;
@@ -1021,7 +1038,7 @@ bool SimAssignmentService::ReconcileTrackedParameter(const SimTrackedParameterOp
     }
     const auto request = simPrimaryProjectionReceipt_->simRequest_;
     if (simPrimaryProjectionReceipt_->simWriteSet_ == kPrimaryRoleWriteSet) {
-        const auto *target = simSlotCatalog_.Find(simPrimaryProjectionReceipt_->simBinding_.simSlot_);
+        const auto *target = simSlotCatalog_.Find(simPrimaryProjectionReceipt_->simBinding_->simSlot_);
         simAssignmentService_.AcceptTransitionPhase(*target->simRadioDomain_, request.simValue_, SimTransitionPhase::Reconciling,
             simPrimaryProjectionReceipt_->simBusinessSucceeded_ ? SimTransitionPhase::Completed : SimTransitionPhase::Failed);
     }
@@ -1053,24 +1070,70 @@ SimAssignmentView SimAssignmentService::ReadLegacyAssignment() const
     if (voice) { view.simVoicePreference_ = voice->simPreference_; }
     if (sms) { view.simSmsPreference_ = sms->simPreference_; }
     if (simSupportsRoleProvider_) {
-        std::optional<std::pair<SimSlotId, SimSubscriptionId>> firstActive;
-        for (const auto &slot : slots) {
-            const auto facts = simTopologyService_.ReadPrimaryTarget(slot.simSlot_);
-            if (!facts || !facts->simActive_) { continue; }
-            const auto subscription = facts->simBinding_.simSubscription_;
-            if (view.simVoicePreference_ == subscription) { view.simDefaultVoice_ = subscription; }
-            if (view.simSmsPreference_ == subscription) { view.simDefaultSms_ = subscription; }
-            if (!firstActive || slot.simSlot_ < firstActive->first) {
-                firstActive.emplace(slot.simSlot_, subscription);
-            }
-        }
-        if (!view.simDefaultSms_ && firstActive) { view.simDefaultSms_ = firstActive->second; }
+        const auto [voiceBinding, smsBinding] =
+            FindEffectiveCallMessageBindings(view.simVoicePreference_, view.simSmsPreference_);
+        if (voiceBinding) { view.simDefaultVoice_ = voiceBinding->simSubscription_; }
+        if (smsBinding) { view.simDefaultSms_ = smsBinding->simSubscription_; }
     } else {
         view.simDefaultVoice_ = view.simVoicePreference_;
         view.simDefaultSms_ = view.simSmsPreference_;
     }
     view.simAssignmentRevision_ = simAssignmentService_.Revision();
     return view;
+}
+
+/** @see SimAssignmentService::FindEffectiveCallMessageBindings */
+std::array<std::optional<SimBindingRef>, 2> SimAssignmentService::FindEffectiveCallMessageBindings(
+    std::optional<SimSubscriptionId> voice, std::optional<SimSubscriptionId> sms) const
+{
+    std::optional<SimBindingRef> firstActive;
+    std::optional<SimBindingRef> voiceBinding;
+    std::optional<SimBindingRef> smsBinding;
+    for (const auto &slot : simSlotCatalog_.Slots()) {
+        const auto target = simTopologyService_.ReadPrimaryTarget(slot.simSlot_);
+        if (!target || !target->simActive_) {
+            continue;
+        }
+        const auto &binding = target->simBinding_;
+        if (!firstActive || binding.simSlot_ < firstActive->simSlot_) {
+            firstActive = binding;
+        }
+        if (voice == binding.simSubscription_ && (!voiceBinding || binding.simSlot_ < voiceBinding->simSlot_)) {
+            voiceBinding = binding;
+        }
+        if (sms == binding.simSubscription_ && (!smsBinding || binding.simSlot_ < smsBinding->simSlot_)) {
+            smsBinding = binding;
+        }
+    }
+    return {voiceBinding, smsBinding ? smsBinding : firstActive};
+}
+
+void SimAssignmentService::InitializeManagerRoleProjection(
+    std::optional<SimSubscriptionId> voice, std::optional<SimSubscriptionId> sms)
+{
+    // Factory startup runs before publication, so external parameter reads need no commit lock.
+    const auto slot = simStorePort_.ReadDefaultDataSlot();
+    const auto data = simTopologyService_.ReadPrimaryTarget(slot);
+    simAssignmentService_.AcceptDataParameterProjection(slot,
+        data ? std::make_optional(data->simBinding_.simSubscription_) : std::nullopt);
+    simAssignmentService_.AcceptRoleSelection({SimDefaultRole::Voice, voice, voice}, simAssignmentService_.Revision());
+    simAssignmentService_.AcceptRoleSelection({SimDefaultRole::Sms, sms, sms}, simAssignmentService_.Revision());
+    simHasManagerRoleProjection_ = true;
+}
+
+SimSlotId SimAssignmentService::ReadManagerRoleSlot(SimDefaultRole role) const
+{
+    std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
+    if (role == SimDefaultRole::Data) {
+        return simAssignmentService_.ReadLastData().value_or(SimSlotId {0});
+    }
+    const auto voice = simAssignmentService_.ReadRoleSelection(SimDefaultRole::Voice);
+    const auto sms = simAssignmentService_.ReadRoleSelection(SimDefaultRole::Sms);
+    const auto [voiceBinding, smsBinding] =
+        FindEffectiveCallMessageBindings(voice ? voice->simPreference_ : std::nullopt,
+            sms ? sms->simPreference_ : std::nullopt);
+    const auto &selected = role == SimDefaultRole::Voice ? voiceBinding : smsBinding;
+    return selected ? selected->simSlot_ : SimSlotId {-1};
 }
 
 /** @brief Executes the overload-specific Voice/SMS, Provider, or tracked Data role flow. */
@@ -1095,20 +1158,30 @@ int32_t SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command)
     return result.simLegacyResult_;
 }
 
-/** @brief Executes the overload-specific Voice/SMS, Provider, or tracked Data role flow. */
+/** @see SimAssignmentService::SetDefaultRole */
 void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, const SimBindingRef &binding,
-    const SimCompletionPlan &completion)
+    const SimCompletionPlan &completion, SimRoleIngress ingress)
+{
+    SetDataRole(command, binding, completion, ingress);
+}
+
+/** @see SimAssignmentService::SetDataRole */
+void SimAssignmentService::SetDataRole(const SimSetRoleCommand &command, const std::optional<SimBindingRef> &binding,
+    const SimCompletionPlan &completion, SimRoleIngress ingress)
 {
     std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
-    if (command.simRole_ != SimDefaultRole::Data || !(command.simSubscription_ == binding.simSubscription_) ||
-        !(command.simLegacySlot_ == binding.simSlot_)) { return; }
-
-    const auto request = simRuntimeOperationStore_.Begin(SimSubscriptionTarget {binding.simSubscription_}, completion, std::nullopt);
+    const auto slot = command.simLegacySlot_;
+    const auto request = simRuntimeOperationStore_.Begin(binding ?
+        SimResolvedTarget {SimSubscriptionTarget {binding->simSubscription_}} : SimResolvedTarget {SimSlotTarget {slot}},
+        completion, std::nullopt);
     auto step = SimStepRef {request, 0, 0};
-    const auto facts = simTopologyService_.ReadPrimaryTarget(binding.simSlot_);
-    if (simIsStopping_ || !simStorePort_.SupportsTrackedParameterEvidence() || !facts ||
-        !(facts->simBinding_.simSubscription_ == binding.simSubscription_) ||
-        facts->simBinding_.simBindingRevision_ != binding.simBindingRevision_ ||
+    const auto facts = binding ? simTopologyService_.ReadPrimaryTarget(slot) : std::nullopt;
+    const bool validTarget = command.simRole_ == SimDefaultRole::Data && (binding ?
+        facts && command.simSubscription_ == binding->simSubscription_ && slot == binding->simSlot_ &&
+            facts->simBinding_.simSubscription_ == binding->simSubscription_ &&
+            facts->simBinding_.simBindingRevision_ == binding->simBindingRevision_ :
+        ingress == SimRoleIngress::CORE_MANAGER && !command.simSubscription_ && simSlotCatalog_.Find(slot));
+    if (simIsStopping_ || !simStorePort_.SupportsTrackedParameterEvidence() || !validTarget ||
         !simAssignmentService_.AdmitRoleWriteSet(request.simValue_, kDefaultDataWriteSet)) {
         CompleteOnce(request, completion, -1, SimTerminalState::Failed, &guard);
         simRuntimeOperationStore_.RetireAfterEvidenceRetention(request);
@@ -1117,20 +1190,31 @@ void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, cons
 
     simPrimaryProjectionReceipt_.emplace(SimPrimaryProjectionReceipt {request, SimPrimaryProjectionStage::DataParameters, binding, {}, false, kDefaultDataWriteSet});
     auto &receipt = *simPrimaryProjectionReceipt_;
-    const bool returned = WriteTrackedParameter(SimTrackedParameterKey::DefaultData, step, &*facts, false, guard);
-    bool success = returned && simTopologyService_.WithCurrentPrimaryTarget(*facts, [&] {
-        simAssignmentService_.AcceptDataParameterProjection(binding.simSlot_, binding.simSubscription_);
+    const bool returned = WriteTrackedParameter(SimTrackedParameterKey::DefaultData, step, facts ? &*facts : nullptr,
+        false, guard, nullptr, false, ingress, binding ? std::nullopt : std::make_optional(slot));
+    const auto unsettled = FirstUnresolved(receipt);
+    const auto accept = [&] {
+        simAssignmentService_.AcceptDataParameterProjection(slot, command.simSubscription_);
         receipt.simOutstanding_ = SimPrimaryProjectionStage::DataNotification;
-    });
+    };
+    // A completed Legacy parameter error still updates the visible slot; pending effects stay with their request.
+    bool success = returned;
+    if (returned && facts) {
+        success = ingress == SimRoleIngress::CORE_MANAGER ?
+            simTopologyService_.WithCurrentDefaultDataTarget(*facts, accept) :
+            simTopologyService_.WithCurrentPrimaryTarget(*facts, accept);
+    } else if (returned) {
+        accept();
+    }
     if (success) {
         guard.unlock();
-        simOutputPort_.PublishDefaultDataChanged(binding.simSlot_, binding.simSubscription_);
-        simOutputPort_.ReportDefaultDataSelection(binding.simSlot_);
+        // CD-ROLE-02 publishes a subscription event only for an originally qualified identity.
+        if (binding) { simOutputPort_.PublishDefaultDataChanged(slot, binding->simSubscription_); }
+        simOutputPort_.ReportDefaultDataSelection(slot);
         guard.lock();
     }
 
     receipt.simBusinessSucceeded_ = success;
-    const auto unsettled = FirstUnresolved(receipt);
     receipt.simOutstanding_ = SimPrimaryProjectionStage::Completion;
     CompleteOnce(request, completion, success ? 0 : -1, unsettled ? SimTerminalState::NeedsReconciliation :
         (success ? SimTerminalState::Succeeded : SimTerminalState::Failed), &guard);
@@ -1143,12 +1227,21 @@ void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, cons
     simPrimaryProjectionReceipt_.reset();
 }
 
-/** @brief Executes the overload-specific Voice/SMS, Provider, or tracked Data role flow. */
+/**
+ * @brief Routes Data to its tracked write or persists Voice/SMS using the original Provider request.
+ * @param[in] command Role and optional subscription selected by the caller.
+ * @param[in] binding Original account relation, absent for Voice/SMS clear or empty-slot Data.
+ * @param[in] completion Retained synchronous result route.
+ * @param[in] ingress Manager calls compare against the last announcement, even when a preference is loaded at startup.
+ */
 void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, const std::optional<SimBindingRef> &binding,
-    const SimCompletionPlan &completion)
+    const SimCompletionPlan &completion, SimRoleIngress ingress)
 {
     const auto role = command.simRole_;
-    if (role == SimDefaultRole::Data) { return; }
+    if (role == SimDefaultRole::Data) {
+        SetDataRole(command, binding, completion, ingress);
+        return;
+    }
     const auto index = static_cast<size_t>(role);
     const uint32_t members = simHasIndependentRoleTransactions_ ?
         (role == SimDefaultRole::Voice ? kVoiceParameters : kSmsParameters) : kVoiceParameters | kSmsParameters;
@@ -1203,7 +1296,9 @@ void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, cons
     }
     if (outcome.simCallFinished_ && outcome.simResult_ != -1 && outcome.simEffect_ == SimRoleProviderEffect::Applied) {
         const auto previous = simAssignmentService_.ReadRoleSelection(role);
-        const bool announce = !((previous ? previous->simPreference_ : std::nullopt) == command.simSubscription_);
+        const auto announced = ingress == SimRoleIngress::CORE_MANAGER ? simAnnouncedRoleSubscriptions_[index] :
+            (previous ? previous->simPreference_ : std::nullopt);
+        const bool announce = !(announced == command.simSubscription_);
         const auto commit = [&] {
             simAssignmentService_.AcceptRoleSelection({role, command.simSubscription_, command.simSubscription_}, simAssignmentService_.Revision());
             simAccountRoleProtocol_.NoteLocalRoleMutation(role, command.simSubscription_, outcome.simPosition_);
@@ -1212,6 +1307,8 @@ void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, cons
             (commit(), true);
         result = accepted ? SimLegacyRoleResult::Success : SimLegacyRoleResult::Failed;
         if (accepted && announce) {
+            // Controller retains the attempted identity even if publication fails.
+            simAnnouncedRoleSubscriptions_[index] = command.simSubscription_;
             guard.unlock();
             const bool published = simOutputPort_.PublishDefaultRoleChanged(role, command.simSubscription_);
             guard.lock();
@@ -2124,10 +2221,15 @@ uint64_t SimAssignmentService::ReadRoleProjectionRevision(bool historicalView) c
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     return simAccountRoleProtocol_.Revision(historicalView);
 }
-/** @brief Rejects conflicting state and applies an epoch/revision/position-qualified reload receipt. */
+/**
+ * @brief Accepts a qualified Provider reload and refreshes the Manager's independent Voice/SMS preferences.
+ * @param[in] delivery Complete role image with its epoch, revision, and Store coverage evidence.
+ * @note Current reloads change preferences without writes or announcements. SMS fallback remains a read projection.
+ */
 void SimAssignmentService::AcceptReloadedRoleProjectionSet(const SimRoleReloadDelivery &delivery)
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
+    if (delivery.simReceipt_.load() != SimRoleReloadDisposition::Available) { return; }
     if (delivery.simEpoch_ != simReloadEpoch_ || simRoleProviderReceipts_[0] || simRoleProviderReceipts_[1] ||
         simAccountRoleProtocol_.HasPendingStorageRoles()) {
         auto expected = SimRoleReloadDisposition::Available;
@@ -2135,6 +2237,32 @@ void SimAssignmentService::AcceptReloadedRoleProjectionSet(const SimRoleReloadDe
         return;
     }
     simAccountRoleProtocol_.AcceptReloadSet(delivery);
+    if (!simHasManagerRoleProjection_ || delivery.simHistorical_ ||
+        delivery.simReceipt_.load() != SimRoleReloadDisposition::Accepted) {
+        return;
+    }
+    // Select only persisted marks for current accounts. Slot order breaks ties in a Provider image.
+    const auto &rows = simAccountRoleProtocol_.Projection(false);
+    std::optional<SimPrimaryTargetFacts> voice;
+    std::optional<SimPrimaryTargetFacts> sms;
+    const auto preferred = [](const auto &candidate, const auto &current) {
+        return !current || (candidate.simActive_ != current->simActive_ ? candidate.simActive_ :
+            candidate.simBinding_.simSlot_ < current->simBinding_.simSlot_);
+    };
+    for (const auto &slot : simSlotCatalog_.Slots()) {
+        const auto target = simTopologyService_.ReadPrimaryTarget(slot.simSlot_);
+        if (!target || target->simBinding_.simSubscription_.simLegacySimId_ <= 0) { continue; }
+        const auto row = rows.find(target->simBinding_.simSubscription_);
+        if (row == rows.end()) { continue; }
+        if (row->second.simVoice_ && preferred(*target, voice)) { voice = target; }
+        if (row->second.simSms_ && preferred(*target, sms)) { sms = target; }
+    }
+    const auto voicePreference = voice ? std::make_optional(voice->simBinding_.simSubscription_) : std::nullopt;
+    const auto smsPreference = sms ? std::make_optional(sms->simBinding_.simSubscription_) : std::nullopt;
+    simAssignmentService_.AcceptRoleSelection(
+        {SimDefaultRole::Voice, voicePreference, voicePreference}, simAssignmentService_.Revision());
+    simAssignmentService_.AcceptRoleSelection(
+        {SimDefaultRole::Sms, smsPreference, smsPreference}, simAssignmentService_.Revision());
 }
 
 

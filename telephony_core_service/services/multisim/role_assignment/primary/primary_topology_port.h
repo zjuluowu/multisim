@@ -58,6 +58,15 @@ public:
     virtual bool WithCurrentPrimaryTarget(const SimPrimaryTargetFacts &, const std::function<void()> &) const
     { return false; }
     /**
+     * @brief Orders a slot-based Data effect against changes to the original account relation.
+     * @param[in] target Original slot, binding and ICCID, which may belong to an inactive account.
+     * @param[in] accept Short local effect, invoked synchronously only while the relation matches.
+     * @return Whether the original relation still authorized the local effect.
+     */
+    virtual bool WithCurrentDefaultDataTarget(const SimPrimaryTargetFacts &target,
+        const std::function<void()> &accept) const
+    { return WithCurrentPrimaryTarget(target, accept); }
+    /**
      * @brief Starts the account-owned route-mapping request for a target.
      *
      * @param[in] parent Original assignment step that will receive the result.

@@ -101,7 +101,7 @@ public:
     /** @brief Claims a duplicate-suppressed Primary notification for a slot/subscription pair. */
     bool ClaimPrimaryAnnouncement(SimSlotId slot, SimSubscriptionId subscription);
     /** @brief Records an accepted default-Data projection. */
-    void AcceptDataParameterProjection(SimSlotId lastData, SimSubscriptionId subscription);
+    void AcceptDataParameterProjection(SimSlotId lastData, std::optional<SimSubscriptionId> subscription);
     /** @brief Reads the last accepted Primary slot, if any. */
     std::optional<SimSlotId> ReadLastPrimary() const { return simLastPrimarySelection_; }
     /** @brief Reads the slot part of the last accepted Data projection, if any. */
@@ -131,7 +131,7 @@ private:
     /** @brief Last slot/subscription pair for which Primary notification was claimed. */
     std::optional<std::pair<SimSlotId, SimSubscriptionId>> simLastPrimaryAnnouncement_;
     /** @brief Last accepted default-Data slot and subscription. */
-    std::optional<std::pair<SimSlotId, SimSubscriptionId>> simLastDataSelection_;
+    std::optional<std::pair<SimSlotId, std::optional<SimSubscriptionId>>> simLastDataSelection_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

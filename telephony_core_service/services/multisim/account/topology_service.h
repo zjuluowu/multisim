@@ -212,6 +212,9 @@ public:
      * @warning @p admit must not perform blocking I/O or delivery while the lock is held.
      */
     bool WithCurrentPrimaryTarget(const SimPrimaryTargetFacts &expected, const std::function<void()> &admit) const override;
+    /** @see SimPrimaryTopologyPort::WithCurrentDefaultDataTarget */
+    bool WithCurrentDefaultDataTarget(const SimPrimaryTargetFacts &target,
+        const std::function<void()> &accept) const override;
     /** @brief Returns the number-operation source session for @p slot, or nullopt. */
     std::optional<SimSessionRef> ReadNumberSession(SimSlotId slot) const;
     /** @brief Reserved route hook for @p parent/@p target; currently admits no route. */

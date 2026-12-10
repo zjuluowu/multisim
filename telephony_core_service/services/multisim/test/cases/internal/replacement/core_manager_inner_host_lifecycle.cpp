@@ -179,6 +179,15 @@ int32_t CoreManagerInnerHostLifecycle::QueryImsSwitch(int32_t slotId, int32_t &p
     return CoreManagerInner::GetInstance().QueryImsSwitch(slotId, preference);
 }
 
+int32_t CoreManagerInnerHostLifecycle::InvokeDefaultRole(const std::function<int32_t(CoreManagerInner &)> &invoke)
+{
+    const QueryAdmission admission;
+    if (admission.Result() != QueryAdmissionResult::Accepted) {
+        return OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL;
+    }
+    return invoke(CoreManagerInner::GetInstance());
+}
+
 void CoreManagerInnerHostLifecycle::SetQueryBoundaryHookForTest(std::function<void()> hook)
 {
     auto &state = PublicationState();

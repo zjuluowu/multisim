@@ -17,12 +17,14 @@ DATA_CONTRACT = json.loads((TEST / 'cases/data/default_data_contract.json').read
 SHOW_NUMBER_CONTRACT = json.loads((TEST / 'cases/data/show_number_contract.json').read_text())
 IMS_PREFERENCE_CONTRACT = json.loads((TEST / 'cases/data/ims_preference_contract.json').read_text())
 IMS_REPLACEMENT_CONTRACT = json.loads((TEST / 'cases/data/ims_replacement_contract.json').read_text())
+ROLE_REPLACEMENT_CONTRACT = json.loads((TEST / 'cases/data/default_role_replacement_contract.json').read_text())
+ROLE_COMPATIBILITY = ROLE_REPLACEMENT_CONTRACT.get('compatibility', {})
 REAL_SIM_COUNT_CONTRACT = json.loads((TEST / 'cases/data/real_sim_count_contract.json').read_text())
 PHYSICAL_CARD_STATE_CONTRACT = json.loads((TEST / 'cases/data/physical_card_state_contract.json').read_text())
 METADATA_CONTRACT = json.loads((TEST / 'cases/data/account_metadata_contract.json').read_text())
 CALL_MESSAGE_CONTRACTS = json.loads((TEST / 'cases/data/default_voice_sms_contract.json').read_text())['scenarios']
 
-def load_oracle(scenario):
+def load_oracle(scenario, backend=None):
     if scenario == PHYSICAL_CARD_STATE_CONTRACT['id']:
         return PHYSICAL_CARD_STATE_CONTRACT['expect']
     if scenario == REAL_SIM_COUNT_CONTRACT['id']:
@@ -33,6 +35,15 @@ def load_oracle(scenario):
         return IMS_PREFERENCE_CONTRACT['expect']
     if scenario == IMS_REPLACEMENT_CONTRACT['id']:
         return IMS_REPLACEMENT_CONTRACT['expect']
+    if scenario == ROLE_REPLACEMENT_CONTRACT['id']:
+        return ROLE_REPLACEMENT_CONTRACT['expect']
+    if scenario in ROLE_COMPATIBILITY:
+        policy = ROLE_COMPATIBILITY[scenario]
+        trace = list(policy['trace'])
+        if backend == 'legacy':
+            for event in policy.get('CD-ROLE-02', []):
+                trace.insert(event['legacy_index'], event['envelope'])
+        return {'trace': trace}
     if scenario == METADATA_CONTRACT['id']:
         return METADATA_CONTRACT['expect']
     if scenario in CALL_MESSAGE_CONTRACTS:
@@ -102,6 +113,10 @@ def normalized(case):
         observation = 'ims_preference_observation'
     elif scenario == IMS_REPLACEMENT_CONTRACT['id']:
         observation = 'ims_replacement_observation'
+    elif scenario == ROLE_REPLACEMENT_CONTRACT['id']:
+        observation = 'default_role_replacement_observation'
+    elif scenario in ROLE_COMPATIBILITY:
+        observation = ROLE_COMPATIBILITY[scenario]['observation']
     elif scenario == METADATA_CONTRACT['id']:
         observation = 'account_metadata_observation'
     elif scenario in CALL_MESSAGE_CONTRACTS:
@@ -165,7 +180,7 @@ def normalized(case):
     return {key: case[key] for key in DEFAULT_FIELDS if key in case}
 
 
-def compare(left, right, required_scenarios=None):
+def compare(left, right, required_scenarios=None, approved_differences=None):
     def index(cases):
         rows = {}
         duplicates = set()
@@ -201,6 +216,13 @@ def compare(left, right, required_scenarios=None):
             else:
                 a = {key: value for key, value in a.items() if key != 'unbound'}
                 b = {key: value for key, value in b.items() if key != 'unbound'}
+        role_events = ROLE_COMPATIBILITY.get(scenario, {}).get('CD-ROLE-02', [])
+        if role_events and a.get('trace') == load_oracle(scenario, 'legacy')['trace'] and \
+                b.get('trace') == load_oracle(scenario, 'target')['trace']:
+            if approved_differences is not None:
+                approved_differences.append({'scenario': scenario, 'decision': 'CD-ROLE-02',
+                                             'legacy_only': role_events})
+            a = {**a, 'trace': b['trace']}
         if a != b:
             fields = sorted(set(a) | set(b))
             differences.append({'scenario': scenario, 'fields': [
@@ -210,19 +232,21 @@ def compare(left, right, required_scenarios=None):
 
 
 def compare_reports(left, right, required_scenarios, compare_oracle=True):
-    scenarios, differences = compare(left.get('cases', []), right.get('cases', []), required_scenarios)
+    approved_differences = []
+    scenarios, differences = compare(left.get('cases', []), right.get('cases', []), required_scenarios,
+                                     approved_differences)
     statuses = (left.get('status'), right.get('status'))
     missing = any(item.get('missing') for item in differences)
     executed = bool(scenarios) and not missing
     oracle_differences = []
     if compare_oracle and executed:
         for scenario in scenarios:
-            oracle = load_oracle(scenario)
             indexes = []
             for report in (left, right):
                 by_scenario = {case.get('scenario'): normalized(case) for case in report.get('cases', [])}
                 indexes.append(by_scenario.get(scenario, {}))
             for backend, value in zip(('legacy', 'target'), indexes):
+                oracle = load_oracle(scenario, backend)
                 mismatches = {key: {'expected': expected, 'actual': value.get(key)}
                               for key, expected in oracle.items() if value.get(key) != expected}
                 if mismatches:
@@ -240,6 +264,7 @@ def compare_reports(left, right, required_scenarios, compare_oracle=True):
         'oracle_differences': oracle_differences,
         'legacy_target': 'BLOCKED' if not executed else ('FAIL' if differences else 'PASS'),
         'overall': overall, 'scenarios': scenarios, 'differences': differences,
+        'approved_differences': approved_differences,
     }
 
 
