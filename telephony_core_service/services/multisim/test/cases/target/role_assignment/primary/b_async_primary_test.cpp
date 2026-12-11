@@ -926,6 +926,8 @@ TEST(TargetPrimaryB,HostLifecycleConcurrentStopCannotDrainBeforeSeals)
 {
     RadioResourceTestFixture f;
     SimPrimaryHostLifecycle lifecycle(f.simService_,f.simRadio_,f.simScheduler_,f.simSchedulerOwner_);
+    // Hold the posted Owner seal even after the external scheduler gate opens.
+    f.simScheduler_.BlockOwnerQueue();
     f.simScheduler_.BlockStopGate();
     auto first=std::async(std::launch::async,[&] { return lifecycle.StopAcceptingAndDrain(); });
     ASSERT_TRUE(f.simScheduler_.WaitStopEntered());
@@ -933,6 +935,7 @@ TEST(TargetPrimaryB,HostLifecycleConcurrentStopCannotDrainBeforeSeals)
     EXPECT_EQ(second.get(),SimPrimaryHostLifecycle::DrainResult::CallbacksStillInFlight);
     f.simScheduler_.ReleaseStopGate();
     EXPECT_EQ(first.get(),SimPrimaryHostLifecycle::DrainResult::CallbacksStillInFlight);
+    f.simScheduler_.ReleaseOwnerQueue();
     ASSERT_TRUE(f.simScheduler_.WaitOwnerIdle());
     EXPECT_EQ(lifecycle.StopAcceptingAndDrain(),SimPrimaryHostLifecycle::DrainResult::Drained);
 }
