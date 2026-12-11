@@ -55,6 +55,8 @@ C1 对照还确认，旧参数快照必须先读 ICCID 再读槽位。对照范�
 Legacy C1 收尾发出的 Card/Account 刷新单独保留为待验证项。
 全量回归还复现了既有 `HostLifecycleConcurrentStopCannotDrainBeforeSeals` 测试的不确定性。
 用例现在保持 Owner 队列关闭直至第一次 Stop 返回，原 GTest ID、观察值和断言均保留。
+全量模式把 Legacy 子报告交给历史迁移比较器，Both/Oracle 继续使用两个后端的报告。
+两个进程可使用相同 GTest ID，历史迁移比较器仍检查 Legacy 子报告中的重复 ID。
 
 Legacy 允许普通协议和专用 RIL 的不同准入点。自动 C1 已发出 CHECK 时，用户请求可
 到达 Core 并尝试 B，两个流程分别持有各自的等候状态。现有源码不足以确定这种交错

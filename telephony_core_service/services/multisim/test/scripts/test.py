@@ -449,7 +449,12 @@ def main():
             run('technical','technical.py',['--output',session/'technical'])
         if args.action=='all' and 'legacy' in expanded_backends(args.backend):
             run('device-static','check_device.py')
-            run('migration-equivalence','verify_migration.py',['--reports',session/'result.json','--output',session/'comparison.json'])
+            # The frozen migration baseline contains only Legacy observations. Both legitimately reuses test IDs.
+            legacy_migration = session / 'legacy-migration-input.json'
+            legacy_report = result.get('backend_reports', {}).get('legacy', {'cases': []})
+            legacy_migration.write_text(json.dumps(legacy_report, ensure_ascii=False, indent=2) + '\n')
+            run('migration-equivalence', 'verify_migration.py',
+                ['--reports', legacy_migration, '--output', session / 'comparison.json'])
         if args.action=='mutation' or (args.action=='all' and 'legacy' in expanded_backends(args.backend)):
             run('mutation','mutations.py',['--out',args.out,'--output',session/'mutation'])
         if args.action=='device':
