@@ -11,25 +11,38 @@ namespace OHOS::Telephony::MultiSim {
  * The initial wait may expire, but a deadline alone is not proof that the device command was absent or completed.
  * If timeout reconciliation does not claim the effect, the call waits without a bound for the original owner result.
  */
-int32_t SimLegacyFacade::SetPrimarySlotId(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
-    SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
+int32_t SimLegacyFacade::SetPrimarySlotId(SimSlotId slot, std::optional<SimLegacyCallerRef> caller, bool isUserSet,
+    const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology,
+    SimLegacyCompletion &completion,
     const std::function<bool(SimSlotId)> &hasVerifiedCard,
     const std::function<PrimaryStart(const SimSwitchPrimaryCommand &)> &issue,
     const std::function<bool(SimRequestId, uint64_t)> &timeout)
 {
-    if (!host.IsSystemCaller(caller)) { return host.PrimaryError(SimLegacyPrimaryError::NonSystemCaller); }
-    if (!host.CanSetTelephonyState(caller)) { return host.PrimaryError(SimLegacyPrimaryError::PermissionDenied); }
-    if (!host.SupportsPrimarySlot(slot) || !catalog.Find(slot)) {
+    if (caller && !host.IsSystemCaller(*caller)) {
+        return host.PrimaryError(SimLegacyPrimaryError::NonSystemCaller);
+    }
+    if (caller && !host.CanSetTelephonyState(*caller)) {
+        return host.PrimaryError(SimLegacyPrimaryError::PermissionDenied);
+    }
+    if ((caller && !host.SupportsPrimarySlot(slot)) || !catalog.Find(slot)) {
         return host.PrimaryError(SimLegacyPrimaryError::InvalidSlot);
     }
-    if (!hasVerifiedCard(slot)) { return host.PrimaryError(SimLegacyPrimaryError::NoCard); }
+    // Legacy Controller checks card presence again after Core's preference write.
+    if (!hasVerifiedCard(slot)) {
+        return host.PrimaryError(SimLegacyPrimaryError::NoCard);
+    }
     const auto target = topology.ReadPrimaryTarget(slot);
-    if (!target || !target->simActive_) { return host.PrimaryError(SimLegacyPrimaryError::InvalidSlot); }
+    if (!target || !target->simActive_) {
+        return host.PrimaryError(caller ? SimLegacyPrimaryError::InvalidSlot : SimLegacyPrimaryError::NoCard);
+    }
 
     const auto waiter = completion.RetainRoleWaiter();
     if (!waiter) { return host.PrimaryError(SimLegacyPrimaryError::Failed); }
-    const auto started = issue({{slot}, true, {SimSynchronousCompletionRoute {*waiter}, true},
-        std::nullopt, target->simBinding_});
+    // A trusted Manager caller has already handled any user-preference write.
+    const auto preferenceWrite = caller ?
+        SimPrimaryPreferenceWrite::ASSIGNMENT : SimPrimaryPreferenceWrite::CALLER_OWNED;
+    const auto started = issue({{slot}, isUserSet, {SimSynchronousCompletionRoute {*waiter}, true},
+        std::nullopt, target->simBinding_, preferenceWrite});
     if (timeout && started.simWaitMilliseconds_ &&
         !completion.AwaitPrimaryResult(*waiter, started.simWaitMilliseconds_) &&
         !timeout(started.simRequest_, *started.simWaitMilliseconds_)) {

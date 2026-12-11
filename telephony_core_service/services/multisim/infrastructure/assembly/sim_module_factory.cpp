@@ -538,11 +538,47 @@ std::optional<SimModule::SimModuleCallLease> SimModule::AdmitPrimaryCall(
     return SimModuleCallLease {shared_from_this(), *simActivePrimaryCallFrameId_, true};
 }
 
-/**
- * @brief Preserves the legacy Primary synchronous entry while holding an exclusive module call frame.
- * @note Timeout callback admission is installed only when the host supplies original bounded waiting.
- */
+/** @see SimModule::SetPrimarySlotId */
 int32_t SimModule::SetPrimarySlotId(int32_t slot, SimLegacyCallerRef caller)
+{
+    return RunPrimarySlotSwitch(slot, caller, /* isUserSet = */ true);
+}
+
+/** @see SimModule::SetManagerPrimarySlotId */
+int32_t SimModule::SetManagerPrimarySlotId(int32_t slot, bool isUserSet)
+{
+    return RunPrimarySlotSwitch(slot, std::nullopt, isUserSet);
+}
+
+/** @see SimModule::HasManagerSimCard */
+int32_t SimModule::HasManagerSimCard(int32_t slot, bool &hasCard)
+{
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    if (!simModulePorts_.simPrimaryHost_) {
+        return -1;
+    }
+    if (!call || !simSlotCatalog_->Find({slot})) {
+        return simModulePorts_.simPrimaryHost_->PrimaryError(SimLegacyPrimaryError::Unavailable);
+    }
+    if (simCardObservationRuntime_.HasVerifiedCard({slot})) {
+        hasCard = true;
+    }
+    return 0;
+}
+
+/** @see SimModule::IsManagerSimActive */
+bool SimModule::IsManagerSimActive(int32_t slot)
+{
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    if (!call) {
+        return false;
+    }
+    const auto account = simTopologyService_.ReadAccountAtSlot({{slot}});
+    return account && account->simActiveProjection_;
+}
+
+/** @see SimModule::RunPrimarySlotSwitch */
+int32_t SimModule::RunPrimarySlotSwitch(int32_t slot, std::optional<SimLegacyCallerRef> caller, bool isUserSet)
 {
     if (!simModulePorts_.simPrimaryHost_) { return -1; }
     const auto call = AdmitPrimaryCall(SimPrimaryCallAdmission::NEW_REQUEST);
@@ -553,7 +589,9 @@ int32_t SimModule::SetPrimarySlotId(int32_t slot, SimLegacyCallerRef caller)
             return AcceptPrimarySwitchTimeout(request, elapsed);
         };
     }
-    return SimLegacyFacade::SetPrimarySlotId({slot}, caller, *simSlotCatalog_, *simModulePorts_.simPrimaryHost_, simTopologyService_, simCompletionPort_,
+    // Both synchronous callbacks borrow this graph while the exclusive lease is in scope.
+    return SimLegacyFacade::SetPrimarySlotId({slot}, caller, isUserSet, *simSlotCatalog_,
+        *simModulePorts_.simPrimaryHost_, simTopologyService_, simCompletionPort_,
         [this](SimSlotId target) { return simCardObservationRuntime_.HasVerifiedCard(target); },
         [this](const SimSwitchPrimaryCommand &command) {
             const auto request = StartLegacyPrimarySwitch(*simAssignmentService_, command);

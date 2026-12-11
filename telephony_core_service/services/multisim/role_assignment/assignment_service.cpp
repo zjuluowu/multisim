@@ -470,18 +470,31 @@ void SimAssignmentService::ExecuteDedicatedPrimarySwitch(SimPrimarySwitchStartCo
         simAssignmentService_.ReleaseRoleWriteSet(context.simRequest_.simValue_, kPrimaryRoleWriteSet);
         return;
     }
-    simPendingPrimarySwitches_.emplace(context.simRequest_.simValue_, PendingPrimarySwitch {sentStep, *context.simFacts_, *context.simTarget_,
-        context.simFacts_->simIccid_, context.simCommand_.simUserSet_, context.simCommand_.simCompletion_, mode, 0,
-        simNextRadioProtocolSession_++, context.simTargetMember_->simNativeMember_, {*context.simTargetMember_}, {}, {},
-        false, 0, false, false, false, 0, std::nullopt, std::nullopt});
+    PendingPrimarySwitch pending {sentStep, *context.simFacts_, *context.simTarget_, context.simFacts_->simIccid_,
+        context.simCommand_.simUserSet_, context.simCommand_.simCompletion_, mode, 0, simNextRadioProtocolSession_++,
+        context.simTargetMember_->simNativeMember_, {*context.simTargetMember_}, {}, {},
+        false, 0, false, false, false, 0, std::nullopt, std::nullopt};
+    pending.simPreferenceWrite_ = context.simCommand_.simPreferenceWrite_;
+    simPendingPrimarySwitches_.emplace(context.simRequest_.simValue_, std::move(pending));
     SubmitDedicatedPrimarySwitch(context, sentStep, *preferenceSettled, guard);
 }
 
-/** @brief Tracks or writes preference; no value distinguishes unresolved effect from false failure. */
+/**
+ * @brief Tracks the standalone preference write before dedicated Radio submission.
+ * @param[in] simPrimarySwitchContext Original request, including ownership of the preference write.
+ * @param[in,out] simPrimaryPreferenceStep Current step, advanced by tracked parameter effects.
+ * @param[in,out] simPrimaryCommitGuard Protects pending operations and is released during backend I/O.
+ * @return True for a settled success or a caller-owned write, false for a settled failure, or no value
+ *         if responsibility remains with reconciliation or the backend rejected registration.
+ */
 std::optional<bool> SimAssignmentService::WritePrimaryPreferenceBeforeDedicatedSwitch(
     SimPrimarySwitchStartContext &simPrimarySwitchContext, SimStepRef &simPrimaryPreferenceStep,
     std::unique_lock<std::recursive_mutex> &simPrimaryCommitGuard)
 {
+    // The original Manager continues after the Core parameter call returns, regardless of its status.
+    if (simPrimarySwitchContext.simCommand_.simPreferenceWrite_ == SimPrimaryPreferenceWrite::CALLER_OWNED) {
+        return true;
+    }
     if (!simStorePort_.SupportsTrackedParameterEvidence()) {
         const auto simPrimaryPreferenceResult =
             simStorePort_.WriteUserPrimaryPreference(simPrimarySwitchContext.simCommand_.simUserSet_);
@@ -632,19 +645,30 @@ std::optional<SimPrimaryParameterSnapshot> SimAssignmentService::ReadThreePhaseO
     return oldParameters;
 }
 
-/** @brief Prepares tracked or Legacy parameter prewrites before device work. */
+/**
+ * @brief Projects Primary slot and ICCID before the protocol sends CHECK.
+ * @param[in] context Original switch, binding, and preference writer.
+ * @param[in,out] step Original request step advanced by tracked effects.
+ * @param[in] oldParameters Confirmed original slot and ICCID used for rollback.
+ * @param[in,out] guard Protects pending operations and is released during tracked backend I/O.
+ * @return True when the device can proceed, false when preparation failed or needs reconciliation.
+ */
 bool SimAssignmentService::PrepareThreePhaseParameters(SimPrimarySwitchStartContext &context, SimStepRef &step,
     const SimPrimaryParameterSnapshot &oldParameters, std::unique_lock<std::recursive_mutex> &guard)
 {
+    const bool writesPreference = context.simCommand_.simPreferenceWrite_ == SimPrimaryPreferenceWrite::ASSIGNMENT;
     if (simStorePort_.SupportsTrackedParameterEvidence()) {
-        if (PrepareTrackedProtocolParameters(step, *context.simFacts_, oldParameters, context.simCommand_.simUserSet_, guard)) {
+        const auto preference = writesPreference ? std::make_optional(context.simCommand_.simUserSet_) : std::nullopt;
+        if (PrepareTrackedProtocolParameters(step, *context.simFacts_, oldParameters, preference, guard)) {
             return true;
         }
         FailProtocolPreparation(context.simRequest_, *context.simTarget_->simRadioDomain_, SimTransitionPhase::Admitted,
             context.simCommand_.simCompletion_, guard);
         return false;
     }
-    const auto preference = simStorePort_.WriteUserPrimaryPreference(context.simCommand_.simUserSet_);
+    const auto preference = writesPreference ?
+        simStorePort_.WriteUserPrimaryPreference(context.simCommand_.simUserSet_) :
+        SimAssignmentParameterResult {0, true};
     const auto primary = simStorePort_.WritePrimaryParameters(context.simTarget_->simSlot_, context.simFacts_->simIccid_);
     if (!preference.simCallFinished_ || !primary.simCallFinished_) {
         simAssignmentService_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_, context.simRequest_.simValue_,
@@ -885,8 +909,10 @@ void SimAssignmentService::RunTrackedPrimaryParameters(SimStepRef step, SimTrans
     const auto deviceStep = step;
     const bool prewritten = protocolPrewrite != nullptr;
     const bool completedRadio = phase == SimTransitionPhase::DevicePending;
-    simPrimaryProjectionReceipt_.emplace(SimPrimaryProjectionReceipt {request, completedRadio ? SimPrimaryProjectionStage::PrimaryParameters : SimPrimaryProjectionStage::Preference,
-        facts.simBinding_});
+    const bool writesPreference = command.simPreferenceWrite_ == SimPrimaryPreferenceWrite::ASSIGNMENT;
+    const auto firstStage = completedRadio || !writesPreference ?
+        SimPrimaryProjectionStage::PrimaryParameters : SimPrimaryProjectionStage::Preference;
+    simPrimaryProjectionReceipt_.emplace(SimPrimaryProjectionReceipt {request, firstStage, facts.simBinding_});
     auto &receipt = *simPrimaryProjectionReceipt_;
     bool callDidNotReturn = false;
     const auto write = [&](SimTrackedParameterKey key) {
@@ -909,7 +935,7 @@ void SimAssignmentService::RunTrackedPrimaryParameters(SimStepRef step, SimTrans
     bool announcePrimary = false;
     bool mainAdmitted = false;
     // Preserve the original treatment of completed parameter return codes.
-    const bool success = (completedRadio || write(SimTrackedParameterKey::Preference)) &&
+    const bool success = (completedRadio || !writesPreference || write(SimTrackedParameterKey::Preference)) &&
         (prewritten || (write(SimTrackedParameterKey::PrimarySlot) && write(SimTrackedParameterKey::PrimaryIccid))) &&
         publish(SimPrimaryProjectionStage::MainNotification, [&] {
             mainAdmitted = true;
@@ -925,7 +951,10 @@ void SimAssignmentService::RunTrackedPrimaryParameters(SimStepRef step, SimTrans
             [&] { simAssignmentService_.AcceptDataParameterProjection(target.simSlot_, facts.simBinding_.simSubscription_); },
             [&] {
                 simOutputPort_.PublishDefaultDataChanged(target.simSlot_, facts.simBinding_.simSubscription_);
-                if (prewritten) { simOutputPort_.ReportDefaultDataSelection(target.simSlot_); }
+                // The Manager path retains the Legacy behavior event for all Data changes made by Primary.
+                if (prewritten || !writesPreference) {
+                    simOutputPort_.ReportDefaultDataSelection(target.simSlot_);
+                }
             });
     if (prewritten && !mainAdmitted) {
         simPrimaryProjectionReceipt_.reset();
@@ -1576,7 +1605,8 @@ void SimAssignmentService::CompleteTrackedPrimaryRadioSuccess(PendingPrimaryIter
 {
     AcknowledgeCompletedRadioProtocolRound(acknowledgement);
     const SimSwitchPrimaryCommand command {{pending->second.simTarget_.simSlot_}, pending->second.simUserSet_,
-        pending->second.simCompletion_, std::nullopt, pending->second.simFacts_.simBinding_};
+        pending->second.simCompletion_, std::nullopt, pending->second.simFacts_.simBinding_,
+        pending->second.simPreferenceWrite_};
     RunTrackedPrimaryParameters(result.simStep_, SimTransitionPhase::DevicePending, command, pending->second.simTarget_,
         pending->second.simFacts_, guard, prewrittenProtocol ? &pending->second.simOldParameters_ : nullptr);
     simPendingPrimarySwitches_.erase(pending);

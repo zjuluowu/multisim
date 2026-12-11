@@ -169,6 +169,26 @@ public:
     bool ReconcileDataParameter(const SimTrackedParameterOperation &operation);
     /** @brief Starts the legacy Primary-slot switch under the exclusive Primary call admission. */
     int32_t SetPrimarySlotId(int32_t slot, SimLegacyCallerRef caller);
+    /**
+     * @brief Reads presence from the Card owner for the Core Manager.
+     * @param[in] slot Configured legacy slot.
+     * @param[in,out] hasCard Set to true on verified presence; otherwise preserved as in Legacy.
+     * @return Legacy status, including unavailable for a stopped module or invalid slot.
+     */
+    int32_t HasManagerSimCard(int32_t slot, bool &hasCard);
+    /**
+     * @brief Reads the current Account activation for a Core Manager slot.
+     * @param[in] slot Legacy slot position.
+     * @return True if the slot has an active Account, false if absent, inactive or stopped.
+     */
+    bool IsManagerSimActive(int32_t slot);
+    /**
+     * @brief Applies a trusted Manager Primary request with caller-owned preference handling.
+     * @param[in] slot Requested legacy slot position.
+     * @param[in] isUserSet Original Manager flag, used for Radio branch selection.
+     * @return Original result from the shared Primary owner and success notification route.
+     */
+    int32_t SetManagerPrimarySlotId(int32_t slot, bool isUserSet);
     /** @brief Starts a Primary switch directly and returns its qualified request identity. */
     std::optional<SimRequestId> StartPrimarySwitch(const SimSwitchPrimaryCommand &command);
     /** @brief Accepts a Radio transport/device result as completion of an existing operation. */
@@ -236,6 +256,14 @@ private:
      * @return The result of the validated role operation, or its first validation error.
      */
     int32_t AssignManagerRole(SimDefaultRole role, SimSlotId slot, SimLegacyPrimaryHostPort &host);
+    /**
+     * @brief Shares Primary admission, dispatch and result collection across the two ingress contracts.
+     * @param[in] slot Original legacy position.
+     * @param[in] caller Identity for standalone permission checks, or absent for a trusted Manager.
+     * @param[in] isUserSet Original branch selection flag.
+     * @return Original compatibility result after the retained call frame completes.
+     */
+    int32_t RunPrimarySlotSwitch(int32_t slot, std::optional<SimLegacyCallerRef> caller, bool isUserSet);
     /** @brief Maps a Primary close observation and module counters to the public drain result. */
     DrainResult ReadCloseStatus(SimPrimaryHostLifecycle::DrainResult primaryDrainResult) const;
     /** @return True when Owners retain work requiring reconciliation or completion. */

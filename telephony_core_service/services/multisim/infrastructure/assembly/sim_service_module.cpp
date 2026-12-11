@@ -93,6 +93,24 @@ public:
         return simModule_->SetPrimarySlotId(slot, caller);
     }
 
+    /** @brief Preserves the caller's presence output. @see SimServiceModule::HasManagerSimCard */
+    int32_t HasManagerSimCard(int32_t slot, bool &hasCard) override
+    {
+        return simModule_->HasManagerSimCard(slot, hasCard);
+    }
+
+    /** @brief Reads the Account activation projection. @see SimServiceModule::IsManagerSimActive */
+    bool IsManagerSimActive(int32_t slot) override
+    {
+        return simModule_->IsManagerSimActive(slot);
+    }
+
+    /** @brief Forwards the original Manager flag. @see SimServiceModule::SetManagerPrimarySlotId */
+    int32_t SetManagerPrimarySlotId(int32_t slot, bool isUserSet) override
+    {
+        return simModule_->SetManagerPrimarySlotId(slot, isUserSet);
+    }
+
     /** @brief Routes device completion for a previously admitted radio step.
      * @see SimServiceModule::AcceptRadioDeviceResult
      */

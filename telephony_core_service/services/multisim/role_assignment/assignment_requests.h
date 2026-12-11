@@ -30,6 +30,8 @@ namespace OHOS::Telephony::MultiSim {
 enum class SimLegacyRoleResult : int32_t { Success = 0, Failed = -1, StoreFailed = -2, PublicationFailed = -3 };
 /** @brief Command accepted at the legacy or Provider-backed role entry. */
 struct SimSetRoleCommand { SimDefaultRole simRole_; std::optional<SimSubscriptionId> simSubscription_; SimSlotId simLegacySlot_; };
+/** @brief Selects the parameter writer independently of the user's Radio switching policy. */
+enum class SimPrimaryPreferenceWrite { ASSIGNMENT, CALLER_OWNED };
 /**
  * @brief Original Primary-switch input and compatibility correlation.
  *
@@ -47,6 +49,8 @@ struct SimSwitchPrimaryCommand {
     std::optional<SimStepRef> simParent_;
     /** @brief Binding revision accepted at request origin; absence is rejected by StartPrimarySwitch. */
     std::optional<SimBindingRef> simExpectedBinding_;
+    /** @brief The Manager contract leaves parameter writes to the caller, including automatic calls. */
+    SimPrimaryPreferenceWrite simPreferenceWrite_ {SimPrimaryPreferenceWrite::ASSIGNMENT};
 };
 /** @brief One Radio routing observation attached to an assignment compatibility view. */
 struct SimRadioAssignmentView {

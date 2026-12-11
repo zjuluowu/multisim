@@ -95,6 +95,26 @@ public:
      */
     virtual int32_t SetPrimarySlotId(int32_t slot, SimLegacyCallerRef caller) = 0;
     /**
+     * @brief Reads presence from the Card owner for the Core Manager.
+     * @param[in] slot Configured legacy slot.
+     * @param[in,out] hasCard Set to true on verified presence; otherwise preserved as in Legacy.
+     * @return Legacy status, including unavailable for a stopped module or invalid slot.
+     */
+    virtual int32_t HasManagerSimCard(int32_t slot, bool &hasCard) = 0;
+    /**
+     * @brief Reads the current Account activation for a Core Manager slot.
+     * @param[in] slot Legacy slot position.
+     * @return True if the slot has an active Account, false if absent, inactive or stopped.
+     */
+    virtual bool IsManagerSimActive(int32_t slot) = 0;
+    /**
+     * @brief Applies a trusted Manager Primary request with caller-owned preference handling.
+     * @param[in] slot Requested legacy slot position.
+     * @param[in] isUserSet Original Manager flag, used for Radio branch selection.
+     * @return Original result from the shared Primary owner and success notification route.
+     */
+    virtual int32_t SetManagerPrimarySlotId(int32_t slot, bool isUserSet) = 0;
+    /**
      * @brief Routes device completion for a previously admitted radio step.
      * @param[in] result Original ticket, radio result and device-end evidence.
      * @return Whether the original radio evidence was accepted. Available during drain.

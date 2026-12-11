@@ -57,12 +57,23 @@ public:
         std::optional<uint64_t> simWaitMilliseconds_;
     };
     /**
-     * @brief Validates and completes a legacy Primary-slot switch.
+     * @brief Validates the selected ingress and returns the original Assignment completion.
+     * @param[in] slot Requested legacy slot position.
+     * @param[in] caller IPC identity for the standalone entry, or absent for a trusted Manager call.
+     * @param[in] isUserSet Original flag selecting dedicated Radio support.
+     * @param[in] catalog Configured slot descriptors.
+     * @param[in,out] host Permission checks and original error-code mapping.
+     * @param[in] topology Binding and activation snapshots from Account.
+     * @param[in,out] completion Retains the waiter through the original request.
+     * @param[in] hasVerifiedCard Reads current Card presence before submitting the switch.
+     * @param[in] issue Submits the qualified request and returns its original wait budget.
+     * @param[in] timeout Reconciles the original deadline if the first wait expires.
      * @return Original Primary API result.
      * @note `timeout` only handles an elapsed original budget; uncertain device effects remain with the Owner.
      */
-    static int32_t SetPrimarySlotId(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
-        SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
+    static int32_t SetPrimarySlotId(SimSlotId slot, std::optional<SimLegacyCallerRef> caller, bool isUserSet,
+        const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology,
+        SimLegacyCompletion &completion,
         const std::function<bool(SimSlotId)> &hasVerifiedCard,
         const std::function<PrimaryStart(const SimSwitchPrimaryCommand &)> &issue,
         const std::function<bool(SimRequestId, uint64_t)> &timeout = {});

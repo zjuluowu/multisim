@@ -145,12 +145,15 @@ std::optional<SimRoleProviderEvidence> SimAssignmentStoreAdapter::ReadRoleProvid
 SimRoleStoreResult SimAssignmentStoreAdapter::WriteDefaultRole(const SimSetRoleCommand &)
 { return {-1, false, true}; }
 
-/** @brief Reads both Primary keys and marks the snapshot unconfirmed if either read fails. */
+/**
+ * @brief Captures the original parameters before protocol CHECK, reading ICCID before slot as in Legacy.
+ * @return Both original values. The snapshot is unconfirmed if either backend call fails or is unfinished.
+ */
 SimPrimaryParameterSnapshot SimAssignmentStoreAdapter::ReadPrimaryParameters()
 {
     SimPrimaryParameterSnapshot result;
-    const auto slot = simAssignmentParameterPort_.Read(kPrimarySlot, "", result.simSlotText_);
     const auto iccid = simAssignmentParameterPort_.Read(kPrimaryIccid, "", result.simMainIccidText_);
+    const auto slot = simAssignmentParameterPort_.Read(kPrimarySlot, "", result.simSlotText_);
     if (!slot.simCallFinished_ || !iccid.simCallFinished_ || slot.simParameterResult_ != 0 || iccid.simParameterResult_ != 0) {
         result = {{}, {}, false};
     }

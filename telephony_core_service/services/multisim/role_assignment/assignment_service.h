@@ -447,6 +447,8 @@ private:
         std::optional<SimStepRef> simOriginalProtocolCheck_ {};
         bool simProtocolPhaseEndStarted_ {false};
         bool simProtocolDeviceEnded_ {false};
+        /** Carries the original ingress contract through asynchronous device completion. */
+        SimPrimaryPreferenceWrite simPreferenceWrite_ {SimPrimaryPreferenceWrite::ASSIGNMENT};
     };
     using PendingPrimaryIterator = std::map<uint64_t, PendingPrimarySwitch>::iterator;
     /** @brief Minimum facts needed to acknowledge an original completed protocol CHECK. */
