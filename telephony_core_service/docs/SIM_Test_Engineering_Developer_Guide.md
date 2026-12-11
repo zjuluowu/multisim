@@ -1266,6 +1266,10 @@ SIM ID 出参及账户通知。只有 CD-ROLE-02 所列的两个 Legacy 旧广�
 `DefaultRoleReplacement.ReloadsIndependentPersistedRoles` 复验相同 Provider 状态上的 CMI 重建。
 原地重载分别运行 `RealSimPrimary.ClearedVoiceAndSmsReloadThroughProvider` 和
 `AF2VoiceSms.ManagerReloadUsesCurrentProviderRoleColumns`。
+
+Linux Host 使用真实 SIM 入口及实现，通过外部边界替身验证通知和调用契约。CellularData
+等独立消费者的完整 Host 构建和跨仓私有接线不属于本测试路径。空槽订阅广播对数据许可和
+APN 评估的影响按现行执行状态登记，外部消费者行为由对应产品证据验证。
 [业务契约](reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md#cmi-default-role-contract) ·
 [流程追溯](../services/multisim/test/docs/Test_Flow_Traceability.md)
 

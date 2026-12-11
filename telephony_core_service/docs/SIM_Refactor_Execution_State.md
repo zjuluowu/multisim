@@ -184,6 +184,15 @@ Current Provider Reload 按实际列恢复偏好。历史 Legacy 外层发布记
 原 124 条观测保留。Both/Oracle 19 个场景、38 次执行通过，未批准差异为 0。
 Legacy Admission 179/179，Target Admission 310/310，Target ASan/LSan 和 TSan 各 12/12。
 Linux 结果与原生产品、CellularData 消费者和生产写权的验证分别记录。
+
+**现行范围裁决。** 先前提出的跨仓私有接线及 CellularData 完整 Host 联验仅为历史探索，
+未形成生产改动，现已停止作为实施方案。完整外部 Host 联验不构成 Primary 或其他无依赖
+关系的 SIM 业务的前置条件。外部仓库按[部件开发约束](../AGENTS.md)只读取证，原生产品
+验证和生产写权门禁继续适用。
+
+**CD-ROLE-02 待裁决。** 省略空槽订阅广播可能使真实 CellularData Handler 遗漏数据许可及
+APN 建连或清理评估。它通过 Core CommonEvent 回调重读默认槽，现有账户回调只刷新客户端
+缓存。既有 SIM 验收仅覆盖已登记的 Host 范围，外部兼容性仍待产品证据和独立业务裁决。
 [业务裁决](../services/multisim/test/docs/Default_Role_Compatibility_Decision.md) ·
 [运行入口](SIM_Test_Engineering_Developer_Guide.md#linux-default-role-replacement) ·
 [本轮验证](reference_archive/execution/SIM_Linux_Default_Role_Replacement_Report.md)
