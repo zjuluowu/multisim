@@ -20,7 +20,7 @@ namespace OHOS::Telephony::MultiSim::Test {
 /** @brief Supplies the platform capability and modem routing for a Primary scenario. */
 enum class PrimaryRadioTestMode { PARAMETER_ONLY, DEDICATED, PROTOCOL };
 /** @brief Selects the observed physical cards at startup. */
-enum class PrimaryCardsTestMode { BOTH_PRESENT, SLOT_ONE_PRESENT };
+enum class PrimaryCardsTestMode { BOTH_PRESENT, SLOT_ONE_PRESENT, SLOT_ONE_INACTIVE };
 
 /**
  * @brief Controls and records the common external parameter, Provider and publication boundaries.
@@ -102,6 +102,9 @@ public:
             if (simPreferenceResult_ == 0) {
                 simStoredPreference_ = value;
             }
+            if (simAfterPrimaryPreferenceWrite_) {
+                simAfterPrimaryPreferenceWrite_();
+            }
             return simPreferenceResult_;
         }
         (key == PRIMARY_PARAMETER ? simStoredPrimary_ : simStoredPrimaryIccid_) = value;
@@ -163,6 +166,8 @@ public:
     std::optional<PrimaryRadioTestMode> simPrimaryMode_;
     PrimaryCardsTestMode simPrimaryCards_ {PrimaryCardsTestMode::BOTH_PRESENT};
     bool simRejectPrimaryRadio_ {false};
+    std::function<void()> simBeforePrimaryRadioReply_;
+    std::function<void()> simAfterPrimaryPreferenceWrite_;
     int32_t simPreferenceResult_ {0};
     std::string simStoredPreference_ {"false"};
     std::string simStoredPrimary_ {"0"};
@@ -210,7 +215,7 @@ public:
     /**
      * @brief Prepares a common Primary initial state for the selected Radio mode.
      * @param[in] radioMode Configured protocol and observed modem routes.
-     * @param[in] cards Physical cards present at startup.
+     * @param[in] cards Physical cards and confirmed activation at startup.
      */
     void StartPrimary(PrimaryRadioTestMode radioMode,
         PrimaryCardsTestMode cards = PrimaryCardsTestMode::BOTH_PRESENT)
@@ -226,6 +231,20 @@ public:
      * @return The original Core result after validation and business completion.
      */
     virtual int32_t SetPrimaryThroughCore(int32_t slot) = 0;
+    /**
+     * @brief Queries the original Manager for physical presence and account activation.
+     * @param[in] slot Original requested position.
+     * @return Presence followed by activation, including the present and inactive case.
+     */
+    virtual std::pair<bool, bool> ReadPrimaryCardFacts(int32_t slot) = 0;
+    /** @return Whether the slot 1 device event retired the previously available subscription. */
+    virtual bool LosePrimaryCardBinding() = 0;
+    /** @return Whether Core and CMI closures drained all admitted consumers without waiting. */
+    virtual bool TryDrainPrimaryConsumer() = 0;
+    /** @return The real Core response to a new Primary call after admission was closed. */
+    virtual int32_t SetPrimaryOnClosedCore() = 0;
+    /** @return Whether the prior instance's original Primary response was rejected by the current SO. */
+    virtual bool PreviousPrimaryReplyRejected() { return false; }
     /**
      * @brief Runs a system Primary request through the selected Manager.
      * @param[in] slot Original requested position.

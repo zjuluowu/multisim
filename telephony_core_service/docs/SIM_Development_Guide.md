@@ -201,7 +201,7 @@ Legacy 按 WU 保留现行写入、执行及重试。由各业务 Owner 和 Infr
 | Target 角色服务 | `role_assignment/assignment_service.*` 的 `SimAssignmentService::StartPrimarySwitch`、`AcceptRadioStep`、`AcceptPrimarySwitchTimeout` | 固定原请求，组织 Primary 业务步骤、参数、重试和完成 |
 | 计划和状态 | `role_assignment/primary/primary_switch_plan.*` 的 `PlanPrimarySwitch`；`assignment_aggregate.*` 的 `AdmitTransitionWithRoleWriteSet`、`AcceptTransitionPhase` | 选择 C0/B/C1 路径并维护唯一角色转换状态 |
 | Store 与 Port | `assignment_store.h`、`assignment_store_adapter.*`、`primary/primary_topology_port.h`、`primary/radio_execution_port.h` | Account/持久化/Radio 通过窄端口进入业务，不直接暴露具体实现 |
-| 测试 | `test/cases/primary_test.cpp`；`test/cases/target/infrastructure/sim_module_integration_test.cpp` | 前者覆盖真实 Legacy 入口，后者覆盖 Target 拓扑、兼容入口和 Primary 生命周期 |
+| 测试 | `test/cases/primary_test.cpp`；`test/cases/target/infrastructure/sim_module_integration_test.cpp`；`test/cases/target/replacement/primary_replacement_test.cpp` | 历史 Legacy 契约、Target 对象图与两端真实 Core 替换分别由对应套件验证。运行和断点见 [Linux Primary 替换](SIM_Linux_Primary_Replacement.md#primary-build-debug) |
 
 ### Account
 

@@ -7,7 +7,7 @@
 | `component_integration` | 43 |
 | `object_graph_integration` | 137 |
 | `production_function_unit` | 1 |
-| `service_integration` | 133 |
+| `service_integration` | 136 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -1738,6 +1738,17 @@
 - 边界　Linux replacement Host, no real card or product adapter
 - 断点　[`OHOS::Telephony::CoreServiceSim::SetPrimarySlotId`](../../../../services/core/src/core_service_sim.cpp#L516) → [`SimModule::HasManagerSimCard`](../../infrastructure/assembly/sim_module_factory.cpp#L554)
 
+### `PrimaryReplacement.BindingLostBeforeAdmissionThroughCore`
+
+[测试源码](../cases/target/replacement/primary_replacement_test.cpp#L246) · [`CoreServiceSim::SetPrimarySlotId`](../../../../services/core/src/core_service_sim.cpp#L516) · service_integration · sim_test_replacement_target_host
+
+- 业务与输入　Recheck a Primary target after the original Core preference write。Two active subscriptions, then slot 1 loses its admitted card identity
+- 生产路径　CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::SetManagerPrimarySlotId → SimLegacyFacade::SetPrimarySlotId
+- 替身　Original Core parameter callback and card lifecycle observation at the Host boundary
+- 断言　Preference write proceeds once, expired subscription cannot cause a Radio handoff, no Primary effects
+- 边界　Linux Host, replacement has no verified account at Manager admission
+- 断点　[`OHOS::Telephony::CoreServiceSim::SetPrimarySlotId`](../../../../services/core/src/core_service_sim.cpp#L516) → [`SimLegacyFacade::SetPrimarySlotId`](../../infrastructure/compatibility/api/legacy_primary_entry.cpp#L14)
+
 ### `PrimaryReplacement.DedicatedRadioThroughCore`
 
 [测试源码](../cases/target/replacement/primary_replacement_test.cpp#L113) · [`CoreServiceSim::SetPrimarySlotId`](../../../../services/core/src/core_service_sim.cpp#L516) · service_integration · sim_test_replacement_target_host
@@ -1748,6 +1759,28 @@
 - 断言　Failed device result preserves projection; successful device result commits after the reply
 - 边界　Linux replacement Host with controlled platform responses, no native IPC or physical device
 - 断点　[`OHOS::Telephony::CoreServiceSim::SetPrimarySlotId`](../../../../services/core/src/core_service_sim.cpp#L516) → [`SimModule::SetManagerPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L548) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L314)
+
+### `PrimaryReplacement.InFlightDedicatedSwitchThroughCore`
+
+[测试源码](../cases/target/replacement/primary_replacement_test.cpp#L284) · [`CoreServiceSim::SetPrimarySlotId`](../../../../services/core/src/core_service_sim.cpp#L516) · service_integration · sim_test_replacement_target_host
+
+- 业务与输入　Drain a real Primary caller and validate the next graph's device response ownership。Two active subscriptions and a held dedicated Radio reply
+- 生产路径　CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::SetManagerPrimarySlotId → SimResourceRadioRuntime::AcceptDeviceResult
+- 替身　Original device reply held at the external Radio boundary
+- 断言　Close rejects a new caller, pending caller retains the graph, retry releases it, prior Target reply cannot settle a new request
+- 边界　Linux replacement Host with exact captured device responses
+- 断点　[`OHOS::Telephony::CoreServiceSim::SetPrimarySlotId`](../../../../services/core/src/core_service_sim.cpp#L516) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472)
+
+### `PrimaryReplacement.InactivePhysicalCardThroughCore`
+
+[测试源码](../cases/target/replacement/primary_replacement_test.cpp#L212) · [`CoreServiceSim::SetPrimarySlotId`](../../../../services/core/src/core_service_sim.cpp#L516) · service_integration · sim_test_replacement_target_host
+
+- 业务与输入　Core distinguishes an inactive subscription from an absent physical card。Two confirmed physical cards and a persisted inactive subscription in slot 1
+- 生产路径　CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::HasManagerSimCard → SimModule::IsManagerSimActive
+- 替身　Confirmed card and Provider startup state, real Core permission and parameter boundaries
+- 断言　Card is present, activation veto returns the original error, no preference or business effects follow
+- 边界　Linux replacement Host with two observed cards and inactive account state
+- 断点　[`OHOS::Telephony::CoreServiceSim::SetPrimarySlotId`](../../../../services/core/src/core_service_sim.cpp#L516) → [`SimModule::IsManagerSimActive`](../../infrastructure/assembly/sim_module_factory.cpp#L570)
 
 ### `PrimaryReplacement.ParameterOnlyThroughCore`
 

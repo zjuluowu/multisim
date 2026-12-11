@@ -1685,3 +1685,7 @@ Legacy 保留历史业务基线，Target 验证新架构实现，Both 验证共�
 [Linux Host Primary 替换](SIM_Linux_Primary_Replacement.md#primary-build-debug)。
 沿用两个替换目标、同一 Factory、独立生产 SO 及 Both/Oracle。测试上报
 Core 写入的用户偏好、原 Radio 命令及回执、Primary/Data/ICCID 持久化和通知时序。
+使用 `SIM-CORE-PRIMARY` 发现共同场景。两端同时覆盖在位未激活、Core 校验后
+Binding 失效及真实 B 请求在途排空。Target 在同一用例中覆盖同进程重建和原 Radio 票拒绝。
+Legacy 自动 C1 与用户 B 的交错按 `SIM-LEGACY-PRIMARY-AUTOMATIC-USER-OVERLAP`
+单独运行，输出为具名观察，保留在当前共同 Oracle 范围之外。

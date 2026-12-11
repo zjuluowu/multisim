@@ -123,6 +123,34 @@
       "differential": "SUPPORTED"
     },
     {
+      "id": "SIM-CORE-PRIMARY-INACTIVE-CARD",
+      "level": "L3",
+      "legacy": {"test": "PrimaryReplacement.InactivePhysicalCardThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original Core validation of a physically present card with an inactive Provider account."},
+      "target": {"test": "PrimaryReplacement.InactivePhysicalCardThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Identical Core validation uses the Card and Account facts in the production SO."},
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-CORE-PRIMARY-BINDING-LOSS",
+      "level": "L3",
+      "legacy": {"test": "PrimaryReplacement.BindingLostBeforeAdmissionThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original RIL SIM removal is delivered during the Core preference callback."},
+      "target": {"test": "PrimaryReplacement.BindingLostBeforeAdmissionThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Actual SO card session replacement invalidates the admitted account before Primary."},
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-CORE-PRIMARY-IN-FLIGHT-DRAIN",
+      "level": "L3",
+      "legacy": {"test": "PrimaryReplacement.InFlightDedicatedSwitchThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Close with an actual Legacy Core call pending at the original RIL response boundary."},
+      "target": {"test": "PrimaryReplacement.InFlightDedicatedSwitchThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "The SO drains the original request and rejects its response after one same-process rebuild."},
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-LEGACY-PRIMARY-AUTOMATIC-USER-OVERLAP",
+      "level": "L3",
+      "legacy": {"test": "LegacyPrimaryOverlap.DeviceReplyOrderThroughActualManagers", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Controlled ordering of the original automatic C1 and user B device replies."},
+      "target": {"test": null, "host": "NOT_APPLICABLE", "device": "NOT_APPLICABLE", "reason": "Legacy characterization. The rules for a Target overlap require a business decision."},
+      "differential": "NOT_APPLICABLE"
+    },
+    {
       "id": "SIM-CMI-DEFAULT-ROLE-REPLACEMENT",
       "level": "L3",
       "legacy": {"test": "DefaultRoleReplacement.AssignThroughCoreManagerInner", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Current CMI and Legacy Manager with two bound accounts and controlled parameter, Provider and notification services."},

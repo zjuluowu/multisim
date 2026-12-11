@@ -494,9 +494,11 @@ public:
     /**
      * @brief Starts the actual Legacy SIM graph with controlled external card and Provider responses.
      * @param[in] publicationOrder Publication timing for the selected Host scenario.
+     * @param[in] primaryFixtureCardActive Expected activation of the slot 1 Provider account.
      * @return True when the requested card reaches the fixture's account-ready point.
      */
-    bool StartLockedCard(PublicationOrder publicationOrder = PublicationOrder::ExistingBootstrap)
+    bool StartLockedCard(PublicationOrder publicationOrder = PublicationOrder::ExistingBootstrap,
+        bool primaryFixtureCardActive = true)
     {
         simCmiPublicationManagedByHost_ = publicationOrder == PublicationOrder::HostLifecycle;
         {
@@ -580,12 +582,17 @@ public:
             " state_result=" + std::to_string(stateResult));
         testing::Test::RecordProperty("initialization_account_event", loaded ? "PASS" : "FAIL");
         testing::Test::RecordProperty("initialization_ready_idle", legacyWait ? "NOT_RUN" : drained ? "PASS" : "FAIL");
-        testing::Test::RecordProperty("initialization_active", active ? "PASS" : "FAIL");
+        testing::Test::RecordProperty("initialization_active", active == primaryFixtureCardActive ? "PASS" : "FAIL");
         testing::Test::RecordProperty("initialization_present",
             present && presenceResult == TELEPHONY_ERR_SUCCESS ? "PASS" : "FAIL");
-        testing::Test::RecordProperty("initialization_model", simDual_ ? "dual-active-primary0" : "single-active");
+        if (simDual_) {
+            testing::Test::RecordProperty("initialization_model", primaryFixtureCardActive ?
+                "dual-active-primary0" : "dual-present-slot-one-inactive");
+        } else {
+            testing::Test::RecordProperty("initialization_model", "single-active");
+        }
         bool baseline = true;
-        if (simDual_ && loaded && drained && active) {
+        if (simDual_ && loaded && drained && active == primaryFixtureCardActive) {
             baseline = AwaitBootstrap();
             simManager_->GetRadioProtocol(0); simManager_->GetRadioProtocol(1);
             baseline = baseline && AwaitBootstrap() && simManager_->IsSimActive(0) &&
@@ -596,7 +603,8 @@ public:
             const auto result = simManager_->GetPrimarySlotId(primary);
             const auto data = simManager_->GetDefaultCellularDataSlotId();
             baseline = baseline && result == TELEPHONY_ERR_SUCCESS && primary == 0 && data == 0 &&
-                simManager_->IsSimActive(0) && simManager_->IsSimActive(1) && !simManager_->IsSetPrimarySlotIdInProgress();
+                simManager_->IsSimActive(0) && simManager_->IsSimActive(1) == primaryFixtureCardActive &&
+                !simManager_->IsSetPrimarySlotIdInProgress();
             testing::Test::RecordProperty("initialization_primary", primary);
             testing::Test::RecordProperty("initialization_data", data);
             testing::Test::RecordProperty("initialization_public_baseline", baseline ? "PASS" : "FAIL");
@@ -608,7 +616,8 @@ public:
         }
         simLifetimeSamples_ = TelLifetimeEvidence::Live();
         DumpQueues("initialization_admission");
-        return legacyWait ? loaded : loaded && drained && active && present && presenceResult == TELEPHONY_ERR_SUCCESS && baseline && !testing::Test::HasFailure();
+        return legacyWait ? loaded : loaded && drained && active == primaryFixtureCardActive && present &&
+            presenceResult == TELEPHONY_ERR_SUCCESS && baseline && !testing::Test::HasFailure();
     }
     void ClearObservations()
     { std::lock_guard<std::mutex> lock(simMutex_); simWrites_.clear(); simEvents_.clear(); simBroadcasts_.clear(); }

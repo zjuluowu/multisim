@@ -4132,6 +4132,36 @@
       "binary_target": "sim_test_replacement_target_host"
     },
     {
+      "test_id": "PrimaryReplacement.BindingLostBeforeAdmissionThroughCore",
+      "macro": "TEST",
+      "test_source": "cases/target/replacement/primary_replacement_test.cpp",
+      "test_line": 246,
+      "production_line": 516,
+      "breakpoints": [
+        {
+          "source": "../../services/core/src/core_service_sim.cpp",
+          "symbol": "OHOS::Telephony::CoreServiceSim::SetPrimarySlotId",
+          "line": 516
+        },
+        {
+          "source": "infrastructure/compatibility/api/legacy_primary_entry.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyFacade::SetPrimarySlotId",
+          "line": 14
+        }
+      ],
+      "business": "Recheck a Primary target after the original Core preference write",
+      "preconditions": "Two active subscriptions, then slot 1 loses its admitted card identity",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "CoreServiceSim::SetPrimarySlotId",
+      "production_source": "../../services/core/src/core_service_sim.cpp",
+      "call_chain": "CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::SetManagerPrimarySlotId → SimLegacyFacade::SetPrimarySlotId",
+      "test_doubles": "Original Core parameter callback and card lifecycle observation at the Host boundary",
+      "assertions": "Preference write proceeds once, expired subscription cannot cause a Radio handoff, no Primary effects",
+      "coverage_boundary": "Linux Host, replacement has no verified account at Manager admission",
+      "binary_target": "sim_test_replacement_target_host"
+    },
+    {
       "test_id": "PrimaryReplacement.DedicatedRadioThroughCore",
       "macro": "TEST",
       "test_source": "cases/target/replacement/primary_replacement_test.cpp",
@@ -4164,6 +4194,66 @@
       "test_doubles": "Dedicated RIL response, system identity and parameters, and platform notifications",
       "assertions": "Failed device result preserves projection; successful device result commits after the reply",
       "coverage_boundary": "Linux replacement Host with controlled platform responses, no native IPC or physical device",
+      "binary_target": "sim_test_replacement_target_host"
+    },
+    {
+      "test_id": "PrimaryReplacement.InFlightDedicatedSwitchThroughCore",
+      "macro": "TEST",
+      "test_source": "cases/target/replacement/primary_replacement_test.cpp",
+      "test_line": 284,
+      "production_line": 516,
+      "breakpoints": [
+        {
+          "source": "../../services/core/src/core_service_sim.cpp",
+          "symbol": "OHOS::Telephony::CoreServiceSim::SetPrimarySlotId",
+          "line": 516
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::AcceptDeviceResult",
+          "line": 472
+        }
+      ],
+      "business": "Drain a real Primary caller and validate the next graph's device response ownership",
+      "preconditions": "Two active subscriptions and a held dedicated Radio reply",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "CoreServiceSim::SetPrimarySlotId",
+      "production_source": "../../services/core/src/core_service_sim.cpp",
+      "call_chain": "CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::SetManagerPrimarySlotId → SimResourceRadioRuntime::AcceptDeviceResult",
+      "test_doubles": "Original device reply held at the external Radio boundary",
+      "assertions": "Close rejects a new caller, pending caller retains the graph, retry releases it, prior Target reply cannot settle a new request",
+      "coverage_boundary": "Linux replacement Host with exact captured device responses",
+      "binary_target": "sim_test_replacement_target_host"
+    },
+    {
+      "test_id": "PrimaryReplacement.InactivePhysicalCardThroughCore",
+      "macro": "TEST",
+      "test_source": "cases/target/replacement/primary_replacement_test.cpp",
+      "test_line": 212,
+      "production_line": 516,
+      "breakpoints": [
+        {
+          "source": "../../services/core/src/core_service_sim.cpp",
+          "symbol": "OHOS::Telephony::CoreServiceSim::SetPrimarySlotId",
+          "line": 516
+        },
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::IsManagerSimActive",
+          "line": 570
+        }
+      ],
+      "business": "Core distinguishes an inactive subscription from an absent physical card",
+      "preconditions": "Two confirmed physical cards and a persisted inactive subscription in slot 1",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "CoreServiceSim::SetPrimarySlotId",
+      "production_source": "../../services/core/src/core_service_sim.cpp",
+      "call_chain": "CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::HasManagerSimCard → SimModule::IsManagerSimActive",
+      "test_doubles": "Confirmed card and Provider startup state, real Core permission and parameter boundaries",
+      "assertions": "Card is present, activation veto returns the original error, no preference or business effects follow",
+      "coverage_boundary": "Linux replacement Host with two observed cards and inactive account state",
       "binary_target": "sim_test_replacement_target_host"
     },
     {

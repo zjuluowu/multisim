@@ -410,6 +410,50 @@ public:
         return caller.get();
     }
 
+    /** @see ImsReplacementTestHost::ReadPrimaryCardFacts */
+    std::pair<bool, bool> ReadPrimaryCardFacts(int32_t slot) override
+    {
+        bool present = false;
+        EXPECT_EQ(simManager_->HasSimCard(slot, present), TELEPHONY_ERR_SUCCESS);
+        return {present, simManager_->IsSimActive(slot)};
+    }
+
+    /** @see ImsReplacementTestHost::LosePrimaryCardBinding */
+    bool LosePrimaryCardBinding() override
+    {
+        const auto binding = simModule_->FindBinding({1});
+        return binding && simModule_->ObserveCardApplication({{1}, "USIM"}, 2) && !simModule_->FindBinding({1});
+    }
+
+    /** @see ImsReplacementTestHost::TryDrainPrimaryConsumer */
+    bool TryDrainPrimaryConsumer() override
+    {
+        const bool consumerDrained = simLifecycle_.CloseAndWait(std::chrono::milliseconds::zero());
+        EXPECT_FALSE(simModule_->StopAcceptingAndDrain());
+        EXPECT_EQ(simRadio_->simPending_, 1u);
+        return consumerDrained;
+    }
+
+    /** @see ImsReplacementTestHost::SetPrimaryOnClosedCore */
+    int32_t SetPrimaryOnClosedCore() override
+    {
+        return simCore_->SetPrimarySlotId(1);
+    }
+
+    /** @see ImsReplacementTestHost::PreviousPrimaryReplyRejected */
+    bool PreviousPrimaryReplyRejected() override
+    {
+        if (!simPreviousPrimaryReply_) {
+            return false;
+        }
+        EXPECT_EQ(simRadio_->simPending_, 1u);
+        const auto &[current, token] = simRadio_->simRequests_.back();
+        EXPECT_NE(current.simStep_.simRequest_.simEpoch_,
+            simPreviousPrimaryReply_->simResult_.simStep_.simRequest_.simEpoch_);
+        EXPECT_EQ(token, simPreviousPrimaryReply_->simTransportToken_);
+        return !simModule_->AcceptRadioDeviceResult(*simPreviousPrimaryReply_);
+    }
+
     /** @see ImsReplacementTestHost::SetAutomaticPrimary */
     int32_t SetAutomaticPrimary(int32_t slot) override
     {
@@ -584,6 +628,9 @@ private:
         EXPECT_EQ(request.simMode_, SimPrimarySwitchMode::WithoutModemRestart);
         EXPECT_EQ(request.simTarget_.simLegacySlotId_, 1);
         RolePlatform().Record("radio:" + std::to_string(request.simTarget_.simLegacySlotId_));
+        if (RolePlatform().simBeforePrimaryRadioReply_) {
+            RolePlatform().simBeforePrimaryRadioReply_();
+        }
         const bool success = !RolePlatform().simRejectPrimaryRadio_;
         RolePlatform().Record("reply:" + std::to_string(success));
         const SimRadioDeviceResult reply {token, {request.simStep_, request.simTarget_, request.simExpectedBinding_,
@@ -594,6 +641,7 @@ private:
         --simRadio_->simPending_;
         ASSERT_TRUE(simModule_->AcceptRadioDeviceResult(reply));
         EXPECT_FALSE(simModule_->AcceptRadioDeviceResult(reply));
+        simPreviousPrimaryReply_ = reply;
     }
 
     /** @brief Delivers two original member replies per round, with UPDATE following the notify path. */
@@ -690,7 +738,7 @@ private:
             return;
         }
         ASSERT_TRUE(second);
-        if (simRolePlatform_ && RolePlatform().simPrimaryCards_ == PrimaryCardsTestMode::BOTH_PRESENT) {
+        if (simRolePlatform_ && RolePlatform().simPrimaryCards_ != PrimaryCardsTestMode::SLOT_ONE_PRESENT) {
             const auto first = simModule_->FindBinding({0});
             ASSERT_TRUE(first);
             EXPECT_EQ(first->simSubscription_.simLegacySimId_, DefaultRoleTestPlatform::FIRST_SIM);
@@ -736,6 +784,8 @@ private:
             return;
         }
         accounts.front().simAccount_.simCurrent_->simLegacyPosition_ = SimSlotId {1};
+        accounts.front().simAccount_.simCurrent_->simActive_ =
+            RolePlatform().simPrimaryCards_ != PrimaryCardsTestMode::SLOT_ONE_INACTIVE;
         accounts.front().simAccount_.simHistorical_->simLegacyPosition_ = SimSlotId {1};
         if (RolePlatform().simPrimaryCards_ == PrimaryCardsTestMode::SLOT_ONE_PRESENT) {
             return;
@@ -765,6 +815,7 @@ private:
     SimReplacementHostLifecycle simLifecycle_;
     std::weak_ptr<ISimManager> simPreviousManager_;
     std::optional<SimCardCommandTicket> simPreviousEfTicket_;
+    std::optional<SimRadioDeviceResult> simPreviousPrimaryReply_;
     bool simDrained_ {false};
     uint64_t simGeneration_ {0};
     std::mutex simStopMutex_;

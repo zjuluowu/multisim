@@ -80,6 +80,17 @@ def shared_library_predecessors(source, repo):
 
     revision = load_manifest('p6_2_t01_a')
     primary = primary_replacement_predecessors(source, repo)
+    if (source / 'test').is_dir():
+        closure = load_manifest('linux_primary_closure')
+        name = 'test/framework/internal/host/primary/primary_environment.h'
+        if set(closure['fixture']) != {name}:
+            raise ValueError('Linux Primary closure fixture evolution scope differs')
+        digests = closure['fixture'][name]
+        baseline_fixture = committed_inputs(repo, closure['baseline'], closure['source_root'], [name])[name]
+        if hashlib.sha256(baseline_fixture).hexdigest() != digests['before']:
+            raise ValueError('Linux Primary closure fixture predecessor differs: ' + name)
+        if hashlib.sha256((source / name).read_bytes()).hexdigest() == digests['after']:
+            primary[name] = baseline_fixture
     default_roles = default_role_predecessors(source, repo, primary)
     predecessors = primary | default_roles
 

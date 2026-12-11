@@ -49,6 +49,11 @@ P6.2-T01 仍为 `PRODUCT_GATED`，沿用 P6.1-T01、P6.1-T02 硬前置和 P7.3 �
 Assignment、Topology、RadioRuntime 和 Store。已定义的写权、分支证据、未决并发
 和原生产品边界见 [Linux Host Primary 替换](SIM_Linux_Primary_Replacement.md)。
 
+收口轮增加在位未激活、Core 写偏好与业务接纳之间的 Binding 失效、真实 Core 请求在途
+排空与重建后旧票隔离的替换级覆盖。自动 C1 与用户 B 的同域接纳仍待裁决，
+Target 的 C1 卡状态和缓存收尾仍待闭环。Linux Primary 里程碑保持待完成。
+[实际收口范围及裁决](SIM_Linux_Primary_Replacement.md#primary-concurrent-admission)
+
 ## B. 已完成
 
 - AF-1 核心架构签收：T/A 事实 Owner、原票、Binding、角色准入、资源资格和关闭契约。

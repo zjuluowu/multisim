@@ -194,4 +194,150 @@ TEST(PrimaryReplacement, AbsentPhysicalCardThroughCore)
     EXPECT_TRUE(host->Release());
 }
 
+// SIM_TEST_FLOW_BEGIN
+// id: PrimaryReplacement.InactivePhysicalCardThroughCore
+// business: Core distinguishes an inactive subscription from an absent physical card
+// preconditions: Two confirmed physical cards and a persisted inactive subscription in slot 1
+// level: service_integration
+// entry_type: direct_service
+// production_entry: CoreServiceSim::SetPrimarySlotId
+// production_source: ../../services/core/src/core_service_sim.cpp
+// call_chain: CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::HasManagerSimCard → SimModule::IsManagerSimActive
+// test_doubles: Confirmed card and Provider startup state, real Core permission and parameter boundaries
+// assertions: Card is present, activation veto returns the original error, no preference or business effects follow
+// breakpoints: ../../services/core/src/core_service_sim.cpp#CoreServiceSim::SetPrimarySlotId | infrastructure/assembly/sim_module_factory.cpp#SimModule::IsManagerSimActive
+// coverage_boundary: Linux replacement Host with two observed cards and inactive account state
+// binary_target: sim_test_replacement_target_host
+// SIM_TEST_FLOW_END
+TEST(PrimaryReplacement, InactivePhysicalCardThroughCore)
+{
+    auto host = MakeImsReplacementTestHost();
+    ASSERT_NO_FATAL_FAILURE(host->StartPrimary(PrimaryRadioTestMode::PARAMETER_ONLY,
+        PrimaryCardsTestMode::SLOT_ONE_INACTIVE));
+    ASSERT_EQ(host->SetAutomaticPrimary(0), TELEPHONY_ERR_SUCCESS);
+    auto &platform = host->RolePlatform();
+    platform.TakeEffects();
+    const auto [present, active] = host->ReadPrimaryCardFacts(1);
+    ASSERT_TRUE(present);
+    ASSERT_FALSE(active);
+    std::vector<std::string> trace {"card:present", "account:inactive"};
+    ObservePrimary(*host, trace, 1, TELEPHONY_ERR_SLOTID_INVALID);
+    EXPECT_EQ(platform.simStoredPreference_, "false");
+    RecordPrimaryTrace(trace);
+    EXPECT_TRUE(host->Stop());
+    EXPECT_TRUE(host->Release());
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: PrimaryReplacement.BindingLostBeforeAdmissionThroughCore
+// business: Recheck a Primary target after the original Core preference write
+// preconditions: Two active subscriptions, then slot 1 loses its admitted card identity
+// level: service_integration
+// entry_type: direct_service
+// production_entry: CoreServiceSim::SetPrimarySlotId
+// production_source: ../../services/core/src/core_service_sim.cpp
+// call_chain: CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::SetManagerPrimarySlotId → SimLegacyFacade::SetPrimarySlotId
+// test_doubles: Original Core parameter callback and card lifecycle observation at the Host boundary
+// assertions: Preference write proceeds once, expired subscription cannot cause a Radio handoff, no Primary effects
+// breakpoints: ../../services/core/src/core_service_sim.cpp#CoreServiceSim::SetPrimarySlotId | infrastructure/compatibility/api/legacy_primary_entry.cpp#SimLegacyFacade::SetPrimarySlotId
+// coverage_boundary: Linux Host, replacement has no verified account at Manager admission
+// binary_target: sim_test_replacement_target_host
+// SIM_TEST_FLOW_END
+TEST(PrimaryReplacement, BindingLostBeforeAdmissionThroughCore)
+{
+    auto host = MakeImsReplacementTestHost();
+    ASSERT_NO_FATAL_FAILURE(host->StartPrimary(PrimaryRadioTestMode::PARAMETER_ONLY));
+    ASSERT_EQ(host->SetAutomaticPrimary(0), TELEPHONY_ERR_SUCCESS);
+    auto &platform = host->RolePlatform();
+    platform.TakeEffects();
+    const std::pair<bool, bool> initialCard {true, true};
+    ASSERT_EQ(host->ReadPrimaryCardFacts(1), initialCard);
+    platform.simAfterPrimaryPreferenceWrite_ = [&] {
+        EXPECT_TRUE(host->LosePrimaryCardBinding());
+        platform.Record("original_binding:lost");
+    };
+    std::vector<std::string> trace;
+    ObservePrimary(*host, trace, 1, TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_EQ(platform.simStoredPreference_, "true");
+    EXPECT_EQ(platform.simStoredPrimary_, "0");
+    EXPECT_EQ(platform.simStoredData_, "0");
+    RecordPrimaryTrace(trace);
+    EXPECT_TRUE(host->Stop());
+    EXPECT_TRUE(host->Release());
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: PrimaryReplacement.InFlightDedicatedSwitchThroughCore
+// business: Drain a real Primary caller and validate the next graph's device response ownership
+// preconditions: Two active subscriptions and a held dedicated Radio reply
+// level: service_integration
+// entry_type: direct_service
+// production_entry: CoreServiceSim::SetPrimarySlotId
+// production_source: ../../services/core/src/core_service_sim.cpp
+// call_chain: CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::SetManagerPrimarySlotId → SimResourceRadioRuntime::AcceptDeviceResult
+// test_doubles: Original device reply held at the external Radio boundary
+// assertions: Close rejects a new caller, pending caller retains the graph, retry releases it, prior Target reply cannot settle a new request
+// breakpoints: ../../services/core/src/core_service_sim.cpp#CoreServiceSim::SetPrimarySlotId | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResult
+// coverage_boundary: Linux replacement Host with exact captured device responses
+// binary_target: sim_test_replacement_target_host
+// SIM_TEST_FLOW_END
+TEST(PrimaryReplacement, InFlightDedicatedSwitchThroughCore)
+{
+    auto host = MakeImsReplacementTestHost();
+    ASSERT_NO_FATAL_FAILURE(host->StartPrimary(PrimaryRadioTestMode::DEDICATED));
+    auto &first = host->RolePlatform();
+    ASSERT_EQ(host->SetAutomaticPrimary(0), TELEPHONY_ERR_SUCCESS);
+    first.TakeEffects();
+    const auto manager = host->ManagerLifetime();
+    const auto generation = host->InstanceGeneration();
+    const auto resource = host->SharedExternalResourceIdentity();
+    first.simBeforePrimaryRadioReply_ = [&] {
+        EXPECT_FALSE(host->TryDrainPrimaryConsumer());
+        EXPECT_EQ(host->SetPrimaryOnClosedCore(), TELEPHONY_ERR_LOCAL_PTR_NULL);
+        EXPECT_FALSE(host->Release());
+        EXPECT_FALSE(manager.expired());
+        EXPECT_EQ(host->SharedExternalResourceIdentity(), resource);
+        EXPECT_EQ(first.simStoredPreference_, "true");
+        EXPECT_EQ(first.simStoredPrimary_, "0");
+        EXPECT_EQ(first.simStoredData_, "0");
+        first.Record("consumer_drain:pending");
+    };
+    std::vector<std::string> trace {"entry:1"};
+    const auto result = host->SetPrimaryThroughCore(1);
+    EXPECT_EQ(result, TELEPHONY_ERR_SUCCESS);
+    const auto effects = first.TakeEffects();
+    trace.insert(trace.end(), effects.begin(), effects.end());
+    trace.push_back("return:" + std::to_string(result));
+    EXPECT_EQ(first.simStoredPrimary_, "1");
+    EXPECT_EQ(first.simStoredData_, "1");
+    ASSERT_TRUE(host->Stop());
+    ASSERT_TRUE(host->Release());
+    EXPECT_TRUE(manager.expired());
+
+    ASSERT_NO_FATAL_FAILURE(host->StartPrimary(PrimaryRadioTestMode::DEDICATED));
+    ASSERT_GT(host->InstanceGeneration(), generation);
+    EXPECT_EQ(host->SharedExternalResourceIdentity(), resource);
+    EXPECT_TRUE(host->PreviousInstanceExpired());
+    ASSERT_EQ(host->SetAutomaticPrimary(0), TELEPHONY_ERR_SUCCESS);
+    auto &second = host->RolePlatform();
+    second.TakeEffects();
+    if (host->UsesTargetBindingPolicy()) {
+        second.simBeforePrimaryRadioReply_ = [&] {
+            const auto iccid = second.simStoredPrimaryIccid_;
+            EXPECT_TRUE(host->PreviousPrimaryReplyRejected());
+            EXPECT_TRUE(host->PreviousPrimaryReplyRejected());
+            EXPECT_EQ(second.simStoredPreference_, "true");
+            EXPECT_EQ(second.simStoredPrimary_, "0");
+            EXPECT_EQ(second.simStoredPrimaryIccid_, iccid);
+            EXPECT_EQ(second.simStoredData_, "0");
+        };
+    }
+    ObservePrimary(*host, trace, 1, TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(second.simStoredPrimary_, "1");
+    EXPECT_EQ(second.simStoredData_, "1");
+    RecordPrimaryTrace(trace);
+    EXPECT_TRUE(host->Stop());
+    EXPECT_TRUE(host->Release());
+}
+
 }
