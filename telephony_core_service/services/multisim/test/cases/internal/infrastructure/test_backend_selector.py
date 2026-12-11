@@ -20,7 +20,9 @@ from host_build_contract import (
     TARGET_LOGICAL_ONLY, TARGET_TEST,
 )
 from target_sources import check_target_sources, manifest_text, production_sources
-from compare_backends import compare, compare_reports, C0, C0_ORACLE, IMS_REPLACEMENT_CONTRACT, load_oracle
+from compare_backends import (
+    compare, compare_reports, C0, C0_ORACLE, IMS_REPLACEMENT_CONTRACT, PRIMARY_REPLACEMENT_CONTRACTS, load_oracle,
+)
 from test import backend_filter, build_plan
 from check_editor import classify_debug_symbol_output
 from _paths import CORE, TEST
@@ -446,6 +448,31 @@ class BackendSelectorTest(unittest.TestCase):
             with self.subTest(field=field, row=row, column=column):
                 self.assertEqual(compare_reports(legacy, changed, [scenario])['overall'], 'FAIL')
 
+    def test_primary_oracle_rejects_missing_duplicate_and_reordered_effects(self):
+        scenario = 'SIM-CORE-PRIMARY-DEDICATED-RADIO'
+        original = PRIMARY_REPLACEMENT_CONTRACTS[scenario]['expect']['trace']
+
+        def report(trace):
+            return {'status': 'PASS', 'cases': [{'status': 'PASS', 'scenario': scenario, 'details': {
+                'properties': {'primary_replacement_observation': json.dumps({'trace': trace})}}}]}
+
+        legacy = report(original)
+        self.assertEqual(compare_reports(legacy, report(original), [scenario])['overall'], 'PASS')
+        for prefix in ('parameter:persist.telephony.userPreferPrimarySlot=', 'radio:', 'reply:',
+                       'parameter:persist.telephony.MainCard.Iccid=', 'main:', 'ACCOUNT_NOTIFY'):
+            position = next(i for i, event in enumerate(original) if event.startswith(prefix))
+            missing = original[:position] + original[position + 1:]
+            repeated = original[:position] + original[position:position + 1] + original[position:]
+            reordered = original.copy()
+            reordered[position:position + 2] = reversed(reordered[position:position + 2])
+            for changed in (missing, repeated, reordered):
+                with self.subTest(event=prefix, trace=changed):
+                    self.assertEqual(compare_reports(legacy, report(changed), [scenario])['overall'], 'FAIL')
+        wrong_flag = [event.replace('phase:0:1', 'phase:0:0') for event in original]
+        wrong_radio_slot = [event.replace('radio:1', 'radio:0') for event in original]
+        for changed in (wrong_flag, wrong_radio_slot):
+            self.assertEqual(compare_reports(legacy, report(changed), [scenario])['overall'], 'FAIL')
+
     def test_host_graph_detects_missing_sources_and_contaminated_links(self):
         legacy = 'sim_manager.cpp'
         target = 'account/account_registry.cpp'
@@ -471,7 +498,8 @@ class BackendSelectorTest(unittest.TestCase):
                 REPLACEMENT_TARGET: node('executable', [TEST / replacement,
                     TEST / 'cases/internal/replacement/core_manager_inner_host_lifecycle.cpp',
                     TEST / 'cases/internal/replacement/sim_replacement_host_lifecycle.cpp',
-                    TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp'],
+                    TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp',
+                    '//primary/security_boundary.cpp'],
                                          [REPLACEMENT_CMI, SHARED_LIBRARY, '//:replacement_core_consumer',
                                           '//:scheduler_boundaries', '//:test_entry']),
                 '//:test_entry': node('source_set', deps=['//:googlemock'], testonly=True),

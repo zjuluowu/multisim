@@ -1,0 +1,129 @@
+{
+  "SIM-CORE-PRIMARY-PARAMETER-ONLY": {
+    "source": {
+      "test": "PrimaryReplacement.ParameterOnlyThroughCore",
+      "backend": "legacy",
+      "production_baseline": "783f35a1aadf148605375e72f528c8ef52a21c15"
+    },
+    "expect": {
+      "trace": [
+        "entry:0",
+        "parameter:persist.telephony.userPreferPrimarySlot=true",
+        "parameter:persist.telephony.MainSlotId=0",
+        "parameter:persist.telephony.MainCard.Iccid=5BC332BC693934EB3D0DEAED37C106D2DEFD6F9767721BFE2B1AC6E209D6B67D",
+        "parameter:persist.telephony.MainCellularDataSlotId=0",
+        "broadcast:usual.event.SIM.DEFAULT_DATA_SUBSCRIPTION_CHANGED:defaultCellularDataSimIdChanged:2",
+        "SET_DEFAULT_CELLULAR_DATA",
+        "ACCOUNT_NOTIFY",
+        "return:0",
+        "projection:0:0",
+        "stored:false:0:5BC332BC693934EB3D0DEAED37C106D2DEFD6F9767721BFE2B1AC6E209D6B67D:0",
+        "entry:0",
+        "parameter:persist.telephony.userPreferPrimarySlot=true",
+        "parameter:persist.telephony.MainSlotId=0",
+        "parameter:persist.telephony.MainCard.Iccid=5BC332BC693934EB3D0DEAED37C106D2DEFD6F9767721BFE2B1AC6E209D6B67D",
+        "parameter:persist.telephony.MainCellularDataSlotId=0",
+        "broadcast:usual.event.SIM.DEFAULT_DATA_SUBSCRIPTION_CHANGED:defaultCellularDataSimIdChanged:2",
+        "SET_DEFAULT_CELLULAR_DATA",
+        "ACCOUNT_NOTIFY",
+        "return:0",
+        "projection:0:0",
+        "stored:true:0:5BC332BC693934EB3D0DEAED37C106D2DEFD6F9767721BFE2B1AC6E209D6B67D:0",
+        "entry:-1",
+        "return:83886104",
+        "projection:0:0",
+        "stored:true:0:5BC332BC693934EB3D0DEAED37C106D2DEFD6F9767721BFE2B1AC6E209D6B67D:0"
+      ]
+    }
+  },
+  "SIM-CORE-PRIMARY-DEDICATED-RADIO": {
+    "source": {
+      "test": "PrimaryReplacement.DedicatedRadioThroughCore",
+      "backend": "legacy",
+      "production_baseline": "783f35a1aadf148605375e72f528c8ef52a21c15"
+    },
+    "expect": {
+      "trace": [
+        "entry:1",
+        "parameter:persist.telephony.userPreferPrimarySlot=true",
+        "phase:0:1",
+        "radio:1",
+        "reply:0",
+        "phase:1:1",
+        "return:83886087",
+        "projection:0:0",
+        "stored:true:0:5BC332BC693934EB3D0DEAED37C106D2DEFD6F9767721BFE2B1AC6E209D6B67D:0",
+        "entry:1",
+        "parameter:persist.telephony.userPreferPrimarySlot=true",
+        "phase:0:1",
+        "radio:1",
+        "reply:1",
+        "parameter:persist.telephony.MainSlotId=1",
+        "parameter:persist.telephony.MainCard.Iccid=AB2FA72FFEABDAB4E56CB9230C9A119AB236ECE269144D4E335A36E2D26558F2",
+        "main:1:41",
+        "parameter:persist.telephony.MainCellularDataSlotId=1",
+        "broadcast:usual.event.SIM.DEFAULT_DATA_SUBSCRIPTION_CHANGED:defaultCellularDataSimIdChanged:41",
+        "SET_DEFAULT_CELLULAR_DATA",
+        "phase:1:1",
+        "ACCOUNT_NOTIFY",
+        "return:0",
+        "projection:1:1",
+        "stored:true:1:AB2FA72FFEABDAB4E56CB9230C9A119AB236ECE269144D4E335A36E2D26558F2:1"
+      ]
+    }
+  },
+  "SIM-CORE-PRIMARY-ABSENT-CARD": {
+    "source": {
+      "test": "PrimaryReplacement.AbsentPhysicalCardThroughCore",
+      "backend": "legacy",
+      "production_baseline": "783f35a1aadf148605375e72f528c8ef52a21c15"
+    },
+    "expect": {
+      "trace": [
+        "entry:0",
+        "return:83886104",
+        "projection:0:0",
+        "stored:false:0::0"
+      ]
+    }
+  },
+  "SIM-CORE-PRIMARY-PROTOCOL": {
+    "source": {
+      "test": "PrimaryReplacement.ProtocolThroughCore",
+      "backend": "legacy",
+      "production_baseline": "783f35a1aadf148605375e72f528c8ef52a21c15"
+    },
+    "expect": {
+      "trace": [
+        "entry:1",
+        "parameter:persist.telephony.userPreferPrimarySlot=true",
+        "parameter_read:persist.telephony.MainCard.Iccid",
+        "parameter_read:persist.telephony.MainSlotId",
+        "parameter:persist.telephony.MainSlotId=1",
+        "parameter:persist.telephony.MainCard.Iccid=AB2FA72FFEABDAB4E56CB9230C9A119AB236ECE269144D4E335A36E2D26558F2",
+        "phase:0:0",
+        "protocol:1:0:0:17:0",
+        "protocol:1:1:1:34:0",
+        "protocol_reply:1:0",
+        "protocol_reply:1:1",
+        "protocol:2:0:1:34:0",
+        "protocol:2:1:0:17:0",
+        "protocol_reply:2:0",
+        "protocol_reply:2:1",
+        "protocol:4:0:1:34:1",
+        "protocol:4:1:0:17:1",
+        "protocol_reply:4:0",
+        "protocol_reply:4:1",
+        "main:1:41",
+        "parameter:persist.telephony.MainCellularDataSlotId=1",
+        "broadcast:usual.event.SIM.DEFAULT_DATA_SUBSCRIPTION_CHANGED:defaultCellularDataSimIdChanged:41",
+        "SET_DEFAULT_CELLULAR_DATA",
+        "phase:1:0",
+        "ACCOUNT_NOTIFY",
+        "return:0",
+        "projection:1:1",
+        "stored:true:1:AB2FA72FFEABDAB4E56CB9230C9A119AB236ECE269144D4E335A36E2D26558F2:1"
+      ]
+    }
+  }
+}

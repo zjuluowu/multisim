@@ -17,6 +17,11 @@
 #include "core_manager_inner_host_lifecycle.h"
 
 namespace OHOS::Telephony::MultiSim::Test {
+/** @brief Supplies the platform capability and modem routing for a Primary scenario. */
+enum class PrimaryRadioTestMode { PARAMETER_ONLY, DEDICATED, PROTOCOL };
+/** @brief Selects the observed physical cards at startup. */
+enum class PrimaryCardsTestMode { BOTH_PRESENT, SLOT_ONE_PRESENT };
+
 /**
  * @brief Controls and records the common external parameter, Provider and publication boundaries.
  *
@@ -26,6 +31,9 @@ namespace OHOS::Telephony::MultiSim::Test {
  */
 class DefaultRoleTestPlatform final {
 public:
+    static constexpr auto PREFERENCE_PARAMETER = "persist.telephony.userPreferPrimarySlot";
+    static constexpr auto PRIMARY_PARAMETER = "persist.telephony.MainSlotId";
+    static constexpr auto PRIMARY_ICCID_PARAMETER = "persist.telephony.MainCard.Iccid";
     static constexpr auto DATA_PARAMETER = "persist.telephony.MainCellularDataSlotId";
     static constexpr auto ROLE_URI = "datashare:///com.ohos.simability/sim/sim_info/set_card";
     static constexpr int32_t FIRST_SIM = 2;
@@ -65,6 +73,39 @@ public:
             simStoredData_ = std::move(value);
         }
         return simParameterResult_;
+    }
+
+    /**
+     * @brief Records one original ordered Radio protocol command.
+     * @param[in] phase Original CHECK, UPDATE or COMPLETE phase number.
+     * @param[in] slot Original logical member route.
+     * @param[in] modem Frozen round capability's modem identifier.
+     * @param[in] technology Frozen round capability's technology.
+     * @param[in] status Protocol success flag as sent to the device.
+     */
+    void RecordProtocolCommand(int32_t phase, int32_t slot, int32_t modem, int32_t technology, bool status)
+    {
+        Record("protocol:" + std::to_string(phase) + ":" + std::to_string(slot) + ":" +
+            std::to_string(modem) + ":" + std::to_string(technology) + ":" + std::to_string(status));
+    }
+
+    /**
+     * @brief Records an original Primary-related system parameter write.
+     * @param[in] key Exact platform key.
+     * @param[in] value Value supplied by the production caller.
+     * @return Configured platform result. Failed preference writes leave the old value intact.
+     */
+    int32_t WritePrimaryParameter(const std::string &key, const std::string &value)
+    {
+        Record("parameter:" + key + "=" + value);
+        if (key == PREFERENCE_PARAMETER) {
+            if (simPreferenceResult_ == 0) {
+                simStoredPreference_ = value;
+            }
+            return simPreferenceResult_;
+        }
+        (key == PRIMARY_PARAMETER ? simStoredPrimary_ : simStoredPrimaryIccid_) = value;
+        return 0;
     }
 
     /**
@@ -119,6 +160,13 @@ public:
     int32_t simParameterResult_ {0};
     int32_t simProviderResult_ {0};
     bool simPublish_ {true};
+    std::optional<PrimaryRadioTestMode> simPrimaryMode_;
+    PrimaryCardsTestMode simPrimaryCards_ {PrimaryCardsTestMode::BOTH_PRESENT};
+    bool simRejectPrimaryRadio_ {false};
+    int32_t simPreferenceResult_ {0};
+    std::string simStoredPreference_ {"false"};
+    std::string simStoredPrimary_ {"0"};
+    std::string simStoredPrimaryIccid_;
     // Both fixtures start without a current subscription when this observation is selected.
     bool simStartWithoutAccounts_ {false};
     // The observation records the Data publication envelope without reading an undefined Legacy payload.
@@ -159,6 +207,33 @@ public:
         simRolePlatform_->simStartWithoutAccounts_ = true;
         Start();
     }
+    /**
+     * @brief Prepares a common Primary initial state for the selected Radio mode.
+     * @param[in] radioMode Configured protocol and observed modem routes.
+     * @param[in] cards Physical cards present at startup.
+     */
+    void StartPrimary(PrimaryRadioTestMode radioMode,
+        PrimaryCardsTestMode cards = PrimaryCardsTestMode::BOTH_PRESENT)
+    {
+        simRolePlatform_.emplace();
+        simRolePlatform_->simPrimaryMode_ = radioMode;
+        simRolePlatform_->simPrimaryCards_ = cards;
+        Start();
+    }
+    /**
+     * @brief Calls the real CoreServiceSim setter.
+     * @param[in] slot Original requested position.
+     * @return The original Core result after validation and business completion.
+     */
+    virtual int32_t SetPrimaryThroughCore(int32_t slot) = 0;
+    /**
+     * @brief Runs a system Primary request through the selected Manager.
+     * @param[in] slot Original requested position.
+     * @return Original Manager result with the system origin flag.
+     */
+    virtual int32_t SetAutomaticPrimary(int32_t slot) = 0;
+    /** @return Current Primary slot published by the selected business graph. */
+    virtual int32_t ReadPrimarySlot() = 0;
     /** @return External role observations for a Host initialized with StartDefaultRoles. */
     DefaultRoleTestPlatform &RolePlatform() { return *simRolePlatform_; }
     /**

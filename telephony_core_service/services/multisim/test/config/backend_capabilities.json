@@ -95,6 +95,34 @@
       "differential": "SUPPORTED"
     },
     {
+      "id": "SIM-CORE-PRIMARY-PARAMETER-ONLY",
+      "level": "L3",
+      "legacy": {"test": "PrimaryReplacement.ParameterOnlyThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
+      "target": {"test": "PrimaryReplacement.ParameterOnlyThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-CORE-PRIMARY-DEDICATED-RADIO",
+      "level": "L3",
+      "legacy": {"test": "PrimaryReplacement.DedicatedRadioThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
+      "target": {"test": "PrimaryReplacement.DedicatedRadioThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-CORE-PRIMARY-PROTOCOL",
+      "level": "L3",
+      "legacy": {"test": "PrimaryReplacement.ProtocolThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
+      "target": {"test": "PrimaryReplacement.ProtocolThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-CORE-PRIMARY-ABSENT-CARD",
+      "level": "L3",
+      "legacy": {"test": "PrimaryReplacement.AbsentPhysicalCardThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
+      "target": {"test": "PrimaryReplacement.AbsentPhysicalCardThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
+      "differential": "SUPPORTED"
+    },
+    {
       "id": "SIM-CMI-DEFAULT-ROLE-REPLACEMENT",
       "level": "L3",
       "legacy": {"test": "DefaultRoleReplacement.AssignThroughCoreManagerInner", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Current CMI and Legacy Manager with two bound accounts and controlled parameter, Provider and notification services."},

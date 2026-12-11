@@ -115,7 +115,8 @@ def check_graph(graph, legacy_sources, target_sources, logical_sources, target_c
                   {str(TEST / case) for case in replacement_cases} |
                   {str(TEST / 'cases/internal/replacement/core_manager_inner_host_lifecycle.cpp'),
                    str(TEST / 'cases/internal/replacement/sim_replacement_host_lifecycle.cpp'),
-                   str(TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp')})
+                   str(TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp'),
+                   '//primary/security_boundary.cpp'})
     for label, row in graph.items():
         if row['type'] != 'executable':
             continue

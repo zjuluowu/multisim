@@ -2,6 +2,9 @@
 /** @file Binds the real CMI consumer to a single Target SO instance for the IMS read scenario. */
 
 #include <dlfcn.h>
+#include <future>
+#include "security_boundary.h"
+#include "telephony_permission.h"
 
 #include "core_manager_inner.h"
 #include "core_service_sim.h"
@@ -44,6 +47,21 @@ public:
     int32_t QueryImsSwitch(int32_t slotId, int32_t &preference) override
     {
         return simQuery_.QueryImsSwitch(slotId, preference);
+    }
+    /** @brief Forwards verified Card presence, preserving the caller's output on absence. */
+    int32_t HasSimCard(int32_t slotId, bool &hasSimCard) override
+    {
+        return simModule_->HasManagerSimCard(slotId, hasSimCard);
+    }
+    /** @brief Reads Account activation through the SO. */
+    bool IsSimActive(int32_t slotId) override
+    {
+        return simModule_->IsManagerSimActive(slotId);
+    }
+    /** @brief Forwards the original Manager arguments without a second parameter write. */
+    int32_t SetPrimarySlotId(int32_t slotId, bool isUserSet) override
+    {
+        return simModule_->SetManagerPrimarySlotId(slotId, isUserSet);
     }
     /** @brief Forwards the CMI Data slot to the SO's Manager contract. */
     int32_t SetDefaultCellularDataSlotId(int32_t slotId) override
@@ -158,6 +176,14 @@ public:
     /** @see SimAssignmentParameterPort::Read */
     SimAssignmentParameterResult Read(const std::string &key, const std::string &fallback, std::string &value) override
     {
+        if (simPlatform_.simPrimaryMode_.has_value() && key != DefaultRoleTestPlatform::DATA_PARAMETER) {
+            EXPECT_TRUE(key == DefaultRoleTestPlatform::PRIMARY_PARAMETER ||
+                key == DefaultRoleTestPlatform::PRIMARY_ICCID_PARAMETER);
+            simPlatform_.Record("parameter_read:" + key);
+            value = key == DefaultRoleTestPlatform::PRIMARY_PARAMETER ?
+                simPlatform_.simStoredPrimary_ : simPlatform_.simStoredPrimaryIccid_;
+            return {0, true};
+        }
         EXPECT_EQ(key, DefaultRoleTestPlatform::DATA_PARAMETER);
         EXPECT_EQ(fallback, "0");
         simPlatform_.Record("parameter_read:" + key);
@@ -171,15 +197,20 @@ public:
     /** @see SimAssignmentParameterPort::Write */
     SimAssignmentParameterResult Write(const std::string &key, const std::string &value) override
     {
-        EXPECT_EQ(key, DefaultRoleTestPlatform::DATA_PARAMETER);
-        return {simPlatform_.WriteData(value), true};
+        if (key == DefaultRoleTestPlatform::DATA_PARAMETER) {
+            return {simPlatform_.WriteData(value), true};
+        }
+        EXPECT_TRUE(simPlatform_.simPrimaryMode_.has_value());
+        return {simPlatform_.WritePrimaryParameter(key, value), true};
     }
 
     /** @see SimAssignmentParameterPort::WriteTrackedParameter */
     SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &operation,
         const std::string &key, const std::string &value) override
     {
-        EXPECT_EQ(operation.simKey_, SimTrackedParameterKey::DefaultData);
+        if (!simPlatform_.simPrimaryMode_.has_value()) {
+            EXPECT_EQ(operation.simKey_, SimTrackedParameterKey::DefaultData);
+        }
         const auto call = Write(key, value);
         return {call, call.simParameterResult_ == 0 ?
             SimEffectKnowledge::ConfirmedApplied : SimEffectKnowledge::ConfirmedNotApplied};
@@ -206,9 +237,21 @@ public:
     }
 
     /** @see SimAssignmentOutputPort::PublishPrimaryPhase */
-    void PublishPrimaryPhase(SimPrimaryPhaseNotification, bool) override { ADD_FAILURE() << "Primary phase"; }
+    void PublishPrimaryPhase(SimPrimaryPhaseNotification phase, bool userSet) override
+    {
+        EXPECT_TRUE(simPlatform_.simPrimaryMode_.has_value());
+        simPlatform_.Record("phase:" + std::to_string(phase == SimPrimaryPhaseNotification::FINISHED) + ":" +
+            std::to_string(userSet));
+    }
     /** @see SimAssignmentOutputPort::PublishMainCardChanged */
-    void PublishMainCardChanged(SimSlotId) override { ADD_FAILURE() << "Primary publication"; }
+    void PublishMainCardChanged(SimSlotId) override { ADD_FAILURE() << "Primary publication without identity"; }
+    /** @see SimAssignmentOutputPort::PublishMainCardChanged */
+    void PublishMainCardChanged(SimSlotId slot, SimSubscriptionId subscription) override
+    {
+        EXPECT_TRUE(simPlatform_.simPrimaryMode_.has_value());
+        simPlatform_.Record("main:" + std::to_string(slot.simLegacySlotId_) + ":" +
+            std::to_string(subscription.simLegacySimId_));
+    }
     /** @see SimAssignmentOutputPort::PublishDefaultDataChanged */
     void PublishDefaultDataChanged(SimSlotId, SimSubscriptionId subscription) override
     {
@@ -336,6 +379,51 @@ public:
         return true;
     }
 
+    /** @see ImsReplacementTestHost::SetPrimaryThroughCore */
+    int32_t SetPrimaryThroughCore(int32_t slot) override
+    {
+        using namespace OHOS::Security::AccessToken;
+        testing::StrictMock<PrimarySlotHost::ExternalIdentity> identity;
+        PrimarySlotHost::IdentityScope identityScope(identity);
+        EXPECT_CALL(identity, TokenType(101)).Times(2).WillRepeatedly(testing::Return(TOKEN_NATIVE));
+        EXPECT_CALL(identity, Verify(101, Permission::SET_TELEPHONY_STATE))
+            .WillOnce(testing::Return(PERMISSION_GRANTED));
+        EXPECT_CALL(identity, WriteParameter(DefaultRoleTestPlatform::PREFERENCE_PARAMETER, "true"))
+            .Times(testing::AtMost(1)).WillRepeatedly([this](const auto &key, const auto &value) {
+                return RolePlatform().WritePrimaryParameter(key, value);
+            });
+        if (!simPrimaryWait_ || slot != 1) {
+            return simCore_->SetPrimarySlotId(slot);
+        }
+        // The wait port publishes the request after its Radio registration. Join before releasing the Core caller.
+        auto caller = std::async(std::launch::async, [this, slot] { return simCore_->SetPrimarySlotId(slot); });
+        simPreviousPrimaryWaiter_ = simPrimaryWait_->AwaitEntry(simPreviousPrimaryWaiter_);
+        if (simPreviousPrimaryWaiter_) {
+            if (RolePlatform().simPrimaryMode_ == PrimaryRadioTestMode::PROTOCOL) {
+                CompletePrimaryProtocol();
+            } else {
+                CompleteDedicatedPrimary();
+            }
+        } else {
+            ADD_FAILURE() << "Missing original Primary waiter";
+        }
+        return caller.get();
+    }
+
+    /** @see ImsReplacementTestHost::SetAutomaticPrimary */
+    int32_t SetAutomaticPrimary(int32_t slot) override
+    {
+        return InvokeDefaultRole([slot](auto &cmi) { return cmi.SetPrimarySlotId(slot, /* isUserSet = */ false); });
+    }
+
+    /** @see ImsReplacementTestHost::ReadPrimarySlot */
+    int32_t ReadPrimarySlot() override
+    {
+        const auto primary = simModule_->ReadAssignment().simLastPrimary_;
+        EXPECT_TRUE(primary || RolePlatform().simPrimaryCards_ == PrimaryCardsTestMode::SLOT_ONE_PRESENT);
+        return primary.value_or(SimSlotId {0}).simLegacySlotId_;
+    }
+
     /** @brief Runs the SO drain and retains the Manager for the subsequent closed-entry probe. */
     bool Stop() override
     {
@@ -348,7 +436,10 @@ public:
         }
         simDrained_ = simModule_->StopAcceptingAndDrain();
         if (simRolePlatform_) {
-            EXPECT_TRUE(simRadio_->simRequests_.empty());
+            EXPECT_EQ(simRadio_->simPending_, 0u);
+            if (!RolePlatform().simPrimaryMode_.has_value()) {
+                EXPECT_TRUE(simRadio_->simRequests_.empty());
+            }
             EXPECT_TRUE(simEf_->simCommands_.empty());
             EXPECT_TRUE(simAccounts_->simWrites_.empty());
         }
@@ -485,6 +576,65 @@ public:
     }
 
 private:
+    /** @brief Delivers device-end evidence for the original dedicated switch and checks duplicate rejection. */
+    void CompleteDedicatedPrimary()
+    {
+        ASSERT_EQ(simRadio_->simPending_, 1u);
+        const auto [request, token] = simRadio_->simRequests_.back();
+        EXPECT_EQ(request.simMode_, SimPrimarySwitchMode::WithoutModemRestart);
+        EXPECT_EQ(request.simTarget_.simLegacySlotId_, 1);
+        RolePlatform().Record("radio:" + std::to_string(request.simTarget_.simLegacySlotId_));
+        const bool success = !RolePlatform().simRejectPrimaryRadio_;
+        RolePlatform().Record("reply:" + std::to_string(success));
+        const SimRadioDeviceResult reply {token, {request.simStep_, request.simTarget_, request.simExpectedBinding_,
+            request.simProtocolSession_, request.simPhase_, false, success ? SimEffectKnowledge::ConfirmedApplied :
+                SimEffectKnowledge::ConfirmedNotApplied,
+            success ? TELEPHONY_ERR_SUCCESS : TELEPHONY_ERR_LOCAL_PTR_NULL},
+            true, true, false, static_cast<int32_t>(token)};
+        --simRadio_->simPending_;
+        ASSERT_TRUE(simModule_->AcceptRadioDeviceResult(reply));
+        EXPECT_FALSE(simModule_->AcceptRadioDeviceResult(reply));
+    }
+
+    /** @brief Delivers two original member replies per round, with UPDATE following the notify path. */
+    void CompletePrimaryProtocol()
+    {
+        const auto firstCommand = simRadio_->simRequests_.size() - simRadio_->simPending_;
+        for (uint32_t phase : {1u, 2u, 4u}) {
+            const auto begin = firstCommand + (phase == 1 ? 0u : phase == 2 ? 2u : 4u);
+            ASSERT_EQ(simRadio_->simRequests_.size(), begin + 2);
+            for (size_t i = begin; i < begin + 2; ++i) {
+                const auto &request = simRadio_->simRequests_[i].first;
+                ASSERT_EQ(request.simPhase_, phase);
+                ASSERT_TRUE(request.simPayload_);
+                const auto &payload = *request.simPayload_;
+                RolePlatform().RecordProtocolCommand(phase, request.simTarget_.simLegacySlotId_,
+                    payload.simCapability_.simModemId_, payload.simCapability_.simTechnology_,
+                    payload.simStatus_ == SimRadioProtocolStatus::Success);
+            }
+            ASSERT_NO_FATAL_FAILURE(ReplyToProtocolMember(begin));
+            ASSERT_NO_FATAL_FAILURE(ReplyToProtocolMember(begin + 1));
+        }
+    }
+
+    /**
+     * @brief Settles one captured Radio ticket and checks that a duplicate cannot settle it again.
+     * @param[in] index Position of the ticket owned by the test's device boundary.
+     */
+    void ReplyToProtocolMember(size_t index)
+    {
+        const auto [request, token] = simRadio_->simRequests_[index];
+        RolePlatform().Record("protocol_reply:" + std::to_string(request.simPhase_) + ":" +
+            std::to_string(request.simTarget_.simLegacySlotId_));
+        const SimRadioDeviceResult reply {token, {request.simStep_, request.simTarget_, request.simExpectedBinding_,
+            request.simProtocolSession_, request.simPhase_, request.simPhase_ == 2,
+            SimEffectKnowledge::ConfirmedApplied, TELEPHONY_ERR_SUCCESS},
+            true, true, false, static_cast<int32_t>(token)};
+        --simRadio_->simPending_;
+        ASSERT_TRUE(simModule_->AcceptRadioDeviceResult(reply));
+        EXPECT_FALSE(simModule_->AcceptRadioDeviceResult(reply));
+    }
+
     /** @brief Supplies the same confirmed bound account as the Legacy fixture to the public factory. */
     void OpenModule()
     {
@@ -540,7 +690,7 @@ private:
             return;
         }
         ASSERT_TRUE(second);
-        if (simRolePlatform_) {
+        if (simRolePlatform_ && RolePlatform().simPrimaryCards_ == PrimaryCardsTestMode::BOTH_PRESENT) {
             const auto first = simModule_->FindBinding({0});
             ASSERT_TRUE(first);
             EXPECT_EQ(first->simSubscription_.simLegacySimId_, DefaultRoleTestPlatform::FIRST_SIM);
@@ -563,6 +713,19 @@ private:
         assignmentPorts = {rolePorts, rolePorts};
         ports.simOutput_ = rolePorts;
         simHost_->simRolePlatform_ = &RolePlatform();
+        if (RolePlatform().simPrimaryMode_.has_value()) {
+            simRadio_->simPrimaryModemSlot_ = {0};
+            simRadio_->simDedicatedPrimary_ = RolePlatform().simPrimaryMode_ == PrimaryRadioTestMode::DEDICATED;
+            if (RolePlatform().simPrimaryMode_ != PrimaryRadioTestMode::PARAMETER_ONLY) {
+                simPreviousPrimaryWaiter_.reset();
+                simPrimaryWait_ = std::make_shared<FakeBlackBoxWaitPort>();
+                if (RolePlatform().simPrimaryMode_ == PrimaryRadioTestMode::PROTOCOL) {
+                    simPrimaryWait_->simExpectedWait_ = LEGACY_ORDINARY_PRIMARY_WAIT_MS;
+                    simScheduler_->simAllowProtocolDeadline_ = true;
+                }
+                ports.simPrimaryWait_ = simPrimaryWait_;
+            }
+        }
         const auto readPreference = [](int32_t persisted) -> std::optional<SimSubscriptionId> {
             return persisted > 0 ? std::make_optional(SimSubscriptionId {persisted}) : std::nullopt;
         };
@@ -572,9 +735,12 @@ private:
             accounts.clear();
             return;
         }
-        const SimSubscriptionId subscription {DefaultRoleTestPlatform::FIRST_SIM};
         accounts.front().simAccount_.simCurrent_->simLegacyPosition_ = SimSlotId {1};
         accounts.front().simAccount_.simHistorical_->simLegacyPosition_ = SimSlotId {1};
+        if (RolePlatform().simPrimaryCards_ == PrimaryCardsTestMode::SLOT_ONE_PRESENT) {
+            return;
+        }
+        const SimSubscriptionId subscription {DefaultRoleTestPlatform::FIRST_SIM};
         auto first = Account(subscription, CARD_A.simDecimal_);
         first.simCurrent_->simLegacyPosition_ = SimSlotId {0};
         first.simHistorical_->simLegacyPosition_ = SimSlotId {0};
@@ -591,6 +757,8 @@ private:
         std::make_shared<RecordingBlackBoxCompletionPort>();
     const std::shared_ptr<RecordingImsHostPort> simHost_ = std::make_shared<RecordingImsHostPort>();
     const std::shared_ptr<RecordingImsProviderPort> simProvider_ = std::make_shared<RecordingImsProviderPort>();
+    std::shared_ptr<FakeBlackBoxWaitPort> simPrimaryWait_;
+    std::optional<SimSynchronousWaitRef> simPreviousPrimaryWaiter_;
     SimServiceModuleHandle simModule_;
     std::shared_ptr<ISimManager> simManager_;
     std::unique_ptr<CoreServiceSim> simCore_;

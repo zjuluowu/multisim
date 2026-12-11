@@ -80,6 +80,9 @@ flowchart LR
 - `cardId` 只在其提供者语义明确时使用；ICCID 是可缺失的匹配/协议属性，
   不自动等于跨删除、跨设备永久身份。
 
+Primary 的 Core/Manager 接线、偏好写权和三条 Radio 分支见
+[Linux Host Primary 替换](SIM_Linux_Primary_Replacement.md)。
+
 ## 4. 必须理解的机制
 
 ### 唯一写权

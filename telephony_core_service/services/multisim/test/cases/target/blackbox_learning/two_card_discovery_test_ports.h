@@ -318,8 +318,12 @@ public:
      */
     SimPrimaryRadioObservation ReadPrimaryRadioObservation(SimSlotId slot) const override
     {
-        return {slot, slot == SimSlotId {1} ? 0 : 1, true, false, 7, true,
-            SimPrimaryProtocolRouting {200, {{100, {0}, 7}, {200, {1}, 7}}}};
+        const int32_t firstModem = simPrimaryModemSlot_ == SimSlotId {0} ? 0 : 1;
+        const SimPrimaryProtocolRouting routes {slot == SimSlotId {0} ? 100u : 200u, {
+            {100, {0}, 7, SimRadioProtocolCapability {firstModem, 0x11}},
+            {200, {1}, 7, SimRadioProtocolCapability {1 - firstModem, 0x22}},
+        }};
+        return {slot, slot == simPrimaryModemSlot_ ? 0 : 1, simDedicatedPrimary_, false, 7, true, routes};
     }
 
     /**
@@ -348,6 +352,8 @@ public:
 
     std::vector<std::pair<SimRadioSwitchRequest, uint64_t>> simRequests_;
     size_t simPending_ {0};
+    SimSlotId simPrimaryModemSlot_ {1};
+    bool simDedicatedPrimary_ {true};
     std::vector<std::pair<SimStepRef, SimRadioDomainId>> simSenseEnds_;
 };
 
@@ -432,7 +438,7 @@ public:
         const std::function<bool()> &ready) override
     {
         std::unique_lock<std::mutex> lock(simMutex_);
-        EXPECT_EQ(budget, LEGACY_DEDICATED_PRIMARY_WAIT_MS);
+        EXPECT_EQ(budget, simExpectedWait_);
         ++simWaits_;
         simWaiter_ = waiter;
         EXPECT_FALSE(ready());
@@ -453,17 +459,24 @@ public:
         simChanged_.notify_all();
     }
 
-    /** @brief Synchronizes with the first wait entry. @return Waiter identity or no value on watchdog expiry. */
-    std::optional<SimSynchronousWaitRef> AwaitEntry()
+    /**
+     * @brief Synchronizes with a new wait entry, after original Radio registration.
+     * @param[in] previous Claimed waiter to skip, or no value for the first call.
+     * @return New waiter identity, or no value on watchdog expiry.
+     */
+    std::optional<SimSynchronousWaitRef> AwaitEntry(std::optional<SimSynchronousWaitRef> previous = std::nullopt)
     {
         std::unique_lock<std::mutex> lock(simMutex_);
-        simChanged_.wait_for(lock, std::chrono::seconds(10), [&] { return simWaiter_.has_value(); });
-        return simWaiter_;
+        const bool entered = simChanged_.wait_for(lock, std::chrono::seconds(10), [&] {
+            return simWaiter_ && (!previous || simWaiter_->simValue_ != previous->simValue_);
+        });
+        return entered ? simWaiter_ : std::nullopt;
     }
 
     // Read by the test only after joining the original caller.
     size_t simWaits_ {0};
     std::vector<SimSynchronousWaitRef> simWakes_;
+    uint64_t simExpectedWait_ {LEGACY_DEDICATED_PRIMARY_WAIT_MS};
 private:
     std::mutex simMutex_;
     std::condition_variable simChanged_;
@@ -548,23 +561,39 @@ public:
  */
 class FakeBlackBoxScheduler final : public SimRetrySchedulerPort, public SimRadioOwnerDispatchPort {
 public:
-    /** @brief Rejects unexpected timer registration. @see SimRetrySchedulerPort::ScheduleRetry */
-    std::optional<uint64_t> ScheduleRetry(const SimScheduledRetryEvent &, uint64_t,
+    /** @brief Holds the optional original protocol deadline while tests deliver immediate evidence. */
+    std::optional<uint64_t> ScheduleRetry(const SimScheduledRetryEvent &event, uint64_t,
         const std::weak_ptr<SimScheduledRetrySink> &) override
     {
-        ++simAudit_.simRejected_;
-        return std::nullopt;
+        if (!simAllowProtocolDeadline_ || !simAudit_.simAccepting_ || simDeadline_ ||
+            event.simPurpose_ != SimScheduledRetryEvent::Purpose::ProtocolDeadline) {
+            ++simAudit_.simRejected_;
+            return std::nullopt;
+        }
+        simDeadline_ = event.simRequest_;
+        ++simAudit_.simScheduled_;
+        ++simAudit_.simPending_;
+        return ++simDeadlineId_;
     }
 
-    /** @brief Returns false because this scheduler retains no timer IDs. @see SimRetrySchedulerPort::CancelRetry */
-    bool CancelRetry(uint64_t) override
+    /** @brief Cancels exactly the held protocol deadline. @see SimRetrySchedulerPort::CancelRetry */
+    bool CancelRetry(uint64_t id) override
     {
-        return false;
+        if (!simDeadline_ || id != simDeadlineId_) {
+            return false;
+        }
+        simDeadline_.reset();
+        --simAudit_.simPending_;
+        ++simAudit_.simCancelled_;
+        return true;
     }
 
-    /** @brief Acknowledges owner cancellation on an empty timer queue. @see SimRetrySchedulerPort::CancelAllForOwner */
-    bool CancelAllForOwner(SimRuntimeEpoch, SimRequestOwner) override
+    /** @brief Cancels the held deadline when its original owner stops. */
+    bool CancelAllForOwner(SimRuntimeEpoch epoch, SimRequestOwner owner) override
     {
+        if (simDeadline_ && simDeadline_->simEpoch_ == epoch && simDeadline_->simOwner_ == owner) {
+            return CancelRetry(simDeadlineId_);
+        }
         return true;
     }
 
@@ -572,7 +601,7 @@ public:
     bool StopAcceptingAndCancel() override
     {
         simAudit_.simAccepting_ = false;
-        return true;
+        return !simDeadline_ || CancelRetry(simDeadlineId_);
     }
 
     /** @brief Exposes retry counters during module drain. @see SimRetrySchedulerPort::Audit */
@@ -606,7 +635,11 @@ public:
 
     size_t simPosts_ {0};
     size_t simFinished_ {0};
+    bool simAllowProtocolDeadline_ {false};
 private:
+    // The test waits for original dispatch before it replies and joins the caller before shutdown.
+    std::optional<SimRequestId> simDeadline_;
+    uint64_t simDeadlineId_ {0};
     size_t simRunning_ {0};
     SimRetrySchedulerAudit simAudit_;
 };

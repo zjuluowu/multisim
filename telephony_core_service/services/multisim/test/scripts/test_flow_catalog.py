@@ -35,17 +35,20 @@ ENTRY_TYPES = {
 SYMBOL = re.compile(r'\w+(?:::\w+)*')
 NAMESPACE = 'OHOS::Telephony::MultiSim::'
 PRODUCT = TEST.parent
-REPLACEMENT_CONSUMER = '../../frameworks/native/src/core_manager_inner.cpp'
+REPLACEMENT_CONSUMERS = {
+    '../../frameworks/native/src/core_manager_inner.cpp',
+    '../../services/core/src/core_service_sim.cpp',
+}
 
 
 def symbol_namespace(source):
-    return 'OHOS::Telephony::' if source == REPLACEMENT_CONSUMER else NAMESPACE
+    return 'OHOS::Telephony::' if source in REPLACEMENT_CONSUMERS else NAMESPACE
 
 
 @lru_cache(maxsize=None)
 def source_text(relative):
     path = (PRODUCT / relative).resolve()
-    replacement_consumer = path == PRODUCT.parents[1] / 'frameworks/native/src/core_manager_inner.cpp'
+    replacement_consumer = relative in REPLACEMENT_CONSUMERS
     if ((not path.is_relative_to(PRODUCT) and not replacement_consumer) or path.is_relative_to(TEST)
             or path.suffix not in {'.cpp', '.h'} or not path.is_file()):
         raise ValueError(f'invalid production source {relative}')

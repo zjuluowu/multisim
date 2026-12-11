@@ -257,13 +257,16 @@ executable("sim_test_replacement_target_host") {
               "$test_root/cases/internal/replacement/core_manager_inner_host_lifecycle.cpp",
               "$test_root/cases/internal/replacement/sim_replacement_host_lifecycle.cpp",
               "$test_root/cases/internal/replacement/target_ims_replacement_host.cpp",
+              "$test_root/framework/internal/host/primary/security_boundary.cpp",
             ]
   include_dirs = [
     "$test_root/framework",
     "$test_root/framework/internal/host",
     "$test_root/framework/internal/host/primary/include",
     "$test_root/framework/internal/host/primary/runtime_include",
+    "$test_root/framework/internal/host/primary",
     "$gtest_root/googletest/include",
+    "$gtest_root/googlemock/include",
   ]
   configs += [
     ":production_headers",
@@ -274,6 +277,7 @@ executable("sim_test_replacement_target_host") {
   deps = [
     ":replacement_cmi",
     ":replacement_core_consumer",
+    ":googlemock",
     ":scheduler_boundaries",
     ":sim_target_shared_host",
     ":test_entry",

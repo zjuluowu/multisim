@@ -43,6 +43,12 @@ Host 状态为 `MULTISIM_HOST_SHARED_LIBRARY_READY`。原生 OpenHarmony SO、�
 P6.2-T01 仍为 `PRODUCT_GATED`，沿用 P6.1-T01、P6.1-T02 硬前置和 P7.3 出口。
 [专项验收矩阵](../services/multisim/test/docs/evidence/p6_2_t01_a_shared_library/README.md)
 
+## Linux Primary 替换
+
+真实 Core Primary 调用已接入现有双配置 Host。Target 在原 Factory 和 SO 中复用
+Assignment、Topology、RadioRuntime 和 Store。已定义的写权、分支证据、未决并发
+和原生产品边界见 [Linux Host Primary 替换](SIM_Linux_Primary_Replacement.md)。
+
 ## B. 已完成
 
 - AF-1 核心架构签收：T/A 事实 Owner、原票、Binding、角色准入、资源资格和关闭契约。

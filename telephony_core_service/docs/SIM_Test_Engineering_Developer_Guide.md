@@ -1676,3 +1676,12 @@ Legacy 保留历史业务基线，Target 验证新架构实现，Both 验证共�
 最终希望达到的效果是：
 
 > 开发人员能够通过一套统一的测试工程，完成新业务开发、缺陷定位、重构验证和架构学习，而不需要每次开发都重新建设测试框架。
+
+<a id="linux-primary-replacement"></a>
+
+### Linux Core Primary 替换
+
+真实 Core 入口、C0/B/C1 共同用例和断点见
+[Linux Host Primary 替换](SIM_Linux_Primary_Replacement.md#primary-build-debug)。
+沿用两个替换目标、同一 Factory、独立生产 SO 及 Both/Oracle。测试上报
+Core 写入的用户偏好、原 Radio 命令及回执、Primary/Data/ICCID 持久化和通知时序。

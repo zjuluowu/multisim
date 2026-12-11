@@ -15,7 +15,32 @@ def source_additions():
             for name in load_manifest(stage)['added']}
 
 
-def default_role_predecessors(source, repo):
+def primary_replacement_predecessors(source, repo):
+    """Replay only the exact Target Primary production change across the frozen checks."""
+    from check_directory_migration import committed_inputs
+
+    evolution = load_manifest('linux_primary_replacement')
+    baseline, commit = evolution['baseline'], evolution['commit']
+    prefix = evolution['source_root']
+    paths = evolution['files']
+    actual = subprocess.check_output(
+        ['git', 'diff', '--no-renames', '--name-status', baseline, commit, '--', prefix],
+        cwd=repo, text=True).splitlines()
+    parent = subprocess.check_output(['git', 'rev-parse', commit + '^'], cwd=repo, text=True).strip()
+    if parent != baseline or set(actual) != {f'M\t{prefix}/{path}' for path in paths}:
+        raise ValueError('Primary replacement source evolution differs from the fixed production commit')
+    before = committed_inputs(repo, baseline, prefix, sorted(paths))
+    after = committed_inputs(repo, commit, prefix, sorted(paths))
+    for name, digests in paths.items():
+        if (hashlib.sha256(before[name]).hexdigest() != digests['before'] or
+                hashlib.sha256(after[name]).hexdigest() != digests['after']):
+            raise ValueError('Primary replacement source input differs: ' + name)
+    # Unrecognized working-tree bytes still reach their original historical guards.
+    return {name: data for name, data in before.items() if (source / name).is_file() and
+            (source / name).read_bytes() == after[name]}
+
+
+def default_role_predecessors(source, repo, later_predecessors):
     """Reconstruct only exact CMI default-role candidate sources for the historical gates."""
     from check_directory_migration import committed_inputs
 
@@ -36,7 +61,8 @@ def default_role_predecessors(source, repo):
         if hashlib.sha256(data).hexdigest() != paths[name]['before']:
             raise ValueError('Linux CMI default role predecessor differs: ' + name)
     return {name: data for name, data in originals.items() if (source / name).is_file() and
-            hashlib.sha256((source / name).read_bytes()).hexdigest() ==
+            hashlib.sha256(later_predecessors[name] if name in later_predecessors else
+                           (source / name).read_bytes()).hexdigest() ==
             successors.get(name, paths[name])['after']}
 
 
@@ -45,10 +71,12 @@ def shared_library_predecessors(source, repo):
     from check_directory_migration import committed_inputs
 
     revision = load_manifest('p6_2_t01_a')
-    default_roles = default_role_predecessors(source, repo)
+    primary = primary_replacement_predecessors(source, repo)
+    default_roles = default_role_predecessors(source, repo, primary)
+    predecessors = primary | default_roles
 
     def current_bytes(name):
-        return default_roles[name] if name in default_roles else (source / name).read_bytes()
+        return predecessors[name] if name in predecessors else (source / name).read_bytes()
 
     prefix = 'telephony_core_service/services/multisim'
     baseline, commit = revision['baseline'], revision['commit']
@@ -103,7 +131,7 @@ def shared_library_predecessors(source, repo):
             if current_digest not in {digest, lifecycle_inputs.get(name)}:
                 raise ValueError('Linux IMS replacement fixture input differs: ' + name)
     before_fixture = committed_inputs(repo, successor['baseline'], prefix, sorted(fixture_inputs))
-    return (default_roles | committed_inputs(repo, baseline, prefix, sorted(revision['files'])) |
+    return (predecessors | committed_inputs(repo, baseline, prefix, sorted(revision['files'])) |
             before_fixture | lifecycle_previous)
 
 

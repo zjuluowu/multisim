@@ -1,0 +1,47 @@
+{
+  "baseline": "783f35a1aadf148605375e72f528c8ef52a21c15",
+  "commit": "2596ec34530fde8900684f4c37c674e5ccc69466",
+  "source_root": "telephony_core_service/services/multisim",
+  "files": {
+    "infrastructure/assembly/exports/sim_service_module.h": {
+      "before": "ea265f29979df334980a7105ad95f75d309d2f50e9177b46d1f2b4e415383262",
+      "after": "d934ed19c3b222af851276f045f6e422f42b48287fa757de16df0360031666a9"
+    },
+    "infrastructure/assembly/sim_module.h": {
+      "before": "f526a38738c5486bc1bba355e7048af0a8c70396d934fb1ef0493bf9509adea1",
+      "after": "be78122d7bc8ddc833eaa95457a67771702a9d052557f018b119b104353c3b6b"
+    },
+    "infrastructure/assembly/sim_module_factory.cpp": {
+      "before": "7c0175ca42af34e65756b60a6e4b54192047f0f1cdb2c8d1a53d642b494860d4",
+      "after": "1680ba59db890e6e7db39300b5785dabd7faec18c16eb187267fb0b5037431e4"
+    },
+    "infrastructure/assembly/sim_service_module.cpp": {
+      "before": "3ea187897ac975ade38195b7162ebe3174d8223847b1257918df079423bab124",
+      "after": "7b9e6ff256e27c13b5d39e09273f7053c3c9d4f97db319ba53d2d2244e48666e"
+    },
+    "infrastructure/compatibility/api/legacy_primary_entry.cpp": {
+      "before": "5e2ea86cc810beb9b425ed2a689e5d7d79888f244d442b48479b7dbe82f8a0ae",
+      "after": "50b3a6dcb7e1743d8aa25eef99503e4e3bf1f6ffe1fb3bcf631ecff486771946"
+    },
+    "infrastructure/compatibility/api/legacy_sim_facade.h": {
+      "before": "bb520a863c70aacd7d385246ee8e9612e227f77e37fa365d3e3c8163916aa688",
+      "after": "cd1621f0b87f227a80349047cfe4707a695ec29205887be11064add5f5467350"
+    },
+    "role_assignment/assignment_requests.h": {
+      "before": "ad1d940525a1179ce7d4df0402393063d70bdf5c079fafb92d280f0bbf1c57d0",
+      "after": "805867fefbf977a8902acd724c50fc9621c84223c355b4e51088ded1afdd7226"
+    },
+    "role_assignment/assignment_service.cpp": {
+      "before": "ca36c2e0934e77a484b4176d4a11a92bc08a8e68c9cdcc98990e594d9661acfc",
+      "after": "5933f88406ba32d4195a9e20c05d6a715527046d0c1bf578baaff69171d33a95"
+    },
+    "role_assignment/assignment_service.h": {
+      "before": "efa3c1d34c7742ec7a8a84e8529d9572ad06a701ee14ea04df27d1933892b47d",
+      "after": "6a4dc64cc9b6072b177bdeba4813f3f563f4426e748d42fb4966c2b68ebb6498"
+    },
+    "role_assignment/assignment_store_adapter.cpp": {
+      "before": "254da5a709c56f43d22593345e27ca293b6d4adb7baeeed657cacd95e8155018",
+      "after": "f146d92e370828dd8da8e1e4f028d42e58d097fbb0cef07bd57eb2a88f0d69fa"
+    }
+  }
+}

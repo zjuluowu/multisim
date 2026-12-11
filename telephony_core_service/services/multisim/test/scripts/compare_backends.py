@@ -19,6 +19,7 @@ IMS_PREFERENCE_CONTRACT = json.loads((TEST / 'cases/data/ims_preference_contract
 IMS_REPLACEMENT_CONTRACT = json.loads((TEST / 'cases/data/ims_replacement_contract.json').read_text())
 ROLE_REPLACEMENT_CONTRACT = json.loads((TEST / 'cases/data/default_role_replacement_contract.json').read_text())
 ROLE_COMPATIBILITY = ROLE_REPLACEMENT_CONTRACT.get('compatibility', {})
+PRIMARY_REPLACEMENT_CONTRACTS = json.loads((TEST / 'cases/data/primary_replacement_contract.json').read_text())
 REAL_SIM_COUNT_CONTRACT = json.loads((TEST / 'cases/data/real_sim_count_contract.json').read_text())
 PHYSICAL_CARD_STATE_CONTRACT = json.loads((TEST / 'cases/data/physical_card_state_contract.json').read_text())
 METADATA_CONTRACT = json.loads((TEST / 'cases/data/account_metadata_contract.json').read_text())
@@ -37,6 +38,8 @@ def load_oracle(scenario, backend=None):
         return IMS_REPLACEMENT_CONTRACT['expect']
     if scenario == ROLE_REPLACEMENT_CONTRACT['id']:
         return ROLE_REPLACEMENT_CONTRACT['expect']
+    if scenario in PRIMARY_REPLACEMENT_CONTRACTS:
+        return PRIMARY_REPLACEMENT_CONTRACTS[scenario]['expect']
     if scenario in ROLE_COMPATIBILITY:
         policy = ROLE_COMPATIBILITY[scenario]
         trace = list(policy['trace'])
@@ -115,6 +118,8 @@ def normalized(case):
         observation = 'ims_replacement_observation'
     elif scenario == ROLE_REPLACEMENT_CONTRACT['id']:
         observation = 'default_role_replacement_observation'
+    elif scenario in PRIMARY_REPLACEMENT_CONTRACTS:
+        observation = 'primary_replacement_observation'
     elif scenario in ROLE_COMPATIBILITY:
         observation = ROLE_COMPATIBILITY[scenario]['observation']
     elif scenario == METADATA_CONTRACT['id']:
