@@ -43,5 +43,16 @@
       "before": "254da5a709c56f43d22593345e27ca293b6d4adb7baeeed657cacd95e8155018",
       "after": "f146d92e370828dd8da8e1e4f028d42e58d097fbb0cef07bd57eb2a88f0d69fa"
     }
+  },
+  "fixture": {
+    "baseline": "419b562122d081125d8f1f07c2ea65db7f3c3394",
+    "commit": "cef7388823ef4892c62e47e3c4c1c2082324da43",
+    "source_root": "telephony_core_service/services/multisim",
+    "files": {
+      "test/cases/target/role_assignment/primary/b_async_primary_test.cpp": {
+        "before": "7670597e71718396852e035663afd84f177ada3ba0ce5bfc4159036163442dbd",
+        "after": "d0f6be17a9c247e1516ad36dfc650f30bd3678bf8416fd9fea9ef83f8aa04c78"
+      }
+    }
   }
 }

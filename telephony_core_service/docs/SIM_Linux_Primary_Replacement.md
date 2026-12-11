@@ -53,6 +53,8 @@ B 比较失败与成功回执的持久化和通知顺序。C1 记录六条有序
 投影、六条 C1 切换命令及回执、业务通知和返回值的有序比较为零差异。
 C1 对照还确认，旧参数快照必须先读 ICCID 再读槽位。对照范围包括 Primary 切换，
 Legacy C1 收尾发出的 Card/Account 刷新单独保留为待验证项。
+全量回归还复现了既有 `HostLifecycleConcurrentStopCannotDrainBeforeSeals` 测试的不确定性。
+用例现在保持 Owner 队列关闭直至第一次 Stop 返回，原 GTest ID、观察值和断言均保留。
 
 Legacy 允许普通协议和专用 RIL 的不同准入点。自动 C1 已发出 CHECK 时，用户请求可
 到达 Core 并尝试 B，两个流程分别持有各自的等候状态。现有源码不足以确定这种交错
@@ -72,7 +74,7 @@ python3 -B "$TEST/scripts/test.py" build --backend both --out "$OUT" \
   --target sim_test_replacement_legacy_host sim_test_replacement_target_host
 python3 -B "$TEST/scripts/test.py" run --backend both --out "$OUT" \
   --target sim_test_replacement_legacy_host sim_test_replacement_target_host \
-  --filter 'PrimaryReplacement.*' --compare-with-oracle --full-evidence
+  --filter SIM-CORE-PRIMARY --compare-with-oracle --full-evidence
 python3 -B "$TEST/scripts/test_flow_catalog.py" --check \
   --binary "$OUT/build/sim_test_replacement_target_host"
 ```

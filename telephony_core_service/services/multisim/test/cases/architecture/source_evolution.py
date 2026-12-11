@@ -16,10 +16,18 @@ def source_additions():
 
 
 def primary_replacement_predecessors(source, repo):
-    """Replay only the exact Target Primary production change across the frozen checks."""
+    """Replay the exact Primary replacement and Stop fixture changes across the frozen checks."""
+    evolution = load_manifest('linux_primary_replacement')
+    predecessors = verified_primary_inputs(source, repo, evolution)
+    if (source / 'test').is_dir():
+        predecessors.update(verified_primary_inputs(source, repo, evolution['fixture']))
+    return predecessors
+
+
+def verified_primary_inputs(source, repo, evolution):
+    """Read an exact predecessor only after validating both committed and live inputs."""
     from check_directory_migration import committed_inputs
 
-    evolution = load_manifest('linux_primary_replacement')
     baseline, commit = evolution['baseline'], evolution['commit']
     prefix = evolution['source_root']
     paths = evolution['files']
@@ -28,7 +36,7 @@ def primary_replacement_predecessors(source, repo):
         cwd=repo, text=True).splitlines()
     parent = subprocess.check_output(['git', 'rev-parse', commit + '^'], cwd=repo, text=True).strip()
     if parent != baseline or set(actual) != {f'M\t{prefix}/{path}' for path in paths}:
-        raise ValueError('Primary replacement source evolution differs from the fixed production commit')
+        raise ValueError('Primary replacement source evolution differs from the fixed scope')
     before = committed_inputs(repo, baseline, prefix, sorted(paths))
     after = committed_inputs(repo, commit, prefix, sorted(paths))
     for name, digests in paths.items():

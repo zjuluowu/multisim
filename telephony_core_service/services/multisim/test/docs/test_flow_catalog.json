@@ -4795,7 +4795,7 @@
       "test_id": "TargetPrimaryB.BErrorKeepsPreviousRolesAndCompletesOriginalFailure",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3353,
+      "test_line": 3356,
       "production_line": 314,
       "breakpoints": [
         {
@@ -4820,7 +4820,7 @@
       "test_id": "TargetPrimaryB.BQueuedNormalEvidenceRemainsAttributableWhenTimeoutWins",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2998,
+      "test_line": 3001,
       "production_line": 314,
       "breakpoints": [
         {
@@ -4870,7 +4870,7 @@
       "test_id": "TargetPrimaryB.BSynchronousRecoveryBeforeUnknownHandoffReturnsPreservesEvidence",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3036,
+      "test_line": 3039,
       "production_line": 314,
       "breakpoints": [
         {
@@ -4895,7 +4895,7 @@
       "test_id": "TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3383,
+      "test_line": 3386,
       "production_line": 314,
       "breakpoints": [
         {
@@ -4920,7 +4920,7 @@
       "test_id": "TargetPrimaryB.BindingChangeAndUnknownEffectsPreserveIsolation",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3423,
+      "test_line": 3426,
       "production_line": 314,
       "breakpoints": [
         {
@@ -4945,7 +4945,7 @@
       "test_id": "TargetPrimaryB.C0ReentrantPrimaryNotificationCannotAdmitConflictingRequest",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3579,
+      "test_line": 3582,
       "production_line": 314,
       "breakpoints": [
         {
@@ -4970,7 +4970,7 @@
       "test_id": "TargetPrimaryB.C1BackgroundRetryUsesControlledAsyncScheduler",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3998,
+      "test_line": 4001,
       "production_line": 314,
       "breakpoints": [
         {
@@ -4995,7 +4995,7 @@
       "test_id": "TargetPrimaryB.C1BindingChangeRestoresPrewrittenPrimaryParameters",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3611,
+      "test_line": 3614,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5020,7 +5020,7 @@
       "test_id": "TargetPrimaryB.C1BindingRevocationAfterSlotPrewriteRestoresOriginalKeysWithoutCheck",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3880,
+      "test_line": 3883,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5045,7 +5045,7 @@
       "test_id": "TargetPrimaryB.C1BuffersSynchronousUpdateErrorAndNotifySeparately",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1636,
+      "test_line": 1639,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5070,7 +5070,7 @@
       "test_id": "TargetPrimaryB.C1CheckFailureRestoresAndExhaustsFiveRetries",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 4441,
+      "test_line": 4444,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5095,7 +5095,7 @@
       "test_id": "TargetPrimaryB.C1CompletedPrewriteErrorKeepsLegacyReturnSemantics",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1948,
+      "test_line": 1951,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5120,7 +5120,7 @@
       "test_id": "TargetPrimaryB.C1ConfirmedUnsentFirstCheckRestoresOriginalPrewrite",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3918,
+      "test_line": 3921,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5145,7 +5145,7 @@
       "test_id": "TargetPrimaryB.C1DataReportUsesTheAlreadyAdmittedPublication",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1873,
+      "test_line": 1876,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5170,7 +5170,7 @@
       "test_id": "TargetPrimaryB.C1DestroyedOwnerRejectsQueuedRetryWithoutUaf",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 4265,
+      "test_line": 4268,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5195,7 +5195,7 @@
       "test_id": "TargetPrimaryB.C1FailedSnapshotReadNeverActsLikeConfirmedEmptyOldValue",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3806,
+      "test_line": 3809,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5220,7 +5220,7 @@
       "test_id": "TargetPrimaryB.C1FinalStoreFollowsOriginalPublicationOrder",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1781,
+      "test_line": 1784,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5245,7 +5245,7 @@
       "test_id": "TargetPrimaryB.C1FinalUnknownDataRetainsOriginalStoreResponsibility",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1822,
+      "test_line": 1825,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5270,7 +5270,7 @@
       "test_id": "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1458,
+      "test_line": 1461,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5295,7 +5295,7 @@
       "test_id": "TargetPrimaryB.C1KnownUnappliedRestoreDoesNotProjectOldSlotOrRetry",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3774,
+      "test_line": 3777,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5320,7 +5320,7 @@
       "test_id": "TargetPrimaryB.C1LateUpdateErrorDoesNotRewriteSentComplete",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1682,
+      "test_line": 1685,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5345,7 +5345,7 @@
       "test_id": "TargetPrimaryB.C1MissingNativeCapabilityDoesNotPrepareParameters",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1550,
+      "test_line": 1553,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5370,7 +5370,7 @@
       "test_id": "TargetPrimaryB.C1RecoveryOfFirstRestoreKeyContinuesOriginalIccidBeforeReleasing",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3700,
+      "test_line": 3703,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5395,7 +5395,7 @@
       "test_id": "TargetPrimaryB.C1RetainedUpdateAckCannotReplaceMissingMemberRecovery",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1742,
+      "test_line": 1745,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5420,7 +5420,7 @@
       "test_id": "TargetPrimaryB.C1RetryDueAndStopRaceDrainsCallbackBeforeResultDecision",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 4235,
+      "test_line": 4238,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5445,7 +5445,7 @@
       "test_id": "TargetPrimaryB.C1RetryFreezesFreshNativeRoutesOnlyForNewAttempt",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 4085,
+      "test_line": 4088,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5470,7 +5470,7 @@
       "test_id": "TargetPrimaryB.C1RetrySchedulerRejectsDuplicateAndBindingChange",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 4054,
+      "test_line": 4057,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5495,7 +5495,7 @@
       "test_id": "TargetPrimaryB.C1RetrySchedulerStopCancelsAndOldEpochCannotRun",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 4196,
+      "test_line": 4199,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5520,7 +5520,7 @@
       "test_id": "TargetPrimaryB.C1RevokedBindingCannotAcceptSuccessfulCompleteAsBusinessSuccess",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1909,
+      "test_line": 1912,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5545,7 +5545,7 @@
       "test_id": "TargetPrimaryB.C1SchedulingTheOriginalRetryDoesNotHoldAssignmentCommitLock",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 4139,
+      "test_line": 4142,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5570,7 +5570,7 @@
       "test_id": "TargetPrimaryB.C1SharedWriteQualificationBlocksC0InDifferentDomainUntilRelease",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3538,
+      "test_line": 3541,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5595,7 +5595,7 @@
       "test_id": "TargetPrimaryB.C1SnapshotDoesNotHoldAssignmentLockAndRechecksBinding",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3951,
+      "test_line": 3954,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5620,7 +5620,7 @@
       "test_id": "TargetPrimaryB.C1StopAndQueuedRadioCallbacksRemainOwnerSerialized",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 4363,
+      "test_line": 4366,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5645,7 +5645,7 @@
       "test_id": "TargetPrimaryB.C1StopDuringActiveRoundCancelsRetryAfterConfirmedComplete",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 4331,
+      "test_line": 4334,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5670,7 +5670,7 @@
       "test_id": "TargetPrimaryB.C1StopReportsDrainFailureUntilActiveDeviceResultEnds",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 4296,
+      "test_line": 4299,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5695,7 +5695,7 @@
       "test_id": "TargetPrimaryB.C1StopWithCheckInFlightDoesNotAuthorizeAnotherPhase",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2124,
+      "test_line": 2127,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5720,7 +5720,7 @@
       "test_id": "TargetPrimaryB.C1ThreePhaseSuccessRejectsStaleSession",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3479,
+      "test_line": 3482,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5745,7 +5745,7 @@
       "test_id": "TargetPrimaryB.C1UncertainPrewriteRetainsOriginalPrefixAndRestoresItAfterProof",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3833,
+      "test_line": 3836,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5770,7 +5770,7 @@
       "test_id": "TargetPrimaryB.C1UncertainRollbackRetainsOriginalKeyAfterComplete",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3649,
+      "test_line": 3652,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5795,7 +5795,7 @@
       "test_id": "TargetPrimaryB.C1UnknownDoesNotScheduleRetry",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 4408,
+      "test_line": 4411,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5820,7 +5820,7 @@
       "test_id": "TargetPrimaryB.C1UpdateErrorAckAndNotifyHaveIndependentResponsibilities",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1577,
+      "test_line": 1580,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5845,7 +5845,7 @@
       "test_id": "TargetPrimaryB.ConflictingNativeMemberRoutesRejectBeforeStoreAndSubmit",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1979,
+      "test_line": 1982,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5870,7 +5870,7 @@
       "test_id": "TargetPrimaryB.DeviceSuccessDoesNotRetireUncertainPrimaryParameter",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2644,
+      "test_line": 2647,
       "production_line": 314,
       "breakpoints": [
         {
@@ -5895,7 +5895,7 @@
       "test_id": "TargetPrimaryB.HostLifecycleCancelsQueuedRetryAndOldEpochCannotRun",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1054,
+      "test_line": 1057,
       "production_line": 22,
       "breakpoints": [
         {
@@ -5970,7 +5970,7 @@
       "test_id": "TargetPrimaryB.HostLifecycleConcurrentStopHasOneCleaner",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 955,
+      "test_line": 958,
       "production_line": 22,
       "breakpoints": [
         {
@@ -5995,7 +5995,7 @@
       "test_id": "TargetPrimaryB.HostLifecycleDoesNotStopUnrelatedSharedRilConsumer",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1119,
+      "test_line": 1122,
       "production_line": 22,
       "breakpoints": [
         {
@@ -6020,7 +6020,7 @@
       "test_id": "TargetPrimaryB.HostLifecycleHandoffUnknownKeepsDeviceResponsibility",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1308,
+      "test_line": 1311,
       "production_line": 22,
       "breakpoints": [
         {
@@ -6045,7 +6045,7 @@
       "test_id": "TargetPrimaryB.HostLifecycleOldAndNewInstancesRemainIsolated",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1153,
+      "test_line": 1156,
       "production_line": 22,
       "breakpoints": [
         {
@@ -6095,7 +6095,7 @@
       "test_id": "TargetPrimaryB.HostLifecycleOwnerDispatchFailureIsNotDeviceDrain",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 989,
+      "test_line": 992,
       "production_line": 22,
       "breakpoints": [
         {
@@ -6145,7 +6145,7 @@
       "test_id": "TargetPrimaryB.HostLifecycleQuarantinedResultIsNotDrained",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1341,
+      "test_line": 1344,
       "production_line": 22,
       "breakpoints": [
         {
@@ -6170,7 +6170,7 @@
       "test_id": "TargetPrimaryB.HostLifecycleStopAndExternalResultRaceCompletesOnce",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1223,
+      "test_line": 1226,
       "production_line": 22,
       "breakpoints": [
         {
@@ -6195,7 +6195,7 @@
       "test_id": "TargetPrimaryB.HostLifecycleStopAndLateEvidencePreserveOriginalCompletion",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1266,
+      "test_line": 1269,
       "production_line": 22,
       "breakpoints": [
         {
@@ -6220,7 +6220,7 @@
       "test_id": "TargetPrimaryB.HostLifecycleStopDuringC1CheckPreservesMemberResponsibility",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1190,
+      "test_line": 1193,
       "production_line": 22,
       "breakpoints": [
         {
@@ -6245,7 +6245,7 @@
       "test_id": "TargetPrimaryB.HostLifecycleStopOnEmptyHostIsIdempotent",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1025,
+      "test_line": 1028,
       "production_line": 22,
       "breakpoints": [
         {
@@ -6270,7 +6270,7 @@
       "test_id": "TargetPrimaryB.HostLifecycleStopRequestedFromOwnerCallbackDoesNotJoinSelf",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1086,
+      "test_line": 1089,
       "production_line": 22,
       "breakpoints": [
         {
@@ -6295,7 +6295,7 @@
       "test_id": "TargetPrimaryB.PlatformHandoffDoesNotHoldAssignmentCommitLock",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2309,
+      "test_line": 2312,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6320,7 +6320,7 @@
       "test_id": "TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1501,
+      "test_line": 1504,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6345,7 +6345,7 @@
       "test_id": "TargetPrimaryB.RejectsWrongAssociationAndDoesNotAdvanceNewRequest",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 4499,
+      "test_line": 4502,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6370,7 +6370,7 @@
       "test_id": "TargetPrimaryB.RemovedBindingDeniesSendEvenWhenNativeRoutesStayCurrent",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2047,
+      "test_line": 2050,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6395,7 +6395,7 @@
       "test_id": "TargetPrimaryB.ResourceBarrierBEndsBeforeResultIsDelivered",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2730,
+      "test_line": 2733,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6420,7 +6420,7 @@
       "test_id": "TargetPrimaryB.ResourceBarrierBTimeoutQuarantinesUntilRealRecovery",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2849,
+      "test_line": 2852,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6445,7 +6445,7 @@
       "test_id": "TargetPrimaryB.ResourceBarrierC1AutomaticallyRetriesOnlyAfterEachPhaseEnded",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3178,
+      "test_line": 3181,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6470,7 +6470,7 @@
       "test_id": "TargetPrimaryB.ResourceBarrierC1UpdateNotifyCannotCompleteWithoutReuseEvidence",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3227,
+      "test_line": 3230,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6520,7 +6520,7 @@
       "test_id": "TargetPrimaryB.ResourceBarrierConfirmedNotSentReturnsAvailable",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2554,
+      "test_line": 2557,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6545,7 +6545,7 @@
       "test_id": "TargetPrimaryB.ResourceBarrierDoesNotScheduleRetryBeforeCompleteMembersEnd",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3266,
+      "test_line": 3269,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6570,7 +6570,7 @@
       "test_id": "TargetPrimaryB.ResourceBarrierIsNotAcquiredForC0",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2529,
+      "test_line": 2532,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6595,7 +6595,7 @@
       "test_id": "TargetPrimaryB.ResourceBarrierLateBResultRecoversOnlyWithCurrentStateProof",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2967,
+      "test_line": 2970,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6620,7 +6620,7 @@
       "test_id": "TargetPrimaryB.ResourceBarrierRejectsDuplicateMemberSubmission",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2823,
+      "test_line": 2826,
       "production_line": 258,
       "breakpoints": [
         {
@@ -6645,7 +6645,7 @@
       "test_id": "TargetPrimaryB.ResourceBarrierRejectsWrongBindingWithoutReleasingLease",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2763,
+      "test_line": 2766,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6670,7 +6670,7 @@
       "test_id": "TargetPrimaryB.ResourceBarrierStopSeparatesOwnerAndDeviceDrain",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3324,
+      "test_line": 3327,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6695,7 +6695,7 @@
       "test_id": "TargetPrimaryB.ResourceC1ConcurrentMemberCallbacksStayOwnerSerialized",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3140,
+      "test_line": 3143,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6720,7 +6720,7 @@
       "test_id": "TargetPrimaryB.ResourceCallbackAfterOwnerDestructionCannotAccessDanglingSink",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3296,
+      "test_line": 3299,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6745,7 +6745,7 @@
       "test_id": "TargetPrimaryB.ResourceHandoffAcceptedRequiresExpectedSerial",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1372,
+      "test_line": 1375,
       "production_line": 258,
       "breakpoints": [
         {
@@ -6770,7 +6770,7 @@
       "test_id": "TargetPrimaryB.ResourceRejectsOldSerialOnCurrentTransportToken",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2794,
+      "test_line": 2797,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6795,7 +6795,7 @@
       "test_id": "TargetPrimaryB.ResourceRequiresDispatcherBeforeProductSubmit",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3114,
+      "test_line": 3117,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6820,7 +6820,7 @@
       "test_id": "TargetPrimaryB.ResourceRetainsOwnerDeliveryWhenDispatchIsStopped",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 3082,
+      "test_line": 3085,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6845,7 +6845,7 @@
       "test_id": "TargetPrimaryB.ResourceStopSealsUnsubmittedMembersAndRetainsOriginalTransmission",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2483,
+      "test_line": 2486,
       "production_line": 258,
       "breakpoints": [
         {
@@ -6870,7 +6870,7 @@
       "test_id": "TargetPrimaryB.ResourceSubmitConfirmedNotSentRejectsContradictoryCallback",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2395,
+      "test_line": 2398,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6895,7 +6895,7 @@
       "test_id": "TargetPrimaryB.ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2352,
+      "test_line": 2355,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6920,7 +6920,7 @@
       "test_id": "TargetPrimaryB.ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2424,
+      "test_line": 2427,
       "production_line": 258,
       "breakpoints": [
         {
@@ -6945,7 +6945,7 @@
       "test_id": "TargetPrimaryB.ResourceSubmitResponseBeforeReturnIsBufferedUntilHandoffClassified",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1428,
+      "test_line": 1431,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6970,7 +6970,7 @@
       "test_id": "TargetPrimaryB.ResourceSubmitUnknownQuarantinesInsteadOfConfirmedCancel",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 1398,
+      "test_line": 1401,
       "production_line": 314,
       "breakpoints": [
         {
@@ -6995,7 +6995,7 @@
       "test_id": "TargetPrimaryB.ResourceTimeoutDuringSubmitReleasesOnlyAfterConfirmedNotSent",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2880,
+      "test_line": 2883,
       "production_line": 314,
       "breakpoints": [
         {
@@ -7020,7 +7020,7 @@
       "test_id": "TargetPrimaryB.ResourceTimeoutDuringSubmitRetainsAcceptedOrUnknownHandoff",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2927,
+      "test_line": 2930,
       "production_line": 314,
       "breakpoints": [
         {
@@ -7045,7 +7045,7 @@
       "test_id": "TargetPrimaryB.RevocationAfterPermissionKeepsFirstMemberAndDeniesRemainingMembers",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2086,
+      "test_line": 2089,
       "production_line": 314,
       "breakpoints": [
         {
@@ -7070,7 +7070,7 @@
       "test_id": "TargetPrimaryB.RouteRevocationStopsUnsentMemberAndKeepsOriginalRound",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2006,
+      "test_line": 2009,
       "production_line": 314,
       "breakpoints": [
         {
@@ -7095,7 +7095,7 @@
       "test_id": "TargetPrimaryB.StopDuringTopologyQualificationDeniesFinalPermission",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2156,
+      "test_line": 2159,
       "production_line": 314,
       "breakpoints": [
         {
@@ -7120,7 +7120,7 @@
       "test_id": "TargetPrimaryB.SuccessfulDeviceEndAfterBindingRemovalCannotReportBusinessSuccess",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2691,
+      "test_line": 2694,
       "production_line": 314,
       "breakpoints": [
         {
@@ -7145,7 +7145,7 @@
       "test_id": "TargetPrimaryB.TimeoutSealsPermissionBeforeBlockingInPlatformEnd",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2228,
+      "test_line": 2231,
       "production_line": 314,
       "breakpoints": [
         {
@@ -7170,7 +7170,7 @@
       "test_id": "TargetPrimaryB.UncertainPreferenceRetainsOriginalStoreReceiptWithoutRadioCommand",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/b_async_primary_test.cpp",
-      "test_line": 2587,
+      "test_line": 2590,
       "production_line": 314,
       "breakpoints": [
         {
