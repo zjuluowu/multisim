@@ -12,10 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
-// It is not production-wired and transfers no write authority.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 6.1, 10.2, and 11.2.
-// The load protocol is not a production write owner or a source of synthetic device success.
+/** @file Tracks eligible Records reads within one Card session and load generation. */
 
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_RECORDS_LOAD_SESSION_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_RECORDS_LOAD_SESSION_H
@@ -36,7 +33,7 @@ struct SimLoadToken {
     std::string simScope_;
     /** Scope-local load generation. */
     uint64_t simRecordsGeneration_;
-    /** Load-local request identity. */
+    /** Request number that the card transport issued for this read. */
     uint64_t simMember_;
 };
 /**
@@ -69,6 +66,10 @@ struct SimLoadMember {
 };
 /**
  * @brief Tracks completion eligibility for one Card records load generation.
+ *
+ * A refresh starts a new load while reads of the previous one may still be on their way. Each read carries a token
+ * with its session, scope, generation and member, and TryConsumeRead accepts it at most once and only in the load that
+ * issued it. Old file content can therefore never fill the cache of a newer load.
  *
  * Card retains the real card-type algorithm and PBR/ANR/IAP dependency closure.
  * This object only verifies member admission and consumption; it is not an
@@ -105,7 +106,7 @@ public:
 private:
     SimSessionRef simSession_;
     std::string simScope_;
-    uint64_t simSessionGeneration_;
+    uint64_t simRecordsGeneration_;
     /** Members indexed by their load-local request identity. */
     std::map<uint64_t, SimLoadMember> simMembers_;
 };

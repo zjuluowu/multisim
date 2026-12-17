@@ -1,0 +1,10 @@
+{
+  "baseline": "f4bc7109122d2de95eb86a6f8a5d7cb3438e328e",
+  "source_root": "telephony_core_service/services/multisim",
+  "fixture": {
+    "test/framework/internal/host/primary/primary_environment.h": {
+      "before": "371f2c806e41324027a0bb3a112ef744af314dc28bc58acb94c08561b3577763",
+      "after": "64a47b8cf9c9e360cabe21a38d6de12818b217718dbb205613519cdfe606008f"
+    }
+  }
+}

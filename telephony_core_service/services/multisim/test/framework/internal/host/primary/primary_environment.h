@@ -171,6 +171,7 @@ public:
         std::make_shared<testing::StrictMock<SimHost::MockDataShareHelper>>();
     std::shared_ptr<testing::StrictMock<MockTelRilManager>> simRil_ =
         std::make_shared<testing::StrictMock<MockTelRilManager>>();
+    bool simRilOwnedByHost_ {false};
     std::shared_ptr<SimManager> simManager_;
     SimGuard::Primary::Observation simObservation_;
     CoreServiceSim simCore_;
@@ -199,6 +200,7 @@ public:
     std::shared_ptr<AccountObserver> simAccountObserver_;
     bool simAccountLoaded_ = false;
     bool simCoreRilAttached_ = false;
+    bool simCmiPublicationManagedByHost_ {false};
     std::function<void(const char *)> simBeforeParameterRead_;
     std::vector<TelLifetimeSample> simLifetimeSamples_;
     std::mutex simMutex_;
@@ -206,8 +208,13 @@ public:
     ProviderRow simRow_;
     std::optional<ProviderRow> simCompanionRow_;
     std::set<int> simLoadedSlots_;
-    const bool simDual_ = std::getenv("SIM028_INIT_MODEL") &&
-        std::string(std::getenv("SIM028_INIT_MODEL")) == "dual-active-primary0";
+    const bool simDual_;
+    /** @return Whether the existing SIM028 command selected dual-card bootstrap. */
+    static bool IsDualBootstrapRequested()
+    {
+        const char *model = std::getenv("SIM028_INIT_MODEL");
+        return model && std::string_view(model) == "dual-active-primary0";
+    }
     struct BootstrapCompletion {
         std::mutex simMutex_;
         std::condition_variable simChanged_;
@@ -270,18 +277,33 @@ public:
         if (!owner || !owner->SendEvent(AppExecFwk::InnerEvent::Get(request.simId_, response, request.simCorrelation_)))
             throw std::runtime_error("Real RIL response owner unavailable");
     }
-    static auto CardStatus(int slot)
+    /**
+     * @brief Builds the existing external RIL card-status reply for the selected fixture model.
+     * @param[in] slot Original RIL slot.
+     * @param[in] dualCard Whether both physical slots are present.
+     * @return The reply to the original RIL account bootstrap request.
+     */
+    static auto CardStatus(int slot, bool dualCard = IsDualBootstrapRequested())
     {
         auto response = std::make_shared<SimCardStatusInfo>();
         response->index = slot; response->simType = ICC_USIM_TYPE;
-        const bool dualCard = std::getenv("SIM028_INIT_MODEL") &&
-            std::string(std::getenv("SIM028_INIT_MODEL")) == "dual-active-primary0";
         response->simState = slot == 1 || (dualCard && slot == 0) ? ICC_CONTENT_PIN : ICC_CARD_ABSENT;
         response->iccid = slot == 1 ? "8900000000000000001" : dualCard && slot == 0 ? "8900000000000000000" : "";
         return response;
     }
-    PrimaryEnvironment(bool directRil = false)
+    /**
+     * @brief Establishes the legacy external services before the real Manager is constructed.
+     * @param[in] directRil Whether the platform parameter selects the direct Primary protocol.
+     * @param[in] ril Shared RIL owned by the caller, or null to use the fixture's RIL.
+     * @param[in] dualCard Whether both physical slots receive a present-card observation.
+     */
+    PrimaryEnvironment(bool directRil = false, std::shared_ptr<testing::StrictMock<MockTelRilManager>> ril = nullptr,
+        bool dualCard = IsDualBootstrapRequested()) : simDual_(dualCard)
     {
+        simRilOwnedByHost_ = ril != nullptr;
+        if (ril) {
+            simRil_ = std::move(ril);
+        }
         EXPECT_TRUE(StartExternalRunner());
         // This fixture's RIL responses carry no transport serial. The read-only
         // counter reports the initial serial until a test supplies a boundary.
@@ -423,7 +445,7 @@ public:
                 if (!respond) simStatusRequests_.push_back(request);
                 simChanged_.notify_all();
             }
-            if (respond) Reply(request, CardStatus(slot));
+            if (respond) Reply(request, CardStatus(slot, simDual_));
             return 0;
         });
     }
@@ -466,8 +488,19 @@ public:
             return 0;
         });
     }
-    bool StartLockedCard()
+    /** @brief Selects whether to expose Managers before startup or at their production-relative points. */
+    enum class PublicationOrder { ExistingBootstrap, AfterSimInitialization, HostLifecycle };
+
+    /**
+     * @brief Starts the actual Legacy SIM graph with controlled external card and Provider responses.
+     * @param[in] publicationOrder Publication timing for the selected Host scenario.
+     * @param[in] primaryFixtureCardActive Expected activation of the slot 1 Provider account.
+     * @return True when the requested card reaches the fixture's account-ready point.
+     */
+    bool StartLockedCard(PublicationOrder publicationOrder = PublicationOrder::ExistingBootstrap,
+        bool primaryFixtureCardActive = true)
     {
+        simCmiPublicationManagedByHost_ = publicationOrder == PublicationOrder::HostLifecycle;
         {
             std::lock_guard<std::mutex> lock(simMutex_);
             simAccountLoaded_ = false;
@@ -479,11 +512,21 @@ public:
         ArmDualBootstrapExpectations();
         simManager_ = std::make_shared<SimManager>(simRil_);
         InitTrace("manager_constructed", -1, simManager_.get());
-        CoreManagerInner::GetInstance().OnInit(nullptr, simManager_, simRil_);
-        simCoreRilAttached_ = true;
-        simCore_.SetSimManager(simManager_);
+        auto &core = CoreManagerInner::GetInstance();
+        if (publicationOrder == PublicationOrder::ExistingBootstrap) {
+            core.OnInit(nullptr, simManager_, simRil_);
+            simCoreRilAttached_ = true;
+            simCore_.SetSimManager(simManager_);
+        } else if (publicationOrder != PublicationOrder::HostLifecycle) {
+            core.SetTelRilMangerObj(simRil_);
+            simCoreRilAttached_ = true;
+        }
         // Same logical slot-vector sizing as real CoreService::Init, including the extra slot.
         if (!simManager_->OnInit(SIM_SLOT_COUNT_MD + 1)) return false;
+        if (publicationOrder == PublicationOrder::AfterSimInitialization) {
+            simCore_.SetSimManager(simManager_);
+            core.OnInit(nullptr, simManager_, simRil_);
+        }
         InitTrace("manager_oninit_returned", -1, simManager_.get());
         simAccountObserver_ = std::make_shared<AccountObserver>(std::function<void(int)>([this](int slot) {
             std::lock_guard<std::mutex> lock(simMutex_);
@@ -501,15 +544,19 @@ public:
         const std::string order = std::getenv("SIM028_INIT_ORDER") ? std::getenv("SIM028_INIT_ORDER") : "native-arrival";
         testing::Test::RecordProperty("initialization_order", order);
         if (order == "present-first") {
-            for (const auto &request : pending) if (request.simSlot_ == 1) Reply(request, CardStatus(request.simSlot_));
+            for (const auto &request : pending) if (request.simSlot_ == 1) {
+                Reply(request, CardStatus(request.simSlot_, simDual_));
+            }
             std::unique_lock<std::mutex> lock(simMutex_);
             if (!simChanged_.wait_for(lock, std::chrono::seconds{5}, [&] { return simAccountLoaded_; })) return false;
             lock.unlock();
             InitTrace("account_event_before_absent_replies", 1, simManager_.get());
-            for (const auto &request : pending) if (request.simSlot_ != 1) Reply(request, CardStatus(request.simSlot_));
+            for (const auto &request : pending) if (request.simSlot_ != 1) {
+                Reply(request, CardStatus(request.simSlot_, simDual_));
+            }
         } else {
             if (order == "reverse") std::reverse(pending.begin(), pending.end());
-            for (const auto &request : pending) Reply(request, CardStatus(request.simSlot_));
+            for (const auto &request : pending) Reply(request, CardStatus(request.simSlot_, simDual_));
         }
         { std::lock_guard<std::mutex> lock(simMutex_); simAutoStatus_ = true; }
         ffrt::wait(); // real RefreshSimState callers have received their correlated replies
@@ -535,12 +582,17 @@ public:
             " state_result=" + std::to_string(stateResult));
         testing::Test::RecordProperty("initialization_account_event", loaded ? "PASS" : "FAIL");
         testing::Test::RecordProperty("initialization_ready_idle", legacyWait ? "NOT_RUN" : drained ? "PASS" : "FAIL");
-        testing::Test::RecordProperty("initialization_active", active ? "PASS" : "FAIL");
+        testing::Test::RecordProperty("initialization_active", active == primaryFixtureCardActive ? "PASS" : "FAIL");
         testing::Test::RecordProperty("initialization_present",
             present && presenceResult == TELEPHONY_ERR_SUCCESS ? "PASS" : "FAIL");
-        testing::Test::RecordProperty("initialization_model", simDual_ ? "dual-active-primary0" : "single-active");
+        if (simDual_) {
+            testing::Test::RecordProperty("initialization_model", primaryFixtureCardActive ?
+                "dual-active-primary0" : "dual-present-slot-one-inactive");
+        } else {
+            testing::Test::RecordProperty("initialization_model", "single-active");
+        }
         bool baseline = true;
-        if (simDual_ && loaded && drained && active) {
+        if (simDual_ && loaded && drained && active == primaryFixtureCardActive) {
             baseline = AwaitBootstrap();
             simManager_->GetRadioProtocol(0); simManager_->GetRadioProtocol(1);
             baseline = baseline && AwaitBootstrap() && simManager_->IsSimActive(0) &&
@@ -551,7 +603,8 @@ public:
             const auto result = simManager_->GetPrimarySlotId(primary);
             const auto data = simManager_->GetDefaultCellularDataSlotId();
             baseline = baseline && result == TELEPHONY_ERR_SUCCESS && primary == 0 && data == 0 &&
-                simManager_->IsSimActive(0) && simManager_->IsSimActive(1) && !simManager_->IsSetPrimarySlotIdInProgress();
+                simManager_->IsSimActive(0) && simManager_->IsSimActive(1) == primaryFixtureCardActive &&
+                !simManager_->IsSetPrimarySlotIdInProgress();
             testing::Test::RecordProperty("initialization_primary", primary);
             testing::Test::RecordProperty("initialization_data", data);
             testing::Test::RecordProperty("initialization_public_baseline", baseline ? "PASS" : "FAIL");
@@ -563,7 +616,8 @@ public:
         }
         simLifetimeSamples_ = TelLifetimeEvidence::Live();
         DumpQueues("initialization_admission");
-        return legacyWait ? loaded : loaded && drained && active && present && presenceResult == TELEPHONY_ERR_SUCCESS && baseline && !testing::Test::HasFailure();
+        return legacyWait ? loaded : loaded && drained && active == primaryFixtureCardActive && present &&
+            presenceResult == TELEPHONY_ERR_SUCCESS && baseline && !testing::Test::HasFailure();
     }
     void ClearObservations()
     { std::lock_guard<std::mutex> lock(simMutex_); simWrites_.clear(); simEvents_.clear(); simBroadcasts_.clear(); }
@@ -635,7 +689,9 @@ public:
         EXPECT_TRUE(SimHost::AwaitDetachedThreadsIdle(std::chrono::seconds{3}))
             << "REAL_DETACHED_CALLABLES_NOT_DRAINED";
         simCore_.SetSimManager(nullptr);
-        CoreManagerInner::GetInstance().OnInit(nullptr, nullptr, nullptr);
+        if (!simCmiPublicationManagedByHost_) {
+            CoreManagerInner::GetInstance().OnInit(nullptr, nullptr, nullptr);
+        }
         ffrt::wait();
         std::weak_ptr<SimManager> retiring = simManager_;
         simManager_.reset();
@@ -650,11 +706,13 @@ public:
             << "REAL_GRAPH_LIFETIME_NOT_DRAINED";
         testing::Test::RecordProperty("workers_after_cleanup", SimHost::GetSchedulerEvidence().workers);
         testing::Test::RecordProperty("ril_references_after_cleanup", static_cast<int>(simRil_.use_count()));
-        EXPECT_EQ(simRil_.use_count(), 1) << "REAL_RIL_REFERENCES_NOT_DRAINED";
+        EXPECT_EQ(simRil_.use_count(), simRilOwnedByHost_ ? 2 : 1)
+            << "REAL_RIL_REFERENCES_NOT_DRAINED";
         EXPECT_TRUE(retiringObserver.expired()) << "REAL_ACCOUNT_OBSERVER_NOT_DRAINED";
         testing::Test::RecordProperty("account_observer_expired", retiringObserver.expired() ? "true" : "false");
         testing::Test::RecordProperty("object_lifetime", SimHost::GetSchedulerEvidence().workers == 0 &&
-            simRil_.use_count() == 1 && retiring.expired() && retiringObserver.expired() ? "PASS" : "FAIL");
+            simRil_.use_count() == (simRilOwnedByHost_ ? 2 : 1) &&
+            retiring.expired() && retiringObserver.expired() ? "PASS" : "FAIL");
         DumpQueues("after_cleanup");
         LifecycleCheckpoint("after_cleanup", nullptr, simRil_.get());
         EXPECT_EQ(SimHost::GetSchedulerEvidence().taskFailures, 0u);

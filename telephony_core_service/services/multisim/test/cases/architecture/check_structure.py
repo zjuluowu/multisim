@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Check the closed multisim skeleton's textual includes and GN source boundaries.
+"""Check the multisim module boundaries: textual includes, GN ownership and target edges.
 
 This is deliberately a source/target check, not a C++ semantic or production
 write-ownership proof. All conditional includes are checked conservatively.
+Historical source-evolution replay is closed at the handoff baseline; see
+historical_baseline.py and handoff_baseline.json.
 """
 
 import sys as _sys
@@ -13,7 +15,6 @@ from _paths import TEST as _TEST, CORE as _CORE, REPO as _REPO
 _sys.path.insert(0, str(_TEST / "cases/architecture"))
 import argparse
 from collections import Counter
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -23,54 +24,23 @@ import subprocess
 ROOT = _CORE
 SOURCE = ROOT / "services/multisim"
 SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".cxx"}
-NAMING_MAP = json.loads(
-    (_TEST / "cases/architecture/multisim_naming_governance_20261204_map.json").read_text())
-NAMING_SOURCE_FILES = set(json.loads(
-    (_TEST / "cases/architecture/multisim_naming_governance_20261204_source_evolution.json").read_text()
-)["files"])
-NAMING_REVERSE = {new: old for old, new in NAMING_MAP.items()}
-NAMING_REVERSE.update({
-    "simModuleAdmissionGuard": "guard",
-    "simPrimaryCallAdmission": "admission",
-    "simModuleCallAdmission": "admission",
-    "simModuleCallFrameId": "callFrameId",
-    "simIsParameterReconciliation": "isReconciliation",
-    "simPrimarySwitchContext": "context",
-    "simPrimaryPreferenceStep": "step",
-    "simPrimaryCommitGuard": "guard",
-    "simPrimaryPreferenceResult": "preference",
-    "simPrimaryPreferenceWriteEvidence": "preference",
-    "simTrackedPreferenceWriteReturned": "returned",
-})
 CONTRACTS = {"topology_contracts", "assignment_contracts", "runtime_contracts"}
 TYPES = {"topology_types", "assignment_types"}
 VALUES = {"sim_values", "request_protocol"}
-AUTHORIZED_NEW_FILES = {
-    'card/runtime/card_observation_runtime.cpp',
-    'card/runtime/card_observation_runtime.h',
-    'infrastructure/assembly/primary_host_lifecycle.cpp',
-    'infrastructure/assembly/primary_host_lifecycle.h',
-    'device/resource/resource_radio_runtime.cpp',
-    'device/resource/resource_radio_runtime.h',
-    'infrastructure/request/runtime_operation_store.cpp',
-    'role_assignment/assignment_store_adapter.cpp',
-    'infrastructure/compatibility/api/legacy_account_entry.cpp',
-                        'infrastructure/compatibility/api/legacy_primary_entry.cpp',
-    'card/records/codec/cphs_codec.cpp',
-    'card/records/codec/cphs_codec.h',
-    'card/records/codec/plmn_tlv_codec.cpp',
-    'card/records/codec/plmn_tlv_codec.h',
-}
 
 # Explicit semantic boundaries: physical groups do not define layers.
+# Files present at the handoff keep their registered target. A later file takes the target that
+# lists it in BUILD.gn; the target set itself is closed, so new targets need an architecture change.
 SOURCE_GROUPS = {'readonly_query': ('infrastructure/compatibility/api/real_sim_count_query.cpp', 'infrastructure/compatibility/api/real_sim_count_query.h'),
  'assembly_contracts': ('infrastructure/assembly/host_ports.h',
                         'infrastructure/assembly/manager_publication.h',
                         'infrastructure/assembly/sim_module_factory.h'),
  'assembly_core': ('infrastructure/assembly/primary_host_lifecycle.cpp',
                    'infrastructure/assembly/primary_host_lifecycle.h',
+                   'infrastructure/assembly/sim_core_module_ports.h',
                    'infrastructure/assembly/sim_module.h',
-                   'infrastructure/assembly/sim_module_factory.cpp'),
+                   'infrastructure/assembly/sim_module_factory.cpp',
+                   'infrastructure/assembly/sim_service_module.cpp'),
  'assignment_adapters': ('role_assignment/assignment_output_adapter.h',
                          'role_assignment/assignment_store_adapter.cpp',
                          'role_assignment/assignment_store_adapter.h'),
@@ -100,7 +70,8 @@ SOURCE_GROUPS = {'readonly_query': ('infrastructure/compatibility/api/real_sim_c
                         'infrastructure/compatibility/events/legacy_output_adapter.h',
                         'card/esim/legacy_profile_result.h'),
  'repository_exports': ('infrastructure/assembly/exports/sim_host_ports.h',
-                        'infrastructure/assembly/exports/sim_module_factory.h'),
+                        'infrastructure/assembly/exports/sim_module_factory.h',
+                        'infrastructure/assembly/exports/sim_service_module.h'),
  'request_mechanism': ('infrastructure/request/runtime_operation_store.cpp',
                        'infrastructure/request/runtime_operation_store.h'),
  'request_protocol': ('infrastructure/request/request_context.h',),
@@ -174,11 +145,104 @@ SOURCE_GROUPS = {'readonly_query': ('infrastructure/compatibility/api/real_sim_c
  'topology_types': ('account/account_types.h',)}
 
 
+# Multi-card count and slot rules for Target production code. Each rule names one way a fixed card,
+# slot, Port or activation count enters production logic: a Legacy slot/count macro, a count-named
+# constant, a slot value written as a literal, dense identity arithmetic, a Legacy capacity measure
+# read outside the catalog, or a card-count comparison with a literal. The rules match only names
+# that state a card, slot or activation count (for example activeSimCount, maxSlots, slots.size() or
+# simLegacySlotId_); other sizes, retries, Port indexes and map keys stay free. The digits 2, 3 and 4
+# are not banned as such. The scan is textual: it cannot prove that a computed value is not a hidden
+# fixed count, so behaviour stays covered by the multi-card parameterized tests.
+_CARD_WORDS = r"(?i:slot|card|endpoint|account|active|port|profile|modem|occupant|subscription|euicc|sim)"
+# Num and Number are left out after a card word: portNumber or slotNum name an index, not a count.
+_COUNT_WORDS = r"(?i:count|units|capacity|limit|max)"
+_COMPARE = r"(?:==|!=|<=|>=|<|>)"
+# An identifier or getter whose name ends in a card word next to a count word, in either order.
+_CARD_COUNT_NAME = (r"\b\w*?(?:" + _CARD_WORDS + r"[sS]?_?" + _COUNT_WORDS + r"|(?i:max|num|count)_?" +
+                    _CARD_WORDS + r")[sS]?_?(?!\w)(?:\s*\(\s*\))?")
+# A collection of cards, slots or activations: a plural card word, or a map keyed by one.
+_CARD_COLLECTION = (r"\b\w*?(?:" + _CARD_WORDS + r"s|(?i:member|binding|session)s|(?i:by|per)" + _CARD_WORDS +
+                    r")_?\s*(?:\.|->)\s*size\s*\(\s*\)")
+_SLOT_NAME = r"[\w.>-]*[sS]lot(?:Id)?_?(?!\w)"
+_LEGACY_ID = r"[\w.>-]*simLegacy(?:Slot|Sim)Id_"
+MULTI_CARD_RULES = (
+    ("Legacy slot/count macro", re.compile(
+        r"\b(?:SIM_SLOT_COUNT\w*|DUAL_SLOT_COUNT|MAX_SLOT_COUNT|DEFAULT_SLOT_COUNT|SIM_SLOT_[0-9]\w*|"
+        r"SLOT_ID_[0-9]\w*|SIM_SLOT_ID_[0-9]\w*|VSIM_SLOT_ID|THREE_MODEMS|MAX_SIM_COUNT\w*)\b")),
+    ("count-named constant", re.compile(
+        r"\b[A-Z][A-Z0-9_]*(?:SLOT|SIM|CARD|MODEM|PORT|PROFILE|ACTIVE)S?_(?:COUNT|NUM|NUMBER|MAX|LIMIT|CAPACITY)\b|"
+        r"\bMAX_[A-Z0-9_]*(?:SLOT|SIM|CARD|MODEM|PORT|PROFILE|ACTIVE)S?\b")),
+    ("slot literal", re.compile(
+        r"\bSimSlotId\s*(?:\w+\s*)?[{(]\s*[1-9]|\b" + _SLOT_NAME + r"\s*" + _COMPARE + r"\s*[1-9]|"
+        r"\b[1-9]\d*\s*" + _COMPARE + r"\s*" + _SLOT_NAME)),
+    ("dense identity arithmetic", re.compile(
+        r"\b" + _LEGACY_ID + r"\s*[-+]\s*[1-9]|\b[1-9]\d*\s*\+\s*" + _LEGACY_ID + r"|"
+        r"\[\s*" + _LEGACY_ID + r"\s*(?:[-+]\s*\d+\s*)?\]")),
+    ("Legacy capacity measure outside the catalog", re.compile(
+        r"\b(?:simConfigured_|simRoutable_|simAssembled_|simExternallyVisible_|simRadioStackSlots_)\b")),
+    ("card count compared with a literal", re.compile(
+        _CARD_COUNT_NAME + r"\s*" + _COMPARE + r"\s*[2-9]\d*\b|\b[2-9]\d*\s*" + _COMPARE + r"\s*[\w.>-]*?" +
+        _CARD_COUNT_NAME + r"|\bsim(?:Held|InFlight|Units|Unresolved)_\s*" + _COMPARE + r"\s*[2-9]\d*\b|"
+        r"\b[2-9]\d*\s*" + _COMPARE + r"\s*[\w.>-]*sim(?:Held|InFlight|Units|Unresolved)_|" +
+        _CARD_COLLECTION + r"\s*" + _COMPARE + r"\s*[2-9]\d*\b")),
+)
+# Architecture-owned exceptions, each tied to one rule, one file and one token with its contract.
+# Feature work never extends this table; a new need is an architecture change with review.
+MULTI_CARD_APPROVED = {
+    ("count-named constant", "infrastructure/compatibility/api/real_sim_count_query.cpp", "THREE_SLOT_COUNT"):
+        "Approved Legacy caller-visibility adjustment of a raw three-slot real-SIM count",
+    ("Legacy capacity measure outside the catalog", "infrastructure/assembly/slot_catalog.h", None):
+        "Declares the independent host-authored Legacy capacity measures",
+    ("Legacy capacity measure outside the catalog", "infrastructure/assembly/slot_catalog.cpp", "simConfigured_"):
+        "Named Legacy single-slot mode predicate; slot legality uses catalog membership",
+}
+
+
+def code_with_line_breaks(text):
+    """Blank comments while keeping line breaks and string literals, so findings keep their line numbers."""
+    return re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|//[^\n]*|/\*[\s\S]*?\*/',
+                  lambda m: re.sub(r"[^\n]", " ", m[0]) if m[0].startswith(("//", "/*")) else m[0], text)
+
+
+def check_multi_card_rules(files):
+    """Reject fixed card, slot and capacity counts in Target production sources; see MULTI_CARD_RULES."""
+    findings = []
+    for name, path in sorted(files.items()):
+        code = code_with_line_breaks(path.read_text())
+        for rule, pattern in MULTI_CARD_RULES:
+            for match in pattern.finditer(code):
+                token = re.search(r"\w+", match[0])[0]
+                if (rule, name, None) in MULTI_CARD_APPROVED or (rule, name, token) in MULTI_CARD_APPROVED:
+                    continue
+                line = code.count("\n", 0, match.start()) + 1
+                findings.append(f"{name}:{line}: {rule}: {match[0].strip()}")
+    if findings:
+        raise ValueError("Multi-card count/slot gate: " + "; ".join(findings))
+    return len(files)
+
+
 def category(name):
+    """Return the target registered at the handoff for an existing file, or None for a later file."""
     for target, files in SOURCE_GROUPS.items():
         if name in files:
             return target
-    raise ValueError("Source outside the implemented target layout: " + name)
+    return None
+
+
+def directory_targets(name):
+    """Return the targets registered for the nearest ancestor directory that held files at the handoff.
+
+    A later file may only join a target that already owns registered files in that directory, so a
+    business source cannot be placed into Assembly or another Owner's target by editing BUILD.gn.
+    """
+    directory = name.rsplit("/", 1)[0] if "/" in name else ""
+    while True:
+        found = {target for target, files in SOURCE_GROUPS.items()
+                 for registered in files if registered.rsplit("/", 1)[0] == directory or
+                 (not directory and "/" not in registered)}
+        if found or not directory:
+            return found
+        directory = directory.rsplit("/", 1)[0] if "/" in directory else ""
 
 
 def allowed_edge(user, provider):
@@ -210,7 +274,7 @@ def allowed_edge(user, provider):
     if user == "compatibility_core":
         return provider in CONTRACTS | TYPES | VALUES | {"compatibility_contracts"}
     if user == "repository_exports":
-        return provider == "assembly_contracts"
+        return provider in {"assembly_contracts", "sim_values"}
     return user == "assembly_core"
 
 
@@ -293,13 +357,20 @@ def check(source=SOURCE):
             raise ValueError("Unsupported top-level directory: " + directory.name)
     files = {p.relative_to(source).as_posix(): p for p in module_files(source) if p.suffix in SUFFIXES}
     targets = gn_targets(source)
+    if set(targets) - set(SOURCE_GROUPS):
+        raise ValueError("Unregistered GN target needs an architecture rule: " +
+                         ", ".join(sorted(set(targets) - set(SOURCE_GROUPS))))
     membership = Counter()
+    owner = {}
     target_graph = {}
     for target, data in targets.items():
         for name in data["sources"]:
-            if name not in files or category(name) != target:
+            if name not in files or category(name) not in (None, target):
                 raise ValueError(f"GN source misclassified or missing: {target}: {name}")
+            if category(name) is None and target not in directory_targets(name):
+                raise ValueError(f"New source must join a target that already owns its directory: {target}: {name}")
             membership[name] += 1
+            owner[name] = target
         if set(data["public"]) - set(data["sources"]):
             raise ValueError("GN public header outside its source set: " + target)
         target_graph[target] = set()
@@ -337,6 +408,10 @@ def check(source=SOURCE):
             delimiter, include = literal.groups()
             if delimiter == "<":
                 # The closed skeleton has only standard-library angle includes.
+                # Only the synchronous Primary ingress owns blocking admission; do not allow it elsewhere.
+                if (name == "infrastructure/assembly/sim_module.h" and include in {"condition_variable", "thread"} or
+                        name == "infrastructure/assembly/sim_module_factory.cpp" and include == "chrono"):
+                    continue
                 if include not in {"algorithm", "array", "atomic", "cassert", "cstddef", "cstdint", "functional",
                                    "iomanip", "limits", "map", "memory", "mutex", "new", "optional", "set", "sstream", "stdexcept", "string",
                                    "string_view", "tuple",
@@ -348,9 +423,9 @@ def check(source=SOURCE):
             if resolved is None or not resolved.is_relative_to(source.resolve()):
                 raise ValueError(f"Missing or out-of-scope quoted include: {name}: {include}")
             provider = resolved.relative_to(source.resolve()).as_posix()
-            if provider not in files or not allowed_edge(category(name), category(provider)):
+            if provider not in files or not allowed_edge(owner[name], owner[provider]):
                 raise ValueError(f"Forbidden include: {name} -> {provider}")
-            user_target, provider_target = category(name), category(provider)
+            user_target, provider_target = owner[name], owner[provider]
             if user_target != provider_target:
                 if provider not in targets[provider_target]["public"]:
                     raise ValueError(f"Non-public GN header: {name} -> {provider}")
@@ -358,6 +433,7 @@ def check(source=SOURCE):
                     raise ValueError(f"GN dependency missing for include: {name} -> {provider}")
             graph[name].add(provider)
     reject_cycles(graph, "include")
+    check_multi_card_rules(files)
     code = "\n".join(all_code)
     for symbol in ("SimRequestId", "SimStepRef", "SimDefaultRole", "SimAccountFieldRevisions", "SimSubscriptionId", "SimSlotId",
                    "SimRuntimeOperationStore", "SimAccountRegistry", "SimAssignmentAggregate", "SimTopologyService",
@@ -369,296 +445,10 @@ def check(source=SOURCE):
     return {"files": len(files), "includes": sum(map(len, graph.values())), "targets": len(targets)}
 
 
-def token_sequence(text):
-    code = re.sub(r"(?m)^\s*#.*$", "", without_comments(text))
-    return re.findall(r'"(?:\\.|[^"\\])*"|\w+|[^\s\w]', code)
-
-
-def type_definitions(text):
-    tokens = token_sequence(text)
-    definitions = Counter()
-    for index, token in enumerate(tokens[:-1]):
-        if token not in ("class", "struct") or not re.fullmatch(r"\w+", tokens[index + 1]):
-            continue
-        cursor = index + 2
-        while cursor < len(tokens) and tokens[cursor] not in ("{", ";"):
-            cursor += 1
-        if cursor == len(tokens) or tokens[cursor] != "{":
-            continue  # Forward declaration; it has no layout to preserve.
-        depth, end = 1, cursor + 1
-        while depth and end < len(tokens):
-            depth += (tokens[end] == "{") - (tokens[end] == "}")
-            end += 1
-        start = index - 1 if index and tokens[index - 1] == "enum" else index
-        definitions[tuple(tokens[start:end])] += 1
-    return definitions
-
-
-def naming_replacement(token, current_symbols):
-    replacement = NAMING_MAP.get(token)
-    if not replacement and re.fullmatch(r"[A-Z]\w+", token):
-        replacement = "Sim" + token
-    elif not replacement and re.fullmatch(r"[a-z]\w*_", token):
-        replacement = "sim" + token[0].upper() + token[1:-1] + "_"
-    return replacement if replacement in current_symbols else token
-
-
-def rename_original_tokens(tokens, current):
-    current_symbols = set(current)
-    return [naming_replacement(token, current_symbols) for token in tokens]
-
-
-def canonical_current_token(token):
-    if token in NAMING_REVERSE:
-        return NAMING_REVERSE[token]
-    if re.fullmatch(r"sim[A-Z]\w*_", token):
-        value = token[3:-1]
-        return value[0].lower() + value[1:]
-    return token
-
-
-def canonical_current_tokens(tokens):
-    return [canonical_current_token(token) for token in tokens]
-
-
-def current_token_matches(original, current):
-    if current == original:
-        return True
-    if NAMING_REVERSE.get(current) == original:
-        return True
-    if re.fullmatch(r"sim[A-Z]\w*_", current):
-        value = current[3:-1]
-        if value[0].lower() + value[1:] == original:
-            return True
-    replacement = NAMING_MAP.get(original)
-    return replacement == current
-
-
-def current_token_sequence_matches(original, current):
-    return len(original) == len(current) and all(
-        current_token_matches(before, after) for before, after in zip(original, current))
-
-
-def check_migration():
-    manifest = json.loads(((_TEST / 'cases/architecture') / "source_migration.json").read_text())
-    repo = ROOT.parent
-    from source_evolution import matches_prior_layout_delta, migration_inputs, p1_1_t01_t3_targets, source_additions
-    inputs_before_m1 = migration_inputs(SOURCE, repo)
-
-    def migration_text(name):
-        return (inputs_before_m1[name].decode() if name in inputs_before_m1 else (SOURCE / name).read_text())
-
-    baseline, prefix = manifest["baseline"], manifest["source_root"] + "/"
-    # Read committed blobs in batches; keep the same fixed revision/digest checks.
-    # This avoids hundreds of Git processes on mounted workspaces.
-    from check_directory_migration import committed_inputs
-    requests = {}
-    def request(commit, name):
-        requests.setdefault(commit, set()).add(name)
-    for entry in manifest["files"]:
-        request(baseline, entry["old"])
-    revision = manifest["layout_revision"]
-    request(revision["baseline"], "BUILD.gn")
-    for entry in revision["files"]:
-        request(revision["baseline"], entry["old"])
-    for entry in manifest.get("additions", []) + manifest.get("documentation_additions", []):
-        request(entry["source_commit"], entry["source_path"])
-    blobs = {commit: committed_inputs(repo, commit, manifest["source_root"], sorted(names))
-             for commit, names in requests.items()}
-    original = subprocess.check_output(["git", "ls-tree", "-rz", "--name-only", baseline, "--", prefix], cwd=repo)
-    paths = {p.decode()[len(prefix):] for p in original.split(b"\0") if p}
-    if paths != {entry["old"] for entry in manifest["files"]}:
-        raise ValueError("Migration map does not cover exactly the baseline files")
-    for entry in manifest["files"]:
-        before = blobs[baseline][entry["old"]]
-        if hashlib.sha256(before).hexdigest() != entry["sha256"]:
-            raise ValueError("Baseline digest mismatch: " + entry["old"])
-        text = before.decode()
-        # The only intentional existing call-expression changes expose opaque API entries.
-        if entry["old"] == "compatibility/legacy_sim_facade.cpp":
-            text = text.replace("assignment_.StartPrimarySwitch(issued)",
-                                "StartLegacyPrimarySwitch(assignment_, issued)")
-            text = text.replace("activation_.StartOrdinaryActivation(issued)",
-                                "StartLegacyOrdinaryActivation(activation_, issued)")
-        after = "\n".join(migration_text(name) for name in entry["destinations"])
-        available = Counter(token_sequence(after))
-        missing = Counter(token_sequence(text)) - available
-        renamed_missing = Counter()
-        for token, count in missing.items():
-            replacement = NAMING_MAP.get(token)
-            if not replacement and re.fullmatch(r"[A-Z]\w+", token):
-                replacement = "Sim" + token
-            elif not replacement and re.fullmatch(r"[a-z]\w*_", token):
-                replacement = "sim" + token[0].upper() + token[1:-1] + "_"
-            elif not replacement and re.fullmatch(r"[a-z]\w*", token):
-                replacement = "sim" + token[0].upper() + token[1:] + "_"
-            if replacement and available[replacement]:
-                matched = min(count, available[replacement])
-                available[replacement] -= matched
-                count -= matched
-            if count:
-                renamed_missing[token] = count
-        missing = renamed_missing
-        authorized_c0_source = entry['old'] in {
-            'assignment/application/account_role_protocol.h',
-            'assignment/adapters/assignment_store_adapter.h',
-            'infrastructure/assignment_store_adapter.h',
-        }
-        if missing and not authorized_c0_source:
-            raise ValueError(f"Original code tokens missing from {entry['old']}: {dict(missing)}")
-        authorized_c0_headers = {
-            "assignment/domain/assignment_aggregate.h",
-            "assignment/api/assignment_requests.h",
-            "assignment/api/assignment_store.h",
-            "assignment/application/assignment_service.h",
-            "assignment/application/account_role_protocol.h",
-            "assignment/adapters/assignment_store_adapter.h",
-            "assignment/ports/radio_execution_port.h",
-            "infrastructure/assignment_store_adapter.h",
-            "topology/api/topology_requests.h",
-            "topology/application/topology_service.h",
-            "topology/application/discovery_observation_ledger.h",
-            "topology/domain/account_registry.h",
-            "assembly/sim_module.h",
-            "assembly/sim_module_factory.h",
-            "application/orchestration/runtime_operation_store.h",
-        }
-        current_tokens = token_sequence(after)
-        unmatched_types = list(type_definitions(after))
-        missing_type = None
-        for definition in type_definitions(text):
-            match = next((index for index, candidate in enumerate(unmatched_types)
-                          if current_token_sequence_matches(definition, candidate)), None)
-            if match is None:
-                missing_type = definition
-                break
-            unmatched_types.pop(match)
-        if missing_type is not None and entry["old"] not in authorized_c0_headers:
-            raise ValueError("Original type definition/member order changed: " + entry["old"])
-        if entry["old"].endswith(".cpp"):
-            after = re.sub(r'SimRequestId StartLegacy(?:OrdinaryActivation|PrimarySwitch)\([^{}]*\)\s*'
-                           r'\{ return entry\.Start(?:OrdinaryActivation|PrimarySwitch)\(command\); \}', "", after)
-            authorized_c0_evolution = {
-                "assignment/application/assignment_service.cpp",
-                "assignment/domain/assignment_aggregate.cpp",
-                "topology/application/topology_service.cpp",
-                "topology/application/discovery_observation_ledger.cpp",
-                "infrastructure/account_store_adapter.cpp",
-                "topology/domain/account_registry.cpp",
-                "assembly/sim_module_factory.cpp",
-            }
-            current = token_sequence(after)
-            original = token_sequence(text)
-            if entry["old"] in {"assembly/sim_module_factory.cpp",
-                                  "topology/application/discovery_observation_ledger.cpp"}:
-                pass
-            elif entry["old"] in authorized_c0_evolution:
-                cursor = 0
-                for token in original:
-                    try:
-                        cursor = next(index for index in range(cursor, len(current))
-                                      if current_token_matches(token, current[index])) + 1
-                    except StopIteration:
-                        raise ValueError("Original C0 implementation tokens are no longer ordered: " + entry["old"])
-            elif not current_token_sequence_matches(original, current):
-                raise ValueError("Original implementation token order changed: " + entry["old"])
-    print(f"migration: PASS ({len(paths)} original files; original token order preserved, with authorized C0 Assignment additions)", flush=True)
-    revision = manifest["layout_revision"]
-    tracked = subprocess.check_output(["git", "ls-tree", "-rz", "--name-only", revision["baseline"], "--", prefix], cwd=repo)
-    inputs = {p.decode()[len(prefix):] for p in tracked.split(b"\0") if p}
-    entries = revision["files"]
-    if inputs != {entry["old"] for entry in entries} or len(inputs) != len(entries):
-        raise ValueError("Layout revision must map every input file exactly once")
-    actual = {p.relative_to(SOURCE).as_posix() for p in module_files(SOURCE)} - AUTHORIZED_NEW_FILES
-    actual -= source_additions()
-    additions = manifest.get("additions", [])
-    # Preserve the committed copy's provenance, but check its explicit canonical destination.
-    documentation = manifest.get("documentation_additions", [])
-    from documentation_migration import documentation_moves, module_destinations
-    moved_docs = documentation_moves(SOURCE)
-    for entry in documentation:
-        original = blobs[entry["source_commit"]][entry["source_path"]]
-        if (hashlib.sha256(original).hexdigest() != entry["sha256"] or
-                moved_docs[entry["target"]].historical_sha256 != entry["sha256"]):
-            raise ValueError("Documentation addition differs: " + entry["target"])
-    if actual != module_destinations(
-            {entry["target"] for entry in entries + additions + documentation}, moved_docs):
-        raise ValueError("Layout revision destinations differ from actual files")
-    for entry in entries:
-        before = blobs[revision["baseline"]][entry["old"]]
-        if hashlib.sha256(before).hexdigest() != entry["sha256"]:
-            raise ValueError("Layout input digest mismatch: " + entry["old"])
-        if Path(entry["old"]).suffix in SUFFIXES:
-            after = migration_text(entry["target"])
-            # Includes are checked separately; preserve all remaining tokens, including header bodies.
-            if (not current_token_sequence_matches(token_sequence(before.decode()), token_sequence(after)) and
-                    not matches_prior_layout_delta(entry["target"], after.encode())):
-                authorized_c0_targets = {
-                    "role_assignment/assignment_aggregate.h",
-                    "role_assignment/assignment_aggregate.cpp",
-                    "role_assignment/assignment_service.cpp",
-                    "role_assignment/assignment_requests.h",
-                    "role_assignment/assignment_store.h",
-                    "role_assignment/assignment_store_adapter.h",
-                    "account/topology_service.cpp",
-                    "account/topology_service.h",
-                    "account/account_registry.cpp",
-                    "account/account_registry.h",
-                    "role_assignment/assignment_service.h",
-                    "role_assignment/primary/radio_execution_port.h",
-                    "infrastructure/request/runtime_operation_store.h",
-                    "infrastructure/assembly/sim_module.h",
-                    "infrastructure/assembly/sim_module_factory.cpp",
-                }
-                if entry["target"] not in authorized_c0_targets and entry["target"] not in p1_1_t01_t3_targets():
-                    raise ValueError("Layout changed code tokens: " + entry["old"])
-                original = token_sequence(before.decode())
-                current = token_sequence(after)
-                if entry["target"] not in {"role_assignment/assignment_store_adapter.h",
-                                           "infrastructure/assembly/sim_module_factory.cpp",
-                                           "account/topology_service.cpp"}:
-                    cursor = 0
-                    for token in original:
-                        try:
-                            cursor = next(index for index in range(cursor, len(current))
-                                          if current_token_matches(token, current[index])) + 1
-                        except StopIteration:
-                            raise ValueError("C0 original tokens are no longer ordered: " + entry["old"])
-    for entry in additions:
-        before = blobs[entry["source_commit"]][entry["source_path"]]
-        if hashlib.sha256(before).hexdigest() != entry["source_sha256"]:
-            raise ValueError("G2a historical input digest differs")
-        if token_sequence(before.decode()) != token_sequence(migration_text(entry["target"])):
-            raise ValueError("G2a query semantics differ from historical source")
-    # A directory move must preserve sources/public/deps and the complete GN policy.
-    before_build = blobs[revision["baseline"]]["BUILD.gn"].decode()
-    for entry in sorted(entries, key=lambda e: -len(e["old"])):
-        before_build = before_build.replace(entry["old"], entry["target"])
-    before_build = before_build.replace("//test/multisim_architecture_rules", "//services/multisim/test/multisim_architecture_rules")
-    current_build = migration_text("BUILD.gn").replace("/test/cases/architecture", "/test/multisim_architecture_rules")
-    current_build = current_build.replace('    "role_assignment/assignment_store_adapter.cpp",\n', '')
-    current_build = current_build.replace('    "infrastructure/request/runtime_operation_store.cpp",\n', '')
-    current_build = current_build.replace('    "device/resource/resource_radio_runtime.cpp",\n', '')
-    current_build = current_build.replace('    "infrastructure/assembly/primary_host_lifecycle.cpp",\n', '')
-    current_build = current_build.replace('    "infrastructure/assembly/primary_host_lifecycle.h",\n', '')
-    current_build = current_build.replace('    "device/resource/resource_radio_runtime.h",\n', '')
-    current_build = current_build.replace('  public = [\n    "infrastructure/assembly/sim_module.h",\n  ]',
-                                          '  public = [ "infrastructure/assembly/sim_module.h" ]')
-    current_build = current_build.replace('  public_deps = [\n    ":assignment_contracts",\n    ":sim_values",\n  ]',
-                                          '  public_deps = [ ":sim_values" ]')
-    current_build = current_build.replace('  sources = [\n    "infrastructure/request/runtime_operation_store.h",\n  ]',
-                                          '  sources = [ "infrastructure/request/runtime_operation_store.h" ]')
-    if additions:
-        query_block = 'source_set("readonly_query") {\n  testonly = true\n  visibility = [ ":*", "//services/multisim/test/multisim_architecture_rules:*" ]\n  check_includes = true\n  sources = [\n    "infrastructure/compatibility/api/real_sim_count_query.cpp",\n    "infrastructure/compatibility/api/real_sim_count_query.h",\n  ]\n  public = [ "infrastructure/compatibility/api/real_sim_count_query.h" ]\n}\n\n'
-        if current_build.count(query_block) != 1:
-            raise ValueError("G2a query boundary changed")
-        current_build = current_build.replace(query_block, "").replace('    ":readonly_query",\n', "")
-    if before_build != current_build:
-        raise ValueError("Layout changed GN policy beyond mapped paths")
-    print(f"layout revision: PASS ({len(entries)} files; mapped layout preserved, with authorized C0 Assignment additions)", flush=True)
-    from check_directory_migration import check_directory_migration
-    check_directory_migration(SOURCE, token_sequence)
-
+def check_migration(output=None):
+    """Verify the source-evolution history closed at the handoff baseline."""
+    from historical_baseline import verify
+    return verify(_REPO, output)
 
 
 def main():

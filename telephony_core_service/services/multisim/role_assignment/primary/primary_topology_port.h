@@ -12,10 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
-// Production write authority is not transferred.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_PRIMARY_TOPOLOGY_PORT_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_PRIMARY_TOPOLOGY_PORT_H
@@ -32,7 +28,14 @@ namespace OHOS::Telephony::MultiSim {
  * The binding identifies the original account relation; the ICCID is raw input
  * for the Store adapter, and active states whether the relation may be used.
  */
-struct SimPrimaryTargetFacts { SimBindingRef simBinding_; std::string simIccid_; bool simActive_; };
+struct SimPrimaryTargetFacts {
+    SimBindingRef simBinding_;
+    std::string simIccid_;
+    bool simActive_;
+    /** @return True when both snapshots show the same account relation; the active state may have changed. */
+    bool SameAccount(const SimPrimaryTargetFacts &other) const
+    { return simBinding_ == other.simBinding_ && simIccid_ == other.simIccid_; }
+};
 /**
  * @brief Supplies account-qualified topology facts and ordered target checks.
  *
@@ -61,6 +64,15 @@ public:
      */
     virtual bool WithCurrentPrimaryTarget(const SimPrimaryTargetFacts &, const std::function<void()> &) const
     { return false; }
+    /**
+     * @brief Orders a slot-based Data effect against changes to the original account relation.
+     * @param[in] target Original slot, binding and ICCID, which may belong to an inactive account.
+     * @param[in] accept Short local effect, invoked synchronously only while the relation matches.
+     * @return Whether the original relation still authorized the local effect.
+     */
+    virtual bool WithCurrentDefaultDataTarget(const SimPrimaryTargetFacts &target,
+        const std::function<void()> &accept) const
+    { return WithCurrentPrimaryTarget(target, accept); }
     /**
      * @brief Starts the account-owned route-mapping request for a target.
      *

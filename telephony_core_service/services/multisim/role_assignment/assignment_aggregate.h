@@ -12,10 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
-// Production write authority is not transferred.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_DOMAIN_ASSIGNMENT_AGGREGATE_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_DOMAIN_ASSIGNMENT_AGGREGATE_H
@@ -45,8 +41,9 @@ struct SimAssignmentTransition {
     uint64_t simTransitionToken_;
     /** @brief Current owner state for this domain. */
     SimTransitionPhase simPhase_;
-    /** @brief Business retry count; currently zero for initial admission. */
-    uint32_t simBusinessAttempt_;
+    /** @return True when the transition no longer keeps its Radio domain from a new one. */
+    bool Ended() const
+    { return simPhase_ == SimTransitionPhase::Completed || simPhase_ == SimTransitionPhase::Failed; }
 };
 /** @brief Outcome of admitting a transition into its Radio domain. */
 enum class SimTransitionAdmission { Admitted, DomainBusy, UnknownResourceDomain };
@@ -60,8 +57,6 @@ enum SimRoleWriteMember : uint32_t {
     kVoiceParameters = 1u << 5,
     kSmsParameters = 1u << 6,
 };
-/** @brief Primary slot and notification write members. */
-inline constexpr uint32_t kPrimaryWriteSet = kPrimaryParameters | kPrimaryNotification;
 /** @brief Data slot and notification write members. */
 inline constexpr uint32_t kDefaultDataWriteSet = kDataParameters | kDataNotification;
 /** @brief Full Primary role write set, including preference and Data projection. */
@@ -69,6 +64,11 @@ inline constexpr uint32_t kPrimaryRoleWriteSet = kUserPreference | kPrimaryParam
     kDataParameters | kDataNotification;
 /**
  * @brief Assignment owner's in-memory projection, transition, and write-set state.
+ *
+ * Primary, Data, Voice and SMS selections are stored in shared parameters and account rows, so two requests can
+ * overwrite each other even when they set different roles. A request therefore reserves every member it is going to
+ * write before the first write, and a conflicting request is refused instead of being interleaved. The reservation
+ * outlives the caller when a write or device effect is still unknown.
  *
  * The aggregate is a non-thread-safe value owned behind SimAssignmentService's
  * commit mutex. It admits one live transition per Radio domain, reserves
@@ -84,9 +84,13 @@ public:
     bool AcceptRoleSelection(const SimRoleSelection &selection, uint64_t expectedAssignmentRevision);
     /** @brief Reads a role projection; Data is derived from the last accepted Data selection. */
     std::optional<SimRoleSelection> ReadRoleSelection(SimDefaultRole role) const;
-    /** @brief Admits a transition when the target has a free Radio domain. */
-    SimTransitionAdmission AdmitTransition(const SimSlotDescriptor &target, uint64_t transitionToken);
-    /** @brief Atomically admits a domain transition and its overlapping role write members. */
+    /**
+     * @brief Atomically reserves the Radio domain of the target and the role members that the switch will write.
+     * @param[in] target Slot that becomes Primary.
+     * @param[in] transitionToken Request token; a token that already holds all the members may start its transition.
+     * @param[in] members Role write members from SimRoleWriteMember.
+     * @return DomainBusy when either part is held by another request. Nothing is reserved in that case.
+     */
     SimTransitionAdmission AdmitTransitionWithRoleWriteSet(const SimSlotDescriptor &target, uint64_t transitionToken,
         uint32_t members);
     /** @brief Reserves non-overlapping role write members for an owner token. */
@@ -105,18 +109,12 @@ public:
     /** @brief Claims a duplicate-suppressed Primary notification for a slot/subscription pair. */
     bool ClaimPrimaryAnnouncement(SimSlotId slot, SimSubscriptionId subscription);
     /** @brief Records an accepted default-Data projection. */
-    void AcceptDataParameterProjection(SimSlotId lastData, SimSubscriptionId subscription);
+    void AcceptDataParameterProjection(SimSlotId lastData, std::optional<SimSubscriptionId> subscription);
     /** @brief Reads the last accepted Primary slot, if any. */
     std::optional<SimSlotId> ReadLastPrimary() const { return simLastPrimarySelection_; }
     /** @brief Reads the slot part of the last accepted Data projection, if any. */
     std::optional<SimSlotId> ReadLastData() const
     { return simLastDataSelection_ ? std::make_optional(simLastDataSelection_->first) : std::nullopt; }
-    /** @brief Reads a copy of one domain transition, if present. */
-    std::optional<SimAssignmentTransition> ReadTransition(const SimRadioDomainId &domain) const
-    {
-        const auto found = simTransitions_.find(domain);
-        return found == simTransitions_.end() ? std::nullopt : std::make_optional(found->second);
-    }
     /** @brief Reads the assignment revision incremented by accepted projections/transitions. */
     uint64_t Revision() const { return simAssignmentRevision_; }
 private:
@@ -135,7 +133,7 @@ private:
     /** @brief Last slot/subscription pair for which Primary notification was claimed. */
     std::optional<std::pair<SimSlotId, SimSubscriptionId>> simLastPrimaryAnnouncement_;
     /** @brief Last accepted default-Data slot and subscription. */
-    std::optional<std::pair<SimSlotId, SimSubscriptionId>> simLastDataSelection_;
+    std::optional<std::pair<SimSlotId, std::optional<SimSubscriptionId>>> simLastDataSelection_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

@@ -14,14 +14,46 @@ SCRIPTS = Path(__file__).resolve().parents[3] / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 from backend_selector import capability_report, gtest_filter, load_config, resolve
 import build_replacement as build
-from host_build_contract import check_graph, LEGACY_ARCHIVE, TARGET_ARCHIVE, TARGET_LOGICAL_ONLY, TARGET_TEST
-from compare_backends import compare, compare_reports, C0, C0_ORACLE, load_oracle
-from test import backend_filter
+from host_build_contract import (
+    REPLACEMENT_CMI, REPLACEMENT_LEGACY, REPLACEMENT_TARGET,
+    check_cmi_product_boundary, check_graph, LEGACY_ARCHIVE, SHARED_LIBRARY, SHARED_TEST, TARGET_ARCHIVE,
+    TARGET_LOGICAL_ONLY, TARGET_TEST,
+)
+from target_sources import check_target_sources, manifest_text, production_sources
+from compare_backends import (
+    compare, compare_reports, C0, C0_ORACLE, IMS_REPLACEMENT_CONTRACT, PRIMARY_REPLACEMENT_CONTRACTS, load_oracle,
+)
+from test import backend_filter, build_plan
 from check_editor import classify_debug_symbol_output
 from _paths import CORE, TEST
 
 
 class BackendSelectorTest(unittest.TestCase):
+    def test_host_lifecycle_tokens_cannot_enter_production_cmi(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'core_manager_inner.cpp'
+            header = Path(directory) / 'core_manager_inner.h'
+            source.write_text('int Query() { return 0; }\n')
+            header.write_text('class CoreManagerInner {};\n')
+            check_cmi_product_boundary(source, header)
+            source.write_text('void PublishSimManagerForHost();\n')
+            with self.assertRaisesRegex(ValueError, 'Host-only CMI lifecycle token'):
+                check_cmi_product_boundary(source, header)
+
+    def test_both_unfiltered_plan_keeps_existing_legacy_and_target_elfs(self):
+        args = SimpleNamespace(backend='both', target=None, action='run', build_if_missing=False,
+                               platform='host', filter='*')
+        targets, routing = build_plan(args, False)
+        self.assertEqual(targets, build.LEGACY + ['sim_test_target_host', build.REPLACEMENT_TEST])
+        self.assertEqual(routing, [])
+
+    def test_exact_target_reuse_selects_only_the_registered_elf(self):
+        args = SimpleNamespace(backend='target', target=None, action='run', build_if_missing=False,
+                               platform='host', filter='AF2Module.FactoryPublishesRealTopologyAndRunsC0')
+        self.assertEqual(build_plan(args, False), (['sim_test_target_host'], []))
+        args.filter = 'SimServiceSharedTestFixture.TwoCardDiscoveryAndRoleAssignment'
+        self.assertEqual(build_plan(args, False), ([build.SHARED_TEST], []))
+
     def test_approved_compatibility_has_independent_regression_contracts(self):
         matrix = json.loads((TEST / 'config/approved_compatibility_contracts.json').read_text())
         contracts = matrix['contracts']
@@ -178,6 +210,23 @@ class BackendSelectorTest(unittest.TestCase):
         missing = {'status': 'PASS', 'cases': [{'scenario': scenario, 'status': 'PASS'}]}
         self.assertEqual(compare_reports(legacy, missing, [scenario], False)['overall'], 'BLOCKED')
 
+    def test_empty_slot_oracle_accepts_only_the_two_original_publication_envelopes(self):
+        scenario = 'SIM-CMI-DATA-EMPTY-SLOT'
+        legacy = load_oracle(scenario, 'legacy')['trace']
+        target = load_oracle(scenario, 'target')['trace']
+
+        def report(trace):
+            return {'status': 'PASS', 'cases': [{'scenario': scenario, 'status': 'PASS',
+                     'details': {'properties': {'placeholder_role_observation': json.dumps({'trace': trace})}}}]}
+
+        outcome = compare_reports(report(legacy), report(target), [scenario])
+        self.assertEqual(outcome['overall'], 'PASS')
+        self.assertEqual(len(outcome['approved_differences'][0]['legacy_only']), 2)
+        self.assertEqual(compare_reports(report(target), report(target), [scenario])['oracle'], 'FAIL')
+        self.assertEqual(compare_reports(report(legacy), report(legacy), [scenario])['oracle'], 'FAIL')
+        forged = [event.replace(':41', ':1') if event.startswith('broadcast:') else event for event in target]
+        self.assertEqual(compare_reports(report(legacy), report(forged), [scenario])['overall'], 'FAIL')
+
     def test_same_scenario_maps_different_gtest_names(self):
         rows = capability_report('target', 'host', 'C0CoreToRealManagerAndController')
         self.assertEqual(rows[0]['status'], 'SUPPORTED')
@@ -289,35 +338,30 @@ class BackendSelectorTest(unittest.TestCase):
             root = Path(directory)
             manifest = root / 'target.gni'
             first = root / 'account/first.cpp'
-            first.parent.mkdir()
-            first.touch()
-            logical_only = root / 'card/runtime/card_runtime.cpp'
-            logical_only.parent.mkdir(parents=True)
-            logical_only.touch()
             ignored = root / 'test/test_only.cpp'
-            ignored.parent.mkdir()
-            ignored.touch()
-            trace = {}
+            for path in [first, ignored, *(root / source for source in TARGET_LOGICAL_ONLY)]:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
 
-            build.update_target_sources(root, manifest, trace)
-            self.assertIn('account/first.cpp', manifest.read_text())
-            self.assertNotIn('card_runtime.cpp', manifest.read_text())
-            self.assertNotIn('test_only.cpp', manifest.read_text())
-            self.assertEqual(trace['target_source_manifest']['production_sources'], 1)
-            timestamp = manifest.stat().st_mtime_ns
-            build.update_target_sources(root, manifest, trace)
-            self.assertFalse(trace['target_source_manifest']['changed'])
-            self.assertEqual(manifest.stat().st_mtime_ns, timestamp)
+            with self.assertRaisesRegex(ValueError, 'Stale SIM production source list'):
+                check_target_sources(root, manifest)
+            manifest.write_text(manifest_text(production_sources(root)))
+            self.assertEqual(check_target_sources(root, manifest), ['account/first.cpp'])
+            before = manifest.stat().st_mtime_ns
+            self.assertEqual(check_target_sources(root, manifest), ['account/first.cpp'])
+            self.assertEqual(manifest.stat().st_mtime_ns, before)
 
             second = root / 'card/runtime/second.cpp'
             second.touch()
-            build.update_target_sources(root, manifest, trace)
-            self.assertTrue(trace['target_source_manifest']['changed'])
-            self.assertEqual(trace['target_source_manifest']['production_sources'], 2)
+            with self.assertRaisesRegex(ValueError, 'Stale SIM production source list'):
+                check_target_sources(root, manifest)
+            manifest.write_text(manifest_text(production_sources(root)))
+            self.assertEqual(check_target_sources(root, manifest), ['account/first.cpp', 'card/runtime/second.cpp'])
             first.unlink()
-            build.update_target_sources(root, manifest, trace)
-            self.assertNotIn('account/first.cpp', manifest.read_text())
-            self.assertIn('card/runtime/second.cpp', manifest.read_text())
+            with self.assertRaisesRegex(ValueError, 'Stale SIM production source list'):
+                check_target_sources(root, manifest)
+            manifest.write_text(manifest_text(production_sources(root)))
+            self.assertEqual(check_target_sources(root, manifest), ['card/runtime/second.cpp'])
 
     def test_case_source_inventory_tracks_membership_not_ordinary_content(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -379,10 +423,61 @@ class BackendSelectorTest(unittest.TestCase):
             classify_debug_symbol_output(symbol, source, 518, 0, lookup, 0, unrelated)['status'],
             'FAIL')
 
+    def test_ims_replacement_rejects_unapproved_query_differences(self):
+        contract = IMS_REPLACEMENT_CONTRACT
+        scenario = contract['id']
+
+        def report(backend):
+            observed = dict(contract['expect'], unbound=contract['CD-02'][backend])
+            return {'status': 'PASS', 'cases': [{'status': 'PASS', 'scenario': scenario, 'details': {
+                'properties': {'ims_replacement_observation': json.dumps(observed)}}}]}
+
+        legacy = report('legacy')
+        target = report('target')
+        self.assertEqual(compare_reports(legacy, target, [scenario])['overall'], 'PASS')
+        for field, row, column, value in (
+            ('common', 1, 2, -1), ('common', 1, 3, 44), ('common', 1, 4, 0),
+            ('unbound', None, 0, 1), ('unbound', None, 4, 1),
+        ):
+            changed = report('target')
+            properties = changed['cases'][0]['details']['properties']
+            observed = json.loads(properties['ims_replacement_observation'])
+            selected = observed[field] if row is None else observed[field][row]
+            selected[column] = value
+            properties['ims_replacement_observation'] = json.dumps(observed)
+            with self.subTest(field=field, row=row, column=column):
+                self.assertEqual(compare_reports(legacy, changed, [scenario])['overall'], 'FAIL')
+
+    def test_primary_oracle_rejects_missing_duplicate_and_reordered_effects(self):
+        scenario = 'SIM-CORE-PRIMARY-DEDICATED-RADIO'
+        original = PRIMARY_REPLACEMENT_CONTRACTS[scenario]['expect']['trace']
+
+        def report(trace):
+            return {'status': 'PASS', 'cases': [{'status': 'PASS', 'scenario': scenario, 'details': {
+                'properties': {'primary_replacement_observation': json.dumps({'trace': trace})}}}]}
+
+        legacy = report(original)
+        self.assertEqual(compare_reports(legacy, report(original), [scenario])['overall'], 'PASS')
+        for prefix in ('parameter:persist.telephony.userPreferPrimarySlot=', 'radio:', 'reply:',
+                       'parameter:persist.telephony.MainCard.Iccid=', 'main:', 'ACCOUNT_NOTIFY'):
+            position = next(i for i, event in enumerate(original) if event.startswith(prefix))
+            missing = original[:position] + original[position + 1:]
+            repeated = original[:position] + original[position:position + 1] + original[position:]
+            reordered = original.copy()
+            reordered[position:position + 2] = reversed(reordered[position:position + 2])
+            for changed in (missing, repeated, reordered):
+                with self.subTest(event=prefix, trace=changed):
+                    self.assertEqual(compare_reports(legacy, report(changed), [scenario])['overall'], 'FAIL')
+        wrong_flag = [event.replace('phase:0:1', 'phase:0:0') for event in original]
+        wrong_radio_slot = [event.replace('radio:1', 'radio:0') for event in original]
+        for changed in (wrong_flag, wrong_radio_slot):
+            self.assertEqual(compare_reports(legacy, report(changed), [scenario])['overall'], 'FAIL')
+
     def test_host_graph_detects_missing_sources_and_contaminated_links(self):
         legacy = 'sim_manager.cpp'
         target = 'account/account_registry.cpp'
         case = 'cases/target/shared_test.cpp'
+        replacement = 'cases/target/replacement/query.cpp'
 
         def node(kind, sources=(), deps=(), testonly=False):
             return {'type': kind, 'sources': list(map(str, sources)),
@@ -393,13 +488,30 @@ class BackendSelectorTest(unittest.TestCase):
                 LEGACY_ARCHIVE: node('static_library', [CORE / 'services/sim/src' / legacy]),
                 TARGET_ARCHIVE: node('static_library', [CORE / 'services/multisim' / target]),
                 TARGET_TEST: node('executable', [TEST / case], [TARGET_ARCHIVE], True),
+                SHARED_LIBRARY: node('shared_library', [CORE / 'services/multisim' / target]),
+                SHARED_TEST: node('executable', deps=[SHARED_LIBRARY, '//:test_entry'], testonly=True),
+                REPLACEMENT_CMI: node('source_set', [CORE / 'frameworks/native/src/core_manager_inner.cpp']),
+                '//:replacement_core_consumer': node('source_set',
+                    [CORE / 'services/core/src/core_service_sim.cpp']),
+                '//:scheduler_boundaries': node('source_set'),
+                REPLACEMENT_LEGACY: node('executable', [TEST / replacement], [REPLACEMENT_CMI, LEGACY_ARCHIVE]),
+                REPLACEMENT_TARGET: node('executable', [TEST / replacement,
+                    TEST / 'cases/internal/replacement/core_manager_inner_host_lifecycle.cpp',
+                    TEST / 'cases/internal/replacement/sim_replacement_host_lifecycle.cpp',
+                    TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp',
+                    '//primary/security_boundary.cpp'],
+                                         [REPLACEMENT_CMI, SHARED_LIBRARY, '//:replacement_core_consumer',
+                                          '//:scheduler_boundaries', '//:test_entry']),
+                '//:test_entry': node('source_set', deps=['//:googlemock'], testonly=True),
+                '//:googlemock': node('static_library', deps=['//:googletest'], testonly=True),
+                '//:googletest': node('static_library', testonly=True),
                 '//:sim_primary_slot_real_test': node('executable', deps=[LEGACY_ARCHIVE], testonly=True),
                 '//:sim_bootstrap_characterization': node('executable', deps=[LEGACY_ARCHIVE], testonly=True),
             }
 
         def run(data, logical=None):
             check_graph(data, {legacy}, {target},
-                        logical or (set(TARGET_LOGICAL_ONLY) | {target}), {case})
+                        logical or (set(TARGET_LOGICAL_ONLY) | {target}), {case, replacement})
 
         run(fixture())
         for label, field, change, message in (
@@ -407,6 +519,21 @@ class BackendSelectorTest(unittest.TestCase):
             (LEGACY_ARCHIVE, 'deps', [TARGET_TEST], 'depends on a test target'),
             (TARGET_TEST, 'deps', [TARGET_ARCHIVE, LEGACY_ARCHIVE], 'no Legacy SIM'),
             (TARGET_TEST, 'sources', [], 'Target case source discovery'),
+            (SHARED_LIBRARY, 'sources', [], 'Host SIM shared library sources'),
+            (SHARED_LIBRARY, 'sources', [CORE / 'services/multisim' / target, TEST / case],
+             'Host SIM shared library sources'),
+            (SHARED_TEST, 'deps', [SHARED_LIBRARY, TARGET_ARCHIVE], 'unapproved target'),
+            (REPLACEMENT_CMI, 'sources', [TEST / 'g2a_reference/core_manager_inner.cpp'], 'Replacement CMI source'),
+            (REPLACEMENT_TARGET, 'deps', [REPLACEMENT_CMI, SHARED_LIBRARY, TARGET_ARCHIVE, '//:test_entry'],
+             'replacement dependency closure'),
+            (REPLACEMENT_TARGET, 'deps', [REPLACEMENT_CMI, '//:test_entry'], 'replacement dependency closure'),
+            (REPLACEMENT_TARGET, 'deps', [REPLACEMENT_CMI, SHARED_LIBRARY, LEGACY_ARCHIVE, '//:test_entry'],
+             'replacement dependency closure'),
+            (REPLACEMENT_TARGET, 'sources', [TEST / replacement,
+                TEST / 'cases/internal/replacement/core_manager_inner_host_lifecycle.cpp',
+                TEST / 'cases/internal/replacement/sim_replacement_host_lifecycle.cpp',
+                TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp',
+                CORE / 'services/sim/src' / legacy], 'Target replacement executable sources'),
         ):
             with self.subTest(label=label, field=field):
                 graph = fixture()

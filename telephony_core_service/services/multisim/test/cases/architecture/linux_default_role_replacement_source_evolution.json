@@ -1,0 +1,85 @@
+{
+  "baseline": "57d1ec7b6cb9302c59c1d199af66a7c1f17d3f99",
+  "source_root": "telephony_core_service/services/multisim",
+  "kind": "cmi_default_role_manager_ingress",
+  "files": {
+    "account/topology_service.cpp": {
+      "before": "2230cec500d7abd3ed6baef6d0a41a4b2f8a2368abee4e1091cc12c8129b9908",
+      "after": "6a186c4ca06ba409e7ab9833ead9c532d15ed2f1c58a6aebcb307d5ddff9d115"
+    },
+    "account/topology_service.h": {
+      "before": "7cd0991384da67466366939949e71ec22d3b22b118ab51081f48f299b1348c2c",
+      "after": "3a88af22a99571c67650ca4020d17b35c7b7ccfe27de0bce1e22ac218e119d9b"
+    },
+    "infrastructure/assembly/exports/sim_service_module.h": {
+      "before": "b052f10b59fbc6ec88f56fb60a8d0a0a8dea191ea0c5b7615adbeaa047747284",
+      "after": "ea265f29979df334980a7105ad95f75d309d2f50e9177b46d1f2b4e415383262"
+    },
+    "infrastructure/assembly/sim_core_module_ports.h": {
+      "before": "3afe8b5f97ffa262fe32ce195f86a7db3f0669c2328bb4ec10f0e96927f1352a",
+      "after": "561c8e55c98dbb2baa58facc80514cb01a569a06583b077deb43bc91f858ab44"
+    },
+    "infrastructure/assembly/sim_module.h": {
+      "before": "6f43919d0d6271feaafccd8c18e7537815b185c0c8fee8b61498b12f93dc3782",
+      "after": "f526a38738c5486bc1bba355e7048af0a8c70396d934fb1ef0493bf9509adea1"
+    },
+    "infrastructure/assembly/sim_module_factory.cpp": {
+      "before": "e206d01536a3e73661c124b99dec182faed654bb1386cedd6a1cc0e604c770ea",
+      "after": "6687cd1c5c8b33c02b509cf47c1db5a1b16778cb5b1bb20781d74a4d2094069d"
+    },
+    "infrastructure/assembly/sim_service_module.cpp": {
+      "before": "1a647693722afb96f273c7af730311c01ece377cc803e0892156b40c90223e8f",
+      "after": "3ea187897ac975ade38195b7162ebe3174d8223847b1257918df079423bab124"
+    },
+    "role_assignment/assignment_aggregate.cpp": {
+      "before": "bed1fc62f5437211e5a42058b990fe7f4c1ca959402f821c4f07755e90fdbb7b",
+      "after": "f323174f3c517d61b39b776cbf23099ec38955b7a65615a67bbfedabd8de43cc"
+    },
+    "role_assignment/assignment_aggregate.h": {
+      "before": "7f6cb78665ed0bbb7cb86d2618b97b81349f1d0bb82a2cf7af9bf5fe86e491f4",
+      "after": "1ac481f0527c0c3f5c8ca92801ab3f12b4413a6b2d6cd92e003fb6dd78f0a97a"
+    },
+    "role_assignment/assignment_service.cpp": {
+      "before": "d4e825c84654193d195811524e258290a4a5d3d0b74b43729a06ade2618bc95b",
+      "after": "015be1b3122568a4f53bd6221a74fb67b4a1e65a03b875119f3cc1500b961a64"
+    },
+    "role_assignment/assignment_service.h": {
+      "before": "bf0bfcc7eeeaa35bdcaba65d87fb1ab953eb1f2eb91b094d30a59ca73b8374f2",
+      "after": "39ceb46fe6aa355c8402221a412b48d7899c103d78c184290db1e938050a35f1"
+    },
+    "role_assignment/assignment_store.h": {
+      "before": "ee47540f5808f6a01316ee9a31cff853b0f0b9135f7a49c3fae0b6ef2b7d2a9a",
+      "after": "343ac3e57b422a60f19043427477cbde54acc563f0f3258f16b877fe7d00d48a"
+    },
+    "role_assignment/assignment_store_adapter.cpp": {
+      "before": "5f962e7af66a455eeb87c17c7e5386448c1077a653824f0c28b10095b1581ffd",
+      "after": "254da5a709c56f43d22593345e27ca293b6d4adb7baeeed657cacd95e8155018"
+    },
+    "role_assignment/assignment_store_adapter.h": {
+      "before": "ab434abd92f4db6798928a33231126c032766e8a84da799f246da09c690b44bf",
+      "after": "168c83ac80b85d48960c3831c2712cd3b2e6a96d8da40759f882a3a03ff45cc3"
+    },
+    "role_assignment/assignment_types.h": {
+      "before": "543ce3d90df1e5adc1e719e4c44742029ccf90374cd42d15926ea0d55d88c251",
+      "after": "3930423f3a303b104d59624fc53e4cd8a8efc000f4c0bf463f0489492515b9c2"
+    },
+    "role_assignment/primary/primary_topology_port.h": {
+      "before": "180d5e390adc7b5c63b2c9440dc490dc49ff05364db2601b21424d5a785c4107",
+      "after": "256f70d71d9f68b9644963b3c1aac420ba8173ee7ac9904ab06b763f43e2a8c7"
+    }
+  },
+  "fixture": {
+    "test/framework/internal/host/primary/primary_environment.h": {
+      "before": "8cf1dab84e5732a5dd51db1bfc773689603b78ee89ac926d3b410bba8962c2bd",
+      "after": "371f2c806e41324027a0bb3a112ef744af314dc28bc58acb94c08561b3577763"
+    },
+    "test/cases/target/account/discovery/topology_test_ports.h": {
+      "before": "eda5524d2ab994016a8fcc02a118b312c1fe2cb343045fb18bd1ac9b36077875",
+      "after": "2a44aa07cd61219689786b7b216ece2af49006751d4a7525d05ec19dc0c7c679"
+    },
+    "test/cases/target/infrastructure/sim_module_integration_test.cpp": {
+      "before": "49ec8d64c40460629d51ddc60d1b4373aa22e2327181436283e7223fd2b6f9dc",
+      "after": "b8384dcf763e5b2f5eecb3d3558a73e271b3e6a4f24beaac8d8dad1685d82f44"
+    }
+  }
+}

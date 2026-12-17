@@ -12,8 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: only the C0 parameter boundary is implemented.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §6.3 WU-03/04、§9.3、§13.2.
+
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_ADAPTERS_ASSIGNMENT_STORE_ADAPTER_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_ADAPTERS_ASSIGNMENT_STORE_ADAPTER_H
 
@@ -49,15 +48,22 @@ public:
      */
     virtual SimAssignmentParameterResult Write(const std::string &key, const std::string &value) = 0;
     /**
-     * @brief Writes a correlated tracked parameter through the default platform path.
-     *
-     * The default implementation converts a completed zero result to ConfirmedApplied
-     * and otherwise returns Unknown effect knowledge.
+     * @brief Writes a correlated parameter through the host's synchronous parameter port.
+     * @param[in] key Original legacy system parameter key.
+     * @param[in] value Value encoded by the SIM Store adapter for that key.
+     * @return ConfirmedApplied for a completed zero return, otherwise Unknown.
+     * @note The inline default lets either ELF construct a host implementation without a SIM implementation symbol.
      */
-    virtual SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &, const std::string &key,
-        const std::string &value);
+    virtual SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &,
+        const std::string &key, const std::string &value)
+    {
+        const auto call = Write(key, value);
+        return {call, call.simCallFinished_ && call.simParameterResult_ == 0 ?
+            SimEffectKnowledge::ConfirmedApplied : SimEffectKnowledge::Unknown};
+    }
     /** @brief Returns no evidence unless an adapter implements original-operation retention. */
-    virtual std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(const SimTrackedParameterOperation &)
+    virtual std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(
+        const SimTrackedParameterOperation &)
     { return std::nullopt; }
 };
 
@@ -94,8 +100,11 @@ public:
      * @param[in] parameters Non-null parameter port that must outlive this adapter.
      * @param[in] provider Nullable Provider port; absence disables Provider role support.
      */
-    explicit SimAssignmentStoreAdapter(SimAssignmentParameterPort &parameters, SimAssignmentRoleProviderPort *provider = nullptr)
-        : simAssignmentParameterPort_(parameters), simRoleProviderPort_(provider) {}
+    explicit SimAssignmentStoreAdapter(SimAssignmentParameterPort &parameters,
+        SimAssignmentRoleProviderPort *provider = nullptr)
+        : simAssignmentParameterPort_(parameters),
+          simRoleProviderPort_(provider)
+    {}
     /** @brief Returns whether a Provider port is installed. */
     bool SupportsRoleProvider() const override { return simRoleProviderPort_ != nullptr; }
     /** @brief Returns Provider transaction independence, or false when no Provider exists. */
@@ -111,12 +120,11 @@ public:
     SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &operation, SimSlotId slot,
         const std::string &rawIccid, bool userSet) override;
     /** @brief Reads parameter reconciliation evidence from the platform port. */
-    std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(const SimTrackedParameterOperation &operation) override;
+    std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(
+        const SimTrackedParameterOperation &operation) override;
     /** @brief Restores one tracked Primary key from the original snapshot. */
     SimTrackedParameterOutcome RestorePrimaryParameter(const SimTrackedParameterOperation &operation,
         const SimPrimaryParameterSnapshot &old) override;
-    /** @brief Rejects the obsolete untracked role-store overload. */
-    SimRoleStoreResult WriteDefaultRole(const SimSetRoleCommand &command) override;
     /** @brief Reads the confirmed Legacy Primary slot and ICCID values. */
     SimPrimaryParameterSnapshot ReadPrimaryParameters() override;
     /** @brief Writes Legacy Primary slot then ICCID, preserving ordered errors. */
@@ -125,6 +133,8 @@ public:
     SimAssignmentParameterResult RestorePrimaryIfLegacyValid(const SimPrimaryParameterSnapshot &old) override;
     /** @brief Writes the Legacy default-Data slot key. */
     SimAssignmentParameterResult WriteDefaultData(SimSlotId slot) override;
+    /** @see SimAssignmentStore::ReadDefaultDataSlot */
+    SimSlotId ReadDefaultDataSlot() override;
     /** @brief Writes the Legacy user Primary-preference flag. */
     SimAssignmentParameterResult WriteUserPrimaryPreference(bool userSet) override;
 private:

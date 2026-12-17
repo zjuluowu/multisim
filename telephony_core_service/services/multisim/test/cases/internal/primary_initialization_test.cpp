@@ -752,6 +752,49 @@ void CheckAccountReload(bool sparse)
     testing::Test::RecordProperty("component_object_lifetime", componentLifetime ? "PASS" : "FAIL");
 }
 
+TEST_F(RealSimPrimary, ClearedVoiceAndSmsReloadThroughProvider)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, true);
+    rig.simRow_.simCells_[SimData::SIM_ID] = int64_t(41);
+    ASSERT_TRUE(rig.StartLockedCard());
+    ASSERT_TRUE(rig.simCompanionRow_);
+    EXPECT_CALL(*rig.simProvider_, Update(testing::Truly([](const auto &uri) {
+        return uri.ToString() == "datashare:///com.ohos.simability/sim/sim_info/set_card";
+    }), testing::_, testing::_)).Times(4).WillRepeatedly(
+        [&](auto &, const auto &where, const auto &values) {
+            EXPECT_TRUE(where.Requests().empty());
+            const auto type = Sim028Host::ProviderRow::Text(values.valuesMap.at(SimData::CARD_TYPE));
+            const auto id = Sim028Host::ProviderRow::Text(values.valuesMap.at(SimData::SIM_ID));
+            EXPECT_TRUE(type == "1" || type == "2");
+            const auto &roleColumn = type == "1" ? SimData::IS_VOICE_CARD : SimData::IS_MESSAGE_CARD;
+            for (auto *row : {&rig.simRow_, &*rig.simCompanionRow_}) {
+                row->simCells_[roleColumn] =
+                    int64_t(Sim028Host::ProviderRow::Text(row->simCells_.at(SimData::SIM_ID)) == id);
+            }
+            return 0;
+        });
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>>{}, std::vector<std::shared_ptr<SimFileManager>>{});
+    controller->Init();
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    auto &cmi = CoreManagerInner::GetInstance();
+    ASSERT_EQ(cmi.SetDefaultVoiceSlotId(0), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(cmi.SetDefaultSmsSlotId(1), TELEPHONY_ERR_SUCCESS);
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+    EXPECT_EQ(controller->GetDefaultVoiceSlotId(), 0);
+    EXPECT_EQ(controller->GetDefaultSmsSlotId(), 1);
+    ASSERT_EQ(cmi.SetDefaultVoiceSlotId(-1), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(cmi.SetDefaultSmsSlotId(-1), TELEPHONY_ERR_SUCCESS);
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+    EXPECT_EQ(controller->GetDefaultVoiceSlotId(), -1);
+    EXPECT_EQ(controller->GetDefaultSmsSlotId(), 0);
+    rig.simRow_.simCells_[SimData::IS_ACTIVE] = int64_t(0);
+    rig.simCompanionRow_->simCells_[SimData::IS_ACTIVE] = int64_t(0);
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+    EXPECT_EQ(controller->GetDefaultSmsSlotId(), -1);
+    EXPECT_TRUE(controller->Shutdown());
+}
+
 TEST_F(RealSimPrimary, FreshAccountReloadKeepsViewsIndependent)
 {
     Sim028Host::RecordPrimaryEvidenceProfile(

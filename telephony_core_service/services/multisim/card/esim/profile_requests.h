@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
-// It is not production-wired and transfers no write authority.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 4.2, 6.2, 7.2, and 17.1.
 // These request facts do not provide a false success or a device execution path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_EUICC_PROFILE_REQUESTS_H
@@ -56,7 +53,10 @@ struct SimSwitchProfileRequest {
     uint64_t simExpectedTransitionDeadline_;
 };
 /** @brief Legacy outer result and optional card-enum output from the primitive. */
-struct SimEuiccPrimitiveResult { int32_t simOuterLegacyResult_; std::optional<int32_t> simCardEnumResult_; };
+struct SimEuiccPrimitiveResult {
+    int32_t simOuterLegacyResult_;
+    std::optional<int32_t> simCardEnumResult_;
+};
 /**
  * @brief Execution facts retained before projecting a local profile legacy result.
  *
@@ -74,7 +74,10 @@ struct SimLocalProfileExecutionResult {
     bool simChannelUseEnded_;
 };
 /** @brief Original step and card session for an expected local profile transition. */
-struct SimLocalProfileTransitionRef { SimStepRef simStep_; SimSessionRef simOriginalSession_; };
+struct SimLocalProfileTransitionRef {
+    SimStepRef simStep_;
+    SimSessionRef simOriginalSession_;
+};
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_RUNTIME_EUICC_PROFILE_REQUESTS_H

@@ -3,14 +3,37 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shlex
+import subprocess
 
 import lldb
 
 TEST = Path(__file__).resolve().parents[1]
 BREAKPOINTS = {}
+SIM_LIBRARY = 'libtel_sim_service_host.so'
+
+
+def expected_source(source):
+    """Catalog paths are relative to services/multisim; Core and CMI entries climb out with ../../."""
+    return os.path.normpath('services/multisim/' + source)
+
+
+def needs_sim_library(executable):
+    """Return the SIM SO image an executable loads at run time, or None when it links none.
+
+    An executable that names the SO in DT_NEEDED but has no copy beside it cannot pin SO breakpoints,
+    so that case is an error rather than a silent fallback to unresolved breakpoints.
+    """
+    library = executable.with_name(SIM_LIBRARY).resolve()
+    dynamic = subprocess.run(['readelf', '-dW', str(executable)], capture_output=True, text=True, check=True).stdout
+    if f'[{SIM_LIBRARY}]' not in dynamic:
+        return None
+    if not library.is_file():
+        raise RuntimeError(f'Could not register {SIM_LIBRARY} beside {executable}')
+    return library
 
 
 def __lldb_init_module(debugger, _):
@@ -48,7 +71,8 @@ def on_hit(frame, location, _):
     row = {
         'event': 'hit', **spec, 'actual_symbol': frame.GetFunctionName(),
         'actual_source': str(line.GetFileSpec()) if line.IsValid() else None,
-        'actual_line': line.GetLine() if line.IsValid() else None, 'stack': stack,
+        'actual_line': line.GetLine() if line.IsValid() else None,
+        'actual_module': str(frame.GetModule().GetFileSpec()), 'stack': stack,
     }
     emit(evidence, row)
     print(f'SIM flow hit {spec["symbol"]} at {row["actual_source"]}:{row["actual_line"]}', flush=True)
@@ -64,13 +88,20 @@ def configure(target, specs, result, evidence, batch, resolve_only):
     for index, spec in enumerate(specs, 1):
         symbol = spec['symbol']
         source = spec.get('source')
-        bp = target.BreakpointCreateByName(symbol)
+        module = spec.get('module')
+        bp = target.BreakpointCreateByName(symbol, module) if module else target.BreakpointCreateByName(symbol)
+        if not bp.GetNumLocations():
+            # LLDB's name index misses functions whose mangled name carries an ABI tag, such as any
+            # function returning std::string ("[abi:cxx11]"); match the same qualified name with the tag.
+            target.BreakpointDelete(bp.GetID())
+            pattern = '^' + re.escape(symbol) + r'(\[abi:[^]]+\])*(\(|$)'
+            bp = target.BreakpointCreateByRegex(pattern, module) if module else target.BreakpointCreateByRegex(pattern)
         matches = []
         for location in bp:
             address = location.GetAddress()
             line = address.GetLineEntry()
             file = str(line.GetFileSpec()) if line.IsValid() else ''
-            if source and not file.endswith('/services/multisim/' + source):
+            if source and not file.endswith('/' + expected_source(source)):
                 location.SetEnabled(False)
                 continue
             function = address.GetFunction()
@@ -125,6 +156,15 @@ def install(debugger, command, result, _):
         if row['binary_target'] != target.GetExecutable().GetFilename():
             raise ValueError(f'{args.test_id}: expected {row["binary_target"]}')
         specs = [{**spec, 'kind': 'production'} for spec in row['breakpoints']]
+        # The SO is loaded only at process start; register its debug image so SO breakpoints resolve now
+        # and pin every Target symbol to it. Core/CMI consumer symbols stay in the executable.
+        library = needs_sim_library(Path(str(target.GetExecutable())))
+        if library:
+            if not target.AddModule(str(library), None, None).IsValid():
+                raise ValueError(f'Could not register the shared SIM debug image: {library}')
+            for spec in specs:
+                if expected_source(spec['source']).startswith('services/multisim/'):
+                    spec['module'] = library.name
         specs += [{'symbol': symbol, 'kind': 'boundary'} for symbol in args.boundary]
         unresolved = configure(target, specs, result, args.evidence, args.batch, args.resolve_only)
         if unresolved and not (args.batch or args.resolve_only):

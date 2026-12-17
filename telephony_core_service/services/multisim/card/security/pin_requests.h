@@ -12,10 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
-// It is not production-wired and transfers no write authority.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 4.2, 6.2, 7.2, and 17.1.
-// Request and result types do not provide a false success or a device execution path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_STATE_PIN_REQUESTS_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_STATE_PIN_REQUESTS_H
@@ -25,7 +21,11 @@
 
 namespace OHOS::Telephony::MultiSim {
 /** @brief Compatibility request to verify a PIN for an original card target. */
-struct SimVerifyPinRequest { SimRequestContext simContext_; SimCardApplicationTarget simTarget_; std::string simPin_; };
+struct SimVerifyPinRequest {
+    SimRequestContext simContext_;
+    SimCardApplicationTarget simTarget_;
+    std::string simPin_;
+};
 /**
  * @brief Card PIN/PUK completion classification preserved by the completion port.
  *
@@ -50,7 +50,10 @@ struct SimPinReply {
      * @param[in] other Reply to compare.
      * @return Whether status and remaining count both match.
      */
-    bool operator==(const SimPinReply &other) const { return simStatus_ == other.simStatus_ && simRemaining_ == other.simRemaining_; }
+    bool operator==(const SimPinReply &other) const
+    {
+        return simStatus_ == other.simStatus_ && simRemaining_ == other.simRemaining_;
+    }
 };
 /** @brief Consumer port for PIN completion and confirmed credential side effects. */
 class SimPinCompletionPort {

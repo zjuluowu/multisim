@@ -114,6 +114,8 @@ bool AcceptExistingOperationCompletion()
 | `SimModuleCallAdmission::NEW_REQUEST` | 在接纳新调用时登记普通调用帧。 |
 | `SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION` | 为已有操作收尾登记普通调用帧，Stop 后至 Drain 完成前仍可进入。入口和下游核对原操作资格。 |
 | `SimPrimaryCallAdmission::NEW_REQUEST` | 正在接纳新调用且没有待核对的 Primary 投影回执时，登记独占 Primary 调用帧。 |
+| `SimPrimaryCallAdmission::AUTOMATIC_MANAGER` | 接纳条件与一般新请求相同；已有手动保留位时，自动入口不能占用下一帧。 |
+| `SimPrimaryCallAdmission::MANUAL_MANAGER` | 真实手动入口可有界等待原自动帧与未解决的设备／业务责任，原绑定由 Assignment 复核。 |
 | `SimPrimaryCallAdmission::TRACKED_PARAMETER_RECONCILIATION` | 存在待核对的 Primary 投影回执时登记独占 Primary 调用帧。下游核对原操作与效果。 |
 
 两种准入都受 Drain 和帧序号耗尽约束。职责不同的策略应能从调用点辨认。评审此类接口 **MUST** 核对实现、错误和返回行为及全部直接调用方。
@@ -378,6 +380,18 @@ private:
 - **MUST** 随代码更新受影响的注释，核对声明、实现、调用点及错误和并发路径，清理失真的历史说明。复用旧注释前 **MUST** 核实其契约仍成立。尚未实现或未经批准的行为 **MUST NOT** 写成现行保证。
 - **MUST NOT** 保留空模板、为凑覆盖率逐行加注释、堆砌基础 C++ 语法、写难以定位重点的长说明，或用注释掩盖不合理的函数职责与复杂度。确认废弃的实现 **MUST** 删除，禁止用注释或 `#if 0` 存放。
 - 作者和评审者 **MUST** 对照变更范围检查必需的函数头、每个适用参数和返回值、关键流程、现代 C++ 机制及并发/所有权/生命周期约束。静态扫描 **MAY** 辅助定位漏写的函数头、缺项或空模板。是否适用、描述是否过期、机制解释是否充分 **MUST** 结合源码和契约定向审查。注释行数、覆盖率和标签存在只能作为线索。
+
+- **MUST** 用当前实现、调用关系和有效设计裁决核对源码职责、接口契约及关键不变量。**SHOULD** 在就近的注释中直接说明业务语义和适用条件。历史章号、任务号或阶段标签 **MUST NOT** 代替设计说明。
+- **MUST NOT** 引用已删除或移走的旧路径。生产源码 **SHOULD** 独立表达约束，避免依赖不随 OpenHarmony 正式交付的归档资料。确需追溯时，**MUST** 使用可解析的路径或章节，并确认该入口的维护职责。
+- 实现、构建接入或生命周期变化时 **MUST** 复核声明、占位说明和相关约束。项目级进展 **SHOULD** 集中维护在[执行状态](SIM_Refactor_Execution_State.md#current-status)。分别取证源码实现、Host 验证、独立 SO 编译、产品集成、真机验证和写权切换。接口确有限制时在其契约中说明可用范围。
+
+<a id="document-references"></a>
+
+#### 2.2.11 文档引用一致性
+
+- 移动、重命名、删除、合并、替换文档版本或变更关键锚点时，执行者 **MUST** 扫描 Git 跟踪引用。核对并更新受到影响的 AGENTS、README、业务源码注释、测试索引、配置和工程脚本。
+- **MUST** 核对当前引用的目标版本、路径及锚点，并保留原始补丁、SHA256 清单、已签收裁决和原始测试证据。历史引用依原路径和基线追溯，对现行资料的引用应进入其维护入口。
+- 提交前 **MUST** 运行文档引用检查。本部件的命令为 `python3 -B services/multisim/test/scripts/check_document_references.py`，也可运行[测试工程完整性门禁](../services/multisim/test/README.md#五条基本命令)。评审须核实脚本标出的歧义及代码注释中的设计语义。
 
 <a id="language"></a>
 
@@ -686,7 +700,7 @@ bool CanReadResponseSlice(std::size_t sourceSize, std::size_t offset, std::size_
 - **MUST** 修改前检查所有直接调用者和构造/注册点。高风险修改向上追踪到公共 API/ABI、IPC、线程/回调、NAPI/ANI、DSO、持久化或用户可观察的稳定边界。检查公共头、导出配置、结构布局、IDL 方法/序号、Parcel、服务配置和已声明外部消费者。记录搜索边界。仓内无引用时仍须判断仓外使用。
 - **[红线]** 未针对变更取得授权即修改公共签名、ABI/导出、IDL/序列化、错误码、状态机、持久化格式或服务契约。对发布或兼容责任存在影响结论的歧义时，**MUST** 先确认。类型别名只可能提供源码兼容，inline wrapper 或同名符号须另外验证旧 ABI。
 - **MUST** 保持纯重构的既有可观察行为，包括错误码及顺序、输出参数、回调时序和次数、重试、超时、日志安全语义、状态、资源释放及副作用。涉及迁移时核对同一 Legacy 与 Target 契约及写权，不用单一 Host 结果推定产品行为。获批的兼容变更分别验证源码、ABI、IPC、行为和数据，必要时保留旧符号、转发、约定废弃周期或版本化。
-- **MUST** 对已证明等价的纯注释、纯命名及其他获批源码演进使用独立、精确且可追溯的演进记录。记录必须绑定固定前驱、后继提交、文件范围及核验摘要；门禁 **MUST** 还原前驱源码后继续执行全部历史冻结检查。**MUST NOT** 覆盖历史冻结 manifest、扩大目录级豁免或降低原有哈希、Token、Mutation 保护。
+- **MUST** 保持交接基线 `32b201672f34` 及之前的源码演进证据可验证：[历史回放](../services/multisim/test/cases/architecture/README.md)用基线自带脚本在固定 Git 快照上执行，冻结证据保持基线字节。**MUST NOT** 覆盖历史冻结 manifest、扩大目录级豁免或降低原有哈希、Token、Mutation 保护。交接后的正常源码演进（含纯注释、纯命名）**MUST NOT** 新增逐文件演进回放；由当前结构规则、测试和评审保护。
 - **MUST** 依[第 4 节](#lifetime)审计任何可能改变 Ownership 的参数、返回值、指针、容器或回调，检查跨语言释放方。**SHOULD** 将提取和移动限制在本文件或模块，**[红线]** 未获确认提为公共组件或夹带无关重构。
 
 <a id="ai"></a>
@@ -718,6 +732,8 @@ bool CanReadResponseSlice(std::size_t sourceSize, std::size_t offset, std::size_
 - **修改 · MUST** 对新增及修改的函数补齐适用契约。参数更改时同步对应 `@param`，结果语义更改时同步 `@return` 和适用的 `@retval`。流程、状态机、错误、所有权、锁的保护范围或异步捕获发生变化时，同步更新对应说明，清理失真注释。
 - **取证 · MUST** 从实际源码、调用链、适用的 Legacy 行为、Target 设计及已批准的业务契约核实注释。业务语义、返回状态、生命周期、并发或架构选择不明确时，追踪代码及相关文档。无法确认时记录待确认问题及证据缺口，遵守本章的歧义处理要求。**MUST NOT** 用推测写确定性注释，也不得用占位或空泛描述凑数。
 - **交付 · MUST** 交付前按[第 2.2 节](#functions)审查新增和修改函数的函数头、参数、全部相关结果和错误状态，核对关键现代 C++ 机制、并发、所有权和生命周期说明。逐项比对实现与注释，清理重复、空泛和误导性说明，并在交付中记录自检结论及待确认问题。
+
+- **引用 · MUST** 生成、修改或删除 MultiSIM 源码或文档时，按[引用一致性规则](#document-references)复核后续开发和 AI 的知识入口。先用实现和批准契约提炼设计意图，再维护可定位引用。**MUST NOT** 只批量替换旧路径，或为消除门禁命中删去必要约束、扩大豁免、改写历史证据。
 
 <a id="ai-data"></a>
 

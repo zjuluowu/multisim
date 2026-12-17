@@ -12,13 +12,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2～4.3、§6.3、§8～9。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_API_ACCOUNT_TYPES_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_API_ACCOUNT_TYPES_H
 
+#include <cstddef>
 #include <cstdint>
 #include "infrastructure/sim_identity.h"
 
@@ -31,6 +29,8 @@ enum SimAccountReloadColumn : uint8_t {
     ReloadLabel = 1 << 3, ReloadIms = 1 << 4, ReloadPosition = 1 << 5,
     ReloadAllFields = (1 << 6) - 1
 };
+/** @brief Number of columns in ReloadAllFields. */
+inline constexpr size_t RELOAD_COLUMNS = 6;
 /** @brief Correlates a store load with its read view, attempt, and runtime epoch. */
 struct SimAccountLoadRequest {
     SimAccountReadView simView_;
@@ -59,6 +59,12 @@ struct SimAccountFieldRevisions {
     uint64_t simLabel_ {0};
     uint64_t simImsPreference_ {0};
     uint64_t simPosition_ {0};
+    bool operator==(const SimAccountFieldRevisions &other) const
+    {
+        return simName_ == other.simName_ && simNumber_ == other.simNumber_ && simActive_ == other.simActive_ &&
+            simLabel_ == other.simLabel_ && simImsPreference_ == other.simImsPreference_ &&
+            simPosition_ == other.simPosition_;
+    }
 };
 } // namespace OHOS::Telephony::MultiSim
 

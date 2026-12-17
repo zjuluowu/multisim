@@ -12,15 +12,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
-// Production write authority is not transferred.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_REQUESTS_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_REQUESTS_H
 
 #include <atomic>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -33,7 +30,13 @@ namespace OHOS::Telephony::MultiSim {
  */
 enum class SimLegacyRoleResult : int32_t { Success = 0, Failed = -1, StoreFailed = -2, PublicationFailed = -3 };
 /** @brief Command accepted at the legacy or Provider-backed role entry. */
-struct SimSetRoleCommand { SimDefaultRole simRole_; std::optional<SimSubscriptionId> simSubscription_; SimSlotId simLegacySlot_; };
+struct SimSetRoleCommand {
+    SimDefaultRole simRole_;
+    std::optional<SimSubscriptionId> simSubscription_;
+    SimSlotId simLegacySlot_;
+};
+/** @brief Selects the parameter writer independently of the user's Radio switching policy. */
+enum class SimPrimaryPreferenceWrite { ASSIGNMENT, CALLER_OWNED };
 /**
  * @brief Original Primary-switch input and compatibility correlation.
  *
@@ -51,6 +54,18 @@ struct SimSwitchPrimaryCommand {
     std::optional<SimStepRef> simParent_;
     /** @brief Binding revision accepted at request origin; absence is rejected by StartPrimarySwitch. */
     std::optional<SimBindingRef> simExpectedBinding_;
+    /** @brief The Manager contract leaves parameter writes to the caller, including automatic calls. */
+    SimPrimaryPreferenceWrite simPreferenceWrite_ {SimPrimaryPreferenceWrite::ASSIGNMENT};
+    /** Shared read-only reservation for explicitly automatic Manager requests; null for other ingress. */
+    std::shared_ptr<const std::atomic<bool>> simManualAdmissionReserved_ {};
+    /**
+     * @return True if this automatic request must yield to a manual one.
+     * @note Read before a new attempt, never during a round that already reached the device.
+     */
+    bool ManualPrimaryHasPriority() const
+    {
+        return simManualAdmissionReserved_ && simManualAdmissionReserved_->load(std::memory_order_acquire);
+    }
 };
 /** @brief One Radio routing observation attached to an assignment compatibility view. */
 struct SimRadioAssignmentView {
@@ -88,7 +103,12 @@ struct SimAccountRolePlanningInput {
     std::optional<SimDiscoveryCallRef> simDiscoveryCall_ {};
 };
 /** @brief Opaque token and assignment revision protecting one discovery role reservation. */
-struct SimAccountRoleReservation { uint64_t simToken_; uint64_t simAssignmentRevision_; };
+struct SimAccountRoleReservation {
+    uint64_t simToken_;
+    uint64_t simAssignmentRevision_;
+    bool operator==(const SimAccountRoleReservation &other) const
+    { return simToken_ == other.simToken_ && simAssignmentRevision_ == other.simAssignmentRevision_; }
+};
 /**
  * @brief Planned initial Voice/SMS/default-Card columns for an account discovery.
  *
@@ -106,6 +126,13 @@ struct SimAccountRoleFragment {
     /** @brief Whether this fragment must participate in storage finalization. */
     bool simIncludeInStorage_;
     std::optional<SimDiscoveryCallRef> simDiscoveryCall_ {};
+    bool operator==(const SimAccountRoleFragment &other) const
+    {
+        return simSubscription_ == other.simSubscription_ && simReservation_ == other.simReservation_ &&
+            simVoice_ == other.simVoice_ && simSms_ == other.simSms_ &&
+            simMainCardColumn_ == other.simMainCardColumn_ && simDataCardColumn_ == other.simDataCardColumn_ &&
+            simIncludeInStorage_ == other.simIncludeInStorage_ && simDiscoveryCall_ == other.simDiscoveryCall_;
+    }
 };
 /** @brief Persisted current or historical role columns returned by a Legacy-shaped read. */
 struct SimStoredAccountRoleFragment {
@@ -161,8 +188,11 @@ struct SimLegacyActivationWaitResult {
     bool simPrimaryStillInProgress_;
     bool simBoundedWaitExpired_;
 };
-/** @brief Original activation step and Card session whose device work is proposed. */
-struct SimActivationConflictRequest { SimStepRef simStep_; SimSessionRef simSentSession_; };
+/** @brief Original step and Card session used to request activation conflict admission. */
+struct SimActivationConflictRequest {
+    SimStepRef simStep_;
+    SimSessionRef simSentSession_;
+};
 /**
  * @brief Assignment-owned qualification for activation/Primary resource conflict.
  *
@@ -177,15 +207,15 @@ struct SimActivationConflictLease {
     uint64_t simToken_;
     bool operator==(const SimActivationConflictLease &other) const
     {
-        return simOwner_ == other.simOwner_ && simSentSession_.simEpoch_ == other.simSentSession_.simEpoch_ &&
-            simSentSession_.simApplication_.simSlot_ == other.simSentSession_.simApplication_.simSlot_ &&
-            simSentSession_.simApplication_.simApplicationKey_ == other.simSentSession_.simApplication_.simApplicationKey_ &&
-            simSentSession_.simSessionGeneration_ == other.simSentSession_.simSessionGeneration_ &&
+        return simOwner_ == other.simOwner_ && simSentSession_ == other.simSentSession_ &&
             simDomain_.simKey_ == other.simDomain_.simKey_ && simToken_ == other.simToken_;
     }
 };
 /** @brief Device-ended and effect evidence required to release an activation conflict. */
-struct SimActivationConflictEndEvidence { SimEffectKnowledge simEffect_; bool simDeviceStepEnded_; };
+struct SimActivationConflictEndEvidence {
+    SimEffectKnowledge simEffect_;
+    bool simDeviceStepEnded_;
+};
 /**
  * @brief Returns whether activation conflict evidence permits release.
  * @param[in] evidence Device completion and effect knowledge for the original step.
@@ -214,8 +244,8 @@ struct SimInitialRoleFinalizationEvidence {
     {
         return simCallFinished_ == other.simCallFinished_ && simStorageEffect_ == other.simStorageEffect_ &&
             simProjectionsAcceptedOrReconciled_ == other.simProjectionsAcceptedOrReconciled_ &&
-            simDiscoveryCall_ == other.simDiscoveryCall_ && simAssigned_ == other.simAssigned_ && simHistoricalOnly_ == other.simHistoricalOnly_ &&
-            simPosition_ == other.simPosition_;
+            simDiscoveryCall_ == other.simDiscoveryCall_ && simAssigned_ == other.simAssigned_ &&
+            simHistoricalOnly_ == other.simHistoricalOnly_ && simPosition_ == other.simPosition_;
     }
 };
 /**
@@ -230,7 +260,10 @@ inline bool MayFinalizeInitialRoles(const SimInitialRoleFinalizationEvidence &ev
         evidence.simProjectionsAcceptedOrReconciled_;
 }
 /** @brief Account-change cause that may require the assignment owner to recheck Primary. */
-struct SimPrimaryRecheck { SimSlotId simChangedSlot_; bool simCausedByActivation_; };
+struct SimPrimaryRecheck {
+    SimSlotId simChangedSlot_;
+    bool simCausedByActivation_;
+};
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_REQUESTS_H

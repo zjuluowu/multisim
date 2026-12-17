@@ -12,10 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
-// It is not production-wired and transfers no write authority.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 4.2, 6.2, 7.2, and 17.1.
-// Undefined runtime methods are intentionally declarations only; no false success or device path is provided.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_API_LOCAL_CARD_REQUESTS_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_API_LOCAL_CARD_REQUESTS_H
@@ -100,7 +96,6 @@ public:
 private:
     SimLocalCardPort &simRuntimePort_;
     SimProfilePreferencePort &simPreferences_;
-    // Only short-request association is retained; credentials and full BPP state are not persisted here.
 };
 // Download/OSU operations continue through the existing EsimServiceClient/66250 path;
 // this short-request type intentionally does not duplicate that remote state machine.

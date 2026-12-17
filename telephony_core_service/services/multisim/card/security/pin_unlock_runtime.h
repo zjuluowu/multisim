@@ -56,6 +56,7 @@ public:
      * @param[in] ticket Original transport correlation.
      * @param[in] puk PUK value for this handoff only.
      * @param[in] newPin Replacement PIN for this handoff only.
+     * @return `false` only when the bridge proves no command was sent.
      * @note Reply evidence, including wait expiration, must return with the original ticket.
      */
     virtual bool SubmitUnlockPuk(
@@ -98,8 +99,17 @@ public:
 private:
     /** @brief Common route, session, transport, and completion reconciliation for PIN/PUK. */
     void UnlockCard(SimSlotId slot, SimCompletionId callback, SimCardCommandKind kind,
-        SimPinCredentialKind credentialKind, const std::u16string &credential,
-        const SimCardCommandTransport::Handoff &handoff);
+        const std::u16string &credential, const SimCardCommandTransport::Handoff &handoff);
+    /**
+     * @brief Turns the first result of a command into the caller's reply.
+     * @param[in] session Card that received the command.
+     * @param[in] evidence Device reply with its original ticket.
+     * @param[in] delivery Effect and end of the command as settled by the transport.
+     * @param[in] credential PIN that is valid after a successful unlock; published once when the lock state changes.
+     * @return The device reply when it still applies to the same card, TimedOut, or Failed.
+     */
+    SimPinReply AcceptReply(const SimSessionRef &session, const SimCardCommandEvidence &evidence,
+        const SimCardCommandDelivery &delivery, const std::u16string &credential);
     SimCardObservationRuntime &simCardObservationRuntime_;
     SimCardCommandTransport &simCommandTransport_;
     SimPinIoPort &simCardIoPort_;

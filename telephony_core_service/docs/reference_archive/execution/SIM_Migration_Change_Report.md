@@ -1,5 +1,47 @@
 # SIM 多卡迁移本轮变化报告
 
+2026-12-15，任务准入、Legacy 证据和共享文件责任收口。只改文档、任务台账和台账检查脚本，未改生产代码、Legacy 业务、测试断言和 Oracle。
+
+- 按提交 `cc9dd4636c8d` 的源码重读全部 62 条行为事实。原来标为推断的 29 条补齐源码依据后改为部分证实，没有一条升为完全证实。未证实或没有用例的内容逐条写入 `open_items`，注明由谁补齐、挡住哪个阶段。
+- 新增 `decision_register`，登记 28 项旧行为疑点和待裁决事项。建议只是建议，`resolution` 均为空。
+- T1～T4 准入由 `task_board.py` 从依赖、行为事实和裁决登记推导，不手工填写。`--task <任务编号>` 输出单个任务的准入说明，`--prompt` 输出填好编号的统一提示词。`test.py integrity` 会检查台账是否自相矛盾。
+- 共享文件登记补齐业务 Owner、可修改任务、评审、门禁和冲突处理，新增台账、测试公共框架和 Legacy 刻画用例三项。维护人员仍待项目负责人指定，H07 保持未满足。
+- 基础架构、多卡激活演进、业务迁移、团队准入和产品接入分开记录。手写统计改为从台账生成。
+
+任务状态、依赖、许可范围、写权单元和已批准裁决均未改变。
+[任务准入视图](../../SIM_Claimable_Tasks.md) · [任务 JSON](../../SIM_Migration_Tasks.json)
+
+2026-12-14，多卡演进架构契约阶段（`MULTISIM_ACTIVATION_EVOLUTION_ARCHITECTURE_READY`）。
+Device 新增激活计数容量与合法组合准入，`SimResourceBarrier` 增加计数池；Manager 默认角色入口的
+槽合法性改为按槽目录成员判定；结构检查新增多卡计数/槽号门禁；新增多卡参数化与四卡测试及负控。
+未实现激活或 eSIM Profile/Port 业务，未改变公开契约与默认生产装配。
+[决策](../architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md) ·
+[阶段验收报告](../../../services/multisim/test/docs/evidence/activation_evolution_architecture_20261214/README.md)
+
+2026-12-09，新增 Linux 双配置的生产宿主集成设计和固定输入验证记录。
+两种配置共用真实消费源码。Target 通过宿主侧 Manager 兼容层进入既有共享库，
+首个待实施闭环为 CMI 的 IMS 查询。记录 Primary 前置查询和默认角色语义差异、
+统一装配与关闭顺序、平台证据边界、八个工作包及 G01～G14 交接门禁。
+本轮增量仅为文档与架构证据。
+[设计](../architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md) ·
+[探针与独立反审](SIM_Linux_Host_Replacement_Probe_Evidence.md)
+
+P6.2-T01-A 共享库验收和对应差异见
+[上一轮固定变化报告](https://github.com/zjuluowu/multisim/blob/1aa7b981967313c2ed0cd0d5cafdcc491c754322/telephony_core_service/docs/reference_archive/execution/SIM_Migration_Change_Report.md)。
+
+
+Linux IMS 读取专项增加同一现行 CMI 消费者的双 ELF、Target SO Adapter 及共同差分，
+并接收 P6.1-T01 T2 测试。原 IMS Oracle、Legacy 产品装配和生产写权沿用原口径。
+[实际证据与状态](../../../services/multisim/test/docs/evidence/linux_first_real_replacement/README.md)
+
+Linux Host 生命周期专项在同一替换 ELF 中提取共享发布/封口/撤发事务，保留
+Legacy 原图和 Target 单一 Factory/SO 图。新增两代同进程重建、CMI 已接纳调用、
+Target EF Drain 重试、旧代 token/ticket 隔离、共享端口存活和并发 Stop 防护。
+状态为 `MULTISIM_LINUX_HOST_LIFECYCLE_READY`；正式 P6.1 产品门禁和 WU
+写权仍不变。
+
+## 开发分支 new_branch_for_task 的任务记录（2026-12-08 至 2026-12-10）
+
 2026-12-10，P7.1（核对全配置能力和未装配源）T1/T2 取证在 HEAD `e171313a945cc386a5dba141de51bbd620348d47`（产品核对类，无 C++ 改动，仅收集证据）。核对条件源（sim_legacy_core_sources 50 源 + sim_legacy_esim_sources 3 源 + `#ifdef CORE_SERVICE_SUPPORT_ESIM/CORE_SERVICE_SUPPORT_VSIM/OHOS_BUILD_ENABLE_TELEPHONY_EXT` 编译开关）、能力矩阵（backend_capabilities.json）、SIM-062（sim_cache_sync_manager.cpp:45 SyncCacheOnUserSwitch 源存在但未列任何 GN 源表 → NOT_BUILT）。收口 DECISION_REQUIRED 4 条（SIM-062 支持态负责人裁决、条件源完整性、全配置启用证据缺口、逐 WU 双向签定）。全配置启用证据 BLOCKED（无产品配置输入）；SIM-062 支持态待负责人裁决。证据：[p7_1_t1t2_20261210](../../../services/multisim/test/docs/evidence/p7_1_t1t2_20261210/README.md)。 [任务 JSON](../../SIM_Migration_Tasks.json)
 
 2026-12-10，P6.6-T01（纯身份类型及 ABI 消费者）T1/T2 取证+回归在 HEAD `e171313a945cc386a5dba141de51bbd620348d47`（只读，无生产代码改动，T3/T4 未启动）。12 函数取证刻画（GetRealSimCount/IsValidSlotId/GetMaxSimCount/OnInit/GetSlotId/GetSimId/GetTargetSimId/GetSimAccountInfo 槽·simId·计数身份链，复用 t91/t94），对应 Target 纯身份类型（SimSlotId/SimSubscriptionId 稀疏值对象 + SimSlotCatalog::Find 缺席 nullptr + SimRealCountQuery 第三槽可见性）。收口 DECISION_REQUIRED 5 条（稠密下标越界 vs 稀疏缺项、负槽、INVALID_VALUE 哨兵、ABI 包含方向、EXT 覆盖）。既有用例全过（Target 3 / Legacy RealSimPrimary.SparseAccounts / PrimaryEntry / Both oracle）；新增 [MigrationP66T01.PreservesCharacterizedBehavior](../../../services/multisim/test/cases/target/migration/p6_6_t01_test.cpp) 刻画稀疏身份值语义 + 负槽/缺席槽 nullptr + 第三槽可见性，Target Host PASS。证据：[p6_6_t01_t1t2_20261210](../../../services/multisim/test/docs/evidence/p6_6_t01_t1t2_20261210/README.md)。产品门禁兼容 ABI 与原调用者 NOT_RUN。 [任务 JSON](../../SIM_Migration_Tasks.json)
@@ -81,31 +123,3 @@
 2026-12-08，P2.4-T01 在 HEAD `e171313a945cc386a5dba141de51bbd620348d47` 完成 T1 只读取证（补落账）。T1 沿 legacy `SimFile::ProcessGetSpnCphsDone`/`ProcessGetSpnShortCphsDone`（`sim_file.cpp:1591/1610`）与 `SimFileParse::ParseSpn`（CPHS 分支 `sim_file_parse.cpp:51`）→ `SIMUtils::Cphs7bitConvertToString`/`Cphs7bitDecodeChar` 追全调用链，确认空串返回、每 2 hex 拼 1 字节、`gsmVal==0xFF` 即 break、`>=128` 跳过、ESC(0x1B) 状态机（首 ESC 吞掉、双 ESC 出空格、escTag 下查扩展表）。T2 行为刻画由既有 `SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte`（`primary_initialization_test.cpp:221-227`）覆盖五个 CPHS 确定向量（`41FF0042`→`A`、`FF41`→空、`1B6542`→`€B`、`1B1B42`→` B`、`410`→`A`），字节级 Oracle 保留；本卡 Target 生产 codec `card/records/codec/` 尚未实现（T3 待，需硬前置/契约/测试证据齐备后实现）。acceptance 逐条对照：【首 FF/扩展 ESC/连续 ESC/奇数半字节 → 由既有 SimRecordsCodec 五条断言覆盖；Legacy 精确复跑 BLOCKED（缺 prepared `--openssl-root`/`--runtime-root`）】【保留字节级 Oracle → passed（既有 SimRecordsCodec 五条字节级断言）】【GSM7/UCS/号码坏码前缀 → NOT_RUN/BLOCKED → 缺字节级样本且 Target codec 未实现，T3】【产品原生编译/真机 → BLOCKED/NOT_RUN】。修正记录：本轮一度新增生产 `cphs_codec.{h,cpp}` 及 `p2_4_t01_test.cpp`，属 T3 越界实现（T1_T2_READY 阶段不得实现生产代码，且违反共享文件「根生产 GN 只在批准切换后变更」「sources.gni 由 P6.2-T01 维护人统一注册」），已由船长回滚（删除生产 codec 与测试文件、还原 BUILD.gn/sim_target_sources.gni/sources.gni/check_structure.py 越界登记），stage_status/test_status 同步修正为 T3 未实现。Records 联验交 P2.6-T04；eSIM/ASN.1 未扩大范围。Host 结论不代表产品 PASS。 [任务 JSON](../../SIM_Migration_Tasks.json)
 
 2026-12-08，P2.1-T02 在 HEAD `e171313a945cc386a5dba141de51bbd620348d47` 补齐两槽统一时轨的 Target 组件证据：新增 [MigrationP21T02.TwoSlotTimelineKeepsNeighborDuringTrustedRemoval](../../../services/multisim/test/cases/target/migration/p2_1_t02_test.cpp)，覆盖 g1/g2/g3 代次、晚到旧失效、可信当前失效与二次拒绝、邻槽 binding/session/physical/account/provider 行不变、空槽无来源 ABSENT 与过期 READY 拒绝、UNKNOWN/重复/类型/序号过滤及 Card→Account sink 事件偏序，Host PASS。同一 SHA 复跑既有 `MigrationP21T02.*` 两例与 6 个相关 Target 回归均 PASS；Legacy D3/D5/DEFECT/RIL 六例 PASS。`RealSimPrimary.MappingFlagAndCleanupExposePartialEffects` 因本机缺少 prepared `--openssl-root`/`--runtime-root` 无法构建，保持 **BLOCKED/NOT_RUN**；旧 `de265c50` 证据仅作历史参考（`services/sim` 未变，但测试/夹具已变）。架构/GN/迁移、命名、流目录、源表与 public API 检查 PASS；`test.py integrity` 仅因 GN 1000 `gn format --dry-run test/BUILD.gn` 环境差异 FAIL。独立 T4 审查结论：Card 组件 Host 范围 **PASS**，整卡 **BLOCKED**（真实映射来源、软件映射 ABSENT/标志部分失败、Registry/Observer/CES 通知与产品门禁未验证），生成文件夹带 P1.1-T03 内容属提交范围 **NEEDS_DECISION**（R-04/R-12，需按 T02 增量拆分）；R-06/R-09 已修正，第二轮独立复审确认 Card 组件 Host 范围 **PASS**、整卡 **BLOCKED**，R-10/R-11 记录已收敛。Host 结论不代表产品 PASS。 [任务 JSON](../../SIM_Migration_Tasks.json) · [新增用例](../../../services/multisim/test/cases/target/migration/p2_1_t02_test.cpp)
-
-2026-12-04，补齐开发人员首次入场、任务领取、阶段准入、AI 会话恢复和交付证据入口。总览保留统一模板，业务卡按编号链接任务定义，测试工程指导补齐导航和调试链接。任务 JSON 的 11 条 Legacy 调试命令按当前 CLI 参数修正。P1.1-T01 用于领取走查，任务定义、进度和历史证据沿用台账记录。 [开发人员指导书](../../SIM_Developer_Task_Onboarding_Guide.md) · [统一 AI 提示词](../../SIM_Migration_Overview.md#ai-task-prompt)
-
-文档核验覆盖 67 张任务卡、182 条硬前置和 328 个仓内链接及锚点。以`da77b54c0631c99df8ae284c5851342532c0e5d4`为本轮 Host 输入，Legacy 的 `RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind` 和 Target 的 `AF2Reload.SparseAccountsRebindToTheObservedApplications` 均可按精确 ID 发现并分别通过。本轮执行范围为两个 Host 样例，Both/Oracle、ASan/TSan、产品构建和真机验证均为 NOT_RUN。
-
-2026-12-03，P2.1-T01 Card 组件 T4 独立复审 **PASS**。审查候选 `70fa0031e`，执行基线 `d7a98c00c`。原探针在旧基线重现三项失败，候选全部通过。一个共享 Scenario 的两端 2/2、18 步 MATCH，首步邻槽 pending 与零输出通过，三种扰动均检出。适用工程门禁通过。整卡维持 `T1_T2_READY`，公开 API 与产品验证均为 NOT_RUN。P2.1-T02 和 P6.4-T01 可按既有条件并行开展双槽取证。 [独立复审与阶段准入](../../../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview)
-
-2026-12-03，P2.1-T01 已修复同 raw 换卡的跨代状态继承。三个原失败断言全部转绿，g2 成功凭据归本代。Both 保留 18 步并恢复首步邻槽 pending 与零输出断言。候选等待独立 T4 复审。公开查询和产品验证均为 NOT_RUN。 [修复候选及原始证据](../../../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-fix.md)
-
-2026-12-03，P2.1-T01 T4 审查 BLOCKED。现有单个 Both Scenario 复跑两端 2/2、18 步匹配。独立探针复现同 raw 换卡后 g2 继承 g1 的 NOT_READY，当前共享 Oracle 还少了冻结时轨首步后的邻槽断言。任务台账已登记复审条件，后续任务沿原 DAG 准备 T1/T2。Target 公开 API 与产品验证均为 NOT_RUN。下一轮优先修复 P2.1-T01 会话隔离并补专项证据。 [独立审查与原始证据](../../../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md)
-
-此前的取证与任务重排见 [批次 2E～2G 状态审计](SIM_Migration_Batch_2E_2G_Status_Audit.md)。下文保留开发入口调整和外部维护路径迁移记录。
-
-2026-12-02，基线 `8df301b0d47055ebc4e2672e4c58b419ca642088`。上一轮的任务完整性检查、P2.4-T01 领取走查、已知证据边界可从[固定报告](https://github.com/zjuluowu/multisim/blob/8df301b0d47055ebc4e2672e4c58b419ca642088/telephony_core_service/docs/reference_archive/tasks/SIM_Multisim_Migration_Change_Report.md)追溯。
-
-- [统一入口](../../README.md)按架构师、开发负责人和开发人员导航。总览增加阶段路线、并行分工、直接后续任务较多的前置，以及 Host 与产品环境的验收边界。
-- [业务任务卡](../../SIM_Development_Guide.md)按十个领域展示业务功能、已有证据、可领取阶段、目标模块及交付结果。67 个原编号、状态和验收条件继续由[任务 JSON](../../SIM_Migration_Tasks.json)维护。
-- 本轮只更新文档路径和阅读方式。P2.1-T02、稀疏账户号及历史临时产物的证据边界见上轮固定报告。既有审计按原 SHA 查[历史索引](SIM_Refactor_Execution_History_20261130.md#migration-audits-20261202)。
-
-## 外部定时维护的路径迁移
-
-以下路径相对于 `telephony_core_service/docs/`。外部任务的读取、写回、变更检测和暂存清单都需要使用新路径。仓内路径已更新，外部配置是否切换需在调度端核对。
-
-| 成果 | 原路径 | 新路径 |
-| --- | --- | --- |
-| 迁移总览与提示词 | `reference_archive/tasks/SIM_Multisim_Migration_Development_Guide.md` | `SIM_Migration_Overview.md` |
-| 任务 JSON | `reference_archive/tasks/SIM_Multisim_Migration_Tasks.json` | `SIM_Migration_Tasks.json` |
-| 变化报告 | `reference_archive/tasks/SIM_Multisim_Migration_Change_Report.md` | `reference_archive/execution/SIM_Migration_Change_Report.md` |

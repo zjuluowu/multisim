@@ -69,11 +69,11 @@ SIM ID 40、41，槽 0、1。持久账户初始名为 `Stored A`，设置入口�
 | 断点 | 观察 |
 | --- | --- |
 | [`SimModule::ReloadAccounts`](../../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L104) | `view`、H 准入和模块保活 |
-| [`TopologyService::PrepareAccountReload`](../../../../services/multisim/account/topology_service.cpp#L467) | 独立视图、票号、成员水位及 A 版本 |
-| [`AccountStoreAdapter::LoadAccounts`](../../../../services/multisim/account/account_store_adapter.cpp#L68) | 实际 Store 调用的 `request` |
-| [`TopologyService::AcceptAccountReload`](../../../../services/multisim/account/topology_service.cpp#L496) | 原视图、行及 `loaded.image` |
-| [`AccountRegistry::AcceptReload`](../../../../services/multisim/account/account_registry.cpp#L416) 和 [`AcceptReloadProjection`](../../../../services/multisim/account/account_registry.cpp#L297) | `ticket.attempt`、`membershipWatermark`、账户 40、`allowedFields` |
-| [`AssignmentService::AcceptReloadedRoleProjectionSet`](../../../../services/multisim/role_assignment/assignment_service.cpp#L1167) | `delivery.attempt`、原视图和原覆盖位置 |
+| [`TopologyService::PrepareAccountReload`](../../../../services/multisim/account/topology_service.cpp#L465) | 独立视图、票号、成员水位及 A 版本 |
+| [`AccountStoreAdapter::LoadAccounts`](../../../../services/multisim/account/account_store_adapter.cpp#L66) | 实际 Store 调用的 `request` |
+| [`TopologyService::AcceptAccountReload`](../../../../services/multisim/account/topology_service.cpp#L494) | 原视图、行及 `loaded.image` |
+| [`AccountRegistry::AcceptReload`](../../../../services/multisim/account/account_registry.cpp#L414) 和 [`AcceptReloadProjection`](../../../../services/multisim/account/account_registry.cpp#L295) | `ticket.attempt`、`membershipWatermark`、账户 40、`allowedFields` |
+| [`AssignmentService::AcceptReloadedRoleProjectionSet`](../../../../services/multisim/role_assignment/assignment_service.cpp#L1164) | `delivery.attempt`、原视图和原覆盖位置 |
 | [`SimModule::StopAcceptingAndDrain`](../../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L365) 与 `sim_module_factory.cpp` 中的删除行 | 调用计数、对象销毁及进程退出 |
 
 本批修改 17 个既存目标 C++ 源码／表头和 1 个 GN 文件，新增目标源码 0 个。

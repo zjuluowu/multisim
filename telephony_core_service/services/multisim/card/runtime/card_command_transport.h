@@ -9,6 +9,9 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <string>
+#include <variant>
 #include <vector>
 #include "card/runtime/card_observation_runtime.h"
 #include "card/security/pin_requests.h"
@@ -45,7 +48,10 @@ struct SimCardCommandTicket {
      * @return Whether every ticket field matches.
      */
     bool operator==(const SimCardCommandTicket &other) const
-    { return simStep_ == other.simStep_ && simSession_ == other.simSession_ && simFence_ == other.simFence_ && simKind_ == other.simKind_; }
+    {
+        return simStep_ == other.simStep_ && simSession_ == other.simSession_ && simFence_ == other.simFence_ &&
+            simKind_ == other.simKind_;
+    }
 };
 
 /**
@@ -70,6 +76,13 @@ struct SimCardCommandEvidence {
     bool simCurrentStateVerified_ {false};
     /** No-payload, EF text, or PIN/PUK reply alternative. */
     std::variant<std::monostate, std::string, SimPinReply> simResponse_ {};
+    bool operator==(const SimCardCommandEvidence &other) const
+    {
+        return simTicket_ == other.simTicket_ && simEffect_ == other.simEffect_ &&
+            simCommandEnded_ == other.simCommandEnded_ && simResourceReusable_ == other.simResourceReusable_ &&
+            simLegacyWaitSucceeded_ == other.simLegacyWaitSucceeded_ &&
+            simCurrentStateVerified_ == other.simCurrentStateVerified_ && simResponse_ == other.simResponse_;
+    }
 };
 
 /**
@@ -104,33 +117,10 @@ struct SimCardCommandDelivery {
  * The transport owns these callbacks only for the associated pending command.
  */
 struct SimCardCommandHandlers {
-    std::function<bool()> simProjectApplied_;
-    std::function<bool(const SimCardCommandEvidence &, const SimCardCommandDelivery &)> simDeliver_;
-};
-/**
- * @brief Classifies the handoff state immediately after platform submission.
- *
- * ConfirmedNotSent permits cancellation. HandoffAccepted records an accepted
- * handoff; HandoffUnknown retains association and awaits concrete evidence.
- */
-enum class SimCardCommandHandoffDisposition { ConfirmedNotSent, HandoffAccepted, HandoffUnknown };
-/**
- * @brief Compatibility result from a platform handoff.
- */
-struct SimCardCommandHandoffResult {
-    SimCardCommandHandoffDisposition simDisposition_;
-    /**
-     * @brief Converts the legacy boolean handoff contract to a disposition.
-     * @param[in] accepted Legacy accepted handoff value.
-     */
-    SimCardCommandHandoffResult(bool accepted)
-        : simDisposition_(accepted ? SimCardCommandHandoffDisposition::HandoffAccepted :
-            SimCardCommandHandoffDisposition::ConfirmedNotSent) {}
-    /**
-     * @brief Constructs an explicit handoff disposition.
-     * @param[in] value Explicit handoff state.
-     */
-    explicit SimCardCommandHandoffResult(SimCardCommandHandoffDisposition value) : simDisposition_(value) {}
+    /** Optional. Updates the accepted card data before the result is delivered, only after a proven effect. */
+    std::function<void()> simProjectApplied_;
+    /** Receives the business result once, and then at most one settlement of a result that was Unknown. */
+    std::function<void(const SimCardCommandEvidence &, const SimCardCommandDelivery &)> simDeliver_;
 };
 
 /**
@@ -139,6 +129,14 @@ struct SimCardCommandHandoffResult {
  * A single transport owns command-to-request association and the
  * `SimResourceLease` for each admitted command. Capability owners supply only
  * their projection and delivery policy for the original session.
+ *
+ * A new asynchronous card capability (another EF, another APDU) follows this sequence:
+ * 1. BeginLocalRequest issues the step and refuses it after Stop.
+ * 2. Submit leases the resources, registers the ticket, and then calls the handoff function that talks to the
+ *    platform. Evidence may arrive before that function returns.
+ * 3. The host reports the result with the same ticket through AcceptEvidence. The transport calls the handlers once
+ *    for the business result and keeps the lease until the device command has really ended.
+ * 4. AdvanceLocalRequest continues with a second command of the same request; CloseLocalRequest ends it.
  *
  * @note Pending state is protected by `simStateMutex_`. Asynchronous evidence
  *       must carry an exact ticket; a newer request cannot consume it.
@@ -175,7 +173,8 @@ public:
     void CloseLocalRequest(const SimStepRef &original, SimEffectKnowledge evidence, bool transportEnded);
     /** @brief Prevents new local-card requests while allowing evidence for existing ones. */
     void SealLocalCommands();
-    using Handoff = std::function<SimCardCommandHandoffResult(const SimCardCommandTicket &)>;
+    /** Hands a command to the platform. It returns false only when the platform proves that nothing was sent. */
+    using Handoff = std::function<bool(const SimCardCommandTicket &)>;
     /**
      * @brief Acquires resources, registers the original command, and hands it to the platform.
      *
@@ -216,7 +215,7 @@ private:
     /** @brief State retained until business delivery and resource completion both settle. */
     struct Pending {
         SimCardCommandTicket simTicket_;
-        /** RAII lease whose release/recovery is completed before entry removal. */
+        /** Resources of this command. The barrier must accept their release or recovery before the entry is removed. */
         SimResourceLease simLease_;
         /** Shared immutable callback bundle retained through drain. */
         std::shared_ptr<const SimCardCommandHandlers> simHandlers_;
@@ -226,9 +225,35 @@ private:
         bool simQuarantined_ {false};
         SimEffectKnowledge simEffect_ {SimEffectKnowledge::Unknown};
         /** Ordered evidence queue consumed outside the mutex and callback domain. */
-        std::vector<SimCardCommandEvidence> simEvidence_;
+        std::vector<SimCardCommandEvidence> simEvidence_ {};
         bool simContradictoryEvidence_ {false};
+
+        /** @brief Checks evidence that arrives after the business result; it may only settle the command. */
+        bool AcceptsAfterResult(const SimCardCommandEvidence &evidence) const;
+        /** @brief Checks that evidence does not contradict an effect that was already reported. */
+        bool AgreesWithEffect(const SimCardCommandEvidence &evidence) const;
+        /** @brief Checks that the command has ended, its effect is known and its resources can be used again. */
+        bool EndsCommand(const SimCardCommandEvidence &evidence) const;
     };
+    /** @brief One item of evidence with everything that is needed to deliver it without the mutex. */
+    struct EvidenceDelivery {
+        SimCardCommandEvidence simEvidence_;
+        std::shared_ptr<const SimCardCommandHandlers> simHandlers_;
+        bool simEndsCommand_;
+    };
+    enum class Registration { Registered, Refused, Duplicate };
+    enum class HandoffOutcome { NotSent, WaitingForEvidence, EvidenceReady };
+
+    static void DeliverNotSent(const SimCardCommandExecution &execution, const SimCardCommandHandlers &handlers);
+    /** @brief Creates the pending entry if the card, the scope and the local request still allow the command. */
+    Registration Register(const SimCardCommandExecution &execution, const SimCardCommandTicket &ticket,
+        const SimResourceLease &lease, const std::shared_ptr<const SimCardCommandHandlers> &handlers);
+    /** @brief Decides after the platform call whether the command was sent and whether evidence is waiting. */
+    HandoffOutcome SettleHandoff(const SimCardCommandTicket &ticket, bool maybeSent);
+    /** @brief Takes the next usable evidence; when there is none, the delivery of this command is over. */
+    std::optional<EvidenceDelivery> TakeEvidence(SimRequestId request);
+    /** @brief Returns or quarantines the resources; null when the evidence adds nothing to the first result. */
+    std::optional<SimCardCommandDelivery> SettleEvidence(SimRequestId request, const EvidenceDelivery &next);
     /** @brief Drains accepted evidence without holding the transport state mutex across callbacks. */
     void DrainEvidence(SimRequestId request);
     /** Non-null borrowed authority for current-session checks. */

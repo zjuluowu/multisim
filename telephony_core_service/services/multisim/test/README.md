@@ -126,6 +126,25 @@ CLI `debug` 默认批量验证断点。Target 按用例映射断点时可用 `--
 **SIM Target (step-through)** 按同一份用例索引加载生产断点。已执行的 CLI/GUI
 验收及边界见[专项质量报告](docs/evidence/test_engineering/README.md)。
 
+## 独立 Host SO
+
+`sim_test_target_shared_host` 通过 `libtel_sim_service_host.so` 的私有工厂运行真实
+Target 图。开发入口沿用 `test.py`，源码级 Target 和 Both/Oracle 可继续按原方式运行。
+
+```sh
+TEST=telephony_core_service/services/multisim/test
+python3 -B "$TEST/scripts/test.py" list --target sim_test_target_shared_host
+python3 -B "$TEST/scripts/test.py" run --target sim_test_target_shared_host
+python3 -B "$TEST/scripts/test.py" debug --target sim_test_target_shared_host \
+    --filter SimServiceSharedTestFixture.TwoCardDiscoveryAndRoleAssignment
+```
+
+选择 sanitizer profile、检查 ELF、增加用例及原生产品取证见
+[跨 SO 开发指导](../../../docs/SIM_Test_Engineering_Developer_Guide.md#shared-host)。
+
+默认角色空槽与占位账户的观察用例复用两个 CMI 替换 ELF。相关的初始化审计、
+复跑命令和三项已授权规则见 [默认角色兼容性裁决](docs/Default_Role_Compatibility_Decision.md)。
+
 ## 在独立工作区开发
 
 给每个工作区配置独立的 `--out`。在首次 build 时指定固定依赖，或用现有构建目录的 `replacement.json` 作为依赖配置。切换到 `--debug-build` 后在同一构建根的 `debug/` 使用无 LTO 的 Developer 输出。 [固定依赖](framework/internal/host/configs/dependency_lock.json) · [首次构建配置](../../../docs/SIM_Test_Engineering_Developer_Guide.md#test-running)
@@ -157,3 +176,20 @@ Target Primary 的 GUI 实测记录见[Host 使用说明](docs/Host_Usage.md)。
 Legacy 的全业务 Host 调试使用 Verify ELF 携带的 DWARF。独立工作区实测无 LTO 的 Legacy
 全闭包会保留部分只在真实产品中定义的符号，如 Parcel、OS Account、TelProfileUtil 和 Registry。
 当前 Legacy 完整调试入口使用普通构建配置；Target 可使用独立的 `--debug-build`。
+
+<a id="document-references"></a>
+
+## 文档引用检查
+
+从仓库根运行：
+
+```sh
+python3 -B telephony_core_service/services/multisim/test/scripts/check_document_references.py
+```
+
+`test.py integrity`、`test.py technical` 和 `test.py all` 也运行此检查，并保存 `document-references.json`。
+检查读取 Git 跟踪路径和工作区内容，无需访问网络。移动或新建文档时将路径加入 Git 索引后重新检查。
+Markdown 链接相对于文档解析，以 `/` 开头时相对于仓库根解析。源码及配置中的明确路径按其目录约定解析。
+检查涵盖常用标题锚点和显式 HTML 锚点，代码示例、外部网址及自然语言候选按实际上下文审阅。
+固定 SHA 链接按历史引用记录。冻结豁免限于登记的历史基线文件和有依据的旧路径原文。
+现行主设计、开发指导和新文件仍参与检查。

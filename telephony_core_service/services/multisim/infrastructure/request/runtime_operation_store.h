@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §6.1、§11、§12.1～12.2。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_FOUNDATION_ORCHESTRATION_RUNTIME_OPERATION_STORE_H
 #define OHOS_TELEPHONY_MULTISIM_FOUNDATION_ORCHESTRATION_RUNTIME_OPERATION_STORE_H
@@ -97,8 +94,23 @@ public:
     /** @return Snapshot of scheduler admission, pending/running work, and delivery/cancellation counters. */
     virtual SimRetrySchedulerAudit Audit() const = 0;
 };
-// 消费方：T SetShowNumber/ActivateSim，A SimAssignmentService。每个 Owner 自有容器。
-// 不是业务聚合/持久日志，不存账户、角色、进行中标志，不安排重试或调用端口。
+/**
+ * @brief Remembers the original requests of one business Owner until their results and effects are settled.
+ *
+ * A legacy call can return before the device or the Store has answered, and the same answer can arrive twice or after a
+ * timeout. The store keeps the identity of every request so that its Owner can tell these cases apart:
+ * - Begin issues the identity and captures the original target and completion route.
+ * - AdvanceStep and RecordSent name the step that is about to leave the module, before it is sent.
+ * - AcceptResult admits the first result of exactly that step; duplicates and other steps are refused.
+ * - ClaimCompletion lets one caller answer the original API, however many paths reach the end.
+ * - AcceptLateEvidence settles a request that was answered while its effect was still unknown.
+ *
+ * Show-number writes, account metadata writes, role assignment and local card commands each hold a private instance.
+ * The store keeps no account or role facts, schedules no retry, calls no port and is not a persistent log.
+ *
+ * @note Not internally synchronized: the Owner calls it inside its own short commit domain and never holds that domain
+ *       across I/O. Identities are not recovered after a restart; the module epoch rejects older ones.
+ */
 class SimRuntimeOperationStore final {
 public:
     /** @brief Classifies acceptance of evidence for the expected current request step. */
@@ -108,7 +120,10 @@ public:
      * @param[in] epoch Module instance identity.
      * @param[in] owner Business namespace whose operations may be recorded here.
      */
-    SimRuntimeOperationStore(SimRuntimeEpoch epoch, SimRequestOwner owner) : simRuntimeEpoch_(epoch), simRuntimeOwner_(owner) {}
+    SimRuntimeOperationStore(SimRuntimeEpoch epoch, SimRequestOwner owner)
+        : simRuntimeEpoch_(epoch),
+          simRuntimeOwner_(owner)
+    {}
     /** @return Runtime epoch that qualifies every request stored in this instance. */
     SimRuntimeEpoch ReadRuntimeEpoch() const { return simRuntimeEpoch_; }
     /**
@@ -118,7 +133,8 @@ public:
      * @param[in] parent Optional original step whose parent relationship is preserved for cross-Owner work.
      * @return Request identity qualified by this store's epoch and Owner.
      */
-    SimRequestId Begin(SimResolvedTarget origin, SimCompletionPlan completion, std::optional<SimStepRef> parent = std::nullopt);
+    SimRequestId Begin(SimResolvedTarget origin, SimCompletionPlan completion,
+        std::optional<SimStepRef> parent = std::nullopt);
     /**
      * @brief Advances an open operation from the exact expected step.
      * @param[in] expected Current step and attempt.
@@ -135,11 +151,7 @@ public:
      * @param[in] nextStep New reconciliation step.
      * @return True when the exact expected step is awaiting reconciliation and was advanced.
      */
-    bool AdvanceReconciliationStep(SimStepRef expected, uint32_t nextStep)
-    {
-        return AdvanceStepAtTerminal(expected, nextStep, expected.simAttempt_, std::nullopt,
-            SimTerminalState::NeedsReconciliation);
-    }
+    bool AdvanceReconciliationStep(SimStepRef expected, uint32_t nextStep);
     /** @brief Registers the original card session for an already-issued device step. */
     bool RecordSent(SimStepRef expected, const SimSessionRef &sentSession)
     { return RegisterDeviceStep(expected, sentSession); }
@@ -186,12 +198,7 @@ public:
      * @param[in] request Qualified request identity.
      * @param[in] reason Final wait state.
      */
-    void EndWait(SimRequestId request, SimWaitState reason)
-    {
-        if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return; }
-        const auto found = simRuntimeOperationStore_.find(request.simValue_);
-        if (found != simRuntimeOperationStore_.end()) { found->second.simWait_ = reason; }
-    }
+    void EndWait(SimRequestId request, SimWaitState reason);
     /** @brief Attempts to mark an operation terminal, ignoring a failed transition. */
     void MarkTerminal(SimRequestId request, SimTerminalState terminal) { (void)TryMarkTerminal(request, terminal); }
     /**
@@ -204,88 +211,43 @@ public:
      * @param[in] request Qualified request identity.
      * @param[in] verifiedTransportEnd Whether the transport owner confirmed that no delayed evidence remains.
      */
-    void RetireAfterEvidenceRetention(SimRequestId request, bool verifiedTransportEnd = false)
-    {
-        if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return; }
-        const auto found = simRuntimeOperationStore_.find(request.simValue_);
-        if (found != simRuntimeOperationStore_.end() && found->second.simTerminal_ != SimTerminalState::Open &&
-            (verifiedTransportEnd || found->second.simDeviceEffect_ != SimEffectKnowledge::Unknown ||
-             simLateEffects_.find(request.simValue_) != simLateEffects_.end())) {
-            simStepConsumed_.erase(request.simValue_);
-            simCompletionClaimed_.erase(request.simValue_);
-            simLateEffects_.erase(request.simValue_);
-            simRuntimeOperationStore_.erase(found);
-        }
-    }
+    void RetireAfterEvidenceRetention(SimRequestId request, bool verifiedTransportEnd = false);
 private:
+    /** Everything the store knows about one request; erased as a whole when the request retires. */
+    struct SimOperationRecord {
+        /** Context, effect, wait and terminal state that Read returns to the Owner. */
+        SimRuntimeOperation simOperation_;
+        /** Whether the current step already produced its one accepted result; a new step resets it. */
+        bool simStepResultConsumed_ {false};
+        /** Whether a caller already took the responsibility to answer the original API. */
+        bool simCompletionClaimed_ {false};
+        /** Conclusive effect that arrived after the request had ended with an unknown one. */
+        std::optional<SimEffectKnowledge> simLateEffect_ {};
+    };
+    /** @return Whether this instance issued the request, so its number is meaningful here. */
+    bool IssuedHere(SimRequestId request) const
+    {
+        return request.simEpoch_ == simRuntimeEpoch_ && request.simOwner_ == simRuntimeOwner_;
+    }
+    /**
+     * @brief Finds the record of a request issued by this store.
+     * @return Null for a retired request or one issued by another epoch or Owner.
+     */
+    const SimOperationRecord *FindRecord(SimRequestId request) const;
+    SimOperationRecord *FindRecord(SimRequestId request);
+    /** @brief Finds the record only while @p step is still the current step and attempt of its request. */
+    SimOperationRecord *FindRecordAtStep(const SimStepRef &step);
     /** @brief Advances an operation to a new step only from the specified terminal state. */
     bool AdvanceStepAtTerminal(SimStepRef expected, uint32_t nextStep, uint32_t attempt,
         std::optional<SimSessionRef> sentSession, SimTerminalState terminal);
     /** @brief Registers one device step while preserving the current request and step identity. */
-    bool RegisterDeviceStep(SimStepRef expected, std::optional<SimSessionRef> sentSession)
-    {
-        const auto found = simRuntimeOperationStore_.find(expected.simRequest_.simValue_);
-        if (expected.simRequest_.simEpoch_ != simRuntimeEpoch_ || expected.simRequest_.simOwner_ != simRuntimeOwner_ || found == simRuntimeOperationStore_.end() ||
-            !(found->second.simContext_.simStep_ == expected) || found->second.simTerminal_ != SimTerminalState::Open ||
-            found->second.simContext_.simDeviceStepRegistered_) {
-            return false;
-        }
-        found->second.simContext_.simSentSession_ = std::move(sentSession);
-        found->second.simContext_.simDeviceStepRegistered_ = true;
-        return true;
-    }
-    // 由所属 Owner 的短提交域保护；未来实现使用 FFRT，不持锁跨 I/O。
+    bool RegisterDeviceStep(SimStepRef expected, std::optional<SimSessionRef> sentSession);
     SimRuntimeEpoch simRuntimeEpoch_;
     SimRequestOwner simRuntimeOwner_;
-    std::map<uint64_t, SimRuntimeOperation> simRuntimeOperationStore_;
-    std::map<uint64_t, bool> simStepConsumed_;
-    std::map<uint64_t, bool> simCompletionClaimed_;
-    std::map<uint64_t, SimEffectKnowledge> simLateEffects_;
-    uint64_t simNextRuntimeOperationId_ {1}; // Begin/Read/Accept均核验epoch+owner；无跨重启恢复。
-    // Parent等待不占Owner短提交域；同一冲突集合须在唯一准入处一次登记，不能跨Owner持资格嵌套等。
+    /** Open and unresolved requests by their number; numbers are never reused within one store. */
+    std::map<uint64_t, SimOperationRecord> simRecordsByRequest_;
+    uint64_t simNextRuntimeOperationId_ {1};
 };
-
-inline SimRequestId SimRuntimeOperationStore::Begin(SimResolvedTarget origin, SimCompletionPlan completion,
-    std::optional<SimStepRef> parent)
-{
-    const SimRequestId request {simNextRuntimeOperationId_++, simRuntimeEpoch_, simRuntimeOwner_};
-    simRuntimeOperationStore_[request.simValue_] = {{SimStepRef {request, 0, 0}, parent, std::move(origin), std::nullopt,
-        std::move(completion)}, SimEffectKnowledge::NotSent, SimWaitState::Waiting, SimTerminalState::Open};
-    return request;
-}
-
-inline bool SimRuntimeOperationStore::AdvanceStep(SimStepRef expected, uint32_t nextStep, uint32_t attempt,
-    std::optional<SimSessionRef> sentSession)
-{
-    return AdvanceStepAtTerminal(expected, nextStep, attempt, std::move(sentSession), SimTerminalState::Open);
-}
-
-inline bool SimRuntimeOperationStore::AdvanceStepAtTerminal(SimStepRef expected, uint32_t nextStep, uint32_t attempt,
-    std::optional<SimSessionRef> sentSession, SimTerminalState terminal)
-{
-    if (expected.simRequest_.simEpoch_ != simRuntimeEpoch_ || expected.simRequest_.simOwner_ != simRuntimeOwner_ || nextStep <= expected.simStep_) {
-        return false;
-    }
-    const auto found = simRuntimeOperationStore_.find(expected.simRequest_.simValue_);
-    if (found == simRuntimeOperationStore_.end() || !(found->second.simContext_.simStep_ == expected) ||
-        found->second.simTerminal_ != terminal) {
-        return false;
-    }
-    found->second.simContext_.simStep_ = SimStepRef {expected.simRequest_, nextStep, attempt};
-    found->second.simContext_.simDeviceStepRegistered_ = sentSession.has_value();
-    found->second.simContext_.simSentSession_ = std::move(sentSession);
-    found->second.simDeviceEffect_ = SimEffectKnowledge::NotSent;
-    simStepConsumed_[expected.simRequest_.simValue_] = false;
-    return true;
-}
-
-inline std::optional<SimRuntimeOperation> SimRuntimeOperationStore::Read(SimRequestId request) const
-{
-    if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return std::nullopt; }
-    const auto found = simRuntimeOperationStore_.find(request.simValue_);
-    return found == simRuntimeOperationStore_.end() ? std::nullopt : std::make_optional(found->second);
-}
-
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_FOUNDATION_ORCHESTRATION_RUNTIME_OPERATION_STORE_H

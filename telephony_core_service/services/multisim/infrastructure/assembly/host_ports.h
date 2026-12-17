@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §7.1、§14.2～14.3、§22.1 G2a。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSEMBLY_HOST_PORTS_H
 #define OHOS_TELEPHONY_MULTISIM_ASSEMBLY_HOST_PORTS_H
@@ -29,7 +26,12 @@ namespace OHOS::Telephony::MultiSim {
  * @brief Host dependencies borrowed by the SIM-private factory during assembly.
  *
  * Core owns shared RIL creation and registration. Original network-search, IMS, and other consumers continue to use
- * that same instance; SIM retains only a reference and never stops the host-owned RIL.
+ * that same instance, so SIM retains only a reference and neither initializes nor stops the host-owned RIL.
+ * Process-wide singletons (vendor extension wrapper, system events, IMS and satellite clients) also stay defined in
+ * Core or their original library. Compiling a second copy into the SIM library would split their state.
+ *
+ * @note The borrowed ports and their callback code must stay alive until the SIM module has drained. A new host
+ *       dependency gets its own narrow port; this bundle is not a general host context.
  */
 struct SimHostPorts {
     // Shared ownership keeps the host RIL alive; the SIM module never owns RIL shutdown.
@@ -38,9 +40,7 @@ struct SimHostPorts {
     SimCallbackHostPort &simCallbacks_;
     SimNumberQueryHostPort &simNumberQuery_;
 };
-/**
- * @brief Publishes initialized legacy managers to Core without exposing Target internals.
- */
+/** @brief Publishes initialized legacy managers to Core without exposing Target internals. */
 class SimServicePublicationPort {
 public:
     virtual ~SimServicePublicationPort() = default;
@@ -55,9 +55,6 @@ public:
      */
     virtual void PublishInitializedSim(const std::shared_ptr<ISimManager> &sim) = 0;
 };
-// sharedRil只保留引用，不在SIM Init/Stop共享RIL；Core端口的代码/对象必须活到SIM排空结束。
-// EXT/HiSysEvent/IMS/卫星单例唯一定义处留Core或原所属库，不在SIM重新编译一份。
-// 未来卫星/厂商换路/宿主反查按实际切片补窄端口，不创建万能HostContext。
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_ASSEMBLY_HOST_PORTS_H

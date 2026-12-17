@@ -67,7 +67,11 @@ def mapped_debug(args, binary, case, session, env, discovery_seconds):
             completed = inferior_exit is not None or (args.interactive and xml.exists())
             item['status'] = 'RESOLVED_NOT_EXECUTED' if completed else 'RUN_INCOMPLETE'
     production = [item for item in locations if item['kind'] == 'production']
-    passed = bool(production) and all('hit' in item for item in production) and test_status == 'PASS' and code == 0
+    passed = bool(production) and all(
+        'hit' in item and (not item.get('module') or
+                           Path(item['hit']['actual_module']).resolve() == binary.with_name(item['module']))
+        for item in production
+    ) and test_status == 'PASS' and code == 0
     report = {
         'status': 'PASS' if passed else 'FAIL', 'scope': 'Target production debugger verification',
         'test_id': case, 'binary': str(binary), 'binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest(),

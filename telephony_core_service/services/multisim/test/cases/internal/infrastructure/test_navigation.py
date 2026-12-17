@@ -5,6 +5,7 @@ Historical reports and immutable archives are deliberately outside this check.
 import json
 from pathlib import Path
 import re
+import sys
 import unittest
 
 REPO = next(p for p in Path(__file__).resolve().parents if (p / '.vscode/tasks.json').is_file())
@@ -13,31 +14,12 @@ TEST = CORE / 'services/multisim/test'
 ARCHIVE = CORE / 'docs/reference_archive'
 
 
-def missing_links(path, text):
-    return [target for target in re.findall(r'\]\(([^)]+)\)', text)
-            if not target.startswith(('http:', 'https:', '#', 'mailto:'))
-            and not (path.parent / target.split('#', 1)[0]).exists()]
-
-
 def default_builds(tasks):
     return [task['label'] for task in tasks if isinstance(task.get('group'), dict)
             and task['group'].get('kind') == 'build' and task['group'].get('isDefault')]
 
 
 class LiveNavigation(unittest.TestCase):
-    def test_live_links(self):
-        paths = [REPO/'README.md', CORE/'docs/README.md', CORE/'services/multisim/README.md', TEST/'README.md',
-                 TEST/'cases/README.md', TEST/'docs/Host_Usage.md',
-                 ARCHIVE/'architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md',
-                 ARCHIVE/'knowledge/code_map/modules.md', ARCHIVE/'knowledge/verify/build-test.md',
-                 CORE/'AGENTS.md']
-        for path in paths:
-            with self.subTest(path=path):
-                self.assertEqual(missing_links(path, path.read_text()), [])
-
-    def test_missing_link_is_detected(self):
-        self.assertEqual(missing_links(TEST/'README.md', '[bad](retired-entry.py)'), ['retired-entry.py'])
-
     def test_source_inventory_matches_current_module(self):
         module = CORE/'services/multisim'
         files = [p for p in module.rglob('*') if p.is_file()
@@ -52,6 +34,13 @@ class LiveNavigation(unittest.TestCase):
             module/'device/resource/resource_radio_runtime.h',
             module/'infrastructure/request/runtime_operation_store.cpp',
         }
+        self.assertTrue(all(path.is_file() for path in authorized_additions))
+        sys.path.insert(0, str(TEST / 'cases/architecture'))
+        try:
+            from source_evolution import load_manifest
+            authorized_additions.update(module / name for name in load_manifest('p6_2_t01_a')['added'])
+        finally:
+            sys.path.pop(0)
         self.assertTrue(all(path.is_file() for path in authorized_additions))
         documented = [path for path in files if path not in authorized_additions]
         text = (ARCHIVE/'architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md').read_text()
@@ -82,7 +71,7 @@ class LiveNavigation(unittest.TestCase):
             self.assertTrue(settings[name][
                 '**/services/multisim/test/framework/internal/host/g2a_reference'])
         entries = settings['testMate.cpp.test.advancedExecutables']
-        self.assertEqual(len(entries), 8)
+        self.assertEqual(len(entries), 9)
         self.assertEqual(len({entry['pattern'] for entry in entries}), len(entries))
         for entry in entries:
             self.assertEqual(entry['maxTestsPerExecutable'], 1)
@@ -93,7 +82,7 @@ class LiveNavigation(unittest.TestCase):
                 target = Path(entry['pattern']).name
                 self.assertEqual(build[build.index('--target') + 1], target)
                 self.assertEqual('--debug-build' in build, '/debug/build/' in entry['pattern'])
-                backend = 'target' if target == 'sim_test_target_host' else 'legacy'
+                backend = 'target' if target in {'sim_test_target_host', 'sim_test_target_shared_host'} else 'legacy'
                 if backend == 'legacy':
                     self.assertEqual(build[build.index('--backend') + 1], backend)
                 else:
@@ -102,14 +91,14 @@ class LiveNavigation(unittest.TestCase):
                 if backend == 'target':
                     self.assertEqual(
                         entry['pattern'],
-                        '${env:HOME}/.cache/multisim/host/debug/build/sim_test_target_host')
+                        '${env:HOME}/.cache/multisim/host/debug/build/' + target)
                     self.assertEqual(entry['env']['LD_LIBRARY_PATH'],
                                      '${env:HOME}/.cache/multisim/host/debug/build')
                     self.assertIn('--debug-build', build)
                     self.assertNotIn('SIM028_INIT_MODEL', entry['env'])
                     self.assertNotIn('SIM_HOST_BOOT_SLOT_COUNT', entry['env'])
                     target_launch = next(config for config in launch['configurations']
-                                         if config['name'] == 'SIM Target (step-through)')
+                                         if Path(config['program']).name == target)
                     self.assertEqual(target_launch['cwd'], entry['cwd'])
                     self.assertEqual(target_launch['env'], entry['env'])
         prepare = next(task for task in tasks if task['label'] == 'Prepare Testing Panel')

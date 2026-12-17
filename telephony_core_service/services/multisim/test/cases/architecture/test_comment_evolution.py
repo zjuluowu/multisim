@@ -21,8 +21,9 @@ from comment_evolution import (
     require_cpp_equivalent,
     validate_manifest,
     verify_current_source,
+    design_comment_evolution,
 )
-from source_evolution import load_manifest as load_evolution_manifest, migration_inputs, p1_1_t01_t3_targets
+from source_evolution import migration_inputs, shared_library_predecessors
 
 
 SOURCE = _CORE / "services/multisim"
@@ -121,12 +122,10 @@ class CommentEvolutionManifestGuard(unittest.TestCase):
         before, after = validate_manifest(_REPO, self.manifest)
         self.assertEqual(len(before), 161)
         self.assertEqual(len(after), 161)
-        version = load_evolution_manifest('p1_1_t01_t3_20261207')
-        verify_current_source(SOURCE, self.manifest, set(version['files']) | set(version.get('test_files', {})))
-        for name, expected in version['files'].items():
-            self.assertEqual(hashlib.sha256((SOURCE / name).read_bytes()).hexdigest(), expected)
-        for name, expected in version.get('test_files', {}).items():
-            self.assertEqual(hashlib.sha256((SOURCE / name).read_bytes()).hexdigest(), expected)
+        current_manifest, original, _ = design_comment_evolution(_REPO)
+        before_shared = shared_library_predecessors(SOURCE, _REPO)
+        verify_current_source(SOURCE, current_manifest, before_shared)
+        verify_current_source(SOURCE, self.manifest, before_shared | original)
 
     def test_predecessor_replay_reaches_historical_frozen_sources(self):
         inputs = migration_inputs(SOURCE, _REPO)

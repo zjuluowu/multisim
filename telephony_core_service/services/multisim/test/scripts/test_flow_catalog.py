@@ -35,12 +35,21 @@ ENTRY_TYPES = {
 SYMBOL = re.compile(r'\w+(?:::\w+)*')
 NAMESPACE = 'OHOS::Telephony::MultiSim::'
 PRODUCT = TEST.parent
+REPLACEMENT_CONSUMERS = {
+    '../../frameworks/native/src/core_manager_inner.cpp',
+    '../../services/core/src/core_service_sim.cpp',
+}
+
+
+def symbol_namespace(source):
+    return 'OHOS::Telephony::' if source in REPLACEMENT_CONSUMERS else NAMESPACE
 
 
 @lru_cache(maxsize=None)
 def source_text(relative):
     path = (PRODUCT / relative).resolve()
-    if (not path.is_relative_to(PRODUCT) or path.is_relative_to(TEST)
+    replacement_consumer = relative in REPLACEMENT_CONSUMERS
+    if ((not path.is_relative_to(PRODUCT) and not replacement_consumer) or path.is_relative_to(TEST)
             or path.suffix not in {'.cpp', '.h'} or not path.is_file()):
         raise ValueError(f'invalid production source {relative}')
     return path.read_text()
@@ -81,28 +90,27 @@ def parse_block(block, suite, case, macro, test_source, test_line):
     source = fields['production_source']
     specs = fields.pop('breakpoints')
     locations = []
-    entry_line = None
     if kind == 'not_applicable':
         if {entry, source, specs, fields['call_chain']} != {'N/A'}:
             raise ValueError('infrastructure tests use N/A for production metadata')
     else:
-        entry_line = source_symbol(source, entry)
+        # Symbols are resolved but not line-pinned: production edits must not regenerate this catalog.
+        source_symbol(source, entry)
         if fields['call_chain'].split(' → ')[0].split(' ⇢ ')[0] != entry:
             raise ValueError('call chain must start at the production entry')
         for spec in specs.split(' | '):
             path, delimiter, symbol = spec.partition('#')
             if not delimiter:
                 raise ValueError(f'breakpoint must be source#symbol: {spec}')
-            locations.append({
-                'source': path, 'symbol': NAMESPACE + symbol, 'line': source_symbol(path, symbol),
-            })
-        if locations[0]['symbol'] != NAMESPACE + entry or locations[0]['source'] != source:
+            source_symbol(path, symbol)
+            locations.append({'source': path, 'symbol': symbol_namespace(path) + symbol})
+        if locations[0]['symbol'] != symbol_namespace(source) + entry or locations[0]['source'] != source:
             raise ValueError('first breakpoint must be the production entry')
         if len({x['symbol'] for x in locations}) != len(locations):
             raise ValueError('duplicate production breakpoint')
     return {
         'test_id': case_id, 'macro': macro, 'test_source': test_source, 'test_line': test_line,
-        'production_line': entry_line, 'breakpoints': locations, **fields,
+        'breakpoints': locations, **fields,
     }
 
 
@@ -165,8 +173,8 @@ def markdown(rows):
     lines += ['', '结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。', '']
     for row in rows:
         test = f'../{row["test_source"]}#L{row["test_line"]}'
-        location = f'../../{row["production_source"]}#L{row["production_line"]}'
-        entry = f'[{code}{row["production_entry"]}{code}]({location})' if row['production_line'] else 'N/A'
+        location = f'../../{row["production_source"]}'
+        entry = f'[{code}{row["production_entry"]}{code}]({location})' if row['breakpoints'] else 'N/A'
         lines += [
             f'### {code}{row["test_id"]}{code}', '',
             f'[测试源码]({test}) · {entry} · {row["level"]} · {row["binary_target"]}', '',
@@ -176,7 +184,7 @@ def markdown(rows):
             f'- 断言　{row["assertions"]}',
             f'- 边界　{row["coverage_boundary"]}',
             '- 断点　' + (' → '.join(
-                f'[{code}{item["symbol"].removeprefix(NAMESPACE)}{code}](../../{item["source"]}#L{item["line"]})'
+                f'[{code}{item["symbol"].removeprefix(NAMESPACE)}{code}](../../{item["source"]})'
                 for item in row['breakpoints']) or 'N/A'), '',
         ]
     return "\n".join(lines).rstrip() + '\n'
@@ -197,7 +205,7 @@ def main():
         outputs = {
             TEST / 'docs/Test_Flow_Traceability.md': markdown(entries),
             TEST / 'docs/test_flow_catalog.json': json.dumps(
-                {'schema_version': 1, 'tests': entries}, ensure_ascii=False, indent=2) + '\n',
+                {'schema_version': 2, 'tests': entries}, ensure_ascii=False, indent=2) + '\n',
         }
         for path, content in outputs.items():
             if args.check:

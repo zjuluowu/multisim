@@ -17,6 +17,9 @@ namespace OHOS::Telephony::MultiSim {
  * It seals Assignment, retry scheduling, and Radio admission; posts the final Owner seal onto the Radio owner
  * dispatcher; and observes callbacks, tasks, device resources, and unresolved business effects. It does not own Core,
  * shared RIL, a public Manager API, or physical device shutdown.
+ *
+ * The last seal runs as a task on the Radio owner thread. Results that were queued there earlier are then processed
+ * before it, so the request that a result belongs to is still present when the result arrives.
  */
 class SimPrimaryHostLifecycle final {
 public:
@@ -48,13 +51,6 @@ private:
         /** @return True when scheduler counters and Radio Owner activity are unchanged between observations. */
         bool SameActivity(const CloseObservation &other) const;
     };
-    /** @brief Performs the multi-stage seal/observe sequence and returns one close snapshot. */
-    CloseObservation ObserveClose();
-
-    std::weak_ptr<SimAssignmentService> simAssignmentService_;
-    SimResourceRadioRuntime &simRadioPort_;
-    SimRetrySchedulerPort &simRetrySchedulerPort_;
-    std::weak_ptr<SimRadioOwnerDispatchPort> simLifecycleOwnerDispatchPort_;
     /** @brief Shared state captured by the Owner-seal task and protected by simMutex_. */
     struct State {
         std::mutex simMutex_; // Serializes seal-task state; no external callback or I/O is invoked while held.
@@ -66,6 +62,24 @@ private:
         bool simGatesSealed_ {false}; // Assignment, scheduler, and Radio gates have all sealed.
         bool simStopped_ {false}; // Latched only after ObserveClose reports Drained.
     };
+    /** @brief Performs the multi-stage seal/observe sequence and returns one close snapshot. */
+    CloseObservation ObserveClose();
+    /** @brief Closes Assignment, the retry scheduler and Radio to new work. Returns whether all three are closed. */
+    bool SealGates();
+    /**
+     * @brief Reserves and posts the one Owner seal task.
+     * @return False if the dispatcher did not take the task, so that the next observation posts it again.
+     */
+    bool PostOwnerSeal();
+    /** @brief Runs on the Radio owner thread and cancels the retries that were scheduled before the gates closed. */
+    static void SealOnOwnerThread(SimAssignmentService &assignment, State &state);
+    /** @brief Classifies the callbacks, device effects and business effects that are left after all seals. */
+    CloseObservation ObserveRemainingWork() const;
+
+    std::weak_ptr<SimAssignmentService> simAssignmentService_;
+    SimResourceRadioRuntime &simRadioRuntime_;
+    SimRetrySchedulerPort &simRetrySchedulerPort_;
+    std::weak_ptr<SimRadioOwnerDispatchPort> simLifecycleOwnerDispatchPort_;
     // Shared because the posted callback may outlive the lifecycle stack object until the task drains.
     std::shared_ptr<State> simLifecycleState_;
 };

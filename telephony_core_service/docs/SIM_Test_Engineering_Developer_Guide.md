@@ -602,8 +602,6 @@ AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry
                        |
              SimLegacyFacade
                        |
-           StartLegacyPrimarySwitch
-                       |
        SimAssignmentService::StartPrimarySwitch
                        |
              Account / Binding
@@ -858,6 +856,29 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
 失败路径应检查拒绝发生的位置以及目标和邻槽的最终状态。若用例直接调用 Service，
 再问需求是否涉及装配、跨模块调用或产品入口。这些边界各需对应的运行证据。
 
+<a id="multi-card-tests"></a>
+
+### 多卡参数化测试与计数/槽号门禁
+
+修改卡数量、拓扑、业务身份、激活容量、角色候选或设备资源时，先运行并按需扩展以下正式用例，它们都在默认 Target 回归中：
+
+| 关注点 | 用例 | 入口 |
+| --- | --- | --- |
+| 激活容量与合法组合 | `ActivationCapacity/ActivationCapacityTableTestFixture.CapabilityDecidesEveryAdmission/*`（表驱动：2p+2e 上限 3/4，2p+3e 上限 3/4/5，Profile 多于 Port，同容量不同组合，互斥接口，配置数非上限，未知能力，Port 路由） | `SimActivationCapacityAdmission::Admit` |
+| 最后一个单位的并发争抢 | `ActivationCapacity.ConcurrentRequestsForTheLastUnitAdmitExactlyOne` | 同上；适用 TSan |
+| 失败、未知、恢复、去激活、Stop/Drain | `ActivationCapacity.SettlementKeepsOrReturnsUnitsOnlyByEvidence`、`ActivationCapacity.StartupOccupancyAndInvalidCapabilityFailClosed` | `SimResourceBarrier::SettleCapacity` 等 |
+| 四卡账户与角色、换卡与旧会话 | `MultiCardEvolution.FourEndpointsCarryFourConcurrentActiveAccountsAndRoles`、`...ReplacingOneOfFourCardsKeepsOthersAndRejectsStaleSession`、`...CatalogPermutationAndUnrelatedCardKeepAccountsAndRoles` | `CreateCoreSimModule` |
+| 稀疏槽与配置数无关的槽合法性 | `MultiCardEvolution.SparseSlotsAreLegalByCatalogMembershipNotConfiguredCount` | 同上 |
+| 超过两个 eUICC 端点 | `MultiCardEvolution.EuiccCapableEndpointsBeyondTwoAreRetainedAndPlaceable` | 同上 |
+| 配置与激活分离 | `MultiCardEvolution.ConfiguredInactiveAccountsStayQueryableButTakeNoRoles` | 同上 |
+| 主机能力装配 fail-closed | `MultiCardEvolution.HostActivationCapabilityIsAssembledFailClosed` | 同上 |
+| Radio 成员与卡数量解耦 | `MultiCardEvolution.ThreePhaseRoundSizeFollowsModemMembersNotCards` | 同上 |
+| 共享库四卡路径 | `FourEndpointServiceTestFixture.FourCardsDiscoverAndTakeRolesThroughSharedLibrary` | `CreateSimServiceModule` |
+
+容量判断必须由生产准入作出：测试只用 `ActivationCapabilityTestDataBuilder` 声明主机能力，不用替身决定准入，也不直接写入 active 状态来代替激活流程。eUICC 端点的会话发布属于 P5.x，不写成“eSIM 端点被拒绝”的永久断言。
+
+`test.py architecture` 的结构检查包含多卡计数/槽号门禁（`check_structure.py` 的 `MULTI_CARD_RULES`），扫描 Target 生产源码中的 Legacy 槽/卡数宏、以卡数命名的常量、以字面量写出的槽值、稠密身份运算、目录外读取 Legacy 容量度量，以及卡数与字面量的比较。规则只匹配名称明确表示卡、槽或激活数量的写法，其他长度、重试次数、Port 序号和按槽键的 map 访问不受影响。例外表 `MULTI_CARD_APPROVED` 只绑定单个文件与标识，由架构维护，日常开发不需要维护白名单。门禁是文本扫描，不能证明计算出来的值不是隐藏的固定数量，行为仍以上述参数化用例为准；门禁自身的负控在 `test_structure.py`。
+
 ## 5.5 需要精确控制协议过程时
 
 例如 Primary B/C1 测试需要验证：
@@ -1068,6 +1089,212 @@ python3 -B "$TEST/scripts/test.py" run \
 - Overall 是否 PASS。
 
 **两边都 PASS 不代表差分一定 PASS。**
+
+<a id="shared-host"></a>
+
+## 跨 SO Target Host
+
+共享库和源码级 Target 使用同一份生产 CPP 清单。原源码级入口继续承载组件与
+白盒断言。新增的跨 SO 用例放在 `cases/target/shared/`，由原测试源表生成器发现。
+按现有流程块登记 `binary_target: sim_test_target_shared_host` 并执行流程目录生成器。
+需要真实双卡输入时复用两张 USIM 的 EF 响应、Account Store 和 Radio/调度替身。
+在测试 ELF 中创建替身并通过 startup ports 注入。Assignment Store adapter 在共享库中
+创建，并向宿主的参数与角色 Provider 端口发起实际调用。其他原生 RIL/HDI、DataShare、
+SA/IPC、参数服务和广播投递均走各自产品门禁。
+[双卡样板](../services/multisim/test/cases/target/blackbox_learning/README.md) · [测试流程目录](../services/multisim/test/docs/Test_Flow_Traceability.md)
+
+从仓库根执行。首次使用新输出目录时可传入已验证的 `--dependency-config`。
+
+```sh
+TEST=telephony_core_service/services/multisim/test
+CASE=SimServiceSharedTestFixture.TwoCardDiscoveryAndRoleAssignment
+python3 -B "$TEST/scripts/test.py" build --target sim_test_target_shared_host
+python3 -B "$TEST/scripts/test.py" list --target sim_test_target_shared_host
+python3 -B "$TEST/scripts/test.py" run --target sim_test_target_shared_host --filter "$CASE"
+python3 -B "$TEST/scripts/test.py" all --backend target
+python3 -B "$TEST/scripts/test.py" all --target sim_test_target_shared_host --sanitizer asan
+python3 -B "$TEST/scripts/test.py" all --target sim_test_target_shared_host --sanitizer tsan
+python3 -B "$TEST/scripts/check_shared_binary.py" .host-out/build
+python3 -B "$TEST/scripts/test.py" debug --target sim_test_target_shared_host --filter "$CASE"
+```
+
+Verify、Debug、ASan 和 TSan 分别使用 `build/`、`debug/build/`、`asan/build/`、
+`tsan/build/`。共享库和测试程序在同一构建目录内，Ninja 继续按源文件和配置增量更新。
+每个 sanitizer profile 用同一个 Clang 动态运行库链接两侧，实际报告分别保留。
+TSan 构建以 `-fprofile-update=atomic` 更新覆盖计数器，多线程用例（如激活容量并发争抢）只报告生产数据竞争，
+不报告执行证据插桩本身。
+从对应报告目录合并本次执行的 `.profraw` 后，可用
+`llvm-cov report .host-out/build/libtel_sim_service_host.so -instr-profile=<merged.profdata>`
+检查共享库中的生产覆盖。开发断点经流程映射定位 `CreateCoreSimModule` 和
+`SimModule::SetPrimarySlotId`。在 VS Code 选择 **SIM Target Shared (step-through)**，
+或用 Testing 面板的 Shared Host 套件。
+
+新增生产 CPP 后先确认所属架构 source_set 和真实调用闭包，再运行
+`target_sources.py --update` 更新提交的 GNI。逻辑专用源码必须登记具体准入条件。
+`test.py integrity` 和 Host 构建拒绝陈旧源表。共享 ELF 门禁核对 Ninja 编译/链接输入、
+实际生效的语言选项、地图文件、导出、依赖闭包、引用提供者及测试 ELF 的链接方向。
+
+### OpenHarmony 原生构建取证
+
+先在完整 OHOS 产品树执行该产品的预加载、依赖准备和 GN 配置生成。取同一产品的
+`args.gn` 与其引用的预加载配置，把检验输出置于独立目录。确认所用 GN 支持
+`--root-target`。下例从产品树根执行，`COMPONENT`、`PRODUCT_ARGS` 和 `OUT`
+按该产品实际组件位置、已生成配置和独立输出选择。
+
+```sh
+COMPONENT=foundation/telephony/core_service
+LABEL="//$COMPONENT/services/multisim/infrastructure/assembly/exports:tel_sim_service"
+mkdir -p "$OUT"
+cp "$PRODUCT_ARGS" "$OUT/args.gn"
+gn gen "$OUT" --root-target="$LABEL" --export-compile-commands
+gn desc "$OUT" "$LABEL" --format=json
+gn desc "$OUT" "$LABEL" deps --tree
+gn check "$OUT" "$LABEL"
+ninja -C "$OUT" tel_sim_service
+ninja -C "$OUT" -t commands tel_sim_service
+```
+
+以 GN 实际 outputs 确认共享库位置。检查 ELF 类型、架构、SONAME、DT_NEEDED、
+符号版本和未定义引用提供者。结合实际 CXX、SOLINK 及产品工具链链接地图核对
+准入输入、共享 RIL/宿主实现的唯一定义、最终异常/RTTI、CFI、Cross-DSO CFI、PAC、
+LTO 和 Feature。正常默认 Legacy 产品另用原入口生成 graph 与安装清单作对照。
+在匹配的产品镜像上单独验证跨 SO ABI/CFI 的实际互调及 G2b/G2c 的产品门禁。
+
+<a id="linux-ims-replacement"></a>
+
+## Linux CMI IMS 读取替换
+
+两个 Host 可执行目标共用 `replacement_cmi` 的当前生产编译对象及相同 GTest 场景。
+Legacy 侧复用原 SIM、Controller 和 DataShare 查询。Target 侧由 Core 适配进常驻
+`libtel_sim_service_host.so`，经 Account Owner 和真实 Store adapter 到外部 Provider 端口。
+本样板使用 eSIM-off、串行 CMI 与独立进程，覆盖 IMS Preference 读取。
+
+从仓库根运行，下例使用已验证构建的依赖配置。首次使用时按 §6.1 准备该文件。
+
+```bash
+TEST=telephony_core_service/services/multisim/test
+OUT=/tmp/multisim-ims-replacement
+CASE=ImsReplacement.QueryThroughCoreManagerInner
+DEPS=.host-out/replacement.json
+python3 -B "$TEST/scripts/test.py" build --backend both --out "$OUT" --dependency-config "$DEPS" \
+  --target sim_test_replacement_legacy_host sim_test_replacement_target_host
+python3 -B "$TEST/scripts/test.py" run --backend legacy --out "$OUT" --filter "$CASE" --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend target --out "$OUT" --filter "$CASE" --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend both --out "$OUT" \
+  --filter SIM024-CMI-IMS-REPLACEMENT --compare-with-oracle --full-evidence
+python3 -B "$TEST/scripts/test.py" debug --backend target --out "$OUT" --filter "$CASE" \
+  --boundary-breakpoint OHOS::Telephony::MultiSim::SimAccountStoreAdapter::QueryImsPreferenceByIccid
+```
+
+两个 ELF 都在测试体调用真实 `CoreManagerInner::QueryImsSwitch`。当前 Binding 的回包
+逐次与 Oracle 比较，只有指定合法空槽的完整 CD-02 观测对可以不同。
+SO 工厂准备账户所用的确定性 Host 输入单独记录。后续 Account 或 Card 功能仍进入原
+Owner，通过同一 Factory 和 Control Block，以具名私有 SO 操作及薄 Manager 映射
+增量接入，再分别联验 L1、L2 和真实 CMI/Core 消费者。 [实施证据](../services/multisim/test/docs/evidence/linux_first_real_replacement/README.md)
+
+### 同进程 Host 生命周期操作
+
+相同 Linux eSIM-off Host 现在可在一个进程中建立两代 SIM 实例。新增业务不建立
+新的 Host；先扩展业务 Owner，再按需增加真实 SO 私有操作、Core 侧 Manager 薄映射，
+最后复用 `SimReplacementHostLifecycle` 的 Publish、CloseAndWait、Revoke 顺序。
+测试夹具只提供外部 Provider/RIL/Radio/参数与断言。
+
+```bash
+TEST=telephony_core_service/services/multisim/test
+
+# 发现并执行两配置六项装配/生命周期场景
+python3 -B "$TEST/scripts/test.py" list --backend both --platform host \
+  --filter 'ImsReplacement.*'
+python3 -B "$TEST/scripts/test.py" run --backend legacy --platform host \
+  --filter 'ImsReplacement.*' --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend target --platform host \
+  --filter 'ImsReplacement.*' --full-evidence
+
+# 真实 Target SO 的在途 Provider、并发 Stop、Drain 重试和重建
+python3 -B "$TEST/scripts/test.py" run --backend target --platform host \
+  --target sim_test_replacement_target_host --filter 'ImsReplacement.*' \
+  --sanitizer asan --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend target --platform host \
+  --target sim_test_replacement_target_host --filter 'ImsReplacement.*' \
+  --sanitizer tsan --full-evidence
+```
+
+关键断点位于 `CoreManagerInnerHostLifecycle::QueryImsSwitch`、
+`CoreManagerInner::QueryImsSwitch`、`SimReplacementHostLifecycle::CloseAndWait` 和
+`SimModule::StopAcceptingAndDrain`。固定验证三种可见性：未发布返回
+`TELEPHONY_ERROR` 且保留 out；已发布但入口关闭返回
+`TELEPHONY_ERR_LOCAL_PTR_NULL`；撤发后回到未发布结果。Drain 失败不应触发
+`Release`，必须保留原回包端口并在完成后重试。
+
+默认产品 CMI 兼容性与 Host 微基准使用独立目标，不链接 Target SO Host 业务图：
+
+```bash
+TEST=telephony_core_service/services/multisim/test
+python3 -B "$TEST/scripts/build_replacement.py" --out .host-out \
+  --target sim_core_manager_inner_benchmark
+SIM_CMI_BENCH_ITERATIONS=2000000 \
+  .host-out/build/sim_core_manager_inner_benchmark \
+  --gtest_filter=CoreManagerInnerCompatibility.*
+```
+
+该测试直接执行原 `CoreManagerInner::OnInit` 和 `QueryImsSwitch`，验证空 Manager
+仍保持全就绪、重复 OnInit 更新引用、错误/out 和直接委托不变；性能模式预热后
+记录单线批量中位/P95、四线程吞吐和普通 C++ new/new[] 分配次数。它不包含
+Provider、RIL、持久化或真实设备耗时，不作为产品性能指标。
+
+<a id="linux-default-role-replacement"></a>
+
+### Linux CMI 默认角色替换
+
+两个替换 ELF 编译同一 `DefaultRoleReplacement` 测试体。测试体调用 CMI 的九个原始方法，
+通过原 Host 准入帧进入 Legacy `SimManager` 或 Target Manager Adapter。Adapter 保留
+唯一 Factory handle，SO 的 `SimModule::SetManagerDefaultRole` 把可信 CMI 请求交给
+`SimAssignmentService::SetDefaultRole`。持久化和通知应在 Owner 与原端口取证。
+
+```bash
+TEST=telephony_core_service/services/multisim/test
+OUT=.host-out
+DEPS=.host-out/replacement.json
+python3 -B "$TEST/scripts/test.py" build --backend both --out "$OUT" --dependency-config "$DEPS" \
+  --target sim_test_replacement_legacy_host sim_test_replacement_target_host
+python3 -B "$TEST/scripts/test.py" run --backend legacy --out "$OUT" \
+  --filter 'DefaultRoleReplacement.*' --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend target --out "$OUT" \
+  --filter 'DefaultRoleReplacement.*' --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend both --out "$OUT" \
+  --filter '*' \
+  --compare-with-oracle --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend target --out "$OUT" \
+  --filter AF2Data.ManagerRoleKeepsOriginalUnsettledParameterAcrossStop --full-evidence
+python3 -B "$TEST/scripts/test.py" run --backend legacy --out "$OUT" \
+  --target sim_primary_slot_real_test --filter RealSimPrimary.ClearedVoiceAndSmsReloadThroughProvider
+python3 -B "$TEST/scripts/test.py" run --backend target --out "$OUT" \
+  --target sim_test_target_host --filter AF2VoiceSms.ManagerReloadUsesCurrentProviderRoleColumns
+ROLE_FILTER='DefaultRoleReplacement.*:ImsReplacement.*:AF2VoiceSms.ManagerReloadUsesCurrentProviderRoleColumns'
+ASAN_OPTIONS=detect_leaks=1 python3 -B "$TEST/scripts/test.py" run --backend target --out "$OUT" \
+  --filter "$ROLE_FILTER" --target sim_test_replacement_target_host sim_test_target_host --sanitizer asan
+python3 -B "$TEST/scripts/test.py" run --backend target --out "$OUT" \
+  --filter "$ROLE_FILTER" --target sim_test_replacement_target_host sim_test_target_host --sanitizer tsan
+```
+
+调试时在 `CoreManagerInner::SetDefaultCellularDataSlotId`、`SetDefaultVoiceSlotId`、
+`SetDefaultSmsSlotId`、Target Manager 对应 override 及 SO 的
+`SimAssignmentService::SetDefaultRole` 断下。参数写经 `SimAssignmentStoreAdapter::WriteTrackedParameter`，
+Voice/SMS 使用同一 adapter 的 `WriteDefaultRole`。Target 平台端口记录业务选择的
+广播、行为上报及账户通知调用。产品 Provider、参数服务和 Registry 交付继续由产品环境验收。
+
+新角色规则先按原 CMI/Manager 调用点核对前置条件，再在原 Owner 扩展必要操作，最后加共同
+Scenario。保持 Stop、Drain、撤发和旧票核对在已有路径。Data 选择空槽时，验证参数、槽、
+SIM ID 出参及账户通知。只有 CD-ROLE-02 所列的两个 Legacy 旧广播外层允许与 Target 不同。
+`DefaultRoleReplacement.ReloadsIndependentPersistedRoles` 复验相同 Provider 状态上的 CMI 重建。
+原地重载分别运行 `RealSimPrimary.ClearedVoiceAndSmsReloadThroughProvider` 和
+`AF2VoiceSms.ManagerReloadUsesCurrentProviderRoleColumns`。
+
+Linux Host 使用真实 SIM 入口及实现，通过外部边界替身验证通知和调用契约。CellularData
+等独立消费者的完整 Host 构建和跨仓私有接线不属于本测试路径。空槽订阅广播对数据许可和
+APN 评估的影响按现行执行状态登记，外部消费者行为由对应产品证据验证。
+[业务契约](reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md#cmi-default-role-contract) ·
+[流程追溯](../services/multisim/test/docs/Test_Flow_Traceability.md)
 
 ## 6.7 查看执行结果
 
@@ -1285,6 +1512,37 @@ Target 调试自动选择独立 Developer ELF，并按 ID 解析生产断点。�
 首停后打开调用堆栈，继续到 SimAssignmentService，使用 F10 或 F11 观察参数、绑定和请求步。
 完整命令、诊断状态和 GUI 实测见[调试操作](../services/multisim/test/docs/Host_Usage.md#target-按-googletest-id-调试)。
 
+<a id="cross-so-debug"></a>
+
+## 7.7 真实入口跨 SO 调试
+
+替换用例（`sim_test_replacement_target_host`）从真实 `CoreServiceSim`/`CoreManagerInner` 进入，再经 Host Manager 适配器跨进 `libtel_sim_service_host.so`。从 Git 根运行：
+
+```sh
+TEST=telephony_core_service/services/multisim/test
+# 1. 找真实入口用例：流程目录中 binary_target 为 sim_test_replacement_target_host 的条目
+grep -n "PrimaryReplacement\|DefaultRoleReplacement\|ImsReplacement" "$TEST/docs/Test_Flow_Traceability.md" | head
+# 2. Target：自动使用独立 Debug ELF（.host-out/debug），按流程目录设断点；可追加边界断点
+python3 -B "$TEST/scripts/test.py" debug --filter PrimaryReplacement.ProtocolThroughCore \
+  --boundary-breakpoint 'TargetImsManager::SetPrimarySlotId' \
+  --boundary-breakpoint 'OHOS::Telephony::MultiSim::SimResourceRadioRuntime::SwitchPrimaryRadio'
+python3 -B "$TEST/scripts/test.py" debug --filter DefaultRoleReplacement.AssignThroughCoreManagerInner
+# 3. Legacy：Verify ELF，单个断点，打印首停调用栈
+python3 -B "$TEST/scripts/test.py" debug --backend legacy --filter RealSimPrimary.C0CoreToRealManagerAndController \
+  --breakpoint 'OHOS::Telephony::MultiSimController::SetPrimarySlotId'
+```
+
+结果目录的 `result.json` 和 `breakpoints.jsonl` 记录每个断点的 `HIT`/未命中状态、实际源行、调用栈和 `actual_module`。Target 生产断点（源码在 `services/multisim/`）固定解析到 `libtel_sim_service_host.so`。命中模块不是该 SO 时判 FAIL，因此可排除历史副本或静态重复链接。Core/CMI 断点留在可执行文件中。
+
+| 现象 | 原因与处理 |
+| --- | --- |
+| SO 内断点 `SYMBOL_UNRESOLVED` | 进程启动前 SO 尚未加载。`flow_lldb.py` 会对 `NEEDED` 含该 SO 的可执行文件预先注册调试镜像；仍失败时检查 `.host-out/debug/build/libtel_sim_service_host.so` 是否存在 |
+| Core 断点 `SYMBOL_WITHOUT_EXPECTED_SOURCE` | 流程块 `breakpoints` 的源码路径与实际编译路径不一致。Core/CMI 用 `../../services/core/...` 形式，按 `services/multisim/` 规范化后比较 |
+| `RESOLVED_NOT_EXECUTED` | 断点有效但用例未执行该函数，换用覆盖该路径的用例 |
+| Legacy 首停不在预期路径 | Legacy 只取首次命中；选首个调用即为目标路径的用例，或把断点设在更深的函数并看调用栈 |
+
+VS Code GUI 使用同一 `flow_lldb.py`。本轮只验证了 CLI/LLDB，GUI 未操作（GUI_NOT_RUN）。
+
 ---
 
 <a id="test-evidence"></a>
@@ -1472,3 +1730,25 @@ Legacy 保留历史业务基线，Target 验证新架构实现，Both 验证共�
 最终希望达到的效果是：
 
 > 开发人员能够通过一套统一的测试工程，完成新业务开发、缺陷定位、重构验证和架构学习，而不需要每次开发都重新建设测试框架。
+
+<a id="linux-primary-replacement"></a>
+
+### Linux Core Primary 替换
+
+真实 Core 入口、C0/B/C1 共同用例和断点见
+[Linux Host Primary 替换](SIM_Linux_Primary_Replacement.md#primary-build-debug)。
+沿用两个替换目标、同一 Factory、独立生产 SO 及 Both/Oracle。测试上报
+Core 写入的用户偏好、原 Radio 命令及回执、Primary/Data/ICCID 持久化和通知时序。
+使用 `SIM-CORE-PRIMARY` 发现共同场景。两端同时覆盖在位未激活、Core 校验后
+Binding 失效及真实 B 请求在途排空。Target 在同一用例中覆盖同进程重建和原 Radio 票拒绝。
+Legacy 自动 C1 与用户 B 的交错按 `SIM-LEGACY-PRIMARY-AUTOMATIC-USER-OVERLAP`
+单独运行，输出为具名观察，保留在当前共同 Oracle 范围之外。
+
+用 `--backend target --target sim_test_replacement_target_host --filter 'PrimaryReplacement.Manual*'`
+运行手动专项。ManualAdmissionTimeoutThroughCore 实等 60 秒，仅该用例默认进程看门狗为 90 秒。
+保持测试替身的自动 CHECK 等待窗口大于接纳预算。ManualDedicatedAfterProtocolThroughCore
+在 SwitchPrimaryRadio 观察六次 ThreePhaseProtocol 后的独立 WithoutModemRestart。
+ProtocolThroughCore 在 Core 返回后交付状态，断点依次选 RefreshProtocolCards、
+PrepareStatusRead 返回的回调和 ObservePhysicalCard。用 ManualWaitsForAutomaticThroughCore
+核对旧会话在进入注册表前被拒绝，并检查最后一份租约释放前无法排空。
+ADN 与状态回包独立，现有 Legacy EF 错误回执不能证明成功装载。

@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §5.2、§7.1、§14.2～14.3、§22.1。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_MODULE_FACTORY_H
 #define OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_MODULE_FACTORY_H
@@ -52,6 +49,11 @@ struct SimModuleInitFailure {
 using SimCoreModuleCreationResult = std::variant<SimCoreModuleHandle, SimModuleInitFailure>;
 /**
  * @brief Constructs and validates one complete Target module object graph.
+ *
+ * A process must hold only one graph. The role reservations, the account cache and the resource barrier each assume
+ * that they are the only instance: a second graph would own a second copy of all three and could send commands to the
+ * modem that the first one believes to be reserved.
+ *
  * @param[in] ports Required/optional host and platform ports; required pointers must all be present.
  * @param[in] catalog Immutable host-authored sparse slot view.
  * @param[in] accounts Startup-confirmed sessions/accounts to seed after resource recovery.
@@ -65,12 +67,15 @@ SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
 using SimModuleCreationResult = std::variant<SimModuleHandle, SimModuleInitFailure>;
 /**
  * @brief Planned same-SO attachment boundary for migrating an existing legacy host.
- * @note It is intentionally declaration-only in this architecture slice and must never create a second active graph.
+ * @note This entry has no definition here. Attaching to a host graph requires exclusive assembly of that graph.
  */
 SimModuleCreationResult AttachSimModuleToExisting(SimHostPorts host, std::shared_ptr<const SimSlotCatalog> catalog,
     SimRuntimeEpoch epoch, const SimExistingBindings &existing);
 /** @brief Legacy startup inputs preserved when the owned-services factory is attached. */
-struct SimLegacyStartup { int32_t simOriginalSlotCount_; bool simEuiccFeatureEnabled_; };
+struct SimLegacyStartup {
+    int32_t simOriginalSlotCount_;
+    bool simEuiccFeatureEnabled_;
+};
 /**
  * @brief Owns the SIM and eSIM manager objects created for one legacy startup sequence.
  *
@@ -90,9 +95,11 @@ private:
     friend struct SimOwnedServicesDeleter;
     explicit SimOwnedServices(bool hasEuicc) : simPublication_(hasEuicc) {}
     ~SimOwnedServices() = default;
-    std::shared_ptr<ISimManager> sim_; // 生产者以具体类型建立控制块，不delete interface*。
+    // The creator builds both control blocks from the concrete type, because the legacy manager interfaces have no
+    // virtual destructor that could be deleted through.
+    std::shared_ptr<ISimManager> sim_;
     std::shared_ptr<IEsimManager> simEuicc_;
-    // 最终创建侧逐阶段记录原OnInit返回和宿主所发布控制块；不升级旧false返回。
+    // Keeps each original OnInit result and the control block the host published, without promoting false to a failure.
     SimManagerPublicationSequence simPublication_;
 };
 /** @brief Delete function paired with the private destructor of the owned-service aggregate. */
@@ -101,16 +108,17 @@ using SimOwnedServicesHandle = std::unique_ptr<SimOwnedServices, SimOwnedService
 using SimOwnedServicesCreationResult = std::variant<SimOwnedServicesHandle, SimModuleInitFailure>;
 /**
  * @brief Planned factory for the original eSIM initialization/publication followed by SIM initialization/publication.
- * @note A legacy false `OnInit` observation is recorded but is not promoted to a new hard factory failure.
+ *
+ * It keeps the legacy order: create and initialize eSIM, let Core publish it, then do the same for SIM. Network search
+ * and CMI objects stay with Core.
+ *
+ * @note This entry has no definition yet. A legacy false `OnInit` observation is recorded but is not promoted to a new
+ *       hard factory failure.
+ * @warning The library stays loaded for the process lifetime. Unloading it would additionally require the Core ports,
+ *          every shared handle and all callback code to have drained; Core releases the shared RIL last.
  */
 SimOwnedServicesCreationResult CreateOwnedSimServices(SimHostPorts host, const SimLegacyStartup &startup,
     SimServicePublicationPort &publication);
-// SIM工厂按原顺序创建/Init Euicc -> 交Core发布 -> 创建/Init Sim -> 交Core发布；搜网/CMI仍留Core。
-// Stage用于可诊断归因，不把原Core未传播的OnInit false升级为新失败出口；对应行为修正另验。
-// 业务导出为本私有创建入口/匹配销毁；工具链必需导出另列，不承诺绝对仅两个ELF符号。
-// 常驻SO沿旧生命周期；G2c需Core端口、所有共享句柄及回调代码均排空后才允许卸载。
-// 新增排空协议不属于机械拆SO已具备能力：失败不卸载，Core最后才释放共享RIL。
-// 不裸delete ISimManager/IEsimManager，不给现有公共虚表追加析构。
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_MODULE_FACTORY_H

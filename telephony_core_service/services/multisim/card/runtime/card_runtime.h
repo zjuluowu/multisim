@@ -12,10 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
-// It is not production-wired and transfers no write authority.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 4.1-4.2, 6.2, 10-12, and 17.1.
-// Undefined methods are intentionally declarations only; this file supplies no false success or device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_CARD_RUNTIME_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_CARD_RUNTIME_H
@@ -43,7 +39,7 @@ class SimAccountManager;
 class RadioProtocolController;
 class EsimManager;
 class ITelRilManager;
-}
+} // namespace OHOS::Telephony
 namespace OHOS::Telephony::MultiSim {
 /**
  * @brief Legacy production services borrowed for one physical slot.
@@ -75,13 +71,21 @@ struct SimStkTerminalResponse {
 };
 
 /**
- * @brief Proposed Card runtime façade over existing production card owners.
+ * @brief Tracks Card sessions and routes verified observations to the original owners.
  *
- * The implementation borrows legacy State/File/SMS/STK/Account/eSIM managers and
- * reuses their protocol paths. Session, load, and resource-governance types
- * define Target authority boundaries; they are not replacement device caches or
- * command dispatchers. This skeleton is not production-wired and does not
- * transfer write ownership from the legacy managers.
+ * Borrows legacy State/File/SMS/STK/Account/eSIM services. Device command declarations
+ * retain their original protocol destinations and require a platform implementation.
+ *
+ * @note This class is the registered contract for card capabilities that are not migrated yet; the module does not
+ *       create it. Most device commands are declared without a definition. An implementation must:
+ *       - use the initiating session and keep the original transport association, and stay alive until admitted work
+ *         has drained;
+ *       - keep the existing file route to EF-MSISDN, and let late write evidence settle only the card effect without
+ *         completing the account update again;
+ *       - keep scoped file dependencies and the installed loaded-state and notification order on a records refresh;
+ *       - leave parameter order and retry of radio commands to Role Assignment, and the legacy integer and enum
+ *         outputs of local profile commands unchanged;
+ *       - never treat the return of a command as the release of a physical domain.
  *
  * @warning Borrowed managers, Radio, RIL, and eSIM objects must outlive this
  *          runtime. Shared RIL remains host-owned and is not initialized or
@@ -172,7 +176,7 @@ public:
      */
     void EndLocalProfileWait(const SimLocalProfileTransitionRef &transition, SimEffectKnowledge effect) override;
     /**
-     * @brief Starts the proposed phonebook read through the existing card owner.
+     * @brief Declares the adapter entry for a phonebook read through the existing Card owner.
      * @param[in] request Original request and card application target.
      */
     void ReadPhonebook(const SimPhonebookReadRequest &request);
@@ -214,8 +218,8 @@ public:
      * @note Callers must preserve the original request/session association in the
      *       production event bridge and keep the sinks alive for result delivery.
      */
-    void BindResultSinks(SimMsisdnResultSink &numbers, SimActivationResultSink &activation, SimRadioResultSink &assignment,
-        SimCardObservationSink &observations);
+    void BindResultSinks(SimMsisdnResultSink &numbers, SimActivationResultSink &activation,
+        SimRadioResultSink &assignment, SimCardObservationSink &observations);
 private:
     const SimSlotCatalog &simSlotCatalog_;
     std::vector<SimProductionSlotBindings> simSlots_;
@@ -225,12 +229,12 @@ private:
     /** Optional borrowed legacy manager containing the normal and low-priority eSIM files. */
     EsimManager *simEuicc_;
     SimSessionRegistry simSessionRegistry_;
-    /** Proposed Target load state; inactive until full Card write-authority transfer. */
+    /** Storage reserved for Records load generations. The load-entry methods have no definition here. */
     std::map<std::string, SimLoadSession> simLoads_;
     /** Original-request metadata only, not a second RIL request map. */
     std::map<uint64_t, SimMsisdnWriteRequest> simMsisdnAssociations_;
     /** Per-application sequence shared by verified discovery and invalidation. */
-    std::map<std::pair<int32_t, std::string>, uint64_t> simObservationSequences_;
+    std::map<SimCardApplicationTarget, uint64_t> simObservationSequences_;
     /** Optional assembly-bound routes; production callbacks still require lifetime and drain wiring. */
     std::optional<SimRuntimeResultSinks> simResultSinks_;
 };

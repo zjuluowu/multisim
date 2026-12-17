@@ -12,18 +12,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.1～4.2、§6.1、§11～12。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_COMPATIBILITY_OUTPUT_COMPLETION_CELL_H
 #define OHOS_TELEPHONY_MULTISIM_COMPATIBILITY_OUTPUT_COMPLETION_CELL_H
 #include <optional>
 #include "infrastructure/request/request_context.h"
 namespace OHOS::Telephony::MultiSim {
-// C宿主按SynchronousWaitRef/原完成路由持有一个cell；所有调用由宿主的同一受控域保护。
-// 此类仅是一次完成状态机。真实等待/唤醒由CallbackHostPort使用FFRT实现；
-// 应用提交域不得等待，宿主在投递前建立cell，完成先于等待时也不能丢失结果。
+/**
+ * @brief Holds the one result of a synchronous legacy call until its caller picks it up.
+ *
+ * The cell is created before the request is submitted. A result that arrives before the caller starts waiting is
+ * therefore kept, and a result that arrives after the wait has ended is refused.
+ *
+ * @note Not synchronized: its holder guards every call. The cell never blocks; waiting and waking belong to the host.
+ */
 class SimCompletionCell final {
 public:
     /**
@@ -33,7 +35,9 @@ public:
      */
     bool Deliver(int32_t result)
     {
-        if (simLifecycleState_ != SimWaitState::Waiting) { return false; }
+        if (simLifecycleState_ != SimWaitState::Waiting) {
+            return false;
+        }
         simCompletionResult_ = result;
         simLifecycleState_ = SimWaitState::Delivered;
         return true;
@@ -50,8 +54,12 @@ public:
     bool EndWait(SimWaitState reason)
     {
         if (reason != SimWaitState::CancelledWait && reason != SimWaitState::CallerDied &&
-            reason != SimWaitState::TimedOut) { return false; }
-        if (simLifecycleState_ != SimWaitState::Waiting) { return false; }
+            reason != SimWaitState::TimedOut) {
+            return false;
+        }
+        if (simLifecycleState_ != SimWaitState::Waiting) {
+            return false;
+        }
         simLifecycleState_ = reason;
         return true;
     }

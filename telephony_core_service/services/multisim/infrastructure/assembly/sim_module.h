@@ -12,15 +12,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §5.2、§7.1、§14.2～14.3、§22.1。
-// M1 core assembly; Legacy attachment and product startup remain separate.
+/** @file Owns the assembled SIM graph and keeps original completion routes available during drain. */
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_MODULE_H
 #define OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_MODULE_H
 
 #include <atomic>
+#include <condition_variable>
 #include <set>
+#include <thread>
+#include "infrastructure/assembly/sim_core_module_ports.h"
 #include "infrastructure/assembly/sim_module_factory.h"
 #include "infrastructure/assembly/primary_host_lifecycle.h"
 #include "account/legacy_entry.h"
@@ -35,41 +36,40 @@
 
 namespace OHOS::Telephony::MultiSim {
 /**
- * @brief Dependency bundle used to assemble one isolated SIM Target object graph.
+ * @brief One complete SIM object graph and the gate through which requests and device replies enter it.
  *
- * Required ports are validated by CreateCoreSimModule. Startup adapters are instance-dedicated except for host-owned
- * platform services, which remain borrowed. The bundle does not transfer public Core/RIL shutdown responsibility.
+ * The module creates the business owners (account, role assignment, card, device), connects them through their ports
+ * and forwards calls. It makes no business decision: eligibility, state changes and persistence order belong to the
+ * owner, and the order of legacy checks belongs to SimLegacyFacade.
+ *
+ * A public method has three steps: admit the call, return a refusal if that fails, and delegate. The refusal is the
+ * legacy unavailable result for entries with an error code, and false or no value for the others. Two groups take no
+ * lease. The const methods copy bindings, accounts, receipts, resource state and capacity; their caller must hold a
+ * handle to the module. StopAcceptingAndDrain must still work after the gate is closed.
+ *
+ * New requests use SimModuleCallAdmission::NEW_REQUEST. Methods that deliver the result of earlier work use
+ * EXISTING_OPERATION_COMPLETION, because that work must still be able to finish after Stop. Only one Primary switch
+ * runs at a time, so those entries use AdmitPrimaryCall.
+ *
+ * Shutdown has three separate steps. Stop refuses new requests, and takes effect at once. The modem and the stores can
+ * still owe answers to requests admitted before, and these answers arrive through callbacks that point into this
+ * graph. Drain asks whether all of them have been settled; the host repeats the question until the answer is Drained.
+ * Only then may the last handle be released. Destroying the graph earlier would leave a running modem command without
+ * an owner and a callback without a target.
+ *
+ * @note Every admitted call holds a lease that keeps the graph alive until the call returns. The graph also keeps
+ *       itself alive while device or storage effects are unresolved.
  */
-struct SimCoreModulePorts {
-    std::shared_ptr<SimAccountStore> simAccountStore_;
-    std::shared_ptr<SimAssignmentStore> simAssignmentStore_;
-    std::shared_ptr<SimAssignmentOutputPort> simOutput_;
-    std::shared_ptr<SimLegacyIntCompletionPort> simCompletion_;
-    std::shared_ptr<SimRadioPlatformPort> simRadio_;
-    std::shared_ptr<SimRetrySchedulerPort> simScheduler_;
-    std::shared_ptr<SimRadioOwnerDispatchPort> simOwnerDispatch_;
-    std::function<std::optional<SimInitialRecoveryEvidence>(const SimResourceKey &, SimRuntimeEpoch)> simInitialEvidence_;
-    std::shared_ptr<SimLegacyPrimaryHostPort> simPrimaryHost_ {};
-    std::shared_ptr<SimLegacyNumberHostPort> simNumberHost_ {};
-    std::shared_ptr<SimMsisdnPlatformPort> simMsisdn_ {};
-    std::shared_ptr<SimEfIoPort> simEfIo_ {};
-    std::shared_ptr<SimPinIoPort> simPinIo_ {};
-    std::shared_ptr<SimLegacyPinHostPort> simPinHost_ {};
-    std::shared_ptr<SimLegacyPrimaryWaitPort> simPrimaryWait_ {};
-};
-
-/** @brief Startup-confirmed card application and Account snapshot used only during module seeding. */
-struct SimConfirmedSlotAccount {
-    SimCardApplicationTarget simApplication_;
-    uint64_t simGeneration_;
-    SimAccountRecord simAccount_;
-    SimAccountDiscoveryStoreResult simStored_;
-};
-
 class SimModule final : public std::enable_shared_from_this<SimModule>, public SimRadioResultSink {
 public:
+    /** @brief Queries the Card Owner through the active module.
+     * @param[in] slot Physical position.
+     * @return Current public state or no fact when stopped, stale or unknown to the registry.
+     */
+    std::optional<SimPublicCardState> ReadPhysicalState(SimSlotId slot);
+
     /** @brief Classifies the distinct Stop/Drain reasons visible to the object-graph owner. */
-    enum class DrainResult { Drained, CallbacksStillInFlight, DeviceEffectsUnresolved, BusinessEffectsUnresolved };
+    using DrainResult = SimPrimaryHostLifecycle::DrainResult;
     /** @return Epoch that isolates all requests and sessions created by this module instance. */
     SimRuntimeEpoch Epoch() const { return simRuntimeEpoch_; }
     /** @return Immutable slot catalog borrowed by all assembled Owners. */
@@ -92,16 +92,18 @@ public:
     /** @brief Reloads the requested Account view under new-call admission. */
     SimReloadResult ReloadAccounts(SimAccountReadView view);
     /** @return Stored role fragment for a sparse subscription and requested view. */
-    std::optional<SimStoredAccountRoleFragment> ReadStoredAccountRoles(SimSubscriptionId id, SimAccountReadView view) const;
+    std::optional<SimStoredAccountRoleFragment> ReadStoredAccountRoles(SimSubscriptionId id,
+        SimAccountReadView view) const;
     /** @brief Queues a legacy show-number write and returns its original admission result. */
-    int32_t SetShowNumber(int32_t slot, const std::u16string &number, SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
+    int32_t SetShowNumber(int32_t slot, const std::u16string &number, SimLegacyCallerRef caller,
+        SimLegacyCallbackRef callback);
     /** @brief Queues a legacy show-number read and returns its original admission result. */
     int32_t GetShowNumber(int32_t slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
     /** @brief Accepts conclusive MSISDN write transport evidence for an original show-number request. */
     bool AcceptMsisdnEvidence(const SimMsisdnTransportEvidence &evidence);
-    /** @brief Starts ICCID loading for a verified session. @return Issued request identity or no admission value. */
+    /** @brief Starts ICCID loading for a verified session and returns its request identity unless refused. */
     std::optional<SimRequestId> LoadIccid(const SimSessionRef &session);
-    /** @brief Reissues ICCID loading for the verified session after admission. */
+    /** @brief Discards the cached ICCID and any read in flight. The caller must start a new load. */
     bool RefreshIccid(const SimSessionRef &session);
     /** @return Cached ICCID records for the session, or no value if unavailable or not admitted. */
     std::optional<SimIccidRecords> ReadIccidRecords(const SimSessionRef &session);
@@ -109,7 +111,7 @@ public:
     bool AcceptIccidIoEvidence(const SimCardCommandEvidence &evidence);
     /** @brief Starts GID1 loading for a verified session. */
     std::optional<SimRequestId> LoadGid1(const SimSessionRef &session);
-    /** @brief Reissues GID1 loading for the verified session. */
+    /** @brief Discards the cached GID1 and any read in flight. The caller must start a new load. */
     bool RefreshGid1(const SimSessionRef &session);
     /** @return Cached GID1 text for the session, or no value if unavailable. */
     std::optional<std::string> ReadGid1Records(const SimSessionRef &session);
@@ -117,7 +119,7 @@ public:
     bool AcceptGid1IoEvidence(const SimCardCommandEvidence &evidence);
     /** @brief Starts IMSI loading for a verified session. */
     std::optional<SimRequestId> LoadImsi(const SimSessionRef &session);
-    /** @brief Reissues IMSI loading for the verified session. */
+    /** @brief Discards the cached IMSI and any read in flight. The caller must start a new load. */
     bool RefreshImsi(const SimSessionRef &session);
     /** @return Cached IMSI for the session, or no value if unavailable. */
     std::optional<std::string> ReadImsiRecords(const SimSessionRef &session);
@@ -128,7 +130,8 @@ public:
     /** @brief Accepts IMSI read evidence and publishes IMSI-loaded only when decoding completed. */
     bool AcceptImsiIoEvidence(const SimCardCommandEvidence &evidence);
     /** @brief Queues legacy PIN unlock and returns the original admission result. */
-    int32_t UnlockPin(int32_t slot, const std::u16string &pin, SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
+    int32_t UnlockPin(int32_t slot, const std::u16string &pin, SimLegacyCallerRef caller,
+        SimLegacyCallbackRef callback);
     /** @brief Queues legacy PUK unlock with a replacement PIN and returns the original admission result. */
     int32_t UnlockPuk(int32_t slot, const std::u16string &newPin, const std::u16string &puk,
         SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
@@ -156,7 +159,8 @@ public:
     /** @return Current Role Assignment projection in the legacy-compatible shape. */
     SimAssignmentView ReadAssignment() const;
     /** @brief Publishes a verified current card application and creates a generation-qualified session. */
-    std::optional<SimSessionRef> ObserveCardApplication(const SimCardApplicationTarget &application, uint64_t generation);
+    std::optional<SimSessionRef> ObserveCardApplication(const SimCardApplicationTarget &application,
+        uint64_t generation);
     /** @brief Publishes a verified card identity for Account discovery. */
     std::optional<SimSessionRef> ObserveVerifiedCard(const SimCardApplicationTarget &application,
         uint64_t generation, const std::string &iccid);
@@ -182,6 +186,26 @@ public:
     int32_t SetDefaultVoiceSlotId(int32_t slot, SimLegacyCallerRef caller);
     /** @brief Sets the legacy SMS role through compatibility validation and Assignment ownership. */
     int32_t SetDefaultSmsSlotId(int32_t slot, SimLegacyCallerRef caller);
+    /**
+     * @brief Selects a default role on behalf of the internal ISimManager caller.
+     * @param[in] role Data, Voice or SMS.
+     * @param[in] slot Legacy slot, or -1 to clear a Voice/SMS preference.
+     * @return The legacy Manager result. Accounts are notified on success.
+     */
+    int32_t SetManagerDefaultRole(SimDefaultRole role, int32_t slot);
+    /**
+     * @brief Reads the default slot with the Manager's single-slot shortcut.
+     * @param[in] role Data, Voice or SMS.
+     * @return Effective legacy slot or the Manager's negative sentinel/error.
+     */
+    int32_t GetManagerDefaultRoleSlot(SimDefaultRole role);
+    /**
+     * @brief Resolves the original Manager's SIM ID from the role slot and current binding.
+     * @param[in] role Data, Voice or SMS.
+     * @param[out] simId Positive SIM ID on success, or -1 for absent Voice/SMS. Preserved on failure.
+     * @return The legacy Manager result.
+     */
+    int32_t GetManagerDefaultRoleSimId(SimDefaultRole role, int32_t &simId);
     /** @return Outstanding Provider evidence for the requested role, if any. */
     std::optional<SimRoleProviderEvidence> ReadRoleProviderReceipt(SimDefaultRole role) const;
     /** @brief Reconciles Provider role evidence with the original Assignment operation. */
@@ -194,6 +218,34 @@ public:
     bool ReconcileDataParameter(const SimTrackedParameterOperation &operation);
     /** @brief Starts the legacy Primary-slot switch under the exclusive Primary call admission. */
     int32_t SetPrimarySlotId(int32_t slot, SimLegacyCallerRef caller);
+    /**
+     * @brief Reads presence from the Card owner for the Core Manager.
+     * @param[in] slot Configured legacy slot.
+     * @param[in,out] hasCard Set to true on verified presence; otherwise preserved as in Legacy.
+     * @return Legacy status, including unavailable for a stopped module or invalid slot.
+     */
+    int32_t HasManagerSimCard(int32_t slot, bool &hasCard);
+    /**
+     * @brief Reads the current Account activation for a Core Manager slot.
+     * @param[in] slot Legacy slot position.
+     * @return True if the slot has an active Account, false if absent, inactive or stopped.
+     */
+    bool IsManagerSimActive(int32_t slot);
+    /**
+     * @brief Applies a trusted Manager Primary request with caller-owned preference handling.
+     * @param[in] slot Requested legacy slot position.
+     * @param[in] isUserSet Original Manager flag, used for Radio branch selection.
+     * @return Original result from the shared Primary owner and success notification route.
+     */
+    int32_t SetManagerPrimarySlotId(int32_t slot, bool isUserSet);
+    /**
+     * @brief Applies an explicitly manual Core request, with priority over unstarted automatic work.
+     * @param[in] slot Requested legacy slot.
+     * @return The mapped legacy result; an expired or sealed admission is unavailable.
+     * @pre The trusted Core ingress already validated permissions and handled the preference write.
+     * @note May wait for the previous automatic frame and its device responsibility without holding the admission lock.
+     */
+    int32_t SetManualManagerPrimarySlotId(int32_t slot);
     /** @brief Starts a Primary switch directly and returns its qualified request identity. */
     std::optional<SimRequestId> StartPrimarySwitch(const SimSwitchPrimaryCommand &command);
     /** @brief Accepts a Radio transport/device result as completion of an existing operation. */
@@ -229,9 +281,20 @@ public:
     CloseReceipt ReadCloseReceipt() const;
     /** @return Current Primary shared-resource barrier state, if registered. */
     std::optional<SimResourceState> ReadPrimaryResourceState() const;
+    /**
+     * @brief Reads one Device activation capacity pool.
+     * @param[in] pool Pool declared by the host activation capability.
+     * @return Declared, held, in-flight and unresolved units, or no value for an undeclared pool.
+     */
+    std::optional<SimCapacityUsage> ReadActivationCapacity(const SimCapacityPoolKey &pool) const;
+    /**
+     * @brief Explains whether Device capacity could admit an activation candidate now.
+     * @param[in] candidate Catalog endpoint and optional verified Port route.
+     * @return ADMITTED without a lease, or the first refusal and limiting pool.
+     * @warning Read-only and advisory: it reserves nothing and is not activation eligibility.
+     */
+    SimActivationAdmissionDecision EvaluateActivationCapacity(const SimActivationCandidate &candidate) const;
 private:
-    /** @brief Routes EF evidence to the expected Card command kind and existing-operation admission. */
-    bool AcceptEfIoEvidence(const SimCardCommandEvidence &evidence, SimCardCommandKind kind);
     friend SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
         std::shared_ptr<const SimSlotCatalog> catalog, const std::vector<SimConfirmedSlotAccount> &accounts);
     friend struct SimModuleDeleter;
@@ -242,19 +305,50 @@ private:
     bool InitializeResources();
     /**
      * @brief Admits a module frame, transfers it into a queue closure, and returns task rejection to the caller.
-     * @note The shared lease capture keeps the module alive until the admitted task executes or the host discards it.
+     * @note The closure and its run share the lease. The module stays alive until the host has dropped the closure and
+     *       the task, if it was started, has returned.
      */
     bool QueueModuleTask(const std::function<bool(std::function<void()>)> &post, std::function<void()> task);
+    /** @brief Queues a module task on the number host. */
+    bool QueueNumberTask(std::function<void()> task);
     /** @brief Performs legacy number validation, retains the callback, and queues the execution-point work. */
     int32_t QueueNumberEntry(SimSlotId slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback,
         const std::optional<std::u16string> &number);
+    /** @brief Runs a queued number write. The Account use case completes the retained callback. */
+    void WriteNumberAtExecutionPoint(SimSlotId slot, const std::u16string &number, SimCompletionId receiver,
+        const SimNumberLegacyErrors &errors);
+    /** @brief Runs a queued number read and transfers the result to the retained callback. */
+    void ReadNumberAtExecutionPoint(SimSlotId slot, SimCompletionId receiver, const SimNumberLegacyErrors &errors);
     /** @brief Performs PIN/PUK permission and slot validation, then queues the card operation. */
     int32_t QueuePinEntry(SimSlotId slot, const std::u16string &pin, const std::u16string *puk,
         SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
+    /** @brief Starts loading one EF field of a session. Returns the request, unless the call or the load is refused. */
+    std::optional<SimRequestId> LoadEf(const SimSessionRef &session, SimEfField field);
+    /** @brief Discards the cached value of one EF field and any read in flight. It does not start a new load. */
+    bool RefreshEf(const SimSessionRef &session, SimEfField field);
+    /** @brief Accepts the evidence of an EF read of the given kind. */
+    bool AcceptEfEvidence(const SimCardCommandEvidence &evidence, SimCardCommandKind kind);
+    /** @brief Gives card command evidence to the transport if the command belongs to the expected owner. */
+    bool AcceptCardEvidence(const SimCardCommandEvidence &evidence, SimRequestOwner expectedOwner);
     /** @brief Publishes one startup-confirmed session/account into the Session and Account Owners. */
     bool SeedAccount(const SimConfirmedSlotAccount &confirmed);
-    /** @brief Maps a Primary close observation and module counters to the public drain result. */
-    DrainResult ReadCloseStatus(SimPrimaryHostLifecycle::DrainResult primaryDrainResult) const;
+    /** @brief Separates trusted manual ingress from background Manager work and tracked reconciliation. */
+    enum class SimPrimaryCallAdmission { NEW_REQUEST, AUTOMATIC_MANAGER, MANUAL_MANAGER,
+        TRACKED_PARAMETER_RECONCILIATION };
+    /**
+     * @brief Runs the compatibility path and submits under one exclusive Primary lease.
+     * @param[in] slot Requested legacy slot.
+     * @param[in] caller Caller requiring authorization, absent for a validated Manager entry.
+     * @param[in] isUserSet Legacy input for branch selection, not scheduling priority.
+     * @param[in] admission Priority derived from the actual ingress.
+     * @return Mapped compatibility result, never success for an unadmitted call.
+     */
+    int32_t RunPrimarySlotSwitch(int32_t slot, std::optional<SimLegacyCallerRef> caller, bool isUserSet,
+        SimPrimaryCallAdmission admission = SimPrimaryCallAdmission::NEW_REQUEST);
+    /** @brief Adds the work of the other Owners and the calls of this module to a Primary close observation. */
+    DrainResult ReadCloseStatus(DrainResult primaryDrainResult) const;
+    /** @return True while a call runs or a manual Primary request waits. The admission lock must be held. */
+    bool HasCallInProgress() const;
     /** @return True when Owners retain work requiring reconciliation or completion. */
     bool HasPendingBusinessEffects() const;
     /** @brief Refreshes the module self-retention edge after calls and Owner evidence change. */
@@ -270,8 +364,6 @@ private:
 
     /** @brief Selects ordinary new work or an existing operation's completion path during drain. */
     enum class SimModuleCallAdmission { NEW_REQUEST, EXISTING_OPERATION_COMPLETION };
-    /** @brief Selects exclusive new Primary work or reconciliation of its tracked projection. */
-    enum class SimPrimaryCallAdmission { NEW_REQUEST, TRACKED_PARAMETER_RECONCILIATION };
     /**
      * @brief RAII responsibility to keep the module alive and return one call frame.
      *
@@ -300,14 +392,38 @@ private:
      */
     std::optional<SimModuleCallLease> AdmitPrimaryCall(SimPrimaryCallAdmission simPrimaryCallAdmission);
     /**
+     * @brief Reserves the next frame for one manual caller while its automatic predecessor settles.
+     * @param[in,out] admissionLock Held on entry and return; released by the bounded wait.
+     * @return Whether the predecessor no longer owns a frame or outstanding device responsibility.
+     */
+    bool WaitForManualPrimaryAdmission(std::unique_lock<std::mutex> &admissionLock);
+    /** @return Whether the prior Primary operation still owns unresolved device or business effects. */
+    bool HasOutstandingPrimaryWork() const;
+    /**
      * @brief Registers an ordinary call frame, allowing original completions after Stop but before drain completes.
      * @return RAII frame-return lease, or no value when admission is sealed for the selected path.
      */
     std::optional<SimModuleCallLease> AdmitModuleCall(SimModuleCallAdmission simModuleCallAdmission);
+    /** @brief Admits a new request of a legacy entry, which needs the host to check callers and to map errors. */
+    std::optional<SimModuleCallLease> AdmitLegacyEntry();
+    /** @return Legacy result of an entry that cannot be served: the host's unavailable error, or -1 without a host. */
+    int32_t LegacyEntryUnavailable() const;
+    /** @brief Admits a new EF request, if the host installed the EF ports. */
+    std::optional<SimModuleCallLease> AdmitEfEntry();
+    /** @brief Admits evidence for a Primary switch that waits for the modem, if the host installed that wait. */
+    std::optional<SimModuleCallLease> AdmitRadioCompletion();
+    /** @return Card presence check in the form that the legacy entries take. Valid during the admitted call. */
+    std::function<bool(SimSlotId)> CardPresenceCheck();
     /** @brief Returns one exact frame identity under the admission mutex and refreshes self-retention. */
     void ReturnCallFrame(uint64_t callFrameId, bool isPrimaryCall);
 
-    // Owns instance adapters; host/platform ports remain borrowed/shared by their contract.
+    /** @brief Reads the card status of every physical slot again, outside the Assignment lock.
+     *
+     * Each read takes its own call lease until its first terminal reply. After Stop no further read is started.
+     * @param[in] origin Original three-phase step identifying the completed round.
+     */
+    void RefreshProtocolCards(const SimStepRef &origin);
+    // Owns instance adapters. Host ports remain borrowed or shared by contract.
     SimCoreModulePorts simModulePorts_;
     // Immutable identity/capability catalog assembled by the host.
     const std::shared_ptr<const SimSlotCatalog> simSlotCatalog_;
@@ -315,7 +431,9 @@ private:
     const SimResourceKey simPrimaryResourceKey_ {"primary-shared"};
     // Serializes shared physical resource eligibility within this module instance.
     SimResourceBarrier simResourceBarrier_;
-    SimResourceRadioRuntime simRadioPort_; // Device admission/result bridge; does not own host RIL shutdown.
+    // Device activation capacity over the same barrier; the module exposes only read-only evaluation.
+    SimActivationCapacityAdmission simActivationCapacityAdmission_;
+    SimResourceRadioRuntime simRadioRuntime_; // Device admission/result bridge; does not own host RIL shutdown.
     SimSessionRegistry simSessionRegistry_; // Card Session Owner's registry for generation-qualified current access.
     SimTopologyService simTopologyService_;
     SimCardObservationRuntime simCardObservationRuntime_;
@@ -335,6 +453,10 @@ private:
     uint64_t simNextModuleCallFrameId_ {1}; // Monotonic frame token; exhaustion rejects admission.
     std::set<uint64_t> simActiveOrdinaryModuleCallFrameIds_; // Ordinary calls retaining frame return responsibility.
     std::optional<uint64_t> simActivePrimaryCallFrameId_; // The exclusive Primary call frame, when active.
+    std::optional<std::thread::id> simAutomaticPrimaryThread_; // Under admission lock; identifies reentrant callers.
+    // Written under admission lock; automatic requests retain a read-only flag, independent of module lifetime.
+    const std::shared_ptr<std::atomic<bool>> simManualPrimaryReserved_ {std::make_shared<std::atomic<bool>>(false)};
+    std::condition_variable simPrimaryAdmissionChanged_; // Signaled on frame return and Stop, not on timeout alone.
     bool simModuleDrainVerificationInProgress_ {false};
     bool simModuleCallAdmittedDuringDrainVerification_ {false}; // Invalidates an in-progress close observation.
     bool simModuleDrainCompleted_ {false}; // Latched only after stable Owner/callback/effect observations.

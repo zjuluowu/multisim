@@ -36,7 +36,8 @@ public:
      * @param[in] generation Monotonic application generation supplied by the source.
      * @return The accepted session, or no value for invalid/rejected publication.
      */
-    std::optional<SimSessionRef> ObserveCardApplication(const SimCardApplicationTarget &application, uint64_t generation);
+    std::optional<SimSessionRef> ObserveCardApplication(const SimCardApplicationTarget &application,
+        uint64_t generation);
     /**
      * @brief Publishes an application and verified ICCID observation, or rejects invalid input.
      * @param[in] application Card application target.
@@ -104,9 +105,9 @@ public:
     bool RefreshRecordIdentity(const SimSessionRef &session,
         const std::function<bool(std::optional<uint64_t> &sequence)> &refresh);
     /**
-     * @brief Reports whether the slot has at least one verified current session.
+     * @brief Reports whether the slot has at least one published card session.
      * @param[in] slot Physical slot to query.
-     * @return Whether at least one verified session is published for the slot.
+     * @return True even if the identity of the card has not been read yet.
      */
     bool HasVerifiedCard(SimSlotId slot);
     /**
@@ -115,9 +116,22 @@ public:
      * @return Whether invalidation was emitted and the session retired.
      */
     bool InvalidateVerifiedCard(const SimSessionRef &session);
+    /** @brief Captures the application and issue order before external submission.
+     * @param[in] slot Physical destination.
+     * @return Completion bound to this owner, or empty on exhaustion or ambiguous identity.
+     * The caller retains the graph until delivery. A failed query supplies no observation.
+     */
+    std::function<void(SimPhysicalIccStatus, SimPhysicalCardType)> PrepareStatusRead(SimSlotId slot);
+    /** @brief Reads the current Card projection under the observation lock.
+     * @param[in] slot Physical destination.
+     * @return No state before the first valid response or after session retirement.
+     */
+    std::optional<SimPublicCardState> ReadPhysicalState(SimSlotId slot);
 private:
     /** @brief Accepts or replaces a validated physical card application session. */
     bool AcceptApplication(const SimSessionRef &session);
+    /** @brief Tells Account first that a card is gone, and then ends its session. Uses one sequence number. */
+    void EndSession(const SimSessionRef &session);
     const SimSlotCatalog &simSlotCatalog_;
     SimSessionRegistry &simSessionRegistry_;
     SimCardObservationSink &simResultSink_;

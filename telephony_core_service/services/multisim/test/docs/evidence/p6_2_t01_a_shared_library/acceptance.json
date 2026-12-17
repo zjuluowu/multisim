@@ -1,0 +1,243 @@
+{
+  "source_and_guard_candidate": "cc075480ea0371426440c5eb5144544b685f5c6b",
+  "baseline": "6c808c14cc2572cf01a0b1fbd5ac949665e70788",
+  "scopes": {
+    "legacy": {
+      "status": "PASS",
+      "session": "/tmp/multisim-p62-deliver-legacy/sim-7hatjdsg/result.json",
+      "cases": {
+        "sim_bootstrap_characterization": {
+          "PASS": 1
+        },
+        "sim_component_test": {
+          "PASS": 1
+        },
+        "sim_g2a_query_test": {
+          "PASS": 7
+        },
+        "sim_primary_slot_entry_test": {
+          "PASS": 20
+        },
+        "sim_primary_slot_real_test": {
+          "PASS": 65
+        },
+        "sim_test_host": {
+          "PASS": 63
+        },
+        "sim_upstream_query_test": {
+          "PASS": 7
+        }
+      },
+      "stages": {
+        "host-build": "PASS",
+        "legacy-sim_test_host": "PASS",
+        "legacy-sim_test_host-execution": "PASS",
+        "legacy-sim_component_test": "PASS",
+        "legacy-sim_primary_slot_entry_test": "PASS",
+        "legacy-sim_g2a_query_test": "PASS",
+        "legacy-sim_g2a_query_test-execution": "PASS",
+        "legacy-sim_upstream_query_test": "PASS",
+        "legacy-sim_upstream_query_test-execution": "PASS",
+        "legacy-sim_primary_slot_real_test": "PASS",
+        "legacy-sim_primary_slot_real_test-execution": "PASS",
+        "legacy-show-number-execution": "PASS",
+        "legacy-ims-preference-execution": "PASS",
+        "legacy-account-metadata-execution": "PASS",
+        "legacy-voice-sms-execution": "PASS",
+        "legacy-data-execution": "PASS",
+        "legacy-sim_bootstrap_characterization": "PASS",
+        "capability-negative-controls": "PASS",
+        "profile-safety": "PASS",
+        "document-references": "PASS",
+        "integrity": "PASS",
+        "architecture": "PASS",
+        "technical": "PASS",
+        "device-static": "PASS",
+        "migration-equivalence": "PASS",
+        "mutation": "PASS"
+      },
+      "admission": "PASS",
+      "mutation": {
+        "status": "PASS",
+        "steps": [
+          "baseline-gn",
+          "baseline-build",
+          "ready-gn",
+          "ready-build",
+          "ready-detected",
+          "puk-gn",
+          "puk-build",
+          "puk-detected",
+          "restore-gn",
+          "restore-build",
+          "recovery-SimTest.LIFE_001",
+          "recovery-PinMemoryContract.PukSuccessUsesNewPinAndPinAlterOperation"
+        ]
+      },
+      "build_actions": {
+        "CXX": 0,
+        "LINK": 0,
+        "SOLINK": 0,
+        "AR": 0,
+        "Regenerating": 0
+      }
+    },
+    "target": {
+      "status": "PASS",
+      "session": "/tmp/multisim-p62-deliver-target/sim-27nk2ew6/result.json",
+      "cases": {
+        "sim_test_target_host": {
+          "PASS": 288
+        },
+        "sim_test_target_shared_host": {
+          "PASS": 5
+        }
+      },
+      "stages": {
+        "host-build": "PASS",
+        "shared-binary-boundary": "PASS",
+        "shared-test-traceability": "PASS",
+        "target-sim_test_target_host": "PASS",
+        "target-show-number-execution": "PASS",
+        "target-ims-preference-execution": "PASS",
+        "target-account-metadata-execution": "PASS",
+        "target-voice-sms-execution": "PASS",
+        "target-data-execution": "PASS",
+        "target-sim_test_target_host-execution": "PASS",
+        "target-sim_test_target_host-topology-execution": "PASS",
+        "target-sim_test_target_host-primary-b-execution": "PASS",
+        "target-sim_test_target_shared_host": "PASS",
+        "document-references": "PASS",
+        "integrity": "PASS",
+        "architecture": "PASS",
+        "technical": "PASS"
+      },
+      "build_actions": {
+        "CXX": 0,
+        "LINK": 0,
+        "SOLINK": 0,
+        "AR": 0,
+        "Regenerating": 0
+      }
+    },
+    "both": {
+      "status": "PASS",
+      "session": "/tmp/multisim-p62-deliver-both/sim-ny_s2k2p/result.json",
+      "cases": {
+        "sim_primary_slot_entry_test": {
+          "PASS": 1
+        },
+        "sim_primary_slot_real_test": {
+          "PASS": 12
+        },
+        "sim_test_host": {
+          "PASS": 1
+        },
+        "sim_test_target_host": {
+          "PASS": 14
+        }
+      },
+      "stages": {
+        "legacy-sim_test_host": "PASS",
+        "legacy-sim_primary_slot_entry_test": "PASS",
+        "legacy-sim_primary_slot_real_test": "PASS",
+        "target-sim_test_target_host": "PASS"
+      },
+      "differential": {
+        "oracle": "PASS",
+        "oracle_differences": [],
+        "legacy_target": "PASS",
+        "overall": "PASS",
+        "scenarios": [
+          "SIM-GET-REAL-COUNT-CALLER-VISIBILITY",
+          "SIM-LEGACY-PHYSICAL-CARD-STATE",
+          "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
+          "SIM023-LEGACY-SHOW-NUMBER-AFTER-CARD-FAILURE",
+          "SIM024-LEGACY-IMS-PREFERENCE-BOUND",
+          "SIM025-LEGACY-DEFAULT-VOICE-DUAL",
+          "SIM026-LEGACY-DEFAULT-SMS-DUAL",
+          "SIM027-LEGACY-DATA-INDEPENDENT-DUAL-PRIMARY0",
+          "SIM028-LEGACY-B-ERROR-DUAL-PRIMARY0",
+          "SIM028-LEGACY-B-SUCCESS-DUAL-PRIMARY0",
+          "SIM028-LEGACY-B-TIMEOUT-DUAL-PRIMARY0",
+          "SIM028-LEGACY-C0-DUAL-PRIMARY0",
+          "SIM028-LEGACY-C1-CHECK-ERROR-RETRY-DUAL-PRIMARY0",
+          "SIM028-LEGACY-C1-SUCCESS-STALE-DUAL-PRIMARY0"
+        ]
+      }
+    },
+    "asan": {
+      "status": "PASS",
+      "session": "/tmp/multisim-p62-deliver-asan/sim-78gw8_y7/result.json",
+      "cases": {
+        "sim_test_target_host": {
+          "PASS": 288
+        },
+        "sim_test_target_shared_host": {
+          "PASS": 5
+        }
+      },
+      "stages": {
+        "host-build": "PASS",
+        "shared-binary-boundary": "PASS",
+        "target-sim_test_target_host": "PASS",
+        "target-sim_test_target_shared_host": "PASS"
+      },
+      "build_actions": {
+        "CXX": 0,
+        "LINK": 0,
+        "SOLINK": 0,
+        "AR": 0,
+        "Regenerating": 0
+      }
+    },
+    "tsan": {
+      "status": "PASS",
+      "session": "/tmp/multisim-p62-deliver-tsan/sim-8fkbc32_/result.json",
+      "cases": {
+        "sim_test_target_host": {
+          "PASS": 288
+        },
+        "sim_test_target_shared_host": {
+          "PASS": 5
+        }
+      },
+      "stages": {
+        "host-build": "PASS",
+        "shared-binary-boundary": "PASS",
+        "target-sim_test_target_host": "PASS",
+        "target-sim_test_target_shared_host": "PASS"
+      },
+      "build_actions": {
+        "CXX": 0,
+        "LINK": 0,
+        "SOLINK": 0,
+        "AR": 0,
+        "Regenerating": 0
+      }
+    },
+    "reuse": {
+      "status": "PASS",
+      "session": "/tmp/multisim-p62-deliver-reuse/sim-z35akh8v/result.json",
+      "cases": {
+        "sim_test_target_host": {
+          "PASS": 1
+        }
+      },
+      "stages": {
+        "target-sim_test_target_host": "PASS"
+      }
+    },
+    "debug": {
+      "status": "PASS",
+      "session": "/tmp/multisim-p62-deliver-debug/sim-qv_oaqng/result.json",
+      "cases": {},
+      "stages": {
+        "target-sim_test_target_shared_host-debug": "PASS"
+      }
+    }
+  },
+  "native_product_so": "BLOCKED",
+  "native_product_abi_cfi": "NOT_RUN",
+  "vs_code_gui": "NOT_RUN"
+}

@@ -12,19 +12,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §17.1。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #include "infrastructure/assembly/slot_catalog.h"
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Adopts the host-provided immutable slot and capacity snapshots. */
 SimSlotCatalog::SimSlotCatalog(std::vector<SimSlotDescriptor> slots, SimLegacyCapacityMeasures capacities)
     : simSlots_(std::move(slots)), simCapacities_(std::move(capacities)) {}
 
-    /** @brief Performs exact sparse-slot lookup and returns a catalog-lifetime descriptor borrow. */
 const SimSlotDescriptor *SimSlotCatalog::Find(SimSlotId slot) const
 {
     for (const auto &entry : simSlots_) {
@@ -32,6 +27,11 @@ const SimSlotDescriptor *SimSlotCatalog::Find(SimSlotId slot) const
             return &entry;
         }
     }
-    return nullptr; // 真实的目录缺项；不把 Unknown 映射为槽0或 Modem0。
+    return nullptr; // The host does not offer this slot. Never fall back to slot 0 or modem 0.
+}
+
+bool SimSlotCatalog::IsLegacySingleSlotConfiguration() const
+{
+    return simCapacities_.simConfigured_ == 1u;
 }
 } // namespace OHOS::Telephony::MultiSim

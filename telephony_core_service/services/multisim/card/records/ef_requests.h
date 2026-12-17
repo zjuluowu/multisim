@@ -12,10 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
-// It is not production-wired and transfers no write authority.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 4.2, 6.2, 7.2, and 17.1.
-// This file declares requests only and supplies no false success or device execution path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_RECORDS_EF_REQUESTS_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_RECORDS_EF_REQUESTS_H
@@ -30,7 +26,12 @@ namespace OHOS::Telephony::MultiSim {
  * `simFileId_` and `simPath_` preserve the legacy request values; Card does not
  * derive account identity from either field.
  */
-struct SimReadEfRequest { SimRequestContext simContext_; SimCardApplicationTarget simTarget_; int32_t simFileId_; std::string simPath_; };
+struct SimReadEfRequest {
+    SimRequestContext simContext_;
+    SimCardApplicationTarget simTarget_;
+    int32_t simFileId_;
+    std::string simPath_;
+};
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_RUNTIME_RECORDS_EF_REQUESTS_H

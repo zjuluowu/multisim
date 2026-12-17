@@ -6,6 +6,7 @@ sim_target_case_sources = [
   "$sim_case_root/target/card/records/imsi_records_test.cpp",
   "$sim_case_root/target/card/runtime/physical_card_state_test.cpp",
   "$sim_case_root/target/compatibility/real_sim_count_test.cpp",
+  "$sim_case_root/target/device/activation_capacity_test.cpp",
   "$sim_case_root/target/device/radio_receipt_test.cpp",
   "$sim_case_root/target/infrastructure/sim_module_integration_test.cpp",
   "$sim_case_root/target/migration/p1_1_t01_test.cpp",
@@ -28,6 +29,16 @@ sim_target_case_sources = [
   "$sim_case_root/target/role_assignment/primary/c0_assignment_service_test.cpp",
   "$sim_case_root/target/role_assignment/primary/c0_store_adapter_integration_test.cpp",
   "$sim_case_root/target/role_assignment/primary/primary_plan_test.cpp",
+]
+sim_replacement_case_sources = [
+  "$sim_case_root/target/replacement/core_manager_inner_compatibility_test.cpp",
+  "$sim_case_root/target/replacement/core_manager_inner_host_race_test.cpp",
+  "$sim_case_root/target/replacement/default_role_replacement_test.cpp",
+  "$sim_case_root/target/replacement/ims_replacement_test.cpp",
+  "$sim_case_root/target/replacement/primary_replacement_test.cpp",
+]
+sim_target_shared_case_sources = [
+  "$sim_case_root/target/shared/sim_service_shared_test.cpp",
 ]
 sim_case_sources = [
   "$sim_case_root/developer_copy_test.cpp",

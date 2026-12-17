@@ -12,9 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §6.3、§9.2、§13.1～13.2。
-// Match/Write discovery 已定义；其余方法保持显式失败，不提供伪成功或可执行设备路径。
+
+/** @file Adapts discovery and supported metadata fields to the original Provider operations. */
 
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_ADAPTERS_ACCOUNT_STORE_ADAPTER_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_ADAPTERS_ACCOUNT_STORE_ADAPTER_H
@@ -132,7 +131,8 @@ public:
     bool HasIndependentMetadataFields() const override
     { return simMetadata_ && simMetadata_->HasIndependentMetadataFields(); }
     /** @brief Writes a tracked display name through the metadata provider. */
-    SimAccountMetadataOutcome WriteDisplayName(const SimAccountMetadataOperation &, const SimAccountNamePatch &) override;
+    SimAccountMetadataOutcome WriteDisplayName(const SimAccountMetadataOperation &,
+        const SimAccountNamePatch &) override;
     /** @brief Writes a tracked label through the metadata provider. */
     SimAccountMetadataOutcome WriteLabel(const SimAccountMetadataOperation &, const SimAccountLabelPatch &) override;
     /** @brief Reads evidence from the metadata provider for the original operation. */
@@ -140,7 +140,8 @@ public:
     /** @brief Rejects the untracked legacy display-number route. */
     SimAccountStoreWriteResult WriteDisplayNumber(const SimAccountNumberPatch &patch) override;
     /** @brief Writes a tracked display number through the metadata provider. */
-    SimAccountMetadataOutcome WriteDisplayNumber(const SimAccountMetadataOperation &, const SimAccountNumberPatch &) override;
+    SimAccountMetadataOutcome WriteDisplayNumber(const SimAccountMetadataOperation &,
+        const SimAccountNumberPatch &) override;
     /** @brief Rejects the not-yet-implemented active projection route. */
     SimAccountStoreWriteResult WriteActiveProjection(const SimAccountActivePatch &patch) override;
     /** @brief Rejects the untracked legacy display-name route. */

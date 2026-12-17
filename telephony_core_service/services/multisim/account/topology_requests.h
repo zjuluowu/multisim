@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§8.2、§9.3、§16.2。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_API_TOPOLOGY_REQUESTS_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_API_TOPOLOGY_REQUESTS_H
@@ -79,7 +76,14 @@ struct SimImsPreferenceRead {
     int32_t simValue_ {-1};
 };
 /** @brief Account metadata acceptance result returned to compatibility callers. */
-enum class SimAccountMetadataResult { Success, NoAccount, InvalidLabel, Conflict, DatabaseWriteFailed, HistoricalMissing };
+enum class SimAccountMetadataResult {
+    Success,
+    NoAccount,
+    InvalidLabel,
+    Conflict,
+    DatabaseWriteFailed,
+    HistoricalMissing
+};
 /** @brief Original operation, account, and field identity for one metadata write. */
 struct SimAccountMetadataOperation {
     SimStepRef simOriginal_;
@@ -87,7 +91,10 @@ struct SimAccountMetadataOperation {
     SimAccountMetadataField simField_;
     /** @brief Compares complete operation correlation, including the original step. */
     bool operator==(const SimAccountMetadataOperation &other) const
-    { return simOriginal_ == other.simOriginal_ && simSubscription_ == other.simSubscription_ && simField_ == other.simField_; }
+    {
+        return simOriginal_ == other.simOriginal_ && simSubscription_ == other.simSubscription_ &&
+            simField_ == other.simField_;
+    }
 };
 /**
  * @brief Separates the legacy call result, call return, and storage effect.
@@ -111,7 +118,7 @@ struct SimAccountMetadataEvidence {
 struct SimAccountStoreWriteResult {
     int32_t simLegacyResult_;
     bool simWriteConfirmed_;
-    bool simCallFinished_; // 不确定调用已结束时保留原冲突资格，不盲重写。
+    bool simCallFinished_; // False keeps the account reserved; the write is never repeated blindly.
 };
 /** @brief Expected number revisions for whichever account projections exist. */
 struct SimNumberFieldRevisions {
@@ -131,7 +138,7 @@ struct SimNumberExecutionTarget {
     SimBindingRef simBinding_;
     SimSessionRef simSession_;
     uint64_t simIdentityRevision_;
-    SimNumberFieldRevisions simNumberRevisions_; // 改名/IMS/active不应使合法号码结果失效。
+    SimNumberFieldRevisions simNumberRevisions_;
 };
 /** @brief Account acceptance and per-view cache outcomes after a card write. */
 struct SimNumberAcceptance {

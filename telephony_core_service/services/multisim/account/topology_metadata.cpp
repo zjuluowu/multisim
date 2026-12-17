@@ -18,33 +18,35 @@
 #include <algorithm>
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Resolves a still-current binding to its Current account projection. */
 std::optional<SimAccountView> SimTopologyService::ReadAccountAtSlot(SimSlotTarget origin) const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     const auto binding = simBindingIndex_.Find(origin.simSlot_);
-    return binding && simBindingIndex_.StillMatches(*binding) ? ReadAccount(binding->simSubscription_) : std::nullopt;
+    return binding ? ReadAccount(binding->simSubscription_) : std::nullopt;
 }
 
-/** @brief Starts a tracked display-name update at the current Account binding. */
 SimAccountMetadataResult SimTopologyService::SetDisplayName(SimSlotTarget origin, const std::u16string &name,
     const SimCompletionPlan &completion)
 {
-    return UpdateMetadata(SimAccountMetadataField::DisplayName, origin, name, completion).simAcceptance_;
+    return UpdateMetadata(origin, MetadataValue::Text(SimAccountMetadataField::DisplayName, name), completion)
+        .simAcceptance_;
 }
 
-/** @brief Validates the legacy label and starts an ICCID-selected tracked update. */
 SimAccountMetadataResult SimTopologyService::SetSimLabel(const std::string &iccid, int32_t legacyLabel,
     const SimCompletionPlan &completion)
 {
-    if (iccid.empty() || legacyLabel < 1 || legacyLabel > 10) { return SimAccountMetadataResult::InvalidLabel; }
-    return UpdateMetadata(SimAccountMetadataField::Label, iccid, legacyLabel, completion).simAcceptance_;
+    if (iccid.empty() || legacyLabel < 1 || legacyLabel > 10) {
+        return SimAccountMetadataResult::InvalidLabel;
+    }
+    return UpdateMetadata(iccid, MetadataValue::Integer(SimAccountMetadataField::Label, legacyLabel), completion)
+        .simAcceptance_;
 }
 
-/** @brief Starts a tracked IMS preference update and returns its original call result. */
-int32_t SimTopologyService::SaveImsPreference(SimSlotTarget origin, int32_t preference, const SimCompletionPlan &completion)
+int32_t SimTopologyService::SaveImsPreference(SimSlotTarget origin, int32_t preference,
+    const SimCompletionPlan &completion)
 {
-    return UpdateMetadata(SimAccountMetadataField::ImsPreference, origin, preference, completion).RawResult();
+    return UpdateMetadata(origin, MetadataValue::Integer(SimAccountMetadataField::ImsPreference, preference),
+        completion).RawResult();
 }
 
 /**
@@ -61,8 +63,7 @@ int32_t SimTopologyService::QueryImsPreference(SimSlotTarget origin, int32_t &pr
         std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
         const auto binding = simBindingIndex_.Find(origin.simSlot_);
         const auto account = binding ? simAccounts_.Read(binding->simSubscription_) : std::nullopt;
-        if (!simSupportsMetadata_ || !account || !account->simCurrent_ || account->simIccid_.empty() ||
-            !simBindingIndex_.StillMatches(*binding)) {
+        if (!simSupportsMetadata_ || !account || !account->simCurrent_ || account->simIccid_.empty()) {
             return -1;
         }
         iccid = account->simIccid_;
@@ -74,14 +75,12 @@ int32_t SimTopologyService::QueryImsPreference(SimSlotTarget origin, int32_t &pr
     return 0;
 }
 
-/** @brief Reads the Account-owned source session used by number operations. */
 std::optional<SimSessionRef> SimTopologyService::ReadNumberSession(SimSlotId slot) const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     return simBindingIndex_.Source(slot);
 }
 
-/** @brief Captures a number target under the same lock used to validate identity. */
 std::optional<SimNumberExecutionTarget> SimTopologyService::PrepareNumberTarget(SimSlotTarget origin,
     const SimSessionRef &session) const
 {
@@ -89,63 +88,128 @@ std::optional<SimNumberExecutionTarget> SimTopologyService::PrepareNumberTarget(
     return PrepareNumberTargetLocked(origin, session);
 }
 
-/** @brief Captures number identity facts; caller must already protect the commit domain. */
 std::optional<SimNumberExecutionTarget> SimTopologyService::PrepareNumberTargetLocked(SimSlotTarget origin,
     const SimSessionRef &session) const
 {
     const auto binding = simBindingIndex_.Find(origin.simSlot_);
     const auto source = simBindingIndex_.Source(origin.simSlot_);
-    if (!binding || !source || !(*source == session)) { return std::nullopt; }
+    if (!binding || !source || !(*source == session)) {
+        return std::nullopt;
+    }
     const auto account = simAccounts_.Read(binding->simSubscription_);
-    if (!account || !account->simCurrent_) { return std::nullopt; }
+    if (!account || !account->simCurrent_) {
+        return std::nullopt;
+    }
     return SimNumberExecutionTarget {*binding, session, account->simIdentityRevision_,
         {account->simCurrent_->simRevisions_.simNumber_, account->simHistorical_ ?
             std::make_optional(account->simHistorical_->simRevisions_.simNumber_) : std::nullopt}};
 }
 
-/** @brief Revalidates the target's binding, identity revision, and both number revisions. */
 bool SimTopologyService::StillMatchesNumberTarget(const SimNumberExecutionTarget &target) const
 {
     const auto current = PrepareNumberTargetLocked({target.simBinding_.simSlot_}, target.simSession_);
-    return current && current->simBinding_.simBindingRevision_ == target.simBinding_.simBindingRevision_ &&
-        current->simBinding_.simSubscription_ == target.simBinding_.simSubscription_ &&
-        current->simIdentityRevision_ == target.simIdentityRevision_ && current->simNumberRevisions_ == target.simNumberRevisions_;
+    return current && current->simBinding_ == target.simBinding_ &&
+        current->simIdentityRevision_ == target.simIdentityRevision_ &&
+        current->simNumberRevisions_ == target.simNumberRevisions_;
 }
 
-/** @brief Accepts a number after the Card write and original runtime step settled. */
 SimNumberAcceptance SimTopologyService::AcceptNumberAfterCardWrite(const SimNumberExecutionTarget &target,
     const std::u16string &number, SimStepRef original)
 {
     return WriteNumber(target, number, original);
 }
 
-/** @brief Runs tracked number persistence and converts its result to number acceptance. */
-SimNumberAcceptance SimTopologyService::WriteNumber(const SimNumberExecutionTarget &target, const std::u16string &number,
-    std::optional<SimStepRef> parent)
+SimNumberAcceptance SimTopologyService::WriteNumber(const SimNumberExecutionTarget &target,
+    const std::u16string &number, std::optional<SimStepRef> parent)
 {
     const SimCompletionPlan internal {SimInternalCompletionRoute {{0}}, false};
-    const auto result = UpdateMetadata(SimAccountMetadataField::DisplayNumber, SimSlotTarget {target.simBinding_.simSlot_},
-        number, internal, &target, parent);
+    const auto result = UpdateMetadata(SimSlotTarget {target.simBinding_.simSlot_},
+        MetadataValue::Text(SimAccountMetadataField::DisplayNumber, number), internal, &target, parent);
     return {result.simAcceptance_, result.simOutcome_, result.simCurrentAccepted_, result.simHistoricalAccepted_};
 }
 
-/** @brief Persists a query-derived number without adding a Card-write step. */
 SimNumberAcceptance SimTopologyService::AcceptIndependentNumberBackwrite(const SimNumberExecutionTarget &target,
     const std::u16string &number)
 {
     return WriteNumber(target, number, std::nullopt);
 }
 
-/** @brief Detects metadata/discovery overlap for the stable account identified by ICCID. */
-bool SimTopologyService::MetadataConflictsWithDiscovery(const std::string &iccid) const
+bool SimTopologyService::HasPendingMetadata(SimSubscriptionId subscription, SimAccountMetadataField field) const
 {
-    if (simPendingMetadata_.empty()) { return false; }
-    const auto subscription = simAccounts_.FindByIccid(iccid);
     return std::any_of(simPendingMetadata_.begin(), simPendingMetadata_.end(), [&](const auto &entry) {
         const auto &operation = entry.second.simEvidence_.simOperation_;
-        return subscription == operation.simSubscription_ &&
-            (!simHasIndependentMetadataFields_ || operation.simField_ == SimAccountMetadataField::Label);
+        return operation.simSubscription_ == subscription &&
+            (!simHasIndependentMetadataFields_ || operation.simField_ == field);
     });
+}
+
+bool SimTopologyService::HasPendingDiscoveryWrite(const std::string &iccid, SimAccountMetadataField field) const
+{
+    if (simHasIndependentMetadataFields_ && field != SimAccountMetadataField::Label) {
+        return false; // Of these fields, a discovery only writes the label.
+    }
+    return std::any_of(simPendingDiscoveries_.begin(), simPendingDiscoveries_.end(), [&](const auto &entry) {
+        return entry.second.simTicket_.simObservation_.simIccid_ == iccid;
+    });
+}
+
+std::optional<SimTopologyService::MetadataAccount> SimTopologyService::FindMetadataAccount(
+    const MetadataTarget &target) const
+{
+    std::optional<SimBindingRef> binding;
+    std::optional<SimSubscriptionId> subscription;
+    if (const auto *iccid = std::get_if<std::string>(&target)) {
+        subscription = simAccounts_.FindByIccid(*iccid);
+    } else if (const auto *location = std::get_if<SimSlotTarget>(&target)) {
+        binding = simBindingIndex_.Find(location->simSlot_);
+        if (!binding) {
+            return std::nullopt;
+        }
+        subscription = binding->simSubscription_;
+    }
+    auto account = subscription ? simAccounts_.Read(*subscription) : std::nullopt;
+    if (!account || account->simIccid_.empty() || (binding && !account->simCurrent_)) {
+        return std::nullopt;
+    }
+    return MetadataAccount {std::move(*account), binding};
+}
+
+std::optional<SimAccountMetadataOperation> SimTopologyService::BeginMetadataWrite(const SimAccountRecord &account,
+    SimAccountMetadataField field, const SimCompletionPlan &completion, std::optional<SimStepRef> parent)
+{
+    const auto subscription = account.simSubscription_;
+    if (HasPendingMetadata(subscription, field) || HasPendingDiscoveryWrite(account.simIccid_, field)) {
+        return std::nullopt;
+    }
+    const auto request = simMetadataOperations_.Begin(SimSubscriptionTarget {subscription}, completion, parent);
+    if (!simMetadataOperations_.AdvanceStep({request, 0, 0}, 1, 0, std::nullopt)) {
+        simMetadataOperations_.MarkTerminal(request, SimTerminalState::Failed);
+        simMetadataOperations_.RetireAfterEvidenceRetention(request);
+        return std::nullopt;
+    }
+    const SimAccountMetadataOperation operation {{request, 1, 0}, subscription, field};
+    simAccounts_.ReserveReloadFieldProtection(subscription);
+    simPendingMetadata_.emplace(request, PendingMetadata {{operation, {}}});
+    return operation;
+}
+
+SimAccountMetadataOutcome SimTopologyService::StoreMetadata(const SimAccountMetadataOperation &operation,
+    const SimAccountRecord &account, const MetadataValue &value)
+{
+    const auto subscription = account.simSubscription_;
+    switch (value.simField_) {
+        case SimAccountMetadataField::DisplayNumber:
+            return simStorePort_.WriteDisplayNumber(operation, SimAccountNumberPatch {subscription, value.simText_});
+        case SimAccountMetadataField::DisplayName:
+            return simStorePort_.WriteDisplayName(operation, SimAccountNamePatch {subscription, value.simText_});
+        case SimAccountMetadataField::Label:
+            return simStorePort_.WriteLabel(operation,
+                SimAccountLabelPatch {subscription, value.simInteger_, account.simIccid_});
+        case SimAccountMetadataField::ImsPreference:
+            return simStorePort_.WriteImsPreference(operation,
+                SimAccountImsPreferencePatch {subscription, value.simInteger_, account.simIccid_});
+    }
+    return {};
 }
 
 /**
@@ -155,122 +219,57 @@ bool SimTopologyService::MetadataConflictsWithDiscovery(const std::string &iccid
  * service re-locks to validate Account facts, mark the request terminal, and
  * retain Unknown effects for later reconciliation. No lock spans provider I/O.
  */
-SimTopologyService::MetadataWriteResult SimTopologyService::UpdateMetadata(SimAccountMetadataField field,
-    const MetadataTarget &target, const MetadataValue &value, const SimCompletionPlan &completion,
-    const SimNumberExecutionTarget *number, std::optional<SimStepRef> parent)
+SimTopologyService::MetadataWriteResult SimTopologyService::UpdateMetadata(const MetadataTarget &target,
+    const MetadataValue &value, const SimCompletionPlan &completion, const SimNumberExecutionTarget *number,
+    std::optional<SimStepRef> parent)
 {
     std::unique_lock<std::recursive_mutex> guard(simCommitMutex_);
-    if ((!simIsAcceptingDiscovery_ && !number) || (number && !StillMatchesNumberTarget(*number))) {
+    // A number that the card already accepted is still written after discovery has been sealed, if its target is valid.
+    if (number ? !StillMatchesNumberTarget(*number) : !simIsAcceptingDiscovery_) {
         return {SimAccountMetadataResult::Conflict};
     }
-    if (!simSupportsMetadata_) { return {SimAccountMetadataResult::DatabaseWriteFailed}; }
-
-    const auto *location = std::get_if<SimSlotTarget>(&target);
-    const auto *iccidTarget = std::get_if<std::string>(&target);
-    if (!location && !iccidTarget) { return {SimAccountMetadataResult::NoAccount}; }
-    const auto binding = location ? simBindingIndex_.Find(location->simSlot_) : std::nullopt;
-    const auto identity = location ? (binding ? std::make_optional(binding->simSubscription_) : std::nullopt) :
-        simAccounts_.FindByIccid(*iccidTarget);
-    const auto account = identity ? simAccounts_.Read(*identity) : std::nullopt;
-    if (!account || account->simIccid_.empty() ||
-        (location && (!binding || !simBindingIndex_.StillMatches(*binding) || !account->simCurrent_))) {
+    if (!simSupportsMetadata_) {
+        return {SimAccountMetadataResult::DatabaseWriteFailed};
+    }
+    const auto found = FindMetadataAccount(target);
+    if (!found) {
         return {SimAccountMetadataResult::NoAccount};
     }
-    const auto overlaps = [&](const auto &entry) {
-        const auto &operation = entry.second.simEvidence_.simOperation_;
-        return operation.simSubscription_ == *identity &&
-            (!simHasIndependentMetadataFields_ || operation.simField_ == field);
-    };
-    if (std::any_of(simPendingMetadata_.begin(), simPendingMetadata_.end(), overlaps) ||
-        ((!simHasIndependentMetadataFields_ || field == SimAccountMetadataField::Label) &&
-         std::any_of(simPendingDiscoveries_.begin(), simPendingDiscoveries_.end(), [&](const auto &entry) {
-             return entry.second.simTicket_.simObservation_.simIccid_ == account->simIccid_;
-         }))) {
+    const auto operation = BeginMetadataWrite(found->simAccount_, value.simField_, completion, parent);
+    if (!operation) {
         return {SimAccountMetadataResult::Conflict};
     }
-
-    using Patch = std::variant<SimAccountNamePatch, SimAccountLabelPatch, SimAccountImsPreferencePatch, SimAccountNumberPatch>;
-    std::optional<Patch> write;
-    const auto setStringPatch = [&](SimAccountMetadataField expected) -> const std::u16string * {
-        return field == expected ? std::get_if<std::u16string>(&value) : nullptr;
-    };
-    switch (field) {
-        case SimAccountMetadataField::DisplayNumber:
-            if (const auto *text = setStringPatch(SimAccountMetadataField::DisplayNumber)) {
-                write = SimAccountNumberPatch {*identity, *text};
-            }
-            break;
-        case SimAccountMetadataField::DisplayName:
-            if (const auto *text = setStringPatch(SimAccountMetadataField::DisplayName)) {
-                write = SimAccountNamePatch {*identity, *text};
-            }
-            break;
-        case SimAccountMetadataField::Label:
-            if (const auto *label = std::get_if<int32_t>(&value)) {
-                write = SimAccountLabelPatch {*identity, *label, account->simIccid_};
-            }
-            break;
-        case SimAccountMetadataField::ImsPreference:
-            if (const auto *preferenceValue = std::get_if<int32_t>(&value)) {
-                write = SimAccountImsPreferencePatch {*identity, *preferenceValue, account->simIccid_};
-            }
-            break;
-    }
-    if (!write) { return {SimAccountMetadataResult::Conflict}; }
-    const auto request = simMetadataOperations_.Begin(SimSubscriptionTarget {*identity}, completion, parent);
-    const SimAccountMetadataOperation operation {{request, 1, 0}, *identity, field};
-    if (!simMetadataOperations_.AdvanceStep({request, 0, 0}, 1, 0, std::nullopt)) {
-        simMetadataOperations_.MarkTerminal(request, SimTerminalState::Failed);
-        simMetadataOperations_.RetireAfterEvidenceRetention(request);
-        return {SimAccountMetadataResult::Conflict};
-    }
-    simAccounts_.ReserveReloadFieldProtection(*identity);
-    simPendingMetadata_.emplace(request, PendingMetadata {{operation, {}}});
-
     guard.unlock();
-    SimAccountMetadataOutcome outcome;
-    switch (field) {
-        case SimAccountMetadataField::DisplayNumber: {
-            const auto *patch = std::get_if<SimAccountNumberPatch>(&*write);
-            if (!patch) { outcome = {}; break; }
-            outcome = simStorePort_.WriteDisplayNumber(operation, *patch);
-            break;
-        }
-        case SimAccountMetadataField::DisplayName: {
-            const auto *patch = std::get_if<SimAccountNamePatch>(&*write);
-            if (!patch) { outcome = {}; break; }
-            outcome = simStorePort_.WriteDisplayName(operation, *patch);
-            break;
-        }
-        case SimAccountMetadataField::Label: {
-            const auto *patch = std::get_if<SimAccountLabelPatch>(&*write);
-            if (!patch) { outcome = {}; break; }
-            outcome = simStorePort_.WriteLabel(operation, *patch);
-            break;
-        }
-        case SimAccountMetadataField::ImsPreference: {
-            const auto *patch = std::get_if<SimAccountImsPreferencePatch>(&*write);
-            if (!patch) { outcome = {}; break; }
-            outcome = simStorePort_.WriteImsPreference(operation, *patch);
-            break;
-        }
-    }
+    const auto outcome = StoreMetadata(*operation, found->simAccount_, value);
     guard.lock();
+    return SettleMetadataWrite(*operation, *found, value, outcome);
+}
 
+SimTopologyService::MetadataWriteResult SimTopologyService::SettleMetadataWrite(
+    const SimAccountMetadataOperation &operation, const MetadataAccount &target, const MetadataValue &value,
+    const SimAccountMetadataOutcome &outcome)
+{
+    const auto request = operation.simOriginal_.simRequest_;
     const bool unresolved = !outcome.Settled();
-    simMetadataOperations_.AcceptResult(operation.simOriginal_, unresolved ? SimEffectKnowledge::Unknown : outcome.simEffect_);
+    simMetadataOperations_.AcceptResult(operation.simOriginal_,
+        unresolved ? SimEffectKnowledge::Unknown : outcome.simEffect_);
     MetadataWriteResult result {SimAccountMetadataResult::DatabaseWriteFailed, outcome};
-    const bool mayAccept = field == SimAccountMetadataField::ImsPreference ||
-        (field == SimAccountMetadataField::Label ? outcome.simLegacyResult_ == 0 : outcome.simLegacyResult_ != -1);
-    if (outcome.simCallFinished_ && outcome.simEffect_ == SimEffectKnowledge::ConfirmedApplied && mayAccept) {
-        result = AcceptMetadata(*account, binding, field, value, outcome.simPosition_);
-        result.simOutcome_ = outcome;
+    // Legacy judges the same store result differently for each field: any result, zero only, or anything but -1.
+    const bool legacyAccepts = value.simField_ == SimAccountMetadataField::ImsPreference ||
+        (value.simField_ == SimAccountMetadataField::Label ? outcome.simLegacyResult_ == 0 :
+            outcome.simLegacyResult_ != -1);
+    if (outcome.simCallFinished_ && outcome.simEffect_ == SimEffectKnowledge::ConfirmedApplied && legacyAccepts) {
+        result = AcceptMetadata(target, value, outcome);
     }
     auto &pending = simPendingMetadata_.at(request);
     pending.simEvidence_.simOutcome_ = outcome;
-    simMetadataOperations_.MarkTerminal(request, unresolved ? SimTerminalState::NeedsReconciliation :
-        (result.simAcceptance_ == SimAccountMetadataResult::Success ? SimTerminalState::Succeeded : SimTerminalState::Failed));
-    if (!simMetadataOperations_.ClaimCompletion(request)) { return {SimAccountMetadataResult::Conflict}; }
+    const bool succeeded = result.simAcceptance_ == SimAccountMetadataResult::Success;
+    simMetadataOperations_.MarkTerminal(request,
+        unresolved ? SimTerminalState::NeedsReconciliation :
+        (succeeded ? SimTerminalState::Succeeded : SimTerminalState::Failed));
+    if (!simMetadataOperations_.ClaimCompletion(request)) {
+        return {SimAccountMetadataResult::Conflict};
+    }
     if (unresolved) {
         pending.simReconcilable_ = true;
     } else {
@@ -280,22 +279,22 @@ SimTopologyService::MetadataWriteResult SimTopologyService::UpdateMetadata(SimAc
     return result;
 }
 
-/** @brief Applies confirmed metadata to each still-matching original account projection. */
-SimTopologyService::MetadataWriteResult SimTopologyService::AcceptMetadata(const SimAccountRecord &original,
-    const std::optional<SimBindingRef> &binding, SimAccountMetadataField field, const MetadataValue &value,
-    std::optional<SimStorePosition> position)
+SimTopologyService::MetadataWriteResult SimTopologyService::AcceptMetadata(const MetadataAccount &target,
+    const MetadataValue &value, const SimAccountMetadataOutcome &outcome)
 {
+    const auto &original = target.simAccount_;
     const auto current = simAccounts_.Read(original.simSubscription_);
-    if (!current || current->simIdentityRevision_ != original.simIdentityRevision_ || current->simIccid_ != original.simIccid_ ||
-        (binding && !simBindingIndex_.StillMatches(*binding))) {
-        return {SimAccountMetadataResult::Conflict};
+    if (!current || current->simIdentityRevision_ != original.simIdentityRevision_ ||
+        current->simIccid_ != original.simIccid_ ||
+        (target.simBinding_ && !simBindingIndex_.StillMatches(*target.simBinding_))) {
+        return {SimAccountMetadataResult::Conflict, outcome};
     }
     // CD-05 写后错误原子化：先按写者捕获的字段版本做只读预检，任何一视图在
     // Provider I/O 窗口后缺失或版本已变，都整体拒绝，不在 Current 上留下半写。
     // 这里只比版本相等（不含 MAX 耗尽边界）：即使命中 MAX，后续 Accept* 在失败
     // 路径同样不落任何值，且幂等值分支本就不需要推进版本，因此不会产生半写。
     const auto fieldRevisionMatches = [&](const SimAccountProjection &now, const SimAccountProjection &captured) {
-        switch (field) {
+        switch (value.simField_) {
             case SimAccountMetadataField::DisplayName:
                 return now.simRevisions_.simName_ == captured.simRevisions_.simName_;
             case SimAccountMetadataField::DisplayNumber:
@@ -314,58 +313,50 @@ SimTopologyService::MetadataWriteResult SimTopologyService::AcceptMetadata(const
     const bool historicalProjectable = !original.simHistorical_ ||
         (historicalNow && fieldRevisionMatches(*historicalNow, *original.simHistorical_));
     if (!currentProjectable || !historicalProjectable) {
-        return {SimAccountMetadataResult::Conflict};
+        return {SimAccountMetadataResult::Conflict, outcome};
     }
     if (!original.simHistorical_ &&
-        (field == SimAccountMetadataField::DisplayName || field == SimAccountMetadataField::DisplayNumber)) {
-        return {SimAccountMetadataResult::HistoricalMissing};
+        (value.simField_ == SimAccountMetadataField::DisplayName ||
+            value.simField_ == SimAccountMetadataField::DisplayNumber)) {
+        return {SimAccountMetadataResult::HistoricalMissing, outcome};
     }
     // 两视图均仍匹配写者捕获；在同一提交锁内落值并建立 reload 保护。
-    MetadataWriteResult acceptance {SimAccountMetadataResult::Success};
-    const auto apply = [&](SimAccountReadView view, const std::optional<SimAccountProjection> &projection) {
-        if (!projection) { return true; }
-        auto result = SimAccountAcceptance::ChangedInputs;
-        switch (field) {
-            case SimAccountMetadataField::DisplayNumber: {
-                const auto *text = std::get_if<std::u16string>(&value);
-                if (!text) { return false; }
-                result = simAccounts_.AcceptNumberVisibility(
-                    original.simSubscription_, view, projection->simRevisions_.simNumber_, *text);
-                break;
-            }
-            case SimAccountMetadataField::DisplayName: {
-                const auto *text = std::get_if<std::u16string>(&value);
-                if (!text) { return false; }
-                result = simAccounts_.AcceptDisplayName(original.simSubscription_, view, projection->simRevisions_.simName_, *text);
-                break;
-            }
-            case SimAccountMetadataField::Label: {
-                const auto *label = std::get_if<int32_t>(&value);
-                if (!label) { return false; }
-                result = simAccounts_.AcceptLabel(
-                    original.simSubscription_, view, projection->simRevisions_.simLabel_, *label);
-                break;
-            }
-            case SimAccountMetadataField::ImsPreference:
-                result = simAccounts_.ConfirmImsPreferenceWrite(original.simSubscription_, view,
-                    projection->simRevisions_.simImsPreference_);
-                break;
-        }
-        if (result != SimAccountAcceptance::Accepted) { return false; }
-        simAccounts_.ProtectReloadFields(original.simSubscription_, view, ReloadField(field), position);
-        return true;
-    };
-    const bool currentAccepted = apply(SimAccountReadView::Current, original.simCurrent_);
-    const bool historicalAccepted = apply(SimAccountReadView::Historical, original.simHistorical_);
-    acceptance.simCurrentAccepted_ = original.simCurrent_ && currentAccepted;
-    acceptance.simHistoricalAccepted_ = original.simHistorical_ && historicalAccepted;
-    if (!currentAccepted || !historicalAccepted) {
-        acceptance.simAcceptance_ = SimAccountMetadataResult::Conflict;
+    const bool currentAccepted = original.simCurrent_ && AcceptMetadataInView(original.simSubscription_,
+        SimAccountReadView::Current, original.simCurrent_->simRevisions_, value, outcome.simPosition_);
+    const bool historicalAccepted = original.simHistorical_ && AcceptMetadataInView(original.simSubscription_,
+        SimAccountReadView::Historical, original.simHistorical_->simRevisions_, value, outcome.simPosition_);
+    auto acceptance = SimAccountMetadataResult::Success;
+    if ((original.simCurrent_ && !currentAccepted) || (original.simHistorical_ && !historicalAccepted)) {
+        acceptance = SimAccountMetadataResult::Conflict;
     }
-    return acceptance;
+    return {acceptance, outcome, currentAccepted, historicalAccepted};
 }
 
-/** @brief Maps Account metadata identity to the corresponding reload protection bit. */
+bool SimTopologyService::AcceptMetadataInView(SimSubscriptionId subscription, SimAccountReadView view,
+    const SimAccountFieldRevisions &expected, const MetadataValue &value, std::optional<SimStorePosition> position)
+{
+    auto accepted = SimAccountAcceptance::ChangedInputs;
+    switch (value.simField_) {
+        case SimAccountMetadataField::DisplayNumber:
+            accepted = simAccounts_.AcceptNumberVisibility(subscription, view, expected.simNumber_, value.simText_);
+            break;
+        case SimAccountMetadataField::DisplayName:
+            accepted = simAccounts_.AcceptDisplayName(subscription, view, expected.simName_, value.simText_);
+            break;
+        case SimAccountMetadataField::Label:
+            accepted = simAccounts_.AcceptLabel(subscription, view, expected.simLabel_, value.simInteger_);
+            break;
+        case SimAccountMetadataField::ImsPreference:
+            accepted = simAccounts_.ConfirmImsPreferenceWrite(subscription, view, expected.simImsPreference_);
+            break;
+    }
+    if (accepted != SimAccountAcceptance::Accepted) {
+        return false;
+    }
+    simAccounts_.ProtectReloadFields(subscription, view, ReloadField(value.simField_), position);
+    return true;
+}
+
 uint8_t SimTopologyService::ReloadField(SimAccountMetadataField field)
 {
     switch (field) {
@@ -377,20 +368,20 @@ uint8_t SimTopologyService::ReloadField(SimAccountMetadataField field)
     return 0;
 }
 
-/** @brief Counts requests that retain unresolved metadata evidence. */
 size_t SimTopologyService::PendingMetadataCount() const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     return simPendingMetadata_.size();
 }
 
-/** @brief Copies pending evidence values while holding the Account commit lock. */
 std::vector<SimAccountMetadataEvidence> SimTopologyService::ReadPendingMetadata() const
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     std::vector<SimAccountMetadataEvidence> receipts;
     receipts.reserve(simPendingMetadata_.size());
-    for (const auto &entry : simPendingMetadata_) { receipts.push_back(entry.second.simEvidence_); }
+    for (const auto &entry : simPendingMetadata_) {
+        receipts.push_back(entry.second.simEvidence_);
+    }
     return receipts;
 }
 
@@ -409,15 +400,24 @@ bool SimTopologyService::ReconcileMetadata(const SimAccountMetadataOperation &op
         return found != simPendingMetadata_.end() && found->second.simReconcilable_ &&
             found->second.simEvidence_.simOperation_ == operation;
     };
-    if (!matches()) { return false; }
+    if (!matches()) {
+        return false;
+    }
     guard.unlock();
     const auto evidence = simStorePort_.ReadMetadataEvidence(operation);
     guard.lock();
     if (!matches() || !evidence || !(evidence->simOperation_ == operation) ||
-        !evidence->simOutcome_.Settled()) { return false; }
-    const auto previous = simPendingMetadata_.at(operation.simOriginal_.simRequest_).simEvidence_.simOutcome_.simEffect_;
-    if (previous != SimEffectKnowledge::Unknown && previous != evidence->simOutcome_.simEffect_) { return false; }
-    if (!simMetadataOperations_.AcceptLateEvidence(operation.simOriginal_, evidence->simOutcome_.simEffect_)) { return false; }
+        !evidence->simOutcome_.Settled()) {
+        return false;
+    }
+    const auto previous =
+        simPendingMetadata_.at(operation.simOriginal_.simRequest_).simEvidence_.simOutcome_.simEffect_;
+    if (previous != SimEffectKnowledge::Unknown && previous != evidence->simOutcome_.simEffect_) {
+        return false;
+    }
+    if (!simMetadataOperations_.AcceptLateEvidence(operation.simOriginal_, evidence->simOutcome_.simEffect_)) {
+        return false;
+    }
     if (evidence->simOutcome_.simEffect_ == SimEffectKnowledge::ConfirmedApplied) {
         for (const auto view : {SimAccountReadView::Current, SimAccountReadView::Historical}) {
             simAccounts_.ProtectReloadFields(operation.simSubscription_, view, ReloadField(operation.simField_),

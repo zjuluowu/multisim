@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§8.2、§9.3、§16.2。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_ACTIVATION_ACTIVATION_PROGRESS_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_ACTIVATION_ACTIVATION_PROGRESS_H
@@ -30,7 +27,7 @@ struct SimActivationTransition {
     SimSessionRef simSentSession_;
     std::optional<SimSubscriptionId> simSubscription_;
     bool simLegacyProgress_;
-    uint64_t simAdmission_ {0}; // T在原执行接纳点签发，不由R回包补造。
+    uint64_t simAdmission_ {0}; // Issued by Prepare before the device call; a device reply never supplies it.
 };
 /**
  * @brief Owns legacy activation-progress facts for Account.
@@ -40,7 +37,10 @@ struct SimActivationTransition {
  */
 class SimActivationProgress final {
 public:
-    /** @brief Constructs state scoped to @p epoch. @param[in] epoch Accepted transition runtime generation. */
+    /**
+     * @brief Creates an empty record for one module instance.
+     * @param[in] epoch Instance that accepted transitions must belong to.
+     */
     explicit SimActivationProgress(SimRuntimeEpoch epoch) : simRuntimeEpoch_(epoch) {}
     /**
      * @brief Qualifies and reserves an activation transition for later start.
@@ -48,7 +48,11 @@ public:
      * @return The qualified transition with a new admission, or nullopt.
      */
     std::optional<SimActivationTransition> Prepare(const SimActivationTransition &transition);
-    /** @brief Starts exact @p transition if newest. @param[in] transition Prepared value. @return Acceptance. */
+    /**
+     * @brief Sets the progress flag for a prepared activation.
+     * @param[in] transition Value returned by Prepare.
+     * @return False when a newer activation was prepared for the slot, or another one is still in progress.
+     */
     bool Begin(const SimActivationTransition &transition);
     /**
      * @brief Accepts a progress change from the exact owner/session.
@@ -58,7 +62,7 @@ public:
      * @return False for stale ownership, session mismatch, or resurrection.
      */
     bool Accept(const SimStepRef &owner, const SimSessionRef &session, bool inProgress);
-    /** @brief Returns legacy progress for @p slot. @param[in] slot Slot identity. @return Progress flag. */
+    /** @brief Returns the progress flag of a slot; false when it has no activation. */
     bool ReadLegacy(SimSlotId slot) const;
 private:
     /** @brief Runtime epoch required for every accepted transition. */

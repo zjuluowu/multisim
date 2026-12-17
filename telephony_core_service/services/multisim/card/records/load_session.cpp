@@ -12,18 +12,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
-// It is not production-wired and transfers no write authority.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 10.2 and 11.2.
-// The load protocol is not a production write owner or a source of synthetic device success.
 
 #include "card/records/load_session.h"
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Captures the immutable session, scope, and records generation for this load. */
 SimLoadSession::SimLoadSession(SimSessionRef session, std::string scope, uint64_t generation)
-    : simSession_(std::move(session)), simScope_(std::move(scope)), simSessionGeneration_(generation) {}
+    : simSession_(std::move(session)), simScope_(std::move(scope)), simRecordsGeneration_(generation) {}
 
 bool SimLoadSession::AddMember(const SimLoadMember &member)
 {
@@ -41,11 +36,8 @@ bool SimLoadSession::TryConsumeRead(const SimLoadToken &token, bool decodedSucce
     // The full token is checked before a read may consume its pending member.
     // The caller accepts the decoded record in the same serialized Card commit
     // domain as this eligibility transition.
-    if (token.simSession_.simEpoch_ != simSession_.simEpoch_ ||
-        !(token.simSession_.simApplication_.simSlot_ == simSession_.simApplication_.simSlot_) ||
-        token.simSession_.simApplication_.simApplicationKey_ != simSession_.simApplication_.simApplicationKey_ ||
-        token.simSession_.simSessionGeneration_ != simSession_.simSessionGeneration_ ||
-        token.simScope_ != simScope_ || token.simRecordsGeneration_ != simSessionGeneration_) {
+    if (!(token.simSession_ == simSession_) || token.simScope_ != simScope_ ||
+        token.simRecordsGeneration_ != simRecordsGeneration_) {
         return false;
     }
     auto member = simMembers_.find(token.simMember_);

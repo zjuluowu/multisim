@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §5.4、§8.2、§9.3、§14.2。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_API_NUMBER_QUERY_HOST_PORT_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_API_NUMBER_QUERY_HOST_PORT_H
@@ -51,7 +48,11 @@ class SimNumberQueryHostPort {
 public:
     /** @brief Destroys the borrowed host port. */
     virtual ~SimNumberQueryHostPort() = default;
-    /** @brief Reads the IMPU number for @p slot. @return Call result and optional number. */
+    /**
+     * @brief Reads the phone number from the IMS registration (IMPU) of a slot.
+     * @param[in] slot Slot whose IMS registration is read.
+     * @return Result of the host call and the number, when one is registered.
+     */
     virtual SimImpuNumberResult ReadImpuNumber(SimSlotId slot) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim

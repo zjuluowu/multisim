@@ -7,21 +7,26 @@ import shlex
 import subprocess
 
 from _paths import CORE, TEST
+from target_sources import TARGET_LOGICAL_ONLY, check_target_sources
 
 LEGACY_ARCHIVE = '//:sim_legacy_production_host'
 TARGET_ARCHIVE = '//:sim_target_production_host'
 TARGET_TEST = '//:sim_test_target_host'
-# Each deliberate omission from the Target Host archive has a current destination.
-# These translation units still have logical GN ownership.
-TARGET_LOGICAL_ONLY = {
-    'account/activation/activate_sim_use_case.cpp': 'Full activation use case awaits the production activation path',
-    'account/number/show_number_plan.cpp': 'Logical number planning; the Host path runs SimSetShowNumberUseCase',
-    'card/esim/local_card_requests.cpp': 'Local card/profile scaffold awaits the R adapter',
-    'card/runtime/card_runtime.cpp': 'Logical production bridge scaffold; Host uses narrow observation and MSISDN runtimes',
-    'infrastructure/compatibility/api/legacy_sim_facade.cpp': 'Logical future compatibility facade; Host uses named H/C entries',
-    'infrastructure/compatibility/events/legacy_output_adapter.cpp': 'Logical production event adapter; Host injects output ports',
-}
+SHARED_LIBRARY = '//:sim_target_shared_host'
+SHARED_TEST = '//:sim_test_target_shared_host'
+REPLACEMENT_LEGACY = '//:sim_test_replacement_legacy_host'
+REPLACEMENT_TARGET = '//:sim_test_replacement_target_host'
+REPLACEMENT_CMI = '//:replacement_cmi'
 LANGUAGE_FLAGS = ('exceptions', 'rtti')
+CMI_HOST_ONLY_TOKENS = (
+    'SimManagerPublicationRegistry',
+    'PublishSimManagerForHost',
+    'CloseSimManagerPublicationForHost',
+    'WaitForSimManagerPublicationClose',
+    'WaitForSimManagerPublicationDrain',
+    'RevokeSimManagerPublicationForHost',
+    'ClearHostRilForHost',
+)
 
 
 def cpp_under(paths, root):
@@ -36,6 +41,14 @@ def cpp_under(paths, root):
 def require_exact(name, actual, expected):
     if actual != expected:
         raise ValueError(f'{name}: missing {sorted(expected - actual)}, unexpected {sorted(actual - expected)}')
+
+
+def check_cmi_product_boundary(source, header):
+    for path in (source, header):
+        text = path.read_text()
+        for token in CMI_HOST_ONLY_TOKENS:
+            if token in text:
+                raise ValueError(f'Host-only CMI lifecycle token entered production path: {token}')
 
 
 def dependency_closure(graph, label):
@@ -70,7 +83,40 @@ def check_graph(graph, legacy_sources, target_sources, logical_sources, target_c
     require_exact('Target logical-only CPP disposition', logical_sources - target_sources, set(TARGET_LOGICAL_ONLY))
     if not target_sources <= logical_sources:
         raise ValueError('Target Host archive includes CPP without logical GN ownership')
-    require_exact('Target case source discovery', cpp_under(graph[TARGET_TEST]['sources'], TEST), target_cases)
+    shared_cases = {case for case in target_cases if case.startswith('cases/target/shared/')}
+    replacement_cases = {case for case in target_cases if case.startswith('cases/target/replacement/')}
+    require_exact('Target case source discovery', cpp_under(graph[TARGET_TEST]['sources'], TEST),
+                  target_cases - shared_cases - replacement_cases)
+    shared = graph[SHARED_LIBRARY]
+    if shared['type'] != 'shared_library' or shared['testonly'] or shared['deps']:
+        raise ValueError('Host SIM shared library must be independent production code')
+    shared_sources = cpp_under(shared['sources'], target_root)
+    require_exact('Host SIM shared library sources', shared_sources, target_sources)
+    if len(shared['sources']) != len(shared_sources):
+        raise ValueError('Host SIM shared library has duplicate or foreign sources')
+    require_exact('Shared Target case source discovery', cpp_under(graph[SHARED_TEST]['sources'], TEST), shared_cases)
+    shared_closure = dependency_closure(graph, SHARED_TEST)
+    if shared_closure != {SHARED_LIBRARY, '//:test_entry', '//:googlemock', '//:googletest'}:
+        raise ValueError('Shared test dependency closure contains an unapproved target')
+    cmi = str(CORE / 'frameworks/native/src/core_manager_inner.cpp')
+    require_exact('Replacement CMI source', set(graph[REPLACEMENT_CMI]['sources']), {cmi})
+    for label in (REPLACEMENT_LEGACY, REPLACEMENT_TARGET):
+        closure = dependency_closure(graph, label)
+        require_exact(label + ' CMI owner', {dep for dep in closure | {label} if any(
+            Path(source).name == 'core_manager_inner.cpp' for source in graph[dep].get('sources', []))},
+            {REPLACEMENT_CMI})
+        require_exact(label + ' CMI scenario', {case for case in cpp_under(graph[label]['sources'], TEST)
+            if case.startswith('cases/target/replacement/')}, replacement_cases)
+    require_exact('Target replacement dependency closure', dependency_closure(graph, REPLACEMENT_TARGET),
+                  {SHARED_LIBRARY, REPLACEMENT_CMI, '//:replacement_core_consumer',
+                   '//:scheduler_boundaries',
+                   '//:test_entry', '//:googlemock', '//:googletest'})
+    require_exact('Target replacement executable sources', set(graph[REPLACEMENT_TARGET]['sources']),
+                  {str(TEST / case) for case in replacement_cases} |
+                  {str(TEST / 'cases/internal/replacement/core_manager_inner_host_lifecycle.cpp'),
+                   str(TEST / 'cases/internal/replacement/sim_replacement_host_lifecycle.cpp'),
+                   str(TEST / 'cases/internal/replacement/target_ims_replacement_host.cpp'),
+                   '//primary/security_boundary.cpp'})
     for label, row in graph.items():
         if row['type'] != 'executable':
             continue
@@ -83,7 +129,7 @@ def check_graph(graph, legacy_sources, target_sources, logical_sources, target_c
         elif TARGET_ARCHIVE in closure:
             raise ValueError(f'Legacy or infrastructure executable links Target production: {label}')
 
-    for label in ('//:sim_primary_slot_real_test', '//:sim_bootstrap_characterization'):
+    for label in ('//:sim_primary_slot_real_test', '//:sim_bootstrap_characterization', REPLACEMENT_LEGACY):
         closure = dependency_closure(graph, label)
         if LEGACY_ARCHIVE not in closure or '//:sim_production_host' in closure:
             raise ValueError(f'{label} must link only the full Legacy SIM archive')
@@ -128,20 +174,21 @@ def check_target_compile_flags(database, production_root, expected_sources):
 
 
 def check_host_build(build_dir, host_root):
+    check_cmi_product_boundary(
+        CORE / 'frameworks/native/src/core_manager_inner.cpp',
+        CORE / 'interfaces/innerkits/include/core_manager_inner.h')
     graph = json.loads(subprocess.check_output(
         ['gn', 'desc', str(build_dir), '*', '--root=' + str(host_root), '--format=json'], text=True))
     legacy = (CORE / 'sim_legacy_sources.gni').read_text().split('sim_legacy_esim_sources')[0]
-    target = (CORE / 'sim_target_sources.gni').read_text()
+    target_sources = set(check_target_sources())
     logical = (CORE / 'services/multisim/BUILD.gn').read_text()
     check_graph(
         graph,
         set(re.findall(r'\$sim_legacy_root/services/sim/src/([^"\n]+\.cpp)', legacy)),
-        set(re.findall(r'\$sim_target_root/([^"\n]+\.cpp)', target)),
+        target_sources,
         set(re.findall(r'"([^"\n]+\.cpp)"', logical)),
         {path.relative_to(TEST).as_posix() for path in (TEST / 'cases/target').rglob('*.cpp')},
     )
-    target_sources = set(re.findall(
-        r'\$sim_target_root/([^"\n]+\.cpp)', (CORE / 'sim_target_sources.gni').read_text()))
     check_target_compile_flags(
         build_dir / 'compile_commands.json', CORE / 'services/multisim', target_sources)
 

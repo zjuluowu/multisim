@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// PROPOSED: H的发布顺序/对象身份逻辑；不创建生产对象、不执行OnInit、不发布CMI。
+/** @file Checks publication order and shared ownership of the host-provided manager objects. */
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSEMBLY_MANAGER_PUBLICATION_H
 #define OHOS_TELEPHONY_MULTISIM_ASSEMBLY_MANAGER_PUBLICATION_H
 
@@ -21,11 +21,19 @@
 namespace OHOS::Telephony { class ISimManager; class IEsimManager; }
 namespace OHOS::Telephony::MultiSim {
 /** @brief Records the host eSIM manager object and the original `OnInit` result. */
-struct SimEsimManagerInitialization { std::shared_ptr<IEsimManager> simManager_; bool simLegacyOnInitResult_; };
+struct SimEsimManagerInitialization {
+    std::shared_ptr<IEsimManager> simManager_;
+    bool simLegacyOnInitResult_;
+};
 /** @brief Records the host SIM manager object and the original `OnInit` result. */
-struct SimManagerInitialization { std::shared_ptr<ISimManager> simManager_; bool simLegacyOnInitResult_; };
+struct SimManagerInitialization {
+    std::shared_ptr<ISimManager> simManager_;
+    bool simLegacyOnInitResult_;
+};
 /** @brief Ordered milestones of the legacy eSIM-before-SIM initialization/publication sequence. */
-enum class SimPublicationStage { BeforeEsim, EsimInitialized, EsimPublished, SimInitialized, SimPublished };
+enum class SimPublicationStage {
+    BeforeEsim, EsimInitialized, EsimPublished, SimInitialized, SimPublished, SimRevoked
+};
 
 /**
  * @brief Validates the legacy eSIM-before-SIM manager creation and publication order.
@@ -92,6 +100,19 @@ public:
             return false;
         }
         simStage_ = SimPublicationStage::SimPublished;
+        return true;
+    }
+    /**
+     * @brief Records revocation of the exact object/control block previously published by this sequence.
+     * @return False for a different generation or an unexpected publication stage.
+     */
+    bool ConfirmSimRevoked(const std::shared_ptr<ISimManager> &published)
+    {
+        if (simStage_ != SimPublicationStage::SimPublished || !SameControlBlock(sim_.simManager_, published)) {
+            return false;
+        }
+        sim_ = {};
+        simStage_ = SimPublicationStage::SimRevoked;
         return true;
     }
     /** @return Current publication milestone. */

@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§8.2、§9.3、§16.2。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_API_ACCOUNT_ROLE_PLANNING_PORT_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_API_ACCOUNT_ROLE_PLANNING_PORT_H
@@ -29,6 +26,9 @@ namespace OHOS::Telephony::MultiSim {
  * Assembly supplies the implementation after assignment is created. Role
  * reservations and receipts remain owned by Role Assignment; Account never
  * writes role fields directly.
+ *
+ * A reservation stays held after the store call returns. If the row was written but the card observation became stale
+ * meanwhile, the reservation is released only once the projection was accepted or the write was reconciled.
  *
  * @note Returning from a store call alone does not finish an outstanding role
  *       reservation or prove that Account projections were accepted.
@@ -48,8 +48,13 @@ public:
      * @param[in] delivery Epoch, attempt, expected revision, image, and rows.
      */
     virtual void AcceptReloadedRoleProjectionSet(const SimRoleReloadDelivery &delivery) = 0;
-    /** @brief Prepares role fields for @p input. @param[in] input Discovery role inputs. @return Fragment or nullopt. */
-    virtual std::optional<SimAccountRoleFragment> PrepareAccountRoleFragment(const SimAccountRolePlanningInput &input) = 0;
+    /**
+     * @brief Reserves the initial roles for a newly discovered account.
+     * @param[in] input Discovered slot, known subscription if any, and the legacy single-slot rule.
+     * @return The reserved role fields to store with the row, or no value when the roles cannot be reserved now.
+     */
+    virtual std::optional<SimAccountRoleFragment> PrepareAccountRoleFragment(
+        const SimAccountRolePlanningInput &input) = 0;
     /**
      * @brief Accepts a planned role fragment for the provider identity.
      * @param[in] planned Exact original reservation.
@@ -57,14 +62,18 @@ public:
      * @return True when the original plan still owns the role write.
      */
     virtual bool AcceptDiscoveredRoleProjection(const SimAccountRoleFragment &planned, SimSubscriptionId assigned) = 0;
-    /** @brief Checks ownership of original @p planned reservation. @param[in] planned Original reservation. @return True while owned. */
+    /**
+     * @brief Checks that the reservation made by PrepareAccountRoleFragment is still held.
+     * @param[in] planned Reservation returned for the original discovery.
+     * @return False once it was released or replaced; the row must then not be written.
+     */
     virtual bool StillOwnsInitialRoleReservation(const SimAccountRoleFragment &planned) const = 0;
     /** @brief Settles an initial-role reservation from its original execution evidence. */
     virtual bool FinalizeInitialRoleReservation(const SimAccountRoleFragment &planned,
         const SimInitialRoleFinalizationEvidence &evidence) = 0;
     /** @brief Optionally acknowledges final @p planned/@p evidence; the default is a no-op. */
-    virtual void ConfirmInitialRoleReceipt(const SimAccountRoleFragment &, const SimInitialRoleFinalizationEvidence &) {}
-    // 调用结束不等于可释放：已写但观察失效时保留资格直至投影接纳或核对完成。
+    virtual void ConfirmInitialRoleReceipt(const SimAccountRoleFragment &, const SimInitialRoleFinalizationEvidence &)
+    {}
 };
 } // namespace OHOS::Telephony::MultiSim
 

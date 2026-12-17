@@ -17,7 +17,7 @@ from backend_selector import (expanded_backends, capability_report, gtest_filter
                                resolve, scenario_for_test, selected_scenarios)
 from compare_backends import compare_reports
 
-from build_replacement import LEGACY, REAL, TARGET, PROBE, exact_case, file_identity, literal_cases
+from build_replacement import LEGACY, REAL, TARGET, SHARED_TEST, REPLACEMENT_TEST, PROBE, exact_case, file_identity, literal_cases
 from run_gtest import discover, host_environment
 
 HOST = [target for target in LEGACY if target not in REAL]
@@ -34,17 +34,29 @@ def backend_filter(args, backend):
 def build_plan(args, auto_route):
     backends = expanded_backends(args.backend)
     targets = args.target or [target for backend in backends for target in BACKEND_TARGETS[backend]]
-    if args.target or args.action not in ('run', 'list', 'debug') or not args.build_if_missing:
+    if args.backend == 'both' and not args.target:
+        # The shared cases have their own contract and do not participate in the Legacy/Target Oracle.
+        targets = [target for target in targets if target != SHARED_TEST]
+    if args.target or args.action not in ('run', 'list', 'debug'):
+        return targets, []
+    if not args.build_if_missing:
+        if args.backend == 'target' and exact_case(args.filter):
+            from test_flow_catalog import load_flows, registered_id
+            flows = load_flows()
+            case = flows.get(registered_id(args.filter, flows))
+            if case:
+                return [case['binary_target']], []
         return targets, []
     if auto_route:
         return LEGACY + TARGET, [{'targets': LEGACY + TARGET, 'fallback': targets, 'filter': args.filter}]
     groups = []
     for backend in backends:
         pattern = backend_filter(args, backend)
-        if literal_cases(pattern) and len(BACKEND_TARGETS[backend]) > 1:
-            groups.append({'targets': BACKEND_TARGETS[backend], 'filter': pattern})
+        eligible = [target for target in targets if target in BACKEND_TARGETS[backend]]
+        if literal_cases(pattern) and len(eligible) > 1:
+            groups.append({'targets': eligible, 'filter': pattern})
         else:
-            groups.append({'targets': BACKEND_TARGETS[backend], 'filter': '*'})
+            groups.append({'targets': eligible, 'filter': '*'})
     return targets, groups if any(group['filter'] != '*' for group in groups) else []
 
 
@@ -81,6 +93,7 @@ def main():
                         help='Check and update selected binaries every run; disabling explicitly reuses existing binaries')
     parser.add_argument('--full-evidence', action='store_true', help='Hash sources and binaries for a local run')
     parser.add_argument('--debug-build', action='store_true', help='Use a separate -O0, no-LTO Host build')
+    parser.add_argument('--sanitizer', choices=['asan', 'tsan'], help='Use a separate instrumented Target Host build')
     parser.add_argument('--compare-with-oracle', action=argparse.BooleanOptionalAction)
     parser.add_argument('--target', nargs='+', choices=LEGACY+TARGET)
     parser.add_argument('--filter', default='*')
@@ -134,6 +147,9 @@ def main():
         parser.error('--debug-build is for local build, editor, run, list and debug; use the standard profile for verification')
     if args.debug_build and config['backend'] != 'target':
         parser.error('--debug-build is supported only for the Target backend')
+    if args.sanitizer and (config['backend'] != 'target' or args.debug_build or
+                           args.action not in ('build', 'all', 'run', 'list')):
+        parser.error('--sanitizer requires Target Host build, all, run or list')
     if args.init_model is None:
         args.init_model = ('dual-active-primary0' if config['backend'] == 'both'
                            or args.filter.endswith('-DUAL-PRIMARY0') else 'single-active')
@@ -147,6 +163,9 @@ def main():
     if args.debug_build:
         build_options += ['--debug-build']
         args.out /= 'debug'
+    if args.sanitizer:
+        build_options += ['--sanitizer', args.sanitizer]
+        args.out /= args.sanitizer
     for flag, value in [('--gtest-root', args.gtest_root), ('--openssl-root', args.openssl_root),
                         ('--runtime-root', args.runtime_root),
                         ('--dependency-config', args.dependency_config)]:
@@ -160,7 +179,7 @@ def main():
     original = hashlib.sha256(protected.read_bytes()).hexdigest() if protected.is_file() else None
     result = {'head': subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip(),
               'started_utc':datetime.now(timezone.utc).isoformat(),'commands':[], 'cases':[],
-              'status':'NOT_RUN', 'backend_config':config, 'init_model':args.init_model,
+              'status':'NOT_RUN', 'backend_config':config, 'init_model':args.init_model, 'sanitizer':args.sanitizer,
               'timings':{'initial_resolution_seconds':resolution_seconds,'discovery':[]},
               'capabilities':{backend:capability_report(backend,args.platform,args.filter)
                              for backend in expanded_backends(args.backend)}}
@@ -225,7 +244,8 @@ def main():
                 result['reason'] = 'Host output directory is missing and incremental build is disabled'
                 print(result['reason'], file=sys.stderr)
                 return 2
-            if selected_targets and args.action != 'build':
+            if selected_targets and (args.action != 'build' or
+                                     {SHARED_TEST, REPLACEMENT_TEST}.intersection(selected_targets)):
                 wait_start = perf_counter()
                 execution_lock = (args.out/'.build.lock').open('a')
                 fcntl.flock(execution_lock.fileno(), fcntl.LOCK_SH)
@@ -238,6 +258,22 @@ def main():
                                         if set(selected_targets).intersection(BACKEND_TARGETS[backend]))
                 result['capabilities'] = {backend: capability_report(backend, args.platform, args.filter)
                                           for backend in active_backends}
+            if SHARED_TEST in selected_targets and args.action in ('build', 'all'):
+                check_exit = run('shared-binary-boundary', 'check_shared_binary.py',
+                                 [args.out / 'build', '--json', session / 'shared-binary.json'])
+                if check_exit:
+                    result['status'] = 'FAIL'
+                    return check_exit
+                if args.action == 'all' and not args.sanitizer:
+                    run('shared-test-traceability', 'test_flow_catalog.py',
+                        ['--check', '--binary', args.out / 'build' / SHARED_TEST])
+            if REPLACEMENT_TEST in selected_targets and args.action in ('build', 'all'):
+                check_exit = run('replacement-binary-boundary', 'check_shared_binary.py',
+                                 [args.out / 'build', '--replacement', '--json',
+                                  session / 'replacement-binary.json'])
+                if check_exit:
+                    result['status'] = 'FAIL'
+                    return check_exit
             result['selected_targets'] = selected_targets
             result['selected_backends'] = active_backends
             discovered = {}
@@ -252,7 +288,8 @@ def main():
                             result['commands'].append({'name':backend+'-'+target,'status':'BLOCKED','exit_code':2,
                                 'reason':'binary_missing_and_incremental_build_disabled'})
                             continue
-                        extra_env = {'SIM_HOST_BOOT_SLOT_COUNT':'2','SIM028_INIT_MODEL':args.init_model} if target in REAL else {}
+                        init_model = 'single-active' if target == 'sim_test_replacement_legacy_host' else args.init_model
+                        extra_env = {'SIM_HOST_BOOT_SLOT_COUNT':'2','SIM028_INIT_MODEL':init_model} if target in REAL else {}
                         env = host_environment(binary, session/(target+'-discovery-%p.profraw'), extra_env)
                         started = perf_counter()
                         cases, listing = discover(binary, pattern, env, 60, allow_empty=True)
@@ -262,6 +299,19 @@ def main():
                             discovered[target] = cases
                             (session/(target+'-discovery.txt')).write_text(listing)
                 result['discovery'] = discovered
+                if args.action == 'run' and SHARED_TEST in discovered:
+                    check_exit = run('shared-binary-boundary', 'check_shared_binary.py',
+                                     [args.out / 'build', '--json', session / 'shared-binary.json'])
+                    if check_exit:
+                        result['status'] = 'FAIL'
+                        return check_exit
+                if args.action == 'run' and REPLACEMENT_TEST in discovered:
+                    check_exit = run('replacement-binary-boundary', 'check_shared_binary.py',
+                                     [args.out / 'build', '--replacement', '--json',
+                                      session / 'replacement-binary.json'])
+                    if check_exit:
+                        result['status'] = 'FAIL'
+                        return check_exit
                 counts = {}
                 for target, cases in discovered.items():
                     for name in cases:
@@ -283,7 +333,8 @@ def main():
                     pattern = backend_filter(args, backend)
                     options = ['--binary',binary,'--output',report_dir,'--filter',pattern]
                     if target in REAL:
-                        options += ['--env','SIM_HOST_BOOT_SLOT_COUNT=2','--env','SIM028_INIT_MODEL='+args.init_model]
+                        init_model = 'single-active' if target == 'sim_test_replacement_legacy_host' else args.init_model
+                        options += ['--env','SIM_HOST_BOOT_SLOT_COUNT=2','--env','SIM028_INIT_MODEL='+init_model]
                     if args.action != 'all':
                         if target not in discovered:
                             continue
@@ -326,7 +377,9 @@ def main():
                     if child['status'] == 'UNSUPPORTED' and result['commands'][-1]['exit_code'] == 2:
                         result['commands'][-1]['status'] = 'UNSUPPORTED'
                     for case in child['cases']:
-                        case.update(target=target,backend=backend,report=str(reports[0]),scope='host_component',
+                        case.update(target=target,backend=backend,report=str(reports[0]),scope=('host_consumer_replacement' if target in
+                                (REPLACEMENT_TEST, 'sim_test_replacement_legacy_host') else
+                                'host_shared_library' if target == SHARED_TEST else 'host_component'),
                             scenario=scenario_for_test(backend,case['id']))
                     result.setdefault('backend_reports',{}).setdefault(backend,{'cases':[],'status':'NOT_RUN'})['cases'].extend(child['cases'])
                     result['cases'].extend(child['cases']);save()
@@ -350,7 +403,7 @@ def main():
                         run('legacy-data-execution','audit_replacement_execution.py',
                             ['--slice','legacy-data','--binary',binary,'--profiles',reports[0].parent,
                              '--output',session/'legacy-data-execution'])
-                    if args.action=='all' and backend=='target' and target=='sim_test_target_host':
+                    if args.action=='all' and not args.sanitizer and backend=='target' and target=='sim_test_target_host':
                         run('target-show-number-execution','audit_replacement_execution.py',
                             ['--slice','target-show-number','--binary',binary,'--profiles',reports[0].parent,
                              '--output',session/'target-show-number-execution'])
@@ -386,15 +439,22 @@ def main():
         if execution_lock:
             execution_lock.close()
             execution_lock = None
-        if args.action in ['all','integrity']:
+        if not args.sanitizer and args.action in ['all', 'integrity', 'technical']:
+            run('document-references', 'check_document_references.py', ['--json', session/'document-references.json'])
+        if not args.sanitizer and args.action in ['all','integrity']:
             run('integrity','check_test_integrity.py')
-        if args.action in ['all','architecture']:
+        if not args.sanitizer and args.action in ['all','architecture']:
             run_architecture_stage(session, run)
-        if args.action in ['all','technical']:
+        if not args.sanitizer and args.action in ['all','technical']:
             run('technical','technical.py',['--output',session/'technical'])
         if args.action=='all' and 'legacy' in expanded_backends(args.backend):
             run('device-static','check_device.py')
-            run('migration-equivalence','verify_migration.py',['--reports',session/'result.json','--output',session/'comparison.json'])
+            # The frozen migration baseline contains only Legacy observations. Both legitimately reuses test IDs.
+            legacy_migration = session / 'legacy-migration-input.json'
+            legacy_report = result.get('backend_reports', {}).get('legacy', {'cases': []})
+            legacy_migration.write_text(json.dumps(legacy_report, ensure_ascii=False, indent=2) + '\n')
+            run('migration-equivalence', 'verify_migration.py',
+                ['--reports', legacy_migration, '--output', session / 'comparison.json'])
         if args.action=='mutation' or (args.action=='all' and 'legacy' in expanded_backends(args.backend)):
             run('mutation','mutations.py',['--out',args.out,'--output',session/'mutation'])
         if args.action=='device':

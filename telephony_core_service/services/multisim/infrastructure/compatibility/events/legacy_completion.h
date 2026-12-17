@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §5.3、§9.3 SIM-023.b、§16.1。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_COMPATIBILITY_OUTPUT_LEGACY_COMPLETION_H
 #define OHOS_TELEPHONY_MULTISIM_COMPATIBILITY_OUTPUT_LEGACY_COMPLETION_H
@@ -33,7 +30,8 @@ namespace OHOS::Telephony::MultiSim {
  * It owns only module-role synchronous waiter cells and borrowed host output ports. It never writes account, role,
  * card, or device business state.
  */
-class SimLegacyCompletion final : public SimShowNumberCompletionPort, public SimLegacyIntCompletionPort, public SimPinCompletionPort {
+class SimLegacyCompletion final : public SimShowNumberCompletionPort, public SimLegacyIntCompletionPort,
+    public SimPinCompletionPort {
 public:
     /** @brief Constructs a direct output adapter for simple legacy output delivery. */
     explicit SimLegacyCompletion(SimLegacyOutputPort &output) : simOutputPort_(&output) {}
@@ -41,9 +39,15 @@ public:
      * @brief Constructs the assembled completion adapter with optional specialized host routes.
      * @note All pointers are borrowed from the module's lifetime-stable host ports; the adapter does not release them.
      */
-    SimLegacyCompletion(SimLegacyIntCompletionPort &fallback, SimLegacyPrimaryHostPort *primary, SimLegacyOutputPort *number = nullptr,
-        SimLegacyPinHostPort *pin = nullptr, SimLegacyPrimaryWaitPort *primaryWait = nullptr)
-        : simOutputPort_(number), simLegacyCompletionFallback_(&fallback), simPrimaryHostPort_(primary), simPinHostPort_(pin), simPrimaryWaitPort_(primaryWait) {}
+    SimLegacyCompletion(SimLegacyIntCompletionPort &fallback, SimLegacyPrimaryHostPort *primary,
+        SimLegacyOutputPort *number = nullptr, SimLegacyPinHostPort *pin = nullptr,
+        SimLegacyPrimaryWaitPort *primaryWait = nullptr)
+        : simOutputPort_(number),
+          simLegacyCompletionFallback_(&fallback),
+          simPrimaryHostPort_(primary),
+          simPinHostPort_(pin),
+          simPrimaryWaitPort_(primaryWait)
+    {}
     /**
      * @brief Retains one module-role synchronous waiter.
      * @return A unique waiter identity, or no value after token exhaustion.
@@ -81,6 +85,11 @@ public:
     /** @brief Publishes account change after a retried Primary operation is confirmed successful. */
     void NotifyRetriedPrimarySuccess() override;
 private:
+    /**
+     * @brief Stores the first result of a module-role waiter, publishes the account change and lets the caller go on.
+     * @param[in] notifyAccountChange Whether a whole successful operation must be announced before the caller returns.
+     */
+    void CompleteRoleWaiter(SimSynchronousWaitRef waiter, int32_t legacyResult, bool notifyAccountChange);
     /** @brief One-time completion cell plus the flags needed to wake a host Primary waiter. */
     struct RoleWaiter {
         SimCompletionCell simCell_;

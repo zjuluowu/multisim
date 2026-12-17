@@ -12,10 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
-// Production write authority is not transferred.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_RADIO_EXECUTION_PORT_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_RADIO_EXECUTION_PORT_H
@@ -43,7 +39,10 @@ struct SimRadioProtocolMember {
     std::optional<SimRadioProtocolCapability> simCapability_ {};
     /** @brief Returns whether native member, slot route, and route revision match. */
     bool MatchesRoute(const SimRadioProtocolMember &other) const
-    { return simNativeMember_ == other.simNativeMember_ && simRoute_ == other.simRoute_ && simRouteRevision_ == other.simRouteRevision_; }
+    {
+        return simNativeMember_ == other.simNativeMember_ && simRoute_ == other.simRoute_ &&
+            simRouteRevision_ == other.simRouteRevision_;
+    }
     /** @brief Returns whether route identity and capability both match. */
     bool operator==(const SimRadioProtocolMember &other) const
     { return MatchesRoute(other) && simCapability_ == other.simCapability_; }
@@ -68,6 +67,14 @@ struct SimPrimaryRadioObservation {
     bool simOrdinarySwitchAllowed_ {true};
     std::optional<SimPrimaryProtocolRouting> simRouting_ {};
 };
+/**
+ * Values of simPhase_ in a three-phase round; the dedicated command uses zero. The modem receives these numbers, so
+ * they are the ones of RadioProtocolPhase in telephony_types.h. Its NOTIFY value has no command of its own: it marks
+ * the notification that carries the result of UPDATE.
+ */
+inline constexpr uint32_t PROTOCOL_PHASE_CHECK = 1;
+inline constexpr uint32_t PROTOCOL_PHASE_UPDATE = 2;
+inline constexpr uint32_t PROTOCOL_PHASE_COMPLETE = 4;
 /** @brief UPDATE payload status for the three-phase protocol; None is used before COMPLETE. */
 enum class SimRadioProtocolStatus { None, Success, Fail };
 /** @brief Capability and protocol status encoded in an UPDATE/COMPLETE request. */
@@ -94,11 +101,13 @@ struct SimRadioSwitchRequest {
     std::optional<SimRadioProtocolMember> simMember_ {};
     std::optional<SimRadioProtocolPayload> simPayload_ {};
     std::vector<SimRadioProtocolMember> simRoundMembers_ {};
+
+    bool UsesThreePhaseProtocol() const { return simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol; }
 };
 /**
  * @brief Result returned for one correlated Primary Radio step/member.
  *
- * For protocol phase 2, UPDATE is delivered as a notification and its
+ * The result of UPDATE is delivered as a notification and its
  * compatibility result can be attached to the result. Effect knowledge,
  * recovery verification, and the completed CHECK reference are independent facts.
  */
@@ -219,8 +228,6 @@ struct SimRadioOwnerTaskPost {
     SimRadioOwnerTaskDisposition simDisposition_;
     /** @brief Returns true only for proven queue admission. */
     bool ConfirmedQueued() const { return simDisposition_ == SimRadioOwnerTaskDisposition::Queued; }
-    /** @brief Returns true unless the operation is proven not to have queued. */
-    bool MayHaveQueued() const { return simDisposition_ != SimRadioOwnerTaskDisposition::ConfirmedNotQueued; }
 };
 /** @brief Thread/queue boundary owned by the Radio implementation. */
 class SimRadioOwnerDispatchPort {

@@ -12,12 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: no production call or device flow is defined here.
 
 #include "card/esim/local_card_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Captures the runtime and preference owner used by short Card requests. */
 SimLocalCardRequests::SimLocalCardRequests(SimLocalCardPort &runtime, SimProfilePreferencePort &preferences)
     : simRuntimePort_(runtime), simPreferences_(preferences) {}
 
@@ -31,9 +29,12 @@ SimEuiccPrimitiveResult SimLocalCardRequests::SwitchLocalProfile(const SimSwitch
         simPreferences_.AcceptLocalProfilePreference(
             request.simContext_.simStep_, request.simTarget_.simSlot_);
     }
-    if (transition) { simRuntimePort_.EndLocalProfileWait(*transition, result.simEffect_); }
+    if (transition) {
+        simRuntimePort_.EndLocalProfileWait(*transition, result.simEffect_);
+    }
     return result.simLegacy_;
 }
+
 /* Named continuation order for the existing compatibility behavior:
  * 1. Reuse installed entry checks and the initiating RequestContext.
  * 2. RegisterExpectedProfileTransition runs before the device step.

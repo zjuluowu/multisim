@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Real include/GN mutations in a disposable copy exercise the boundary guard."""
+"""Real include/GN mutations in a disposable copy exercise the boundary guard.
+
+Historical replay negatives (source drift, documentation moves) run unchanged from the
+handoff baseline snapshot; see historical_baseline.py.
+"""
 
 import sys as _sys
 from pathlib import Path as _Path
@@ -11,11 +15,13 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+import json
 import unittest
+from unittest.mock import patch
 
 sys.dont_write_bytecode = True
-from check_structure import SOURCE, check, token_sequence
-from check_directory_migration import check_directory_migration
+from check_structure import SOURCE, check
+import historical_baseline
 
 
 class BoundaryGuard(unittest.TestCase):
@@ -24,12 +30,6 @@ class BoundaryGuard(unittest.TestCase):
         cls.temporary = tempfile.TemporaryDirectory(prefix="multisim-boundary-negative-")
         cls.source = Path(cls.temporary.name) / "core/services/multisim"
         shutil.copytree(SOURCE, cls.source, ignore=shutil.ignore_patterns("test", "tools"))
-        from documentation_migration import documentation_moves
-        cls.documents = documentation_moves(SOURCE)
-        for path, _ in cls.documents.values():
-            target = cls.source.parents[1] / path.relative_to(SOURCE.parents[1])
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(path, target)
 
     @classmethod
     def tearDownClass(cls):
@@ -102,85 +102,122 @@ class BoundaryGuard(unittest.TestCase):
         self.mutate("infrastructure/sim_identity.h", lambda s: s + "\nstruct SimRequestId { int duplicate; };\n",
                     "Expected one definition of SimRequestId")
 
-    def check_mapped_mutation(self, name, transform, expected="changed bytes beyond mapped paths"):
-        path = self.source / name
-        before = path.read_text()
+    def register(self, target, names, build):
+        sources = '  sources = [\n' + ''.join(f'    "{name}",\n' for name in names)
+        marker = f'source_set("{target}") {{'
+        start = build.index(marker)
+        index = build.index('  sources = [\n', start)
+        return build[:index] + sources + build[index + len('  sources = [\n'):]
+
+    def with_new_source(self, name, text, target, expected=None, build=None):
+        path, gn = self.source / name, self.source / "BUILD.gn"
+        before = gn.read_text()
         try:
-            path.write_text(transform(before))
-            with self.assertRaisesRegex(ValueError, expected):
-                check_directory_migration(self.source, token_sequence, repo=SOURCE.parents[2])
-        finally:
-            path.write_text(before)
-
-    def test_move_preserves_cpp_members(self):
-        self.check_mapped_mutation("infrastructure/sim_identity.h",
-                                  lambda s: s.replace("struct SimSlotId {", "struct SimSlotId { int extra;", 1),
-                                  "Semantic naming R1 source input differs: infrastructure/sim_identity.h")
-
-    def test_move_preserves_gn_visibility(self):
-        self.check_mapped_mutation("BUILD.gn", lambda s: s.replace('":*"', '"//*"', 1),
-                                  "AF2 M9 WP-05 Unified Candidate source input differs: BUILD.gn")
-
-    def test_m4_role_source_drift(self):
-        self.check_mapped_mutation("infrastructure/request/request_context.h", lambda s: s + '\n// drift\n',
-                                  "AF2 M9 D01 formal C1 source input differs: infrastructure/request/request_context.h")
-
-    def test_m8_role_source_drift(self):
-        self.check_mapped_mutation("role_assignment/account_role_protocol.h", lambda s: s + '\n// drift\n',
-                                  "AF2 M9 D04 close receipts source input differs: role_assignment/account_role_protocol.h")
-
-    def test_m9_role_source_drift(self):
-        self.check_mapped_mutation("role_assignment/assignment_service.cpp", lambda s: s + '\n// drift\n',
-            "AF2 M9 D04 C1 completion receipt source input differs: role_assignment/assignment_service.cpp")
-
-    def test_m6_account_source_drift(self):
-        self.check_mapped_mutation("infrastructure/request/request_ref.h", lambda s: s + '\n// drift\n',
-                                  "AF2 M6 source input differs: infrastructure/request/request_ref.h")
-
-    def test_m8_registry_source_drift(self):
-        self.check_mapped_mutation("account/account_registry.h", lambda s: s + '\n// drift\n',
-                                  "AF2 M8 source input differs: account/account_registry.h")
-
-    def test_m7b_msisdn_source_drift(self):
-        self.check_mapped_mutation("card/runtime/msisdn_runtime.cpp", lambda s: s + '\n// drift\n',
-                                  "AF2 M9 D03 ICCID source input differs: card/runtime/msisdn_runtime.cpp")
-
-    def test_documentation_migration(self):
-        from documentation_migration import documentation_moves
-        for old, (original, _) in self.documents.items():
-            target = self.source.parents[1] / original.relative_to(SOURCE.parents[1])
-            before = target.read_bytes()
-            with self.subTest(case="canonical missing"):
-                target.unlink()
-                try:
-                    with self.assertRaisesRegex(ValueError, "Canonical documentation missing"):
-                        documentation_moves(self.source)
-                finally:
-                    target.write_bytes(before)
-            with self.subTest(case="canonical drift"):
-                target.write_bytes(before + b'\nchanged\n')
-                try:
-                    with self.assertRaisesRegex(ValueError, "Canonical documentation digest differs"):
-                        documentation_moves(self.source)
-                finally:
-                    target.write_bytes(before)
-            with self.subTest(case="retired copy restored"):
-                retired = self.source / old
-                retired.write_bytes(before)
-                try:
-                    with self.assertRaisesRegex(ValueError, "Retired documentation copy still exists"):
-                        documentation_moves(self.source)
-                finally:
-                    retired.unlink()
-
-    def test_unregistered_document_is_not_excluded(self):
-        path = self.source / "unregistered.md"
-        path.write_text("Unregistered module documentation\n")
-        try:
-            with self.assertRaisesRegex(ValueError, "Directory map destinations differ"):
-                check_directory_migration(self.source, token_sequence, repo=SOURCE.parents[2])
+            path.write_text(text)
+            gn.write_text(build(before) if build else self.register(target, [name], before))
+            if expected:
+                with self.assertRaisesRegex(ValueError, expected):
+                    check(self.source)
+            else:
+                self.assertGreater(check(self.source)["files"], 0)
         finally:
             path.unlink()
+            gn.write_text(before)
+
+    def test_new_source_takes_its_gn_target(self):
+        # Ordinary Card and Assignment additions need only their GN registration.
+        self.with_new_source("card/records/linear_ef_reader.h",
+                             '#include "card/records/ef_records_runtime.h"\n', "runtime_core")
+        self.with_new_source("role_assignment/role_choice.cpp",
+                             '#include "role_assignment/assignment_service.h"\n', "assignment_cases")
+
+    def test_new_source_keeps_target_edges(self):
+        self.with_new_source("card/records/linear_ef_reader.h",
+                             '#include "account/topology_service.h"\n', "runtime_core", "Forbidden include")
+        self.with_new_source("role_assignment/role_choice.h",
+                             '#include "role_assignment/assignment_service.h"\n', "assignment_domain",
+                             "Forbidden include")
+
+    def test_new_source_cannot_join_foreign_target(self):
+        # A business source placed into Assembly or another Owner's target is rejected even
+        # when every include it makes would be visible from that target.
+        self.with_new_source("role_assignment/role_policy.cpp",
+                             '#include "role_assignment/assignment_service.h"\n', "assembly_core",
+                             "already owns its directory")
+        self.with_new_source("card/records/linear_ef_reader.cpp", "namespace {}\n", "assignment_cases",
+                             "already owns its directory")
+
+    def test_new_directory_uses_nearest_registered_directory(self):
+        # The probe directory must not collide with a directory a real change may already add.
+        path = Path(tempfile.mkdtemp(prefix="boundary_probe_", dir=self.source / "card/records"))
+        name = path.relative_to(self.source).as_posix() + "/probe.cpp"
+        try:
+            self.with_new_source(name, "namespace {}\n", "runtime_core")
+            self.with_new_source(name, "namespace {}\n", "assembly_core", "already owns its directory")
+        finally:
+            path.rmdir()
+
+    def test_new_source_without_gn_target(self):
+        path = self.source / "card/records/linear_ef_reader.cpp"
+        try:
+            path.write_text("namespace {}\n")
+            with self.assertRaisesRegex(ValueError, "exactly one GN target"):
+                check(self.source)
+        finally:
+            path.unlink()
+
+    def test_registered_source_keeps_its_target(self):
+        def move(build):
+            build = build.replace('    "role_assignment/assignment_aggregate.cpp",\n', '', 1)
+            return self.register("assembly_core", ["role_assignment/assignment_aggregate.cpp"], build)
+        self.mutate("BUILD.gn", move, "GN source misclassified")
+
+    def test_new_target_needs_architecture_rule(self):
+        def add_target(build):
+            return build.replace('source_set("sim_values") {', 'source_set("card_shortcut") {\n'
+                                 '  testonly = true\n  check_includes = true\n}\n\nsource_set("sim_values") {', 1
+                                 ).replace('    ":assembly_core",\n', '    ":assembly_core",\n    ":card_shortcut",\n', 1)
+        self.mutate("BUILD.gn", add_target, "Unregistered GN target")
+
+    def test_historical_evidence_is_frozen(self):
+        manifest = historical_baseline.load_manifest()
+        name = manifest["frozen_evidence"][0]
+        repo = SOURCE.parents[2]
+        original = (repo / name).read_bytes()
+        reads = {name: original + b"\n"}
+        with self.assertRaisesRegex(ValueError, "Historical evidence changed after the handoff baseline"):
+            historical_baseline.verify_frozen_evidence(
+                repo, manifest, lambda item: reads.get(item, (repo / item).read_bytes()))
+        with self.assertRaisesRegex(ValueError, "Historical evidence changed after the handoff baseline"):
+            historical_baseline.verify_frozen_evidence(
+                repo, manifest, lambda item: None if item == name else (repo / item).read_bytes())
+        self.assertEqual(historical_baseline.verify_frozen_evidence(repo, manifest), len(manifest["frozen_evidence"]))
+
+    def test_historical_baseline_objects_are_fixed(self):
+        manifest = historical_baseline.load_manifest()
+        repo = SOURCE.parents[2]
+        historical_baseline.verify_objects(repo, manifest)
+        changed = dict(manifest, trees=dict(manifest["trees"]))
+        changed["trees"]["telephony_core_service/services/multisim"] = "0" * 40
+        with self.assertRaisesRegex(ValueError, "Handoff baseline tree differs"):
+            historical_baseline.verify_objects(repo, changed)
+        with self.assertRaisesRegex(ValueError, "Handoff baseline commit is not available"):
+            historical_baseline.verify_objects(repo, dict(manifest, commit="f" * 40))
+
+    def test_historical_manifest_cannot_be_narrowed(self):
+        manifest = historical_baseline.load_manifest()
+        repo = SOURCE.parents[2]
+        narrowed = dict(manifest, frozen_evidence=[name for name in manifest["frozen_evidence"]
+                                                   if not name.endswith("af2_m1_source_evolution.json")])
+        with self.assertRaisesRegex(ValueError, "Frozen evidence list omits baseline records"):
+            historical_baseline.verify_objects(repo, narrowed)
+        path = SOURCE / "test/cases/architecture/handoff_baseline.json"
+        for replay in ([], manifest["replay"][:2]):
+            with tempfile.TemporaryDirectory() as directory:
+                copy = Path(directory) / path.name
+                copy.write_text(json.dumps(dict(manifest, replay=replay)))
+                with self.assertRaisesRegex(ValueError, "replay must run the fixed baseline guards"):
+                    historical_baseline.load_manifest(copy)
 
     def test_retired_top_level_directory(self):
         for name in ("common", "support", "integration", "startup", "compatibility", "card_selection"):
@@ -201,6 +238,57 @@ class BoundaryGuard(unittest.TestCase):
                 check(self.source)
         finally:
             path.unlink()
+
+    def test_multi_card_count_and_slot_gate(self):
+        # Each addition injects one fixed card, slot or capacity count into real production code.
+        cases = [
+            ("account/topology_service.cpp", "constexpr int32_t kFallback = SIM_SLOT_COUNT;"),
+            ("device/resource/activation_capacity_admission.cpp", "constexpr uint32_t MAX_ACTIVE_SIM_COUNT = 3;"),
+            ("infrastructure/compatibility/api/legacy_primary_entry.cpp",
+             "bool IsThirdSlot(SimSlotId slot) { return slot.simLegacySlotId_ == 2; }"),
+            ("role_assignment/assignment_service.cpp", "const SimSlotId kVirtualSlot {2};"),
+            ("infrastructure/assembly/sim_module_factory.cpp",
+             "SimSubscriptionId Dense(SimSlotId slot) { return {slot.simLegacySlotId_ + 1}; }"),
+            ("infrastructure/compatibility/api/legacy_primary_entry.cpp",
+             "uint32_t Bound(const SimSlotCatalog &catalog) { return catalog.Capacities().simConfigured_.value_or(0); }"),
+            ("device/resource/resource_barrier.cpp",
+             "bool Full(const SimCapacityUsage &usage) { return usage.simHeld_ + usage.simInFlight_ >= 3; }"),
+            ("account/binding_index.cpp",
+             "bool TooMany(const std::vector<SimSlotDescriptor> &slots) { return slots.size() > 4; }"),
+            ("account/topology_service.cpp",
+             "bool Limited(uint32_t activeSubscriptionCount) { return activeSubscriptionCount >= 4; }"),
+            ("account/topology_service.cpp", "bool Full(uint32_t maxActive) { return maxActive == 4; }"),
+            ("account/topology_service.cpp", "bool Over() const { return ActiveSimCount() > 2; }"),
+            ("account/binding_index.cpp",
+             "int Dense(const std::vector<int> &cards, SimSlotId slot) { return cards[slot.simLegacySlotId_]; }"),
+            ("role_assignment/assignment_service.cpp",
+             "bool Pair(const std::map<SimSlotId, int> &simRolesBySlot_) { return simRolesBySlot_.size() == 2; }"),
+            # The approved Legacy visibility constant is bound to its own file, not to a name or directory.
+            ("infrastructure/assembly/slot_catalog.cpp", "constexpr int32_t THREE_SLOT_COUNT = 3;"),
+        ]
+        for name, addition in cases:
+            with self.subTest(source=name, addition=addition):
+                self.mutate(name, lambda s: s + "\n" + addition + "\n", "Multi-card count/slot gate")
+
+    def test_multi_card_gate_ignores_comments_and_unrelated_numbers(self):
+        path = self.source / "account/topology_service.cpp"
+        before = path.read_text()
+        try:
+            path.write_text(before + "\n// SIM_SLOT_COUNT and slot == 2 in a comment are not code.\n"
+                            "constexpr uint32_t RETRY_BUDGET = 3;\n"
+                            "bool Retry(uint32_t simAttemptCount) { return simAttemptCount < 5; }\n"
+                            "bool Port(int32_t simPortIndex) { return simPortIndex == 2; }\n"
+                            "bool Eid(const std::string &simEuiccEid_) { return simEuiccEid_.size() != 32; }\n"
+                            "bool Name(const std::string &profileNickname) { return profileNickname.size() > 64; }\n"
+                            "int Pending(std::map<SimSlotId, int> &simPendingBySlot_, SimSlotId slot)"
+                            " { return simPendingBySlot_[slot]; }\n"
+                            "int ById(std::map<int32_t, int> &byId, int32_t simId) { return byId[simId]; }\n"
+                            "bool Again(uint32_t slotRetryCount) { return slotRetryCount >= 3; }\n"
+                            "bool Retry(uint32_t simMaxRetries_) { return simMaxRetries_ >= 3; }\n"
+                            "bool Apdu(int32_t simApduPortNumber_) { return simApduPortNumber_ > 2; }\n")
+            self.assertGreater(check(self.source)["files"], 0)
+        finally:
+            path.write_text(before)
 
     def test_comment_does_not_add_dependency(self):
         path = self.source / "infrastructure/sim_identity.h"

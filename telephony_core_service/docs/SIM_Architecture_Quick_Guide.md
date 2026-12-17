@@ -80,6 +80,9 @@ flowchart LR
 - `cardId` 只在其提供者语义明确时使用；ICCID 是可缺失的匹配/协议属性，
   不自动等于跨删除、跨设备永久身份。
 
+Primary 的 Core/Manager 接线、偏好写权和三条 Radio 分支见
+[Linux Host Primary 替换](SIM_Linux_Primary_Replacement.md)。
+
 ## 4. 必须理解的机制
 
 ### 唯一写权
@@ -114,12 +117,24 @@ Device 的 `SimResourceBarrier` 只约束接入同一模块实例的发令路径
 设备结束证据时不得释放资源、安全重试或宣称硬件静止。Core 继续拥有共享
 RIL，SIM 不复制或停止宿主 RIL。
 
+激活容量也由 Device 准入：主机声明计数池和合法组合，`SimActivationCapacityAdmission`
+在同一屏障内原子预留，只读评估不授予资格。配置数量、激活集合、在途预留、
+最大容量和实际 Port/Modem/Radio 资源分开，槽值合法性只看槽目录成员。
+[激活容量契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)
+
 ### Stop / Drain
 
 Stop 先阻止新接纳，再排空 Owner、Store、请求和设备责任。`Drained` 不能仅
 由本地队列清空、ChannelId/AID 清零或等待线程结束证明；仍有 Unknown
 设备效果时必须保持核对/隔离状态。资源创建者与业务 Owner 共同参与关闭，
 销毁顺序不能绕过共享 Core/RIL 生命周期。
+
+Linux Host 装配开发固定复用 `CreateSimServiceModule` → `CreateCoreSimModule`
+这一唯一 Target 图；Manager 只在 Core 侧做薄映射。Host 先发布到
+`CoreServiceSim` 和 CMI，再允许当前支持入口；关闭顺序是封口、等待已接纳
+消费者、真实 Module/Manager Drain、撤发、释放图，最后才建立下一代。
+CMI 发布令牌绑定 Manager 对象和控制块，旧实例不得撤销后继发布。Drain 失败
+或设备/Provider 效果未决时保活旧图及端口，不得重新发布。
 
 ## 5. 代表性流程：发现账户并执行 Primary
 
@@ -181,10 +196,35 @@ Session，再执行窄适配。
 | 能力 | 当前结论 |
 | --- | --- |
 | AF-1 / AF-2 M1～M9 架构框架 | `AF2_M9_ARCHITECTURE_READY`，已有 Host 组件、样板和静态护栏证据 |
-| 剩余 SIM 业务 | 38 项尚无完整 Target 业务用例，按 P1～P6 子包补充 |
+| 多卡激活演进契约 | `MULTISIM_ACTIVATION_EVOLUTION_ARCHITECTURE_READY`，容量准入和槽合法性规则已有门禁。四卡激活业务未实现 |
+| 剩余 SIM 业务 | 2026-12-15 统计，62 条行为事实中有 37 条还没有经过核对的 Target 业务用例，按 P1～P6 任务补充。67 是任务卡数量，与行为事实口径不同，两个数不能相减或相除。[当前数字](SIM_Claimable_Tasks.md#statistics) |
 | 生产写权 | WU-01～WU-09 仍为 `LEGACY_ACTIVE` |
 | 产品装配 | Provider、RIL/HDI、Core/SA/IPC、OHOS 构建、SO/ABI/CFI、设备和卸载仍分别验收 |
 | 设计状态 | 经 AF-1 签收的核心约束直接适用；跨形态、外仓和产品缺口仍分别标注 |
+
+### 独立 SIM 共享库
+
+`tel_sim_service` 是独立产品构建入口。默认 Legacy 产品继续由原 CoreService
+装配。私有 `CreateSimServiceModule` 返回同一构建版本使用的模块操作句柄，导出表仅
+允许工厂和适用工具链符号。后续依赖方向为 Core → SIM → 公共运行库。SIM 从宿主
+注入端口，Core 持有共享 RIL。关闭方保留原完成路径，排空后释放原工厂控制块。
+Host 已支持实库编译和跨 SO 测试，原生 OpenHarmony SO、产品 ABI/CFI 和正式装配各自验收。
+[私有接口](../services/multisim/infrastructure/assembly/exports/sim_service_module.h) · [执行状态](SIM_Refactor_Execution_State.md#current-status)
+
+Linux 替换设计采用同一份真实 CoreServiceSim/CMI 消费源码和两个独立 GN 配置。
+Legacy 复用生产源码闭包，Target 经测试树中的 Linux Host Manager 适配器（`TargetImsManager`）进入常驻 SO。
+该适配器和 Host 端口只用于 Linux 验证，不是产品适配；正式 `ISimManager` 生产适配器、原生 SO 装载和 ABI/CFI 归 P6.2-T01、P6.3-T02。
+业务增量继续按原 Owner 实现。
+[生产宿主集成设计](reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md) ·
+[CMI IMS 读取替换入口](SIM_Test_Engineering_Developer_Guide.md#linux-ims-replacement)
+
+默认角色的内部 CMI 入口经同一 Manager、Factory 和 SO 接入 Assignment。Data 保存逻辑槽，
+合法空槽也可设置，参数调用完成后按兼容契约更新槽。订阅广播需要有效账户身份。
+Voice 与 SMS 各自保存可选订阅偏好。Voice 未设置时无默认槽，SMS 未设置时回退到首个
+激活槽，回退只发生在查询时。查询 SIM ID 经过当前 Account/Binding，稀疏 ID 保持原值。
+既有权限入口仍由原兼容层处理。
+[默认角色契约](reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md#cmi-default-role-contract) ·
+[默认角色开发与验证](SIM_Test_Engineering_Developer_Guide.md#linux-default-role-replacement)
 
 详细推导、完整逐文件映射、SIM/WU 清单和兼容批准记录统一在
 [参考资料入口](reference_archive/README.md)，日常开发不需要先通读。

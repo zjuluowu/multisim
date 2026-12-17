@@ -12,8 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Proposed projection of the legacy dual result/output parameter only. This file
-// has no execution, wait, or business-state write authority.
+
 #ifndef OHOS_TELEPHONY_MULTISIM_COMPATIBILITY_OUTPUT_LEGACY_PROFILE_RESULT_H
 #define OHOS_TELEPHONY_MULTISIM_COMPATIBILITY_OUTPUT_LEGACY_PROFILE_RESULT_H
 
@@ -32,7 +31,9 @@ namespace OHOS::Telephony::MultiSim {
  */
 inline int32_t AssignLocalProfileLegacyResult(const SimEuiccPrimitiveResult &result, int32_t &enumResult)
 {
-    if (result.simCardEnumResult_) { enumResult = *result.simCardEnumResult_; }
+    if (result.simCardEnumResult_) {
+        enumResult = *result.simCardEnumResult_;
+    }
     return result.simOuterLegacyResult_;
 }
 } // namespace OHOS::Telephony::MultiSim

@@ -12,10 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
-// Production write authority is not transferred.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §6.3 WU-03/04、§9.3、§13.2。
-// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_STORE_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_STORE_H
@@ -27,8 +23,8 @@ namespace OHOS::Telephony::MultiSim {
 /**
  * @brief Last-confirmed Primary parameter strings used for reversible prewrite.
  *
- * Restoration is permitted only when the snapshot was confirmed and contains a
- * nonempty decimal slot plus the corresponding encoded ICCID value.
+ * Restoration is permitted only when the snapshot was confirmed and contains a nonempty decimal slot. As in Legacy, the
+ * encoded ICCID may be empty.
  */
 struct SimPrimaryParameterSnapshot {
     std::string simSlotText_;
@@ -40,7 +36,8 @@ struct SimPrimaryParameterSnapshot {
      */
     bool CanRestore() const
     {
-        return simConfirmed_ && !simSlotText_.empty() && simSlotText_.find_first_not_of("0123456789") == std::string::npos;
+        return simConfirmed_ && !simSlotText_.empty() &&
+            simSlotText_.find_first_not_of("0123456789") == std::string::npos;
     }
 };
 /** @brief Platform call outcome and completion knowledge for one parameter operation. */
@@ -78,7 +75,10 @@ struct SimRoleProviderOperation {
     SimDefaultRole simRole_;
     std::optional<SimSubscriptionId> simSubscription_;
     bool operator==(const SimRoleProviderOperation &other) const
-    { return simOriginal_ == other.simOriginal_ && simRole_ == other.simRole_ && simSubscription_ == other.simSubscription_; }
+    {
+        return simOriginal_ == other.simOriginal_ && simRole_ == other.simRole_ &&
+            simSubscription_ == other.simSubscription_;
+    }
 };
 /** @brief Provider call outcome, effect knowledge, and optional durable Store position. */
 struct SimRoleProviderOutcome {
@@ -96,15 +96,17 @@ struct SimRoleProviderEvidence {
     SimRoleProviderOperation simOperation_;
     SimRoleProviderOutcome simOutcome_;
 };
-/** @brief Legacy role-store call result with separate write-confirmation and completion facts. */
-struct SimRoleStoreResult { int32_t simLegacyResult_; bool simWriteConfirmed_; bool simCallFinished_; };
 /**
  * @brief Assignment-owned Store boundary for role parameters and Provider writes.
  *
  * The production adapter preserves the original parameter keys and Provider URI;
  * the interface does not define a new schema or transfer business write authority.
- * Optional evidence methods let the owner reconcile calls whose transport
- * returned Unknown.
+ *
+ * A result from this port says what happened to the stored value. It does not change the role: the Assignment owner
+ * accepts the new role only after it has matched the result with the original request. A write can also end without a
+ * usable answer. Its outcome is then Unknown, which is neither success nor failure. The owner keeps the operation as
+ * a receipt and later asks for its evidence by the same operation identity; it does not write the value again to find
+ * out.
  */
 class SimAssignmentStore {
 public:
@@ -112,13 +114,16 @@ public:
     /** @brief Returns whether individual parameter operations expose reconciliation evidence. */
     virtual bool SupportsTrackedParameterEvidence() const { return false; }
     /** @brief Writes one correlated parameter key through the tracked Store path. */
-    virtual SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &, SimSlotId, const std::string &, bool)
+    virtual SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &, SimSlotId,
+        const std::string &, bool)
     { return {}; }
     /** @brief Reads the latest evidence for an original tracked parameter operation. */
-    virtual std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(const SimTrackedParameterOperation &)
+    virtual std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(
+        const SimTrackedParameterOperation &)
     { return std::nullopt; }
     /** @brief Restores one original Primary parameter from a confirmed snapshot. */
-    virtual SimTrackedParameterOutcome RestorePrimaryParameter(const SimTrackedParameterOperation &, const SimPrimaryParameterSnapshot &)
+    virtual SimTrackedParameterOutcome RestorePrimaryParameter(const SimTrackedParameterOperation &,
+        const SimPrimaryParameterSnapshot &)
     { return {}; }
     /** @brief Returns whether the role Provider path is available. */
     virtual bool SupportsRoleProvider() const { return false; }
@@ -129,21 +134,21 @@ public:
     /** @brief Reads durable evidence for an original Provider role operation. */
     virtual std::optional<SimRoleProviderEvidence> ReadRoleProviderEvidence(const SimRoleProviderOperation &)
     { return std::nullopt; }
-    /** @brief Writes a default role through the pre-Provider recording contract. */
-    virtual SimRoleStoreResult WriteDefaultRole(const SimSetRoleCommand &command) = 0;
     /** @brief Reads the currently stored Primary slot and encoded ICCID snapshot. */
     virtual SimPrimaryParameterSnapshot ReadPrimaryParameters() = 0;
     /**
-     * @brief Writes the Primary slot and encoded ICCID parameters.
+     * @brief Writes the Primary slot first and the encoded ICCID second, as Legacy does.
      * @param[in] slot New Primary slot.
-     * @param[in] encodedIccid Raw ICCID input; the adapter performs the Legacy encoding.
-     * @return Outcome of the Legacy ordered writes.
+     * @param[in] rawIccid ICCID as read from the card; the adapter applies the Legacy encoding.
+     * @return The slot result, unless the ICCID write reported an error or did not finish.
      */
-    virtual SimAssignmentParameterResult WritePrimaryParameters(SimSlotId slot, const std::string &encodedIccid) = 0;
+    virtual SimAssignmentParameterResult WritePrimaryParameters(SimSlotId slot, const std::string &rawIccid) = 0;
     /** @brief Restores the original Primary parameters when the snapshot is valid. */
     virtual SimAssignmentParameterResult RestorePrimaryIfLegacyValid(const SimPrimaryParameterSnapshot &old) = 0;
     /** @brief Writes the default-Data slot parameter. */
     virtual SimAssignmentParameterResult WriteDefaultData(SimSlotId slot) = 0;
+    /** @return The startup Data slot from the platform parameter, or the legacy zero fallback. */
+    virtual SimSlotId ReadDefaultDataSlot() { return {0}; }
     /** @brief Writes the user-preferred-Primary flag. */
     virtual SimAssignmentParameterResult WriteUserPrimaryPreference(bool userSet) = 0;
 };

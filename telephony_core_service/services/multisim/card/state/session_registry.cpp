@@ -12,47 +12,59 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Proposed Card logic for sessions and expectations in an existing serialized
-// short-execution domain. It sends no commands, restores no old EF, and releases no resources.
+/** @file Tracks Card sessions and pending effects within a caller-serialized execution domain. */
 #include "card/state/session_registry.h"
 #include <algorithm>
 
 namespace OHOS::Telephony::MultiSim {
-namespace {
-/** @brief Compares the complete original request/step/attempt identity. */
-bool SameStep(const SimStepRef &left, const SimStepRef &right)
+const SimSessionRegistry::SessionEntry *SimSessionRegistry::FindCurrentEntry(const SimSessionRef &session) const
 {
-    return left == right;
+    // Every published session carries the epoch of this registry, so equality also refuses other module instances.
+    const auto found = simSessionsByApplication_.find(session.simApplication_);
+    return found != simSessionsByApplication_.end() && found->second.simSession_ == session ? &found->second : nullptr;
 }
-/** @brief Compares slot and application key without substituting slot identity for an account. */
-bool SameApplication(const SimCardApplicationTarget &left, const SimCardApplicationTarget &right)
+
+SimSessionRegistry::SessionEntry *SimSessionRegistry::FindCurrentEntry(const SimSessionRef &session)
 {
-    return left.simSlot_ == right.simSlot_ && left.simApplicationKey_ == right.simApplicationKey_;
+    const auto found = simSessionsByApplication_.find(session.simApplication_);
+    return found != simSessionsByApplication_.end() && found->second.simSession_ == session ? &found->second : nullptr;
 }
-/** @brief Compares the runtime epoch, application, and exact session generation. */
-bool SameSession(const SimSessionRef &left, const SimSessionRef &right)
+
+std::vector<SimExpectedTransition>::iterator SimSessionRegistry::FindExpectedTransition(const SimStepRef &origin)
 {
-    return left.simEpoch_ == right.simEpoch_ && SameApplication(left.simApplication_, right.simApplication_) &&
-        left.simSessionGeneration_ == right.simSessionGeneration_;
-}
+    return std::find_if(simExpected_.begin(), simExpected_.end(),
+        [&](const SimExpectedTransition &expected) { return expected.simStep_ == origin; });
 }
 
 std::optional<SimSessionRef> SimSessionRegistry::Current(SimCardApplicationTarget target) const
 {
-    const auto found = simSessionRegistry_.find({target.simSlot_, target.simApplicationKey_});
-    return found == simSessionRegistry_.end() ? std::nullopt : std::optional<SimSessionRef>(found->second.simSession_);
+    const auto found = simSessionsByApplication_.find(target);
+    return found == simSessionsByApplication_.end() ? std::nullopt : std::make_optional(found->second.simSession_);
+}
+
+std::optional<SimSessionRef> SimSessionRegistry::PhysicalSource(SimSlotId slot) const
+{
+    auto entry = simSessionsByApplication_.lower_bound({slot, {}});
+    if (entry == simSessionsByApplication_.end() || !(entry->first.simSlot_ == slot)) {
+        return std::nullopt;
+    }
+    const auto source = entry->second.simSession_;
+    ++entry;
+    if (entry != simSessionsByApplication_.end() && entry->first.simSlot_ == slot) {
+        return std::nullopt;
+    }
+    return source;
 }
 
 bool SimSessionRegistry::HasVerifiedSession(SimSlotId slot) const
 {
-    const auto first = simSessionRegistry_.lower_bound({slot, {}});
-    return first != simSessionRegistry_.end() && first->first.simSlot_ == slot;
+    const auto first = simSessionsByApplication_.lower_bound({slot, {}});
+    return first != simSessionsByApplication_.end() && first->first.simSlot_ == slot;
 }
 
 bool SimSessionRegistry::StillCurrent(const SimSessionRef &session) const
 {
-    const auto current = Current(session.simApplication_);
-    return session.simEpoch_ == simRuntimeEpoch_ && current && SameSession(*current, session);
+    return FindCurrentEntry(session) != nullptr;
 }
 
 bool SimSessionRegistry::MayPublishVerifiedSession(const SimSessionRef &session) const
@@ -60,8 +72,7 @@ bool SimSessionRegistry::MayPublishVerifiedSession(const SimSessionRef &session)
     if (session.simEpoch_ != simRuntimeEpoch_ || session.simSessionGeneration_ == 0) {
         return false;
     }
-    const ApplicationKey key {session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_};
-    const auto generation = simGenerations_.find(key);
+    const auto generation = simGenerations_.find(session.simApplication_);
     if (generation != simGenerations_.end() && session.simSessionGeneration_ <= generation->second) {
         return StillCurrent(session); // Only the exact current session may be idempotently republished.
     }
@@ -75,14 +86,14 @@ bool SimSessionRegistry::PublishApplicationSession(const SimSessionRef &session)
 
 bool SimSessionRegistry::IdentityPublished(const SimSessionRef &session) const
 {
-    const auto found = simSessionRegistry_.find({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_});
-    return found != simSessionRegistry_.end() && found->second.simSession_ == session && found->second.simIdentityPublished_;
+    const auto *entry = FindCurrentEntry(session);
+    return entry && entry->simIdentityPublished_;
 }
 
 void SimSessionRegistry::WithdrawPublishedIdentity(const SimSessionRef &session)
 {
-    if (StillCurrent(session)) {
-        simSessionRegistry_.at({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_}).simIdentityPublished_ = false;
+    if (auto *entry = FindCurrentEntry(session)) {
+        entry->simIdentityPublished_ = false;
     }
 }
 
@@ -92,10 +103,15 @@ std::optional<SimPhysicalCardUpdate> SimSessionRegistry::ObservePhysicalCard(Sim
     // A source session binds a physical observation to the exact current
     // application. Source-free observations are accepted only for a verified
     // empty-slot absence path.
-    if (slot.simLegacySlotId_ < 0 || sequence == 0) { return std::nullopt; }
+    if (slot.simLegacySlotId_ < 0 || sequence == 0) {
+        return std::nullopt;
+    }
     if (source) {
-        if (!(source->simApplication_.simSlot_ == slot) || !StillCurrent(*source)) { return std::nullopt; }
-    } else if (raw != SimPhysicalIccStatus::Absent || type != SimPhysicalCardType::Unknown || HasVerifiedSession(slot)) {
+        if (!(source->simApplication_.simSlot_ == slot) || !StillCurrent(*source)) {
+            return std::nullopt;
+        }
+    } else if (raw != SimPhysicalIccStatus::Absent || type != SimPhysicalCardType::Unknown ||
+        HasVerifiedSession(slot)) {
         return std::nullopt;
     }
     const auto found = simPhysicalCards_.find(slot);
@@ -135,36 +151,48 @@ std::optional<SimPhysicalCardUpdate> SimSessionRegistry::ObservePhysicalCard(Sim
     }
     const auto internalLock = status.simState_ == SimPublicCardState::Locked ? SimCardLockState::Locked :
         status.simState_ == SimPublicCardState::NotReady ? SimCardLockState::NotReady : SimCardLockState::Unknown;
-    auto *session = source ? &simSessionRegistry_.at({source->simApplication_.simSlot_, source->simApplication_.simApplicationKey_}) : nullptr;
     simPhysicalCards_.insert_or_assign(slot, ObservedSlot {source, sequence, status});
-    if (session) { session->simLockState_ = internalLock; }
+    if (auto *entry = source ? FindCurrentEntry(*source) : nullptr) {
+        entry->simLockState_ = internalLock;
+    }
     return SimPhysicalCardUpdate {typeChanged, rawChanged ? std::make_optional(status) : std::nullopt};
 }
 
 std::optional<SimPhysicalCardStatus> SimSessionRegistry::ReadPhysicalCard(SimSlotId slot) const
 {
     const auto found = simPhysicalCards_.find(slot);
-    if (found == simPhysicalCards_.end()) { return std::nullopt; }
+    if (found == simPhysicalCards_.end()) {
+        return std::nullopt;
+    }
     const auto &observed = found->second;
-    if (observed.simStatus_.Present() && (!observed.simSource_ || !StillCurrent(*observed.simSource_))) { return std::nullopt; }
+    if (observed.simStatus_.Present() && (!observed.simSource_ || !StillCurrent(*observed.simSource_))) {
+        return std::nullopt;
+    }
     return found->second.simStatus_;
 }
 
 bool SimSessionRegistry::ObservePinLocked(const SimSessionRef &session)
 {
-    if (!StillCurrent(session)) { return false; }
-    simSessionRegistry_.at({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_}).simLockState_ = SimCardLockState::Locked;
+    auto *entry = FindCurrentEntry(session);
+    if (!entry) {
+        return false;
+    }
+    entry->simLockState_ = SimCardLockState::Locked;
     return true;
 }
 
 std::optional<bool> SimSessionRegistry::AcceptPinUnlock(const SimSessionRef &session)
 {
-    if (!StillCurrent(session)) { return std::nullopt; }
-    auto &state = simSessionRegistry_.at({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_}).simLockState_;
-    if (state != SimCardLockState::Locked) { return false; }
+    auto *entry = FindCurrentEntry(session);
+    if (!entry) {
+        return std::nullopt;
+    }
+    if (entry->simLockState_ != SimCardLockState::Locked) {
+        return false;
+    }
     // A successful unlock moves the internal state away from Locked. Public card
     // state stays paired with the original physical source when that source remains.
-    state = SimCardLockState::NotReady;
+    entry->simLockState_ = SimCardLockState::NotReady;
     const auto physical = simPhysicalCards_.find(session.simApplication_.simSlot_);
     if (physical != simPhysicalCards_.end() && physical->second.simSource_ == session &&
         physical->second.simStatus_.simState_ == SimPublicCardState::Locked) {
@@ -175,8 +203,8 @@ std::optional<bool> SimSessionRegistry::AcceptPinUnlock(const SimSessionRef &ses
 
 std::optional<SimCardLockState> SimSessionRegistry::ReadLockState(const SimSessionRef &session) const
 {
-    if (!StillCurrent(session)) { return std::nullopt; }
-    return simSessionRegistry_.at({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_}).simLockState_;
+    const auto *entry = FindCurrentEntry(session);
+    return entry ? std::make_optional(entry->simLockState_) : std::nullopt;
 }
 
 bool SimSessionRegistry::PublishVerifiedSession(const SimSessionRef &session)
@@ -186,25 +214,23 @@ bool SimSessionRegistry::PublishVerifiedSession(const SimSessionRef &session)
 
 bool SimSessionRegistry::PublishSession(const SimSessionRef &session, bool identityPublished)
 {
-    if (!MayPublishVerifiedSession(session)) { return false; }
-    const ApplicationKey key {session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_};
-    if (StillCurrent(session)) {
-        if (identityPublished) { simSessionRegistry_.at(key).simIdentityPublished_ = true; }
+    if (!MayPublishVerifiedSession(session)) {
+        return false;
+    }
+    if (auto *current = FindCurrentEntry(session)) {
+        current->simIdentityPublished_ |= identityPublished;
         return true;
     }
-    // Publication and terminal generation replacement are one registry-domain
-    // operation; invalidation retains the generation map entry.
-    const SessionEntry candidate {session, identityPublished};
-    simGenerations_.try_emplace(key, 0);
-    simSessionRegistry_.insert_or_assign(key, candidate);
-    simGenerations_.at(key) = session.simSessionGeneration_;
+    // The generation outlives its session: after an invalidation it still refuses any session that is not newer.
+    simSessionsByApplication_.insert_or_assign(session.simApplication_, SessionEntry {session, identityPublished});
+    simGenerations_.insert_or_assign(session.simApplication_, session.simSessionGeneration_);
     return true;
 }
 
 void SimSessionRegistry::InvalidateForVerifiedReplacement(const SimSessionRef &oldSession)
 {
     if (StillCurrent(oldSession)) {
-        simSessionRegistry_.erase({oldSession.simApplication_.simSlot_, oldSession.simApplication_.simApplicationKey_});
+        simSessionsByApplication_.erase(oldSession.simApplication_);
     }
 }
 
@@ -212,39 +238,34 @@ bool SimSessionRegistry::RegisterExpectedTransition(const SimExpectedTransition 
 {
     if (!StillCurrent(expected.simOldSession_) || expected.simConsumed_ || expected.simMonotonicDeadline_ == 0 ||
         expected.simWaitEnded_ || expected.simStep_.simRequest_.simEpoch_ != simRuntimeEpoch_ ||
-        expected.simStep_.simRequest_.simOwner_ == SimRequestOwner::Unspecified || expected.simStep_.simRequest_.simValue_ == 0 ||
-        expected.simAffected_.empty()) {
+        expected.simStep_.simRequest_.simOwner_ == SimRequestOwner::Unspecified ||
+        expected.simStep_.simRequest_.simValue_ == 0 || expected.simAffected_.empty()) {
         return false;
     }
     // A duplicate cannot extend the budget or reopen advancement eligibility.
-    const auto duplicate = std::find_if(simExpected_.begin(), simExpected_.end(), [&](const auto &item) {
-        return SameStep(item.simStep_, expected.simStep_);
-    });
-    if (duplicate != simExpected_.end()) {
+    if (FindExpectedTransition(expected.simStep_) != simExpected_.end()) {
         return false;
     }
-    auto registered = expected;
-    registered.simWaitEnded_ = false;
-    simExpected_.push_back(registered);
+    simExpected_.push_back(expected);
     return true;
 }
 
 bool SimSessionRegistry::CancelExpectedConfirmedNotSent(const SimStepRef &origin)
 {
-    const auto found = std::find_if(simExpected_.begin(), simExpected_.end(), [&](const auto &item) {
-        return SameStep(item.simStep_, origin);
-    });
-    if (found == simExpected_.end() || found->simEffect_ != SimEffectKnowledge::NotSent) { return false; }
+    const auto found = FindExpectedTransition(origin);
+    if (found == simExpected_.end() || found->simEffect_ != SimEffectKnowledge::NotSent) {
+        return false;
+    }
     simExpected_.erase(found);
     return true;
 }
 
 void SimSessionRegistry::EndExpectedWait(const SimStepRef &origin, SimEffectKnowledge effect)
 {
-    const auto found = std::find_if(simExpected_.begin(), simExpected_.end(), [&](const auto &item) {
-        return SameStep(item.simStep_, origin);
-    });
-    if (found == simExpected_.end()) { return; }
+    const auto found = FindExpectedTransition(origin);
+    if (found == simExpected_.end()) {
+        return;
+    }
     if (effect == SimEffectKnowledge::NotSent || effect == SimEffectKnowledge::Rejected ||
         effect == SimEffectKnowledge::ConfirmedNotApplied) {
         simExpected_.erase(found);
@@ -265,11 +286,10 @@ size_t SimSessionRegistry::ExpireExpectedTransitions(uint64_t monotonicNow)
     return previous - simExpected_.size();
 }
 
-std::optional<SimExpectedContinuation> SimSessionRegistry::AcceptExpectedContinuation(const SimTransitionEvidence &evidence)
+std::optional<SimExpectedContinuation> SimSessionRegistry::AcceptExpectedContinuation(
+    const SimTransitionEvidence &evidence)
 {
-    const auto found = std::find_if(simExpected_.begin(), simExpected_.end(), [&](const auto &item) {
-        return SameStep(item.simStep_, evidence.simOrigin_);
-    });
+    const auto found = FindExpectedTransition(evidence.simOrigin_);
     if (found == simExpected_.end()) {
         return std::nullopt;
     }
@@ -280,14 +300,12 @@ std::optional<SimExpectedContinuation> SimSessionRegistry::AcceptExpectedContinu
     if (!evidence.simProtocolOrCorrelatedRequeryProvesCause_ || evidence.simCause_ != found->simAllowedCause_ ||
         !evidence.simObservedSession_ || evidence.simObservedSession_->simEpoch_ != simRuntimeEpoch_ ||
         (found->simExpectedIdentity_ && found->simExpectedIdentity_ != evidence.simVerifiedIdentity_) ||
-        (SameApplication(evidence.simObservedSession_->simApplication_, found->simOldSession_.simApplication_) &&
+        (evidence.simObservedSession_->simApplication_ == found->simOldSession_.simApplication_ &&
          evidence.simObservedSession_->simSessionGeneration_ <= found->simOldSession_.simSessionGeneration_)) {
         return std::nullopt;
     }
-    const auto affected = std::find_if(
-        found->simAffected_.begin(), found->simAffected_.end(), [&](const auto &application) {
-        return SameApplication(application, evidence.simObservedSession_->simApplication_);
-    });
+    const auto affected = std::find(found->simAffected_.begin(), found->simAffected_.end(),
+        evidence.simObservedSession_->simApplication_);
     if (affected == found->simAffected_.end() || !StillCurrent(*evidence.simObservedSession_)) {
         return std::nullopt;
     }

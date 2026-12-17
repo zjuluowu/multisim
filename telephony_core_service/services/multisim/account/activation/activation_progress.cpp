@@ -12,31 +12,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.3、§10.1。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #include "account/activation/activation_progress.h"
 
 namespace OHOS::Telephony::MultiSim {
-namespace {
-/** @brief Compares the complete session generation dimensions relevant to activation. */
-bool SameActivationSession(const SimSessionRef &left, const SimSessionRef &right)
-{
-    return left.simEpoch_ == right.simEpoch_ && left.simApplication_.simSlot_ == right.simApplication_.simSlot_ &&
-        left.simApplication_.simApplicationKey_ == right.simApplication_.simApplicationKey_ &&
-        left.simSessionGeneration_ == right.simSessionGeneration_;
-}
-} // namespace
-
-/** @brief Qualifies an activation transition and reserves its monotonic admission. */
 std::optional<SimActivationTransition> SimActivationProgress::Prepare(const SimActivationTransition &transition)
 {
     const auto owner = transition.simOwner_.simRequest_.simOwner_;
     if (transition.simOwner_.simRequest_.simValue_ == 0 ||
         (owner != SimRequestOwner::Activation && owner != SimRequestOwner::LegacyBridge) ||
-        transition.simOwner_.simRequest_.simEpoch_ != simRuntimeEpoch_ || transition.simSentSession_.simEpoch_ != simRuntimeEpoch_ ||
-        !(transition.simSlot_ == transition.simSentSession_.simApplication_.simSlot_) || !transition.simLegacyProgress_) {
+        transition.simOwner_.simRequest_.simEpoch_ != simRuntimeEpoch_ ||
+        transition.simSentSession_.simEpoch_ != simRuntimeEpoch_ ||
+        !(transition.simSlot_ == transition.simSentSession_.simApplication_.simSlot_) ||
+        !transition.simLegacyProgress_) {
         return std::nullopt;
     }
     auto qualified = transition;
@@ -45,24 +33,26 @@ std::optional<SimActivationTransition> SimActivationProgress::Prepare(const SimA
     return qualified;
 }
 
-/** @brief Starts only the newest prepared admission for an idle slot/owner. */
 bool SimActivationProgress::Begin(const SimActivationTransition &transition)
 {
     const auto prepared = simPrepared_.find(transition.simSlot_);
     if (prepared == simPrepared_.end() || transition.simAdmission_ <= simLastStarted_[transition.simSlot_] ||
-        transition.simAdmission_ != prepared->second.simAdmission_ || !(prepared->second.simOwner_ == transition.simOwner_) ||
-        !SameActivationSession(prepared->second.simSentSession_, transition.simSentSession_) || !transition.simLegacyProgress_) {
+        transition.simAdmission_ != prepared->second.simAdmission_ ||
+        !(prepared->second.simOwner_ == transition.simOwner_) ||
+        !(prepared->second.simSentSession_ == transition.simSentSession_) ||
+        !transition.simLegacyProgress_) {
         return false;
     }
     auto current = simTransitions_.find(transition.simSlot_);
     if (current != simTransitions_.end() && (current->second.simLegacyProgress_ ||
-        current->second.simOwner_ == transition.simOwner_)) { return false; }
+        current->second.simOwner_ == transition.simOwner_)) {
+        return false;
+    }
     simLastStarted_[transition.simSlot_] = transition.simAdmission_;
     simTransitions_.insert_or_assign(transition.simSlot_, transition);
     return true;
 }
 
-/** @brief Applies a matching progress update without allowing a cleared transition to revive. */
 bool SimActivationProgress::Accept(const SimStepRef &owner, const SimSessionRef &session, bool inProgress)
 {
     if (owner.simRequest_.simEpoch_ != simRuntimeEpoch_ || session.simEpoch_ != simRuntimeEpoch_) {
@@ -70,10 +60,10 @@ bool SimActivationProgress::Accept(const SimStepRef &owner, const SimSessionRef 
     }
     auto current = simTransitions_.find(session.simApplication_.simSlot_);
     if (current == simTransitions_.end() || !(current->second.simOwner_ == owner) ||
-        !SameActivationSession(current->second.simSentSession_, session)) {
+        !(current->second.simSentSession_ == session)) {
         return false;
     }
-    // 只有Begin建立进行中事实；旧步骤不得在已清零后将其复活。
+    // Only Begin starts progress. A late step must not switch it on again after it was cleared.
     if (inProgress && !current->second.simLegacyProgress_) {
         return false;
     }
@@ -81,7 +71,6 @@ bool SimActivationProgress::Accept(const SimStepRef &owner, const SimSessionRef 
     return true;
 }
 
-/** @brief Reads whether the current transition is still in legacy-progress state. */
 bool SimActivationProgress::ReadLegacy(SimSlotId slot) const
 {
     auto current = simTransitions_.find(slot);

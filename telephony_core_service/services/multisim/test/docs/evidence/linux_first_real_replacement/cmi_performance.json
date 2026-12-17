@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "scope": "Linux Host CMI consumer microbenchmark; not product OpenHarmony performance",
+  "baseline_sha": "6d1f0b8fc11e0ff8be23113959fbdf844f89d2a8",
+  "previous_lifecycle_sha": "fe86d3b2ff419e73faf3293b25718484b54f0d14",
+  "candidate_parent_sha": "fe86d3b2ff419e73faf3293b25718484b54f0d14",
+  "candidate_cmi_source_sha256": {
+    "frameworks/native/src/core_manager_inner.cpp": "ff5f5fcb88d352e6e7fce89eb34e2028863dbbe3a0ccad9fdb5afc729c2f6130",
+    "interfaces/innerkits/include/core_manager_inner.h": "99c7f22dc572b9f45ccd0f666855e490de741b9e9ad7292d72261842aae9a084"
+  },
+  "environment": {
+    "compiler": "Ubuntu clang 18.1.3",
+    "cpu": "Intel Core i7-8565U CPU @ 1.80GHz",
+    "logical_cpus": 8,
+    "iterations": 2000000,
+    "parallel_threads": 4,
+    "warmup": 200000,
+    "order": "interleaved candidate, baseline, previous lifecycle for five rounds"
+  },
+  "rounds": {
+    "baseline": [
+      {"median_ns": 7.3486, "p95_ns": 8.4510, "throughput_qps": 19149300, "allocations": 0},
+      {"median_ns": 9.9492, "p95_ns": 11.8042, "throughput_qps": 17246900, "allocations": 0},
+      {"median_ns": 9.9513, "p95_ns": 12.1814, "throughput_qps": 16516300, "allocations": 0},
+      {"median_ns": 10.3016, "p95_ns": 12.8176, "throughput_qps": 16191200, "allocations": 0},
+      {"median_ns": 9.9404, "p95_ns": 11.3780, "throughput_qps": 15669600, "allocations": 0}
+    ],
+    "previous_lifecycle": [
+      {"median_ns": 396.916, "p95_ns": 446.727, "throughput_qps": 965561, "allocations": 2000000},
+      {"median_ns": 421.159, "p95_ns": 484.049, "throughput_qps": 927413, "allocations": 2000000},
+      {"median_ns": 445.762, "p95_ns": 501.881, "throughput_qps": 901612, "allocations": 2000000},
+      {"median_ns": 459.470, "p95_ns": 492.610, "throughput_qps": 808361, "allocations": 2000000},
+      {"median_ns": 476.818, "p95_ns": 560.161, "throughput_qps": 837929, "allocations": 2000000}
+    ],
+    "candidate": [
+      {"median_ns": 7.3586, "p95_ns": 10.2582, "throughput_qps": 20113000, "allocations": 0},
+      {"median_ns": 9.9493, "p95_ns": 12.4688, "throughput_qps": 15883700, "allocations": 0},
+      {"median_ns": 9.6242, "p95_ns": 13.4402, "throughput_qps": 16461800, "allocations": 0},
+      {"median_ns": 10.7969, "p95_ns": 13.3228, "throughput_qps": 14627100, "allocations": 0},
+      {"median_ns": 11.5423, "p95_ns": 14.3252, "throughput_qps": 14498500, "allocations": 0}
+    ]
+  },
+  "mean": {
+    "baseline": {"median_ns": 9.4982, "p95_ns": 11.3264, "throughput_qps": 16954660},
+    "previous_lifecycle": {"median_ns": 440.0250, "p95_ns": 497.0856, "throughput_qps": 888175},
+    "candidate": {"median_ns": 9.8543, "p95_ns": 12.7630, "throughput_qps": 16316820}
+  },
+  "allocation_scope": "ordinary operator new/operator new[] during the measured QueryImsSwitch batches",
+  "production_conclusion": "Candidate CMI cpp/h bytes and normalized compile command match the baseline; no Registry lookup, extra lock or Host allocation executes on the default production query path."
+}

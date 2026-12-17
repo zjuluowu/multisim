@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_FOUNDATION_REQUEST_REF_H
 #define OHOS_TELEPHONY_MULTISIM_FOUNDATION_REQUEST_REF_H
@@ -34,11 +31,20 @@ struct SimDiscoveryCallRef {
     bool operator!=(const SimDiscoveryCallRef &other) const { return !(*this == other); }
 };
 /** @brief Selects the business Owner whose request namespace contains an operation. */
-enum class SimRequestOwner { Unspecified, ShowNumber, Activation, Assignment, LocalCard, LegacyBridge, AccountMetadata };
+enum class SimRequestOwner {
+    Unspecified,
+    ShowNumber,
+    Activation,
+    Assignment,
+    LocalCard,
+    LegacyBridge,
+    AccountMetadata
+};
 /**
  * @brief Identifies a runtime request by value, module epoch, and business owner.
  *
- * @note The numeric value is not globally unique and must not be used alone by shared barriers.
+ * Every Owner numbers its own requests, so two Owners can hold the same value at the same time. Shared mechanisms such
+ * as the resource barrier compare the whole identity and never the number alone.
  */
 struct SimRequestId {
     uint64_t simValue_;
@@ -55,7 +61,12 @@ struct SimRequestId {
         return std::tie(simEpoch_, simOwner_, simValue_) < std::tie(other.simEpoch_, other.simOwner_, other.simValue_);
     }
 };
-/** @brief Identifies one step and attempt of an already-issued request. */
+/**
+ * @brief Identifies one step and attempt of an already-issued request.
+ *
+ * A device reply is accepted only for the exact step and attempt that sent it. A reply to a timed-out attempt is
+ * therefore never mistaken for the answer to its retry.
+ */
 struct SimStepRef {
     SimRequestId simRequest_;
     uint32_t simStep_;
@@ -69,7 +80,10 @@ struct SimStepRef {
 /**
  * @brief Describes what is currently known about an external side effect.
  *
- * `Unknown` requires reconciliation and prevents a safe assumption that a resource may be retried or released.
+ * - NotSent: nothing left the module, so the work can be retried or released at once.
+ * - Rejected: the receiver refused the command. A resource may be released only once the command has also ended.
+ * - ConfirmedApplied, ConfirmedNotApplied: the outcome is proven.
+ * - Unknown: the command may have taken effect. The resource stays held until original evidence proves the outcome.
  */
 enum class SimEffectKnowledge { NotSent, Rejected, ConfirmedApplied, ConfirmedNotApplied, Unknown };
 } // namespace OHOS::Telephony::MultiSim

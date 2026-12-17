@@ -12,10 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: compiled only by the test-only skeleton.
-// Production write authority is not transferred.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§6.3、§8.2、§9.3。
-// Intentionally undefined methods remain declarative; they provide no synthetic success or executable device path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_PRIMARY_EXECUTION_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_PRIMARY_EXECUTION_H
@@ -37,6 +33,15 @@ inline constexpr uint64_t LEGACY_PRIMARY_PROTOCOL_DEADLINE_MS = 45000;
 inline constexpr uint64_t LEGACY_ORDINARY_PRIMARY_WAIT_MS = 60000;
 /** @brief Legacy delay before a failed protocol round is retried, in milliseconds. */
 inline constexpr uint64_t LEGACY_PRIMARY_PROTOCOL_RETRY_MS = 1000;
+/** @brief Number of automatic attempts that Legacy makes after the first failed protocol round. */
+inline constexpr uint32_t LEGACY_PRIMARY_PROTOCOL_MAX_RETRIES = 5;
+/**
+ * @brief Answer of the original API when a Primary switch fails or times out at the device.
+ *
+ * The number is TELEPHONY_ERR_LOCAL_PTR_NULL of telephony_errors.h. The name does not describe the failure, but
+ * callers of the original API receive this value from Legacy and may compare it.
+ */
+inline constexpr int32_t LEGACY_PRIMARY_DEVICE_FAILURE = 83886087;
 /**
  * @brief Identifies where a plan writes Primary parameters relative to Radio work.
  */

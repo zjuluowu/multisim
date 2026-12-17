@@ -1,6 +1,7 @@
 """Verify active AF-2 inputs and replay the frozen layout comparisons."""
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 
 
@@ -8,19 +9,176 @@ def load_manifest(name):
     return json.loads(Path(__file__).with_name(name + '_source_evolution.json').read_text())
 
 
-def p1_1_t01_t3_targets():
-    return set(load_manifest('p1_1_t01_t3_20261207')['files'])
-
-
 def source_additions():
     return {name for stage in ('af2_m6', 'af2_m7b', 'af2_m9_d02_transport', 'af2_m9_d03_iccid', 'af2_m9_d03_pin',
-                               'af2_m9_d04_ef')
+                               'af2_m9_d04_ef', 'p6_2_t01_a')
             for name in load_manifest(stage)['added']}
+
+
+def primary_replacement_predecessors(source, repo, overlay):
+    """Replay the exact Primary replacement and Stop fixture changes across the frozen checks."""
+    evolution = load_manifest('linux_primary_replacement')
+    predecessors = verified_primary_inputs(source, repo, evolution, overlay)
+    if (source / 'test').is_dir():
+        predecessors.update(verified_primary_inputs(source, repo, evolution['fixture'], overlay))
+    return predecessors
+
+
+def verified_primary_inputs(source, repo, evolution, overlay):
+    """Read an exact predecessor only after validating both committed and live inputs."""
+    from check_directory_migration import committed_inputs
+
+    baseline, commit = evolution['baseline'], evolution['commit']
+    prefix = evolution['source_root']
+    paths = evolution['files']
+    actual = subprocess.check_output(
+        ['git', 'diff', '--no-renames', '--name-status', baseline, commit, '--', prefix],
+        cwd=repo, text=True).splitlines()
+    parent = subprocess.check_output(['git', 'rev-parse', commit + '^'], cwd=repo, text=True).strip()
+    if parent != baseline or set(actual) != {f'M\t{prefix}/{path}' for path in paths}:
+        raise ValueError('Primary replacement source evolution differs from the fixed scope')
+    before = committed_inputs(repo, baseline, prefix, sorted(paths))
+    after = committed_inputs(repo, commit, prefix, sorted(paths))
+    for name, digests in paths.items():
+        if (hashlib.sha256(before[name]).hexdigest() != digests['before'] or
+                hashlib.sha256(after[name]).hexdigest() != digests['after']):
+            raise ValueError('Primary replacement source input differs: ' + name)
+    # Unrecognized working-tree bytes still reach their original historical guards.
+    return {name: data for name, data in before.items() if (source / name).is_file() and
+            (overlay[name] if name in overlay else (source / name).read_bytes()) == after[name]}
+
+
+def default_role_predecessors(source, repo, later_predecessors):
+    """Reconstruct only exact CMI default-role candidate sources for the historical gates."""
+    from check_directory_migration import committed_inputs
+
+    revision = load_manifest('linux_default_role_replacement')
+    closeout = load_manifest('linux_default_role_compatibility')
+    has_fixtures = (source / 'test').is_dir()
+    paths = revision['files'] | (revision['fixture'] if has_fixtures else {})
+    successors = closeout['files'] | (closeout['fixture'] if has_fixtures else {})
+    if closeout['baseline'] != revision['baseline'] or not closeout['files'].keys() <= revision['files'].keys():
+        raise ValueError('Default role compatibility evolution has a different predecessor or source scope')
+    for name, evolution in successors.items():
+        if name not in paths and name.startswith('test/'):
+            paths[name] = {'before': evolution['before'], 'after': evolution['before']}
+        if evolution['before'] != paths[name]['after']:
+            raise ValueError('Default role compatibility predecessor differs: ' + name)
+    originals = committed_inputs(repo, revision['baseline'], revision['source_root'], sorted(paths))
+    for name, data in originals.items():
+        if hashlib.sha256(data).hexdigest() != paths[name]['before']:
+            raise ValueError('Linux CMI default role predecessor differs: ' + name)
+    return {name: data for name, data in originals.items() if (source / name).is_file() and
+            hashlib.sha256(later_predecessors[name] if name in later_predecessors else
+                           (source / name).read_bytes()).hexdigest() ==
+            successors.get(name, paths[name])['after']}
+
+
+def primary_priority_predecessors(source, repo, overlay):
+    """Replay only the exact manual-priority candidate, leaving unrecognized bytes visible to frozen guards."""
+    from check_directory_migration import committed_inputs
+
+    evolution = load_manifest('linux_primary_manual_priority')
+    paths = evolution['files']
+    scope = {'infrastructure/assembly/exports/sim_service_module.h', 'infrastructure/assembly/sim_module.h',
+             'infrastructure/assembly/sim_module_factory.cpp', 'infrastructure/assembly/sim_service_module.cpp',
+             'role_assignment/assignment_requests.h', 'role_assignment/assignment_service.cpp',
+             'role_assignment/assignment_service.h'}
+    if set(paths) != scope:
+        raise ValueError('Manual Primary priority source scope differs')
+    baseline = committed_inputs(repo, evolution['baseline'], evolution['source_root'], sorted(paths))
+    if any(hashlib.sha256(data).hexdigest() != paths[name]['before'] for name, data in baseline.items()):
+        raise ValueError('Manual Primary priority predecessor differs')
+    return {name: data for name, data in baseline.items() if (source / name).is_file() and
+            hashlib.sha256(overlay.get(name, (source / name).read_bytes())).hexdigest() == paths[name]['after']}
+
+
+def shared_library_predecessors(source, repo):
+    """Replay changed historical inputs only after exact successor verification."""
+    from check_directory_migration import committed_inputs
+
+    revision = load_manifest('p6_2_t01_a')
+    refresh = verified_primary_inputs(source, repo, load_manifest('linux_primary_refresh'), {})
+    priority = refresh | primary_priority_predecessors(source, repo, refresh)
+    primary = priority | primary_replacement_predecessors(source, repo, priority)
+    if (source / 'test').is_dir():
+        closure = load_manifest('linux_primary_closure')
+        name = 'test/framework/internal/host/primary/primary_environment.h'
+        if set(closure['fixture']) != {name}:
+            raise ValueError('Linux Primary closure fixture evolution scope differs')
+        digests = closure['fixture'][name]
+        baseline_fixture = committed_inputs(repo, closure['baseline'], closure['source_root'], [name])[name]
+        if hashlib.sha256(baseline_fixture).hexdigest() != digests['before']:
+            raise ValueError('Linux Primary closure fixture predecessor differs: ' + name)
+        if hashlib.sha256((source / name).read_bytes()).hexdigest() == digests['after']:
+            primary[name] = baseline_fixture
+    default_roles = default_role_predecessors(source, repo, primary)
+    predecessors = primary | default_roles
+
+    def current_bytes(name):
+        return predecessors[name] if name in predecessors else (source / name).read_bytes()
+
+    prefix = 'telephony_core_service/services/multisim'
+    baseline, commit = revision['baseline'], revision['commit']
+    changes = subprocess.check_output(
+        ['git', 'diff', '--no-renames', '--name-status', baseline, commit, '--', prefix],
+        cwd=repo, text=True).splitlines()
+    approved = {f'{kind}\t{prefix}/{name}' for kind, group in
+                (('M', revision['files']), ('A', revision['added'])) for name in group}
+    if set(changes) != approved or subprocess.check_output(
+            ['git', 'rev-parse', commit + '^'], cwd=repo, text=True).strip() != baseline:
+        raise ValueError('SIM shared library evolution does not match the fixed production diff')
+    after = revision['files'] | revision['added']
+    committed = committed_inputs(repo, commit, prefix, sorted(after))
+    successor = load_manifest('linux_ims_replacement')
+    if set(successor['files']) != {'BUILD.gn', 'infrastructure/assembly/sim_service_module.cpp',
+                                   'infrastructure/assembly/exports/sim_service_module.h'}:
+        raise ValueError('Linux IMS replacement production evolution scope differs')
+    successor_inputs = committed_inputs(repo, successor['baseline'], prefix, sorted(successor['files']))
+    for name, digest in successor['files'].items():
+        if hashlib.sha256(current_bytes(name)).hexdigest() != digest:
+            raise ValueError('SIM shared library source input differs: ' + name)
+    if any(committed.get(name) != data for name, data in successor_inputs.items()):
+        raise ValueError('Linux IMS replacement predecessor does not match the accepted shared-library source')
+    for name, digest in after.items():
+        current = successor_inputs[name] if name in successor_inputs else current_bytes(name)
+        if hashlib.sha256(committed[name]).hexdigest() != digest or current != committed[name]:
+            raise ValueError('SIM shared library source input differs: ' + name)
+    fixture_inputs = successor['fixture']
+    if set(fixture_inputs) != {'test/framework/internal/host/primary/primary_environment.h'}:
+        raise ValueError('Linux IMS replacement fixture evolution scope differs')
+    lifecycle = load_manifest('linux_host_lifecycle')
+    lifecycle_files = lifecycle['files']
+    lifecycle_previous = committed_inputs(repo, lifecycle['baseline'], prefix, sorted(lifecycle_files))
+    for name, digest in lifecycle['predecessor_files'].items():
+        if hashlib.sha256(lifecycle_previous[name]).hexdigest() != digest:
+            raise ValueError('Linux Host lifecycle production predecessor differs: ' + name)
+    for name, digest in lifecycle_files.items():
+        current = source / name
+        if not current.is_file() or hashlib.sha256(current_bytes(name)).hexdigest() != digest:
+            raise ValueError('Linux Host lifecycle production source differs: ' + name)
+    lifecycle_inputs = lifecycle['fixture']
+    if set(lifecycle_inputs) != set(fixture_inputs):
+        raise ValueError('Linux Host lifecycle fixture evolution scope differs')
+    lifecycle_predecessor = committed_inputs(repo, lifecycle['baseline'], prefix, sorted(lifecycle_inputs))
+    for name, digest in fixture_inputs.items():
+        if hashlib.sha256(lifecycle_predecessor[name]).hexdigest() != digest:
+            raise ValueError('Linux Host lifecycle predecessor differs: ' + name)
+    if (source / 'test').is_dir():
+        for name, digest in fixture_inputs.items():
+            current = (source / name)
+            current_digest = hashlib.sha256(current_bytes(name)).hexdigest() if current.is_file() else None
+            if current_digest not in {digest, lifecycle_inputs.get(name)}:
+                raise ValueError('Linux IMS replacement fixture input differs: ' + name)
+    before_fixture = committed_inputs(repo, successor['baseline'], prefix, sorted(fixture_inputs))
+    return (predecessors | committed_inputs(repo, baseline, prefix, sorted(revision['files'])) |
+            before_fixture | lifecycle_previous)
 
 
 def migration_inputs(source, repo):
     from check_directory_migration import committed_inputs
-    from comment_evolution import load_manifest as load_comment_manifest, validate_manifest, verify_current_source
+    from comment_evolution import (design_comment_evolution, load_manifest as load_comment_manifest,
+                                   validate_manifest, verify_current_source)
 
     m1 = load_manifest('af2_m1')
     m2 = load_manifest('af2_m2')
@@ -37,15 +195,29 @@ def migration_inputs(source, repo):
     remediation = load_manifest('target_cpp_coding_standard')
     naming_governance = load_manifest('multisim_naming_governance_20261204')
     comment_enrichment = load_comment_manifest(Path(__file__).parent)
-    p1_1_t01_t3 = load_manifest('p1_1_t01_t3_20261207')
     before_comment_enrichment, _ = validate_manifest(repo, comment_enrichment)
+    design_comments, before_design_comments, after_design_comments = design_comment_evolution(repo)
+    # Replay a predecessor only when the working-tree bytes exactly match the approved successor.
+    # Leave unexpected inputs visible to the original migration guards.
+    before_shared = shared_library_predecessors(source, repo)
+
+    def pre_shared(name):
+        return before_shared[name] if name in before_shared else (source / name).read_bytes()
+
+    original_design_inputs = {
+        name: before_design_comments[name] for name, approved in after_design_comments.items()
+        if (source / name).is_file() and pre_shared(name) == approved
+    }
+
+    def pre_design_comments(name):
+        return original_design_inputs[name] if name in original_design_inputs else pre_shared(name)
+
     for name, expected in r1['files'].items():
-        current = hashlib.sha256((source / name).read_bytes()).hexdigest()
+        current = hashlib.sha256(pre_design_comments(name)).hexdigest()
         approved_after_r1 = (
             (name in remediation['files'] and current == remediation['files'][name]) or
             (name in naming_governance['files'] and current == naming_governance['files'][name]) or
-            (name in comment_enrichment['files'] and current == comment_enrichment['files'][name]) or
-            (name in p1_1_t01_t3['files'] and current == p1_1_t01_t3['files'][name])
+            (name in comment_enrichment['files'] and current == comment_enrichment['files'][name])
         )
         if current != expected and not approved_after_r1:
             raise ValueError('Semantic naming R1 source input differs: ' + name)
@@ -56,7 +228,7 @@ def migration_inputs(source, repo):
     before_r1 = committed_inputs(repo, r1['baseline'], prefix, sorted(r1['files']))
 
     def pre_comment_enrichment(name):
-        current = pre_t3(name)
+        current = pre_design_comments(name)
         expected = comment_enrichment['files'].get(name)
         return before_comment_enrichment[name] if expected and hashlib.sha256(current).hexdigest() == expected else current
 
@@ -64,13 +236,6 @@ def migration_inputs(source, repo):
         current = pre_comment_enrichment(name)
         expected = naming_governance['files'][name]
         return before_governance[name] if hashlib.sha256(current).hexdigest() == expected else current
-
-    p1_1_t01_t3_before = committed_inputs(repo, p1_1_t01_t3['baseline'], prefix, sorted(p1_1_t01_t3['files']))
-
-    def pre_t3(name):
-        current = (source / name).read_bytes()
-        expected = p1_1_t01_t3['files'].get(name)
-        return p1_1_t01_t3_before[name] if expected and hashlib.sha256(current).hexdigest() == expected else current
 
     def current_before_governance(name):
         return pre_governance(name) if name in before_governance else pre_comment_enrichment(name)
@@ -83,7 +248,7 @@ def migration_inputs(source, repo):
     def pre_r1(name):
         return before_r1[name] if name in before_r1 else (
             pre_remediation(name) if name in before_remediation else (
-                pre_governance(name) if name in before_governance else pre_t3(name)))
+                pre_governance(name) if name in before_governance else pre_design_comments(name)))
 
     before_card_status = {
         name: pre_remediation(name) for name in before_remediation
@@ -225,16 +390,12 @@ def migration_inputs(source, repo):
         contents = before_m2[name] if name in before_m2 else pre_m3(name)
         if hashlib.sha256(contents).hexdigest() != expected:
             raise ValueError('AF2 M1 source input differs: ' + name)
-    t3_test_files = p1_1_t01_t3.get('test_files', {})
-    verify_current_source(source, comment_enrichment, set(p1_1_t01_t3['files']) | set(t3_test_files))
-    for name, expected in p1_1_t01_t3['files'].items():
-        if hashlib.sha256((source / name).read_bytes()).hexdigest() != expected:
-            raise ValueError('P1.1 T01 T3 approved source input differs: ' + name)
-    for name, expected in t3_test_files.items():
-        path = source / name
-        if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() != expected:
-            raise ValueError('P1.1 T01 T3 approved test input differs: ' + name)
-    return before_m9 | before_m8 | before_m7b | before_m7a | before_m6 | before_m5 | before_m4 | before_m3 | before_m2 | before_m1
+    verify_current_source(source, comment_enrichment, before_shared | original_design_inputs)
+    verify_current_source(source, design_comments, before_shared)
+    role_files = load_manifest('linux_default_role_replacement')['files']
+    role_inputs = {name: before_shared[name] for name in role_files if name in before_shared}
+    return (role_inputs | before_m9 | before_m8 | before_m7b | before_m7a | before_m6 |
+            before_m5 | before_m4 | before_m3 | before_m2 | before_m1)
 
 
 def matches_prior_layout_delta(name, predecessor):

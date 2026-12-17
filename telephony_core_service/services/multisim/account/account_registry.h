@@ -12,16 +12,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2～4.3、§6.3、§8～9。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+
 /** @file Defines the Account registry's identities, projections, revisions, and reload contracts. */
 
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_DOMAIN_ACCOUNT_REGISTRY_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_DOMAIN_ACCOUNT_REGISTRY_H
 
+#include <array>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 #include "infrastructure/sim_identity.h"
@@ -41,15 +41,14 @@ struct SimAccountProjection {
     std::optional<int32_t> simImsPreference_;
     bool simActive_ {false};
     SimAccountFieldRevisions simRevisions_;
-    std::optional<SimSlotId> simLegacyPosition_; // current/all的旧位置读源可暂不同；不代替已接受Binding。
+    std::optional<SimSlotId> simLegacyPosition_; // May differ between the two views; the accepted binding decides.
 };
-// WU-01/02/05 同一 T Owner 的两个兼容投影，不是两个独立业务写者。
-// 原 QueryAllValidData/QueryAllData 分别加载、失败、重试；同字段也可能暂时不同。
 /**
  * @brief Stores the stable subscription identity and its read projections.
  *
- * Current and Historical projections remain independent even though they share
- * the same subscription and identity revision.
+ * Legacy keeps two account caches: the accounts of the cards in use (Current, QueryAllValidData) and every account
+ * ever seen (Historical, QueryAllData). Each cache is loaded, fails and retries on its own, so one field can differ
+ * between the two for a while. They are read views of one Account owner, not two writers.
  */
 struct SimAccountRecord {
     SimSubscriptionId simSubscription_;
@@ -63,15 +62,13 @@ enum class SimAccountAcceptance { Accepted, MissingAccount, MissingProjection, C
 /** @brief Identifies which independently versioned fields a reload accepted. */
 struct SimAccountReloadAcceptance {
     bool simIdentityAccepted_ {false};
-    bool simNameAccepted_ {false};
-    bool simNumberAccepted_ {false};
-    bool simActiveAccepted_ {false};
-    bool simLabelAccepted_ {false};
-    bool simImsAccepted_ {false};
-    bool simPositionAccepted_ {false};
+    uint8_t simFields_ {0}; // Accepted SimAccountReloadColumn bits; an equal value is accepted as well.
 };
 /** @brief Captures the identity and field revisions expected by one reload ticket. */
-struct SimAccountReloadInput { uint64_t simIdentityRevision_; SimAccountFieldRevisions simFields_; };
+struct SimAccountReloadInput {
+    uint64_t simIdentityRevision_;
+    SimAccountFieldRevisions simFields_;
+};
 /** @brief Correlates one complete read attempt with its view and membership state. */
 struct SimAccountReloadTicket {
     SimAccountReadView simView_;
@@ -101,7 +98,10 @@ struct SimAccountReloadResult {
 /** @brief Selects whether reload-driven removal requires a newer store image. */
 enum class SimAccountRemovalEvidencePolicy { ALLOW_UNCERTIFIED, REQUIRE_CERTIFIED };
 /** @brief Identifies fields whose in-flight operations must not be reloaded. */
-struct SimAccountReloadPending { SimSubscriptionId simSubscription_; uint8_t simFields_; };
+struct SimAccountReloadPending {
+    SimSubscriptionId simSubscription_;
+    uint8_t simFields_;
+};
 /**
  * @brief Owns accepted account identities and versioned read projections.
  *
@@ -174,7 +174,7 @@ public:
         std::optional<SimStorePosition> position);
     /**
      * @brief Protects membership and fields published by account discovery.
-     * @param[in] id Provider-assigned subscription.
+     * @param[in] id Provider-assigned subscription that the registry already contains.
      * @param[in] current Whether Current membership was observed.
      * @param[in] label Whether discovery wrote the label field.
      * @param[in] position Optional store image floor proving the observation.
@@ -246,22 +246,23 @@ public:
      */
     SimAccountAcceptance AcceptImsPreference(SimSubscriptionId subscription, SimAccountReadView view,
         uint64_t expectedImsRevision, int32_t preference);
-    // 仅首次导入已由旧provider分配的身份；已有账户通过字段接纳，不整行覆盖。
-    // Publishes only prepared nodes; every potentially allocating operation precedes the first visible change.
     /**
      * @brief Publishes account and projection fields prepared by discovery.
      *
-     * Potentially allocating preparation completes before existing account,
-     * membership, and protection nodes are replaced.
+     * Both projections are published together, or none of them when one is rejected.
      * @param[in] account Provider-confirmed account and projection values.
      * @param[in] rewriteLabel Whether discovery owns a label update.
      * @param[in] position Optional store-image floor for protection.
      * @return Acceptance disposition.
      */
-    SimAccountAcceptance PublishDiscovery(SimAccountRecord account, bool rewriteLabel,
+    SimAccountAcceptance PublishDiscovery(const SimAccountRecord &account, bool rewriteLabel,
         std::optional<SimStorePosition> position);
     /**
      * @brief Imports a new provider-assigned account identity.
+     *
+     * Only the first import takes a whole record. An account that already exists is updated field by field, so a
+     * newer name or number is never overwritten by an older row.
+     *
      * @param[in] account Complete record with a nonzero identity revision.
      * @return Accepted or ChangedInputs when the identity is invalid or reused.
      */
@@ -274,14 +275,66 @@ public:
      * @param[in] expected Expected field revisions.
      * @param[in] loaded Provider-loaded projection.
      * @param[in] allowedFields Reload columns permitted by pending/evidence checks.
-     * @return Identity and per-field acceptance booleans.
+     * @return Whether the identity matched, and the accepted columns.
      */
     SimAccountReloadAcceptance AcceptReloadProjection(SimSubscriptionId subscription, SimAccountReadView view,
         uint64_t expectedIdentityRevision, const SimAccountFieldRevisions &expected,
         const SimAccountProjection &loaded, uint8_t allowedFields = ReloadAllFields);
 private:
-    /** @brief Selects the mutable Current or Historical projection. */
-    std::optional<SimAccountProjection> &Projection(SimAccountRecord &record, SimAccountReadView view);
+    /** @brief Reload membership, identity, and per-field protection for one account. */
+    struct Membership {
+        uint64_t simContinuousSince_ {0}; // Membership clock when the account was added; zero if it is not present.
+        std::string simIccid_;
+        SimStoreImageFloor simMembershipFloor_;
+        std::array<SimStoreImageFloor, RELOAD_COLUMNS> simFields_ {}; // In the bit order of SimAccountReloadColumn.
+    };
+    /** @brief Inputs, evidence and result of one AcceptReload call. It refers to the arguments of that call. */
+    struct ReloadMerge {
+        const SimAccountReloadTicket &simTicket_;
+        const std::optional<SimAccountLoadImage> &simImage_;
+        const std::vector<SimAccountReloadPending> &simPending_;
+        bool simHasPendingDiscoveries_;
+        bool simRequiresCertifiedRemoval_; // Removing or reviving an account needs a newer image than the last one.
+        std::set<SimSubscriptionId> simLoadedIds_ {};
+        SimAccountReloadResult simResult_ {};
+
+        /** @return Position of the image if it proves which accounts exist. */
+        std::optional<SimStorePosition> MembershipImage() const;
+        /** @return Position of the image if it covers the given column. */
+        std::optional<SimStorePosition> FieldImage(uint8_t field) const;
+        /** @return Columns of the account that still have a store operation in progress. */
+        uint8_t PendingFields(SimSubscriptionId id) const;
+        /** @return True when the image is not the one that the last membership change was based on. */
+        bool IsNewerMembership(const Membership &member) const;
+        void RejectRow(SimSubscriptionId id, uint8_t columns);
+    };
+
+    static std::optional<SimAccountProjection> &Projection(SimAccountRecord &record, SimAccountReadView view);
+    static const std::optional<SimAccountProjection> &Projection(const SimAccountRecord &record,
+        SimAccountReadView view);
+    /** @brief Finds the projection that a field write applies to; null when the account or the view is missing. */
+    SimAccountProjection *FindProjection(SimSubscriptionId subscription, SimAccountReadView view);
+    /** @brief Explains why FindProjection returned null. */
+    SimAccountAcceptance MissingReason(SimSubscriptionId subscription) const;
+    /**
+     * @brief Continues the revisions of a projection that was removed earlier from the same view.
+     * @return False when the old revisions are used up; the account must then not be added again.
+     */
+    bool ContinueRetiredRevisions(SimSubscriptionId subscription, SimAccountReadView view,
+        SimAccountProjection &projection) const;
+    /** @brief Protects the membership and the given columns of an account against older images. */
+    void ProtectMember(const SimAccountRecord &account, SimAccountReadView view, uint8_t fields,
+        std::optional<SimStorePosition> position);
+    bool MatchesKnownIccid(SimSubscriptionId id, const std::string &iccid) const;
+    bool IsConsistentSnapshot(SimAccountReadView view, const std::vector<SimAccountRecord> &loaded,
+        std::set<SimSubscriptionId> &loadedIds) const;
+    void MergeLoadedRow(ReloadMerge &merge, const SimAccountRecord &row, uint8_t columns);
+    static void RecordMergedFields(ReloadMerge &merge, Membership &member, uint8_t accepted);
+    bool MayMergeRow(const ReloadMerge &merge, SimSubscriptionId id, uint8_t columns, bool stableMember);
+    static uint8_t UncoveredColumns(const ReloadMerge &merge, const Membership &member, uint8_t changedColumns);
+    void RemoveUnloadedAccounts(ReloadMerge &merge);
+    bool MayRemoveAccount(const ReloadMerge &merge, const SimAccountRecord &account, const Membership &member);
+
     /** @brief Accepted records indexed by sparse subscription identity. */
     std::map<SimSubscriptionId, SimAccountRecord> simAccounts_;
     /** @brief Latest issued reload attempt for each view. */
@@ -290,31 +343,13 @@ private:
     std::map<SimAccountReadView, uint64_t> simConsumedLoads_;
     /** @brief Membership generations used to reject stale removals. */
     std::map<SimAccountReadView, std::map<SimSubscriptionId, uint64_t>> simMembershipVersions_;
-    /** @brief Revisions retained across projection removal to prevent recreation rollback. */
+    /**
+     * @brief Field revisions of projections that were removed.
+     *
+     * A recreated projection continues these revisions. Otherwise a number write prepared for the old projection could
+     * match the new one by chance.
+     */
     std::map<SimAccountReadView, std::map<SimSubscriptionId, SimAccountFieldRevisions>> simRetiredFieldRevisions_;
-    // 移除投影只撤销内容；重建时字段版本继续，防旧号码资格在同一绑定上ABA。
-    /** @brief Tracks the oldest provider image allowed to replace protected state. */
-    struct Protection {
-        bool simKnown_ {false};
-        std::optional<SimStorePosition> simFloor_;
-        bool simObserved_ {false};
-        bool CoveredBy(const std::optional<SimStorePosition> &position) const
-        { return !simKnown_ || (simFloor_ && position && position->Covers(*simFloor_)); }
-        void Set(std::optional<SimStorePosition> position, bool fromRead = false)
-        {
-            if (simKnown_ && simFloor_ && position && !position->Covers(*simFloor_)) { position.reset(); }
-            simKnown_ = true;
-            simFloor_ = position;
-            simObserved_ = fromRead;
-        }
-    };
-    /** @brief Reload membership, identity, and per-field protection for one account. */
-    struct Membership {
-        uint64_t simContinuousSince_ {0};
-        std::string simIccid_;
-        Protection simProtection_;
-        std::array<Protection, 6> simFields_ {};
-    };
     /** @brief Per-view reload membership and provider-image protection. */
     std::map<SimAccountReadView, std::map<SimSubscriptionId, Membership>> simReloadMembers_;
     /** @brief Monotonic membership clock retained across removals. */

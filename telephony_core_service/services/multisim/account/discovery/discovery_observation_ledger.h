@@ -12,24 +12,29 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §4.2、§8.2、§9.3、§16.2。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
+
 /** @file Defines Account's ordered Card-observation and discovery-admission ledger. */
 
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_DISCOVERY_DISCOVERY_OBSERVATION_LEDGER_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_DISCOVERY_DISCOVERY_OBSERVATION_LEDGER_H
 
 #include <map>
-#include <utility>
 #include "account/topology_requests.h"
 #include "account/binding_index.h"
 
 namespace OHOS::Telephony::MultiSim {
 /** @brief Original observation, Account admission, and slot revision for one storage attempt. */
-struct SimDiscoveryStoreTicket { SimCardDiscoveryObservation simObservation_; uint64_t simAdmission_; uint64_t simBindingRevision_; };
+struct SimDiscoveryStoreTicket {
+    SimCardDiscoveryObservation simObservation_;
+    uint64_t simAdmission_;
+    uint64_t simBindingRevision_;
+};
 /** @brief Binding and reconciliation disposition for completed discovery storage. */
-struct SimDiscoveryStoreAcceptance { bool simBindingAccepted_; bool simNeedsFieldReconciliation_; bool simDuplicate_; };
+struct SimDiscoveryStoreAcceptance {
+    bool simBindingAccepted_;
+    bool simNeedsFieldReconciliation_;
+    bool simDuplicate_;
+};
 /**
  * @brief Orders Card observations and grants one-at-a-time storage admissions.
  *
@@ -41,24 +46,61 @@ struct SimDiscoveryStoreAcceptance { bool simBindingAccepted_; bool simNeedsFiel
  */
 class SimDiscoveryObservationLedger final {
 public:
-    /** @brief Constructs state scoped to @p epoch. @param[in] epoch Accepted observation generation. */
+    /**
+     * @brief Creates an empty ledger for one module instance.
+     * @param[in] epoch Instance that accepted observations must belong to.
+     */
     explicit SimDiscoveryObservationLedger(SimRuntimeEpoch epoch) : simRuntimeEpoch_(epoch) {}
-    /** @brief Accepts newer valid @p observation. @param[in] observation Exact event. @return Acceptance. */
+    /**
+     * @brief Records an observation as the latest one of its application.
+     * @param[in] observation Session, sequence and ICCID reported by Card.
+     * @return False for an older sequence or session, or when one session suddenly reports a different ICCID.
+     */
     bool AcceptDiscovery(const SimCardDiscoveryObservation &observation);
-    /** @brief Accepts exact/newer @p invalidation. @param[in] invalidation Ordered event. @return Acceptance. */
+    /**
+     * @brief Records that a session ended.
+     * @param[in] invalidation Ended session with its ordered sequence.
+     * @return False when the event is older, or when another card has already taken the place of this session.
+     */
     bool AcceptInvalidation(const SimCardSessionInvalidation &invalidation);
-    /** @brief Tests exact current @p observation. @param[in] observation Candidate event. @return Current validity. */
+    /**
+     * @brief Checks that an observation is still the latest valid one of its application.
+     * @param[in] observation Observation captured before an external call.
+     */
     bool StillCurrent(const SimCardDiscoveryObservation &observation) const;
-    /** @brief Compares @p iccid for exact @p session. @return Equality or nullopt if unknown. */
+    /**
+     * @brief Compares an ICCID with the one recorded for a session.
+     * @return No value when this session has no recorded observation.
+     */
     std::optional<bool> MatchesIdentity(const SimSessionRef &session, const std::string &iccid) const;
-    /** @brief Marks exact @p session/@p sequence invalid. @return Acceptance. */
+    /**
+     * @brief Withdraws one observation but keeps its sequence, so that an older one cannot return.
+     * @return True when the observation was current and is now withdrawn.
+     */
     bool RevokeIdentity(const SimSessionRef &session, uint64_t sequence);
-    /** @brief Reserves storage for exact @p observation and current binding revision. @return Ticket or nullopt. */
+    /**
+     * @brief Reserves the ICCID and grants the only store attempt for a current observation.
+     * @param[in] observation Observation to store.
+     * @param[in] bindings Source of the slot revision that the attempt must still match when it finishes.
+     * @return No value when the observation is stale or was already stored, or its ICCID is being stored elsewhere.
+     */
     std::optional<SimDiscoveryStoreTicket> BeginStore(const SimCardDiscoveryObservation &observation,
         const SimBindingIndex &bindings);
-    /** @brief Settles no-send @p ticket. @param[in] callFinished Original call state. @param[in] bindings Source. @return Acceptance. */
-    bool EndPreparationFailure(const SimDiscoveryStoreTicket &ticket, bool callFinished, const SimBindingIndex &bindings);
-    /** @brief Grants a new admission after @p ticket has confirmed no prior effect. @return New ticket or nullopt. */
+    /**
+     * @brief Ends an attempt that failed before any row was written.
+     * @param[in] ticket Attempt returned by BeginStore.
+     * @param[in] callFinished Whether the lookup or planning call has returned; false is refused.
+     * @param[in] bindings Source of the current slot revision.
+     * @return True when the attempt was open and current, and its ICCID is free again.
+     */
+    bool EndPreparationFailure(const SimDiscoveryStoreTicket &ticket, bool callFinished,
+        const SimBindingIndex &bindings);
+    /**
+     * @brief Grants another attempt after the previous one is known to have written nothing.
+     * @param[in] ticket Previous attempt.
+     * @param[in] bindings Source of the current slot revision.
+     * @return No value when the previous attempt is open, may have written the row, or is no longer current.
+     */
     std::optional<SimDiscoveryStoreTicket> RetryAfterKnownNoEffect(const SimDiscoveryStoreTicket &ticket,
         const SimBindingIndex &bindings);
     /**
@@ -74,13 +116,20 @@ public:
     SimDiscoveryStoreAcceptance CompleteStored(const SimDiscoveryStoreTicket &ticket, SimEffectKnowledge effect,
         std::optional<SimSubscriptionId> identity, bool callFinished, SimBindingIndex &bindings,
         bool allowBinding = true);
-    /** @brief Settles late evidence for @p ticket without rebinding a stale source. @return Disposition. */
+    /**
+     * @brief Settles an attempt with evidence that arrived late. It never publishes a binding.
+     * @param[in] ticket Original attempt.
+     * @param[in] effect Effect proved by the evidence.
+     * @param[in] identity Subscription that the provider assigned, when known.
+     * @param[in] callFinished Whether the original store call has returned.
+     * @return Whether reconciliation must continue, or a duplicate when the attempt is unknown.
+     */
     SimDiscoveryStoreAcceptance ReconcileStored(const SimDiscoveryStoreTicket &ticket, SimEffectKnowledge effect,
         std::optional<SimSubscriptionId> identity, bool callFinished);
     /** @brief Reports whether exact @p ticket still owns publication eligibility. */
     bool CanPublish(const SimDiscoveryStoreTicket &ticket, const SimBindingIndex &bindings) const
     { return MatchesStore(ticket, bindings); }
-    /** @brief Releases the reservation of @p ticket. @param[in] ticket Exact admission. */
+    /** @brief Frees the ICCID when it is still reserved by this attempt. */
     void ReleaseStore(const SimDiscoveryStoreTicket &ticket);
 private:
     /** @brief Mutable lifecycle state for the latest observation of one application. */
@@ -94,13 +143,18 @@ private:
         SimEffectKnowledge simEffect_ {SimEffectKnowledge::NotSent};
         bool simCallFinished_ {false};
     };
+    /**
+     * @brief Finds the latest observation entry while it still describes @p session.
+     * @return Null when the application was never observed or another session has taken its place.
+     */
+    const Entry *FindEntry(const SimSessionRef &session) const;
+    Entry *FindEntry(const SimSessionRef &session);
     /** @brief Revalidates observation, admission, and binding revision as one token. */
     bool MatchesStore(const SimDiscoveryStoreTicket &ticket, const SimBindingIndex &bindings) const;
-    using Key = std::pair<SimSlotId, std::string>;
     /** @brief Epoch required for all accepted observations. */
     SimRuntimeEpoch simRuntimeEpoch_;
-    /** @brief Latest observation state indexed by slot and Card application key. */
-    std::map<Key, Entry> simAccepted_;
+    /** @brief Latest observation state of each card application. */
+    std::map<SimCardApplicationTarget, Entry> simAccepted_;
     /** @brief ICCIDs reserved by in-flight discovery admissions. */
     std::map<std::string, uint64_t> simActiveIccids_;
     /** @brief Monotonic admission clock for storage attempts. */

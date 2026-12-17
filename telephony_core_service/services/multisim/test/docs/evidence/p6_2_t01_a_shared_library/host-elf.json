@@ -1,0 +1,362 @@
+{
+  "candidate": "06357f6361af5f30b99f8640a551acd5082499ba",
+  "verify": {
+    "library_sha256": "104105f6ffe116f7f5b879053e869bba57195f2afa12d6196c615fe5483631d4",
+    "test_sha256": "cd4a8184aa43687e6721e3278658eac1f98a38c28a1e7ad73d42af31d921dc3f"
+  },
+  "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+  "library": {
+    "NEEDED": [
+      "libstdc++.so.6",
+      "libm.so.6",
+      "libgcc_s.so.1",
+      "libc.so.6"
+    ],
+    "RPATH": [],
+    "RUNPATH": [],
+    "SONAME": [
+      "libtel_sim_service_host.so"
+    ],
+    "bytes": 12189008,
+    "elf": "ELF Header:\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 \n  Class:                             ELF64\n  Data:                              2's complement, little endian\n  Version:                           1 (current)\n  OS/ABI:                            UNIX - System V\n  ABI Version:                       0\n  Type:                              DYN (Shared object file)\n  Machine:                           Advanced Micro Devices X86-64\n  Version:                           0x1\n  Entry point address:               0x0\n  Start of program headers:          64 (bytes into file)\n  Start of section headers:          12186064 (bytes into file)\n  Flags:                             0x0\n  Size of this header:               64 (bytes)\n  Size of program headers:           56 (bytes)\n  Number of program headers:         8\n  Size of section headers:           64 (bytes)\n  Number of section headers:         46\n  Section header string table index: 45\n"
+  },
+  "consumer": {
+    "NEEDED": [
+      "libtel_sim_service_host.so",
+      "libstdc++.so.6",
+      "libm.so.6",
+      "libgcc_s.so.1",
+      "libc.so.6"
+    ],
+    "RPATH": [],
+    "RUNPATH": [
+      "$ORIGIN"
+    ],
+    "SONAME": []
+  },
+  "versioned_exports": [
+    "SIM_SERVICE_PRIVATE",
+    "_ZN4OHOS9Telephony8MultiSim22CreateSimServiceModuleENS1_18SimCoreModulePortsENS1_25SimServiceAssignmentPortsENS1_17SimServiceStartupE@@SIM_SERVICE_PRIVATE"
+  ],
+  "external_references": {
+    "_ITM_deregisterTMCloneTable": "optional weak CRT marker",
+    "_ITM_registerTMCloneTable": "optional weak CRT marker",
+    "_ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE17find_first_not_ofEPKcmm@GLIBCXX_3.4.21": "libstdc++.so.6",
+    "_ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE17find_first_not_ofEcm@GLIBCXX_3.4.21": "libstdc++.so.6",
+    "_ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_@GLIBCXX_3.4.21": "libstdc++.so.6",
+    "_ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareEmmRKS4_@GLIBCXX_3.4.21": "libstdc++.so.6",
+    "_ZNKSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE3strEv@GLIBCXX_3.4.21": "libstdc++.so.6",
+    "_ZNKSt9basic_iosIcSt11char_traitsIcEE4fillEv@GLIBCXX_3.4": "libstdc++.so.6",
+    "_ZNSo9_M_insertImEERSoT_@GLIBCXX_3.4.9": "libstdc++.so.6",
+    "_ZNSt19_Sp_make_shared_tag5_S_eqERKSt9type_info@GLIBCXX_3.4.26": "libstdc++.so.6",
+    "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructEmc@GLIBCXX_3.4.21": "libstdc++.so.6",
+    "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE9_M_assignERKS4_@GLIBCXX_3.4.21": "libstdc++.so.6",
+    "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE9_M_createERmm@GLIBCXX_3.4.21": "libstdc++.so.6",
+    "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE9push_backEc@GLIBCXX_3.4.21": "libstdc++.so.6",
+    "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EOS4_@GLIBCXX_3.4.21": "libstdc++.so.6",
+    "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2ERKS4_@GLIBCXX_3.4.21": "libstdc++.so.6",
+    "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_@GLIBCXX_3.4.21": "libstdc++.so.6",
+    "_ZNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEC1Ev@GLIBCXX_3.4.26": "libstdc++.so.6",
+    "_ZNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEED2Ev@GLIBCXX_3.4.21": "libstdc++.so.6",
+    "_ZNSt8ios_baseD2Ev@GLIBCXX_3.4": "libstdc++.so.6",
+    "_ZSt17__throw_bad_allocv@GLIBCXX_3.4": "libstdc++.so.6",
+    "_ZSt18_Rb_tree_decrementPSt18_Rb_tree_node_base@GLIBCXX_3.4": "libstdc++.so.6",
+    "_ZSt18_Rb_tree_incrementPKSt18_Rb_tree_node_base@GLIBCXX_3.4": "libstdc++.so.6",
+    "_ZSt18_Rb_tree_incrementPSt18_Rb_tree_node_base@GLIBCXX_3.4": "libstdc++.so.6",
+    "_ZSt19__throw_logic_errorPKc@GLIBCXX_3.4": "libstdc++.so.6",
+    "_ZSt20__throw_length_errorPKc@GLIBCXX_3.4": "libstdc++.so.6",
+    "_ZSt20__throw_out_of_rangePKc@GLIBCXX_3.4": "libstdc++.so.6",
+    "_ZSt20__throw_system_errori@GLIBCXX_3.4.11": "libstdc++.so.6",
+    "_ZSt25__throw_bad_function_callv@GLIBCXX_3.4.14": "libstdc++.so.6",
+    "_ZSt28_Rb_tree_rebalance_for_erasePSt18_Rb_tree_node_baseRS_@GLIBCXX_3.4": "libstdc++.so.6",
+    "_ZSt28__throw_bad_array_new_lengthv@GLIBCXX_3.4.29": "libstdc++.so.6",
+    "_ZSt29_Rb_tree_insert_and_rebalancebPSt18_Rb_tree_node_baseS0_RS_@GLIBCXX_3.4": "libstdc++.so.6",
+    "_ZTTNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE@GLIBCXX_3.4.21": "libstdc++.so.6",
+    "_ZdlPv@GLIBCXX_3.4": "libstdc++.so.6",
+    "_Znwm@GLIBCXX_3.4": "libstdc++.so.6",
+    "__cxa_atexit@GLIBC_2.2.5": "libc.so.6",
+    "__cxa_finalize@GLIBC_2.2.5": "libc.so.6",
+    "__errno_location@GLIBC_2.2.5": "libc.so.6",
+    "__fprintf_chk@GLIBC_2.3.4": "libc.so.6",
+    "__gmon_start__": "optional weak CRT marker",
+    "__libc_single_threaded@GLIBC_2.32": "libc.so.6",
+    "__memcpy_chk@GLIBC_2.3.4": "libc.so.6",
+    "__snprintf_chk@GLIBC_2.3.4": "libc.so.6",
+    "__stack_chk_fail@GLIBC_2.4": "libc.so.6",
+    "abort@GLIBC_2.2.5": "libc.so.6",
+    "bcmp@GLIBC_2.2.5": "libc.so.6",
+    "calloc@GLIBC_2.2.5": "libc.so.6",
+    "fclose@GLIBC_2.2.5": "libc.so.6",
+    "fcntl@GLIBC_2.2.5": "libc.so.6",
+    "fdopen@GLIBC_2.2.5": "libc.so.6",
+    "fflush@GLIBC_2.2.5": "libc.so.6",
+    "fileno@GLIBC_2.2.5": "libc.so.6",
+    "fopen@GLIBC_2.2.5": "libc.so.6",
+    "free@GLIBC_2.2.5": "libc.so.6",
+    "fseek@GLIBC_2.2.5": "libc.so.6",
+    "ftell@GLIBC_2.2.5": "libc.so.6",
+    "ftruncate@GLIBC_2.2.5": "libc.so.6",
+    "fwrite@GLIBC_2.2.5": "libc.so.6",
+    "getenv@GLIBC_2.2.5": "libc.so.6",
+    "getpagesize@GLIBC_2.2.5": "libc.so.6",
+    "getpid@GLIBC_2.2.5": "libc.so.6",
+    "madvise@GLIBC_2.2.5": "libc.so.6",
+    "malloc@GLIBC_2.2.5": "libc.so.6",
+    "memcmp@GLIBC_2.2.5": "libc.so.6",
+    "memcpy@GLIBC_2.14": "libc.so.6",
+    "memmove@GLIBC_2.2.5": "libc.so.6",
+    "memset@GLIBC_2.2.5": "libc.so.6",
+    "mkdir@GLIBC_2.2.5": "libc.so.6",
+    "mmap@GLIBC_2.2.5": "libc.so.6",
+    "munmap@GLIBC_2.2.5": "libc.so.6",
+    "open@GLIBC_2.2.5": "libc.so.6",
+    "prctl@GLIBC_2.2.5": "libc.so.6",
+    "pthread_mutex_lock@GLIBC_2.2.5": "libc.so.6",
+    "pthread_mutex_unlock@GLIBC_2.2.5": "libc.so.6",
+    "setenv@GLIBC_2.2.5": "libc.so.6",
+    "stderr@GLIBC_2.2.5": "libc.so.6",
+    "strchr@GLIBC_2.2.5": "libc.so.6",
+    "strcmp@GLIBC_2.2.5": "libc.so.6",
+    "strdup@GLIBC_2.2.5": "libc.so.6",
+    "strerror@GLIBC_2.2.5": "libc.so.6",
+    "strlen@GLIBC_2.2.5": "libc.so.6",
+    "strncpy@GLIBC_2.2.5": "libc.so.6",
+    "strrchr@GLIBC_2.2.5": "libc.so.6",
+    "strtol@GLIBC_2.2.5": "libc.so.6",
+    "uname@GLIBC_2.2.5": "libc.so.6"
+  },
+  "runtime_closure": {
+    "ld-linux-x86-64.so.2": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+    "libc.so.6": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+    "libgcc_s.so.1": "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+    "libm.so.6": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+    "libstdc++.so.6": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33"
+  },
+  "consumer_runtime_closure": {
+    "ld-linux-x86-64.so.2": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+    "libc.so.6": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+    "libgcc_s.so.1": "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+    "libm.so.6": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+    "libstdc++.so.6": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33",
+    "libtel_sim_service_host.so": "<build>/libtel_sim_service_host.so"
+  },
+  "compile_membership": {
+    "obj/<repository>/telephony_core_service/services/multisim/account/activation/tel_sim_service_host.activation_progress.o": "account/activation/activation_progress.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/account/discovery/tel_sim_service_host.discovery_observation_ledger.o": "account/discovery/discovery_observation_ledger.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/account/number/tel_sim_service_host.set_show_number_use_case.o": "account/number/set_show_number_use_case.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/account/number/tel_sim_service_host.show_number_query.o": "account/number/show_number_query.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/account/tel_sim_service_host.account_registry.o": "account/account_registry.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/account/tel_sim_service_host.account_store_adapter.o": "account/account_store_adapter.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/account/tel_sim_service_host.binding_index.o": "account/binding_index.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/account/tel_sim_service_host.topology_metadata.o": "account/topology_metadata.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/account/tel_sim_service_host.topology_service.o": "account/topology_service.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/card/records/tel_sim_service_host.ef_records_runtime.o": "card/records/ef_records_runtime.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/card/records/tel_sim_service_host.iccid_records_runtime.o": "card/records/iccid_records_runtime.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/card/records/tel_sim_service_host.load_session.o": "card/records/load_session.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/card/runtime/tel_sim_service_host.card_command_transport.o": "card/runtime/card_command_transport.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/card/runtime/tel_sim_service_host.card_observation_runtime.o": "card/runtime/card_observation_runtime.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/card/runtime/tel_sim_service_host.msisdn_runtime.o": "card/runtime/msisdn_runtime.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/card/security/tel_sim_service_host.pin_unlock_runtime.o": "card/security/pin_unlock_runtime.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/card/state/tel_sim_service_host.session_registry.o": "card/state/session_registry.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/device/resource/tel_sim_service_host.resource_barrier.o": "device/resource/resource_barrier.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/device/resource/tel_sim_service_host.resource_radio_runtime.o": "device/resource/resource_radio_runtime.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/infrastructure/assembly/tel_sim_service_host.primary_host_lifecycle.o": "infrastructure/assembly/primary_host_lifecycle.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/infrastructure/assembly/tel_sim_service_host.sim_module_factory.o": "infrastructure/assembly/sim_module_factory.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/infrastructure/assembly/tel_sim_service_host.sim_service_module.o": "infrastructure/assembly/sim_service_module.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/infrastructure/assembly/tel_sim_service_host.slot_catalog.o": "infrastructure/assembly/slot_catalog.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/infrastructure/compatibility/api/tel_sim_service_host.legacy_account_entry.o": "infrastructure/compatibility/api/legacy_account_entry.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/infrastructure/compatibility/api/tel_sim_service_host.legacy_primary_entry.o": "infrastructure/compatibility/api/legacy_primary_entry.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/infrastructure/compatibility/api/tel_sim_service_host.real_sim_count_query.o": "infrastructure/compatibility/api/real_sim_count_query.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/infrastructure/compatibility/events/tel_sim_service_host.legacy_completion.o": "infrastructure/compatibility/events/legacy_completion.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/infrastructure/request/tel_sim_service_host.runtime_operation_store.o": "infrastructure/request/runtime_operation_store.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/role_assignment/primary/tel_sim_service_host.primary_switch_plan.o": "role_assignment/primary/primary_switch_plan.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/role_assignment/tel_sim_service_host.assignment_aggregate.o": "role_assignment/assignment_aggregate.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/role_assignment/tel_sim_service_host.assignment_service.o": "role_assignment/assignment_service.cpp",
+    "obj/<repository>/telephony_core_service/services/multisim/role_assignment/tel_sim_service_host.assignment_store_adapter.o": "role_assignment/assignment_store_adapter.cpp"
+  },
+  "verified_ninja_compile_units": 32,
+  "consumer_link_inputs": [
+    "libtel_sim_service_host.so",
+    "obj/<repository>/telephony_core_service/services/multisim/test/cases/target/shared/sim_test_target_shared_host.sim_service_shared_test.o",
+    "obj/<repository>/telephony_core_service/services/multisim/test/framework/internal/common/test_entry.main.o",
+    "obj/liblibgooglemock.a",
+    "obj/liblibgoogletest.a",
+    "obj/test_entry.profile_startup.o"
+  ],
+  "library_link_flags": [
+    "-shared",
+    "-fPIC",
+    "-Wl,--version-script=../../..<repository>/telephony_core_service/services/multisim/infrastructure/assembly/exports/libtel_sim_service.versionscript",
+    "-Wl,-z,defs",
+    "-Wl,-soname,libtel_sim_service_host.so",
+    "-Wl,-Map,libtel_sim_service_host.map",
+    "-fprofile-instr-generate=/tmp/multisim-shared-host/build/profiles/direct-%p.profraw",
+    "-flto=full",
+    "-fuse-ld=gold",
+    "-Wl,--gc-sections",
+    "-pthread",
+    "-o"
+  ],
+  "consumer_link_flags": [
+    "-Wl,-rpath,$ORIGIN",
+    "-Wl,-Map,sim_test_target_shared_host.map",
+    "-flto=full",
+    "-fuse-ld=gold",
+    "-Wl,--gc-sections",
+    "-pthread",
+    "-o",
+    "-ldl"
+  ],
+  "library_map_archive_members": [
+    [
+      "/usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.profile-x86_64.a",
+      "InstrProfiling.c.o"
+    ],
+    [
+      "/usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.profile-x86_64.a",
+      "InstrProfilingBuffer.c.o"
+    ],
+    [
+      "/usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.profile-x86_64.a",
+      "InstrProfilingFile.c.o"
+    ],
+    [
+      "/usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.profile-x86_64.a",
+      "InstrProfilingInternal.c.o"
+    ],
+    [
+      "/usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.profile-x86_64.a",
+      "InstrProfilingMerge.c.o"
+    ],
+    [
+      "/usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.profile-x86_64.a",
+      "InstrProfilingMergeFile.c.o"
+    ],
+    [
+      "/usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.profile-x86_64.a",
+      "InstrProfilingPlatformLinux.c.o"
+    ],
+    [
+      "/usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.profile-x86_64.a",
+      "InstrProfilingRuntime.cpp.o"
+    ],
+    [
+      "/usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.profile-x86_64.a",
+      "InstrProfilingUtil.c.o"
+    ],
+    [
+      "/usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.profile-x86_64.a",
+      "InstrProfilingValue.c.o"
+    ],
+    [
+      "/usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.profile-x86_64.a",
+      "InstrProfilingVersionVar.c.o"
+    ],
+    [
+      "/usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.profile-x86_64.a",
+      "InstrProfilingWriter.c.o"
+    ],
+    [
+      "/usr/lib/x86_64-linux-gnu/libc_nonshared.a",
+      "atexit.oS"
+    ]
+  ],
+  "logical_only": {
+    "account/activation/activate_sim_use_case.cpp": "Constructor and delegate exist; requires executable activation and original result/recovery routes.",
+    "account/number/show_number_plan.cpp": "Standalone plan has no production caller; admit only if used by the running number use case.",
+    "card/esim/local_card_requests.cpp": "Executable orchestration requires the local Profile runtime and verified transition/close evidence.",
+    "card/runtime/card_runtime.cpp": "Observation helpers exist; requires executable device bridges and host-owned resource integration.",
+    "infrastructure/compatibility/api/legacy_sim_facade.cpp": "Partial activation and Profile facade requires executable delegated operations and authorized consumers.",
+    "infrastructure/compatibility/events/legacy_output_adapter.cpp": "No executable definitions; requires real host monitor and completion wiring."
+  },
+  "asan": {
+    "sanitizer": "address",
+    "library": {
+      "NEEDED": [
+        "libclang_rt.asan-x86_64.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "RPATH": [],
+      "RUNPATH": [
+        "/usr/lib/llvm-18/lib/clang/18/lib/linux"
+      ],
+      "SONAME": [
+        "libtel_sim_service_host.so"
+      ],
+      "bytes": 13323032,
+      "elf": "ELF Header:\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 \n  Class:                             ELF64\n  Data:                              2's complement, little endian\n  Version:                           1 (current)\n  OS/ABI:                            UNIX - System V\n  ABI Version:                       0\n  Type:                              DYN (Shared object file)\n  Machine:                           Advanced Micro Devices X86-64\n  Version:                           0x1\n  Entry point address:               0x0\n  Start of program headers:          64 (bytes into file)\n  Start of section headers:          13320024 (bytes into file)\n  Flags:                             0x0\n  Size of this header:               64 (bytes)\n  Size of program headers:           56 (bytes)\n  Number of program headers:         8\n  Size of section headers:           64 (bytes)\n  Number of section headers:         47\n  Section header string table index: 46\n"
+    },
+    "consumer": {
+      "NEEDED": [
+        "libclang_rt.asan-x86_64.so",
+        "libtel_sim_service_host.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "RPATH": [],
+      "RUNPATH": [
+        "$ORIGIN:/usr/lib/llvm-18/lib/clang/18/lib/linux"
+      ],
+      "SONAME": []
+    },
+    "verified_ninja_compile_units": 32,
+    "test_status": "PASS",
+    "test_cases": {
+      "SimServiceSharedTestFixture.FactoryIdentityAndPartiallyInitializedRelease": "PASS",
+      "SimServiceSharedTestFixture.TwoCardDiscoveryAndRoleAssignment": "PASS",
+      "SimServiceSharedTestFixture.CompletesOriginalEfDuringDrainAndRejectsItInNextInstance": "PASS",
+      "SimServiceSharedTestFixture.CallbackFrameRetainsModuleAndHostPortsThroughDrain": "PASS",
+      "SimServiceSharedTestFixture.ReconcilesOriginalDataWriteWhileStopped": "PASS"
+    }
+  },
+  "tsan": {
+    "sanitizer": "thread",
+    "library": {
+      "NEEDED": [
+        "libclang_rt.tsan-x86_64.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "RPATH": [],
+      "RUNPATH": [
+        "/usr/lib/llvm-18/lib/clang/18/lib/linux"
+      ],
+      "SONAME": [
+        "libtel_sim_service_host.so"
+      ],
+      "bytes": 12427096,
+      "elf": "ELF Header:\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 \n  Class:                             ELF64\n  Data:                              2's complement, little endian\n  Version:                           1 (current)\n  OS/ABI:                            UNIX - System V\n  ABI Version:                       0\n  Type:                              DYN (Shared object file)\n  Machine:                           Advanced Micro Devices X86-64\n  Version:                           0x1\n  Entry point address:               0x0\n  Start of program headers:          64 (bytes into file)\n  Start of section headers:          12424152 (bytes into file)\n  Flags:                             0x0\n  Size of this header:               64 (bytes)\n  Size of program headers:           56 (bytes)\n  Number of program headers:         8\n  Size of section headers:           64 (bytes)\n  Number of section headers:         46\n  Section header string table index: 45\n"
+    },
+    "consumer": {
+      "NEEDED": [
+        "libclang_rt.tsan-x86_64.so",
+        "libtel_sim_service_host.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "RPATH": [],
+      "RUNPATH": [
+        "$ORIGIN:/usr/lib/llvm-18/lib/clang/18/lib/linux"
+      ],
+      "SONAME": []
+    },
+    "verified_ninja_compile_units": 32,
+    "test_status": "PASS",
+    "test_cases": {
+      "SimServiceSharedTestFixture.FactoryIdentityAndPartiallyInitializedRelease": "PASS",
+      "SimServiceSharedTestFixture.TwoCardDiscoveryAndRoleAssignment": "PASS",
+      "SimServiceSharedTestFixture.CompletesOriginalEfDuringDrainAndRejectsItInNextInstance": "PASS",
+      "SimServiceSharedTestFixture.CallbackFrameRetainsModuleAndHostPortsThroughDrain": "PASS",
+      "SimServiceSharedTestFixture.ReconcilesOriginalDataWriteWhileStopped": "PASS"
+    }
+  }
+}

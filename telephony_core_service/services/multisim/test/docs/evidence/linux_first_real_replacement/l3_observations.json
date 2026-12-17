@@ -1,0 +1,210 @@
+{
+  "source_base": "6b969b1fa4dfb6734e984d73899dae2d2a47e9ff",
+  "observations": {
+    "legacy": {
+      "common": [
+        [
+          1,
+          907,
+          -1,
+          907,
+          0
+        ],
+        [
+          1,
+          907,
+          0,
+          17,
+          1
+        ],
+        [
+          1,
+          907,
+          0,
+          -9,
+          1
+        ],
+        [
+          1,
+          907,
+          0,
+          -1,
+          1
+        ],
+        [
+          1,
+          907,
+          0,
+          -1,
+          1
+        ],
+        [
+          1,
+          907,
+          0,
+          -1,
+          1
+        ],
+        [
+          1,
+          907,
+          0,
+          22,
+          1
+        ],
+        [
+          -1,
+          907,
+          83886082,
+          907,
+          0
+        ],
+        [
+          3,
+          907,
+          83886082,
+          907,
+          0
+        ],
+        [
+          1,
+          907,
+          83886087,
+          907,
+          0
+        ]
+      ],
+      "unbound": [
+        0,
+        907,
+        0,
+        -1,
+        1
+      ]
+    },
+    "target": {
+      "common": [
+        [
+          1,
+          907,
+          -1,
+          907,
+          0
+        ],
+        [
+          1,
+          907,
+          0,
+          17,
+          1
+        ],
+        [
+          1,
+          907,
+          0,
+          -9,
+          1
+        ],
+        [
+          1,
+          907,
+          0,
+          -1,
+          1
+        ],
+        [
+          1,
+          907,
+          0,
+          -1,
+          1
+        ],
+        [
+          1,
+          907,
+          0,
+          -1,
+          1
+        ],
+        [
+          1,
+          907,
+          0,
+          22,
+          1
+        ],
+        [
+          -1,
+          907,
+          83886082,
+          907,
+          0
+        ],
+        [
+          3,
+          907,
+          83886082,
+          907,
+          0
+        ],
+        [
+          1,
+          907,
+          83886087,
+          907,
+          0
+        ]
+      ],
+      "unbound": [
+        0,
+        907,
+        -1,
+        -1,
+        0
+      ]
+    }
+  },
+  "differential": {
+    "legacy": "PASS",
+    "target": "PASS",
+    "oracle": "PASS",
+    "oracle_differences": [],
+    "legacy_target": "PASS",
+    "overall": "PASS",
+    "scenarios": [
+      "SIM024-CMI-IMS-REPLACEMENT"
+    ],
+    "differences": []
+  },
+  "consumer_source_sha256": "ff5f5fcb88d352e6e7fce89eb34e2028863dbbe3a0ccad9fdb5afc729c2f6130",
+  "elf": {
+    "soname": [
+      "libtel_sim_service_host.so"
+    ],
+    "needed": [
+      "libtel_sim_service_host.so",
+      "libstdc++.so.6",
+      "libm.so.6",
+      "libgcc_s.so.1",
+      "libc.so.6"
+    ],
+    "runpath": [
+      "$ORIGIN"
+    ],
+    "exports": [
+      "SIM_SERVICE_PRIVATE",
+      "_ZN4OHOS9Telephony8MultiSim22CreateSimServiceModuleENS1_18SimCoreModulePortsENS1_25SimServiceAssignmentPortsENS1_17SimServiceStartupE@@SIM_SERVICE_PRIVATE"
+    ],
+    "so_compile_units": 32,
+    "consumer_objects": [
+      "libtel_sim_service_host.so",
+      "replacement_cmi.core_manager_inner.o",
+      "sim_test_replacement_target_host.target_ims_replacement_host.o",
+      "sim_test_replacement_target_host.ims_replacement_test.o",
+      "test_entry.main.o",
+      "liblibgooglemock.a",
+      "liblibgoogletest.a",
+      "test_entry.profile_startup.o"
+    ]
+  }
+}

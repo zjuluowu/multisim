@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §3.3、§17.1。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_FOUNDATION_SLOT_CATALOG_H
 #define OHOS_TELEPHONY_MULTISIM_FOUNDATION_SLOT_CATALOG_H
@@ -56,7 +53,8 @@ struct SimLegacyCapacityMeasures {
  * @brief Immutable slot and capacity view assembled once by the host and borrowed by all Target Owners.
  *
  * It contains endpoint capability, not current card/account binding. It is not a manager and must not be updated to
- * reflect live radio allocation or a card-session generation.
+ * reflect live radio allocation or a card-session generation. The host lists every slot a Legacy caller may address,
+ * including virtual endpoints, because membership in this catalog is what makes a slot value legal.
  */
 class SimSlotCatalog final {
 public:
@@ -76,6 +74,16 @@ public:
     const std::vector<SimSlotDescriptor> &Slots() const { return simSlots_; }
     /** @return Immutable set of host-authored legacy capacity measures. */
     const SimLegacyCapacityMeasures &Capacities() const { return simCapacities_; }
+    /**
+     * @brief Reports whether the host configured the Legacy single-slot product mode.
+     *
+     * Legacy treats one configured slot as a mode switch: default-role queries then answer slot 0 and discovery keeps
+     * single-slot role behavior. This is a mode predicate only. Slot legality is catalog membership through Find, and
+     * no configured, active or capacity count bounds slot values.
+     *
+     * @return True only when the configured measure is present and equals one.
+     */
+    bool IsLegacySingleSlotConfiguration() const;
 private:
     const std::vector<SimSlotDescriptor> simSlots_;
     const SimLegacyCapacityMeasures simCapacities_;

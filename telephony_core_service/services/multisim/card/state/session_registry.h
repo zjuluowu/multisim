@@ -12,11 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: test-only integration.
-// It is not production-wired and transfers no write authority.
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md sections 10.1-10.3 and 11.1.
-// This pure registry logic does not send commands, fabricate success, or release device resources.
-
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_SESSION_SESSION_REGISTRY_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_SESSION_SESSION_REGISTRY_H
 
@@ -141,6 +136,11 @@ struct SimExpectedContinuation {
 /**
  * @brief Owns Card application-session generations and bounded transition expectations.
  *
+ * Card reads, PIN results and account discovery all finish some time after they started, and the card can be pulled
+ * and replaced in between. The registry answers the one question each of them must ask first: is the session that I
+ * captured still the current one (StillCurrent)? It only records facts. It sends no command and frees no device
+ * resource.
+ *
  * Card alone advances session generations; card/application replacement retires
  * old write eligibility while profile data edits do not synthesize a new session.
  * Same-slot or arbitrary READY observations do not by themselves satisfy an
@@ -162,9 +162,9 @@ public:
      */
     std::optional<SimSessionRef> Current(SimCardApplicationTarget target) const;
     /**
-     * @brief Reports whether at least one current application session is verified for a slot.
+     * @brief Reports whether a card session is published for a slot.
      * @param[in] slot Slot whose published applications are inspected.
-     * @return Whether any published application for the slot is verified.
+     * @return True even if the identity of the card has not been read yet.
      */
     bool HasVerifiedSession(SimSlotId slot) const;
     /**
@@ -272,20 +272,20 @@ public:
     bool CancelExpectedConfirmedNotSent(const SimStepRef &origin);
     /**
      * @brief Ends the original wait while retaining unknown effects for reconciliation.
+     *
+     * The end of a wait does not prove that the device is idle, and it never revives the original completion route.
+     *
      * @param[in] origin Exact original request step.
      * @param[in] effect Reconciled command effect.
      */
     void EndExpectedWait(const SimStepRef &origin, SimEffectKnowledge effect);
+    /** @brief Selects the sole physical application for a status read.
+     * @param[in] slot Physical destination.
+     * @return No identity for a vacant or ambiguous slot.
+     */
+    std::optional<SimSessionRef> PhysicalSource(SimSlotId slot) const;
 private:
     SimRuntimeEpoch simRuntimeEpoch_;
-    struct ApplicationKey {
-        SimSlotId simSlot_;
-        std::string simApplication_;
-        bool operator<(const ApplicationKey &other) const
-        {
-            return simSlot_ < other.simSlot_ || (!(other.simSlot_ < simSlot_) && simApplication_ < other.simApplication_);
-        }
-    };
     struct SessionEntry {
         /** Exact published application session. */
         SimSessionRef simSession_;
@@ -294,9 +294,18 @@ private:
         /** Card-internal lock state for this session. */
         SimCardLockState simLockState_ {SimCardLockState::Unknown};
     };
+    /**
+     * @brief Finds the entry of a session only while that session is current.
+     * @return Null when the application has no session or another one has taken its place.
+     */
+    const SessionEntry *FindCurrentEntry(const SimSessionRef &session) const;
+    SessionEntry *FindCurrentEntry(const SimSessionRef &session);
+    /** @brief Finds the expectation registered by exactly this request step, or the end of the list. */
+    std::vector<SimExpectedTransition>::iterator FindExpectedTransition(const SimStepRef &origin);
     /** @brief Publishes a session and sets its identity marker atomically in this registry. */
     bool PublishSession(const SimSessionRef &session, bool identityPublished);
-    std::map<ApplicationKey, SessionEntry> simSessionRegistry_;
+    /** Current session of each application; an invalidated session is erased. */
+    std::map<SimCardApplicationTarget, SessionEntry> simSessionsByApplication_;
     struct ObservedSlot {
         /** Current session source, if the physical observation is session-bound. */
         std::optional<SimSessionRef> simSource_;
@@ -307,10 +316,9 @@ private:
     };
     std::map<SimSlotId, ObservedSlot> simPhysicalCards_;
     /** Last published generation per application, retained across invalidation. */
-    std::map<ApplicationKey, uint64_t> simGenerations_;
+    std::map<SimCardApplicationTarget, uint64_t> simGenerations_;
     /** One-shot expectations retained until consumed, cancelled, or expired. */
     std::vector<SimExpectedTransition> simExpected_;
-    // Ending a wait never proves device quiescence or recreates the original completion route.
 };
 } // namespace OHOS::Telephony::MultiSim
 

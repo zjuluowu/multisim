@@ -12,9 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// TARGET ARCHITECTURE SKELETON / PROPOSED: 仅接入 testonly 骨架构建，尚未接入生产，未转移写权。
-// Design: docs/SIM_Target_Architecture_Design_v1.2.md §5.4、§6.1、§16.1～16.2。
-// 未定义的方法有意仅保留声明；不提供伪成功或可执行设备路径。
 
 #ifndef OHOS_TELEPHONY_MULTISIM_COMPATIBILITY_LEGACY_SIM_FACADE_H
 #define OHOS_TELEPHONY_MULTISIM_COMPATIBILITY_LEGACY_SIM_FACADE_H
@@ -60,27 +57,74 @@ public:
         std::optional<uint64_t> simWaitMilliseconds_;
     };
     /**
-     * @brief Validates and completes a legacy Primary-slot switch.
+     * @brief Validates the selected ingress and returns the original Assignment completion.
+     * @param[in] slot Requested legacy slot position.
+     * @param[in] caller IPC identity for the standalone entry, or absent for a trusted Manager call.
+     * @param[in] isUserSet Original flag selecting dedicated Radio support.
+     * @param[in] catalog Configured slot descriptors.
+     * @param[in,out] host Permission checks and original error-code mapping.
+     * @param[in] topology Binding and activation snapshots from Account.
+     * @param[in,out] completion Retains the waiter through the original request.
+     * @param[in] hasVerifiedCard Reads current Card presence before submitting the switch.
+     * @param[in] issue Submits the qualified request and returns its original wait budget.
+     * @param[in] timeout Reconciles the original deadline if the first wait expires.
      * @return Original Primary API result.
      * @note `timeout` only handles an elapsed original budget; uncertain device effects remain with the Owner.
      */
-    static int32_t SetPrimarySlotId(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
-        SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
+    static int32_t SetPrimarySlotId(SimSlotId slot, std::optional<SimLegacyCallerRef> caller, bool isUserSet,
+        const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology,
+        SimLegacyCompletion &completion,
         const std::function<bool(SimSlotId)> &hasVerifiedCard,
         const std::function<PrimaryStart(const SimSwitchPrimaryCommand &)> &issue,
         const std::function<bool(SimRequestId, uint64_t)> &timeout = {});
     /** @brief Sets default cellular data through a validated current binding. */
-    static int32_t SetDefaultCellularDataSlotId(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
-        SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
-        SimAssignmentService &assignment, const std::function<bool(SimSlotId)> &hasVerifiedCard);
+    static int32_t SetDefaultCellularDataSlotId(SimSlotId slot, SimLegacyCallerRef caller,
+        const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology,
+        SimLegacyCompletion &completion, SimAssignmentService &assignment,
+        const std::function<bool(SimSlotId)> &hasVerifiedCard);
     /** @brief Sets the Voice/SMS role while preserving the legacy slot -1 no-default route. */
     static int32_t SetDefaultCallMessageRole(SimDefaultRole role, SimSlotId slot, SimLegacyCallerRef caller,
         const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology,
         SimLegacyCompletion &completion, SimAssignmentService &assignment,
         const std::function<bool(SimSlotId)> &hasVerifiedCard);
-    /** @brief Checks number-entry permission, availability, callback, and slot support in legacy order. */
-    static int32_t CheckNumberEntry(SimSlotId slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback,
-        bool writing, bool available, SimLegacyPrimaryHostPort &host);
+    /** @brief Sets a CMI Data/Voice/SMS role and maps the Target result to the Manager error categories. */
+    static int32_t SetManagerDefaultRole(SimDefaultRole role, int32_t slot, const SimSlotCatalog &catalog,
+        SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
+        SimAssignmentService &assignment, const std::function<bool(SimSlotId)> &hasVerifiedCard,
+        const std::function<bool(SimSlotId)> &hasBinding);
+    /**
+     * @brief Returns the account of a default role the way the legacy Manager query does.
+     * @param[in] role Queried role.
+     * @param[in] slot Slot that holds the role, negative when none does.
+     * @param[in] account Account bound to that slot, or no value when the slot has no account or no card session.
+     * @param[in] host Legacy error mapping.
+     * @param[out] simId Legacy account ID. A Voice or SMS query without an account succeeds with -1; a Data query fails
+     *             and leaves this value unchanged.
+     * @return Zero, or the legacy error of a Data query without an account.
+     */
+    static int32_t ReturnDefaultRoleSimId(SimDefaultRole role, SimSlotId slot,
+        const std::optional<SimSubscriptionId> &account, const SimLegacyPrimaryHostPort &host, int32_t &simId);
+    /** @return True for a defined role. A Manager call with any other value is refused as an invalid argument. */
+    static bool IsDefaultRole(SimDefaultRole role)
+    { return role == SimDefaultRole::Data || role == SimDefaultRole::Voice || role == SimDefaultRole::Sms; }
+    /** @brief Telephony state permission that a legacy entry requires from its caller. */
+    enum class StateAccess { READ, WRITE };
+    /**
+     * @brief Applies the checks that every IPC entry makes before it looks at its arguments.
+     * @param[in] caller Identity of the calling process.
+     * @param[in] access Permission that the entry requires.
+     * @param[in,out] host Host identity and permission checks.
+     * @return First failed check in the legacy order, or no value when the entry may continue.
+     */
+    static std::optional<SimLegacyPrimaryError> CheckCaller(SimLegacyCallerRef caller, StateAccess access,
+        SimLegacyPrimaryHostPort &host);
+    /**
+     * @brief Applies the checks of a number or PIN entry, which answers later through a callback.
+     * @param[in] available Whether the host installed the ports of this function.
+     * @return First failed check in the legacy order (caller, permission, availability and callback, slot), if any.
+     */
+    static std::optional<SimLegacyPrimaryError> CheckCallbackEntry(SimSlotId slot, SimLegacyCallerRef caller,
+        SimLegacyCallbackRef callback, StateAccess access, bool available, SimLegacyPrimaryHostPort &host);
     /** @return Legacy error-code bundle for asynchronous number operations. */
     static SimNumberLegacyErrors NumberErrors(const SimLegacyPrimaryHostPort &host);
     /** @brief Validates a slot and completes the legacy IMS preference write route. */
