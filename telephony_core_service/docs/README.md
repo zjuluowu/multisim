@@ -9,6 +9,8 @@
 
 当前任务、源码位置、契约、依赖与测试证据统一记录在[任务 JSON](SIM_Migration_Tasks.json)。旧行为的源码证据、待裁决事项和共享文件责任也在其中，[任务准入视图](SIM_Claimable_Tasks.md)由它生成。最近一次调整见[变化报告](reference_archive/execution/SIM_Migration_Change_Report.md)。
 
+分支 `new_branch_for_task` 的合入结论、问题清单和开发体系评估见[验收与分支审查报告](MultiSIM_AI_Assisted_Development_Acceptance_and_Branch_Review.md)。报告只对其中写明的基线有效，不代替任务 JSON 和已批准裁决。
+
 <a id="multisim-development"></a>
 
 ## MultiSIM C++ 开发
